@@ -36,7 +36,7 @@ See the other computer’s screen in a window here.
 
 ## Native TwinDesk status
 
-**Partial** — Native page captures and shows this computer's own monitor (GDI). Receiving/controlling another computer's screen is not yet ported.
+**Partial** — Native Screen page shows the remote computer's preview frames (PNG over TLS, ~1 fps) and captures this computer locally (GDI). H.264/H.265, input control, virtual display and phone mirroring are not yet ported.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

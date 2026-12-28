@@ -18,6 +18,7 @@ pub enum NetEvent {
     PairingResult { ok: bool, message: String },
     ClipReceived { from: String, text: String },
     ClipImageReceived { from: String, width: usize, height: usize, png: Vec<u8> },
+    ScreenFrameReceived { width: usize, height: usize, png: Vec<u8> },
     DropReceived { from: String, text: String },
     FileIncoming { id: String, name: String, size: u64, path: String },
     FileProgress { id: String, received: u64, total: u64, outgoing: bool },

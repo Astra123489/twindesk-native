@@ -33,7 +33,7 @@ See {me} in a window on the other computer.
 
 ## Native TwinDesk status
 
-**Partial** — Native page captures and shows this computer's own monitor (GDI). Sharing/encoding (H.264/H.265, virtual display) to another device is not yet ported.
+**Partial** — Native Screen page captures this computer and can share downscaled PNG preview frames (~1 fps) over TLS to the connected peer. H.264/H.265, 4K, virtual display and phone mirroring are not yet ported.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

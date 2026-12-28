@@ -94,6 +94,8 @@ pub struct Settings {
     pub flick_auto_send: bool,
     #[serde(default = "d_true")]
     pub os_toasts: bool,
+    #[serde(default)]
+    pub screen_share: bool,
     #[serde(default = "d_home_cards")]
     pub home_cards: Vec<String>,
     #[serde(default)]
@@ -133,6 +135,7 @@ impl Default for Settings {
             allow_remote_terminal: false,
             flick_auto_send: false,
             os_toasts: true,
+            screen_share: false,
             home_cards: default_home_cards(),
             home_hidden: Vec::new(),
         }

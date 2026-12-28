@@ -36,6 +36,13 @@ pub fn encode_png(width: usize, height: usize, rgba: &[u8]) -> Result<Vec<u8>, S
     Ok(buf)
 }
 
+pub fn encode_rgb_png(width: usize, height: usize, rgb: &[u8]) -> Result<Vec<u8>, String> {
+    let img = image::RgbImage::from_raw(width as u32, height as u32, rgb.to_vec()).ok_or("bad RGB buffer size")?;
+    let mut buf = Vec::new();
+    image::DynamicImage::ImageRgb8(img).write_to(&mut Cursor::new(&mut buf), image::ImageFormat::Png).map_err(|e| e.to_string())?;
+    Ok(buf)
+}
+
 impl ClipService {
     pub fn spawn(events: Sender<AppEvent>, ctx: egui::Context) -> Self {
         let seen = Arc::new(Mutex::new(Seen::default()));

@@ -41,6 +41,7 @@ pub enum Wire {
     PairErr { reason: String },
     Clip { text: String },
     ClipImage { width: u32, height: u32, png: String },
+    ScreenFrame { width: u32, height: u32, png: String },
     Drop { text: String },
     TerminalReq { id: String, command: String },
     TerminalRes { id: String, command: String, ok: bool, output: String, code: i32 },
@@ -346,6 +347,11 @@ impl NetHandle {
 
     pub fn send_clip_image(&self, width: usize, height: usize, png: &[u8]) -> bool {
         self.ctx.send_wire(&Wire::ClipImage { width: width as u32, height: height as u32, png: hex_encode(png) }).is_ok()
+    }
+
+    /// Send one screen-preview frame (PNG) to the connected peer. Returns false when not connected.
+    pub fn send_screen_frame(&self, width: usize, height: usize, png: &[u8]) -> bool {
+        self.ctx.send_wire(&Wire::ScreenFrame { width: width as u32, height: height as u32, png: hex_encode(png) }).is_ok()
     }
 
     /// Ask the connected peer to run a shell command there. The reply arrives as NetEvent::TerminalResult.
@@ -715,6 +721,12 @@ fn read_loop(c: Arc<Ctx>, stream: Arc<Mutex<tls::ConnStream>>, peer_id: String) 
                     Err(e) => c.emit(NetEvent::Error(format!("Bad clipboard image: {e}"))),
                 }
             }
+            Wire::ScreenFrame { width, height, png } => {
+                match hex_decode(&png) {
+                    Ok(bytes) => c.emit(NetEvent::ScreenFrameReceived { width: width as usize, height: height as usize, png: bytes }),
+                    Err(e) => c.emit(NetEvent::Error(format!("Bad screen frame: {e}"))),
+                }
+            }
             Wire::Drop { text } => {
                 let from = c.shared.lock().unwrap().active.as_ref().map(|a| a.name.clone()).unwrap_or_else(|| "peer".into());
                 c.emit(NetEvent::DropReceived { from, text });
@@ -866,6 +878,7 @@ mod tests {
             Wire::FileChunk { id: "f1".into(), data: "00ff".into() },
             Wire::PairReq { code: "123456".into(), device_id: "d".into(), name: "n".into(), tcp_port: 47801 },
             Wire::ClipImage { width: 2, height: 2, png: "89504e47".into() },
+            Wire::ScreenFrame { width: 4, height: 4, png: "89504e47".into() },
             Wire::TerminalReq { id: "t1".into(), command: "echo hi".into() },
             Wire::TerminalRes { id: "t1".into(), command: "echo hi".into(), ok: true, output: "hi\n".into(), code: 0 },
         ];
@@ -944,6 +957,18 @@ mod tests {
                 assert_eq!(dec.dimensions(), (4, 4));
             }
             other => panic!("no clip image: {other:?}"),
+        }
+
+        // Screen preview frame over TLS.
+        let rgb = vec![90u8; 4 * 4 * 3];
+        let spng = crate::services::clipboard::encode_rgb_png(4, 4, &rgb).unwrap();
+        assert!(b.send_screen_frame(4, 4, &spng));
+        match wait_for(&rx_a, 5, |e| matches!(e, NetEvent::ScreenFrameReceived { .. })) {
+            Some(NetEvent::ScreenFrameReceived { width, height, png }) => {
+                assert_eq!((width, height), (4, 4));
+                assert_eq!(image::load_from_memory(&png).unwrap().to_rgba8().dimensions(), (4, 4));
+            }
+            other => panic!("no screen frame: {other:?}"),
         }
 
         // Remote terminal: B asks A (which allows it) to run a command.

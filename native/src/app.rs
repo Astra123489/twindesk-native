@@ -10,7 +10,9 @@ use crate::store::{self, Paths};
 use crate::theme::{self, Palette};
 use eframe::egui::{self, Align, Color32, CornerRadius, FontId, Layout, Margin, Rect, RichText, Stroke, Ui, Vec2, ViewportCommand};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -77,6 +79,10 @@ pub struct TwinDeskApp {
     pub(crate) screen_tex: Option<egui::TextureHandle>,
     pub(crate) screen_info: Option<ScreenInfo>,
     pub(crate) screen_error: Option<String>,
+    pub(crate) remote_tex: Option<egui::TextureHandle>,
+    pub(crate) remote_info: Option<(u32, u32, i64)>,
+    pub(crate) remote_frames: u32,
+    pub(crate) screen_share: Arc<AtomicBool>,
     pub(crate) term_input: String,
     pub(crate) term_log: Vec<TermLine>,
     pub(crate) term_running: bool,
@@ -139,6 +145,28 @@ impl TwinDeskApp {
         }, tx.clone(), ctx.clone()).expect("failed to start network services");
         let clip = ClipService::spawn(tx.clone(), ctx.clone());
 
+        // Screen sharing worker: sends a PNG preview frame roughly once per second while enabled and connected.
+        let screen_share = Arc::new(AtomicBool::new(data.settings.screen_share));
+        {
+            let flag = screen_share.clone();
+            let net2 = net.clone();
+            let ctx2 = ctx.clone();
+            let _ = std::thread::Builder::new().name("td-screen-share".into()).spawn(move || loop {
+                std::thread::sleep(Duration::from_millis(900));
+                if !flag.load(Ordering::Relaxed) || net2.active().is_none() {
+                    continue;
+                }
+                if let Ok(cap) = platform::capture_primary_monitor() {
+                    if let Ok(png) = crate::services::clipboard::encode_rgb_png(cap.width as usize, cap.height as usize, &cap.rgb) {
+                        if png.len() <= 8 * 1024 * 1024 {
+                            let _ = net2.send_screen_frame(cap.width as usize, cap.height as usize, &png);
+                            ctx2.request_repaint();
+                        }
+                    }
+                }
+            });
+        }
+
         // Icon texture (window/tray icon comes from the same bytes).
         let icon_tex = load_icon_rgba().and_then(|(rgba, w, h)| {
             let img = egui::ColorImage::from_rgba_unmultiplied([w as usize, h as usize], &rgba);
@@ -151,6 +179,7 @@ impl TwinDeskApp {
             page: Page::Home, p, started: Instant::now(), mem: platform::mem_info(), last_mem: Instant::now(),
             allow_pairing: false, connect_addr: String::new(), connect_code: String::new(), connect_msg: None,
             pending_files: Vec::new(), screen_tex: None, screen_info: None, screen_error: None,
+            remote_tex: None, remote_info: None, remote_frames: 0, screen_share,
             term_input: String::new(), term_log: Vec::new(), term_running: false, drop_input: String::new(),
             palette_open: false, palette_query: String::new(), palette_focus: false,
             explore_query: String::new(), explore_status: "all".into(), toast: None, show_licenses: false,
@@ -350,6 +379,21 @@ impl TwinDeskApp {
                     }
                     self.data.push_activity("clipboard", format!("Clipboard received from {from}"));
                     self.save();
+                }
+            }
+            NetEvent::ScreenFrameReceived { width: _width, height: _height, png } => {
+                if let Ok(dec) = image::load_from_memory(&png) {
+                    let rgba = dec.to_rgba8();
+                    let (w, h) = rgba.dimensions();
+                    let img = egui::ColorImage::from_rgba_unmultiplied([w as usize, h as usize], rgba.as_raw());
+                    let ctx = self.events_ctx();
+                    self.remote_tex = Some(ctx.load_texture("remote-screen", img, egui::TextureOptions::LINEAR));
+                    self.remote_info = Some((w, h, now_ms()));
+                    self.remote_frames = self.remote_frames.wrapping_add(1);
+                    if self.remote_frames == 1 {
+                        self.data.push_activity("screen", format!("Receiving remote screen ({w}×{h} preview)"));
+                        self.save();
+                    }
                 }
             }
             NetEvent::ClipImageReceived { from, width, height, png } => {
