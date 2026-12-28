@@ -148,6 +148,77 @@ pub fn screencap(adb: &Path, serial: &str) -> Result<Vec<u8>, String> {
     Ok(out.stdout)
 }
 
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct AdbFile {
+    pub name: String,
+    pub is_dir: bool,
+    pub size: u64,
+    pub perms: String,
+}
+
+/// Quote an argument for Android's toybox sh (single quotes, embedded quotes escaped).
+pub fn shell_quote(arg: &str) -> String {
+    format!("'{}'", arg.replace('\'', "'\\''"))
+}
+
+/// Parse `ls -la` output from Android (toybox). Best-effort across common formats.
+pub fn parse_ls(text: &str) -> Vec<AdbFile> {
+    let mut out = Vec::new();
+    for line in text.lines() {
+        let line = line.trim_end();
+        let t = line.trim_start();
+        if t.is_empty() || t.starts_with("total ") {
+            continue;
+        }
+        let perms = match t.split_whitespace().next() { Some(p) if p.len() >= 10 => p.to_string(), _ => continue };
+        let is_dir = perms.starts_with('d');
+        // name is everything after the 7th whitespace-separated field (perms links owner group size date time name)
+        let mut idx = 0usize;
+        let bytes = t.as_bytes();
+        let mut fields = 0;
+        while idx < bytes.len() && fields < 7 {
+            while idx < bytes.len() && bytes[idx].is_ascii_whitespace() { idx += 1; }
+            while idx < bytes.len() && !bytes[idx].is_ascii_whitespace() { idx += 1; }
+            fields += 1;
+        }
+        while idx < bytes.len() && bytes[idx].is_ascii_whitespace() { idx += 1; }
+        if idx >= bytes.len() { continue; }
+        let mut name = t[idx..].to_string();
+        if let Some((n, _)) = name.split_once(" -> ") { name = n.to_string(); }
+        if name == "." || name == ".." { continue; }
+        let size = t.split_whitespace().nth(4).and_then(|x| x.parse::<u64>().ok()).unwrap_or(0);
+        out.push(AdbFile { name, is_dir, size, perms });
+    }
+    out.sort_by(|a, b| b.is_dir.cmp(&a.is_dir).then(a.name.to_lowercase().cmp(&b.name.to_lowercase())));
+    out
+}
+
+pub fn list_dir(adb: &Path, serial: &str, dir: &str) -> Result<Vec<AdbFile>, String> {
+    let cmd = format!("ls -la {}", shell_quote(dir));
+    let text = shell(adb, serial, &cmd)?;
+    if text.contains("No such file or directory") || text.contains("Permission denied") {
+        return Err(text.lines().next().unwrap_or("Cannot list that folder").to_string());
+    }
+    Ok(parse_ls(&text))
+}
+
+/// Pull a remote file into a local folder with `adb pull`. Returns the local path.
+pub fn pull(adb: &Path, serial: &str, remote: &str, local_dir: &Path) -> Result<std::path::PathBuf, String> {
+    std::fs::create_dir_all(local_dir).map_err(|e| e.to_string())?;
+    let name = remote.trim_end_matches('/').rsplit('/').next().unwrap_or("file");
+    if name.is_empty() || name == "." || name == ".." {
+        return Err("Not a file path".into());
+    }
+    let target = crate::net::unique_path(local_dir, name);
+    let out = Command::new(adb).args(["-s", serial, "pull", remote, &target.to_string_lossy()]).output().map_err(|e| format!("adb could not run: {e}"))?;
+    if out.status.success() && target.exists() {
+        Ok(target)
+    } else {
+        Err(format!("adb pull failed: {}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)).trim().to_string())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -173,5 +244,18 @@ mod tests {
         assert_eq!(parse_battery_level("no battery"), None);
         assert!(is_png(&[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, 0]));
         assert!(!is_png(b"not a png"));
+    }
+
+    #[test]
+    fn parses_android_ls_and_quotes() {
+        let text = "total 24\ndrwxrwx--x 2 root sdcard_rw 4096 2025-12-01 10:00 DCIM\n-rw-rw---- 1 u0_a123 everybody 12345 2025-12-02 08:15 My Photo.jpg\nlrwxrwxrwx 1 root root 21 2025-01-01 00:00 link -> /sdcard/DCIM\n";
+        let f = parse_ls(text);
+        assert_eq!(f.len(), 3);
+        assert!(f[0].is_dir);
+        assert_eq!(f[0].name, "DCIM");
+        assert!(f.iter().any(|x| x.name == "My Photo.jpg" && x.size == 12345 && !x.is_dir));
+        assert!(f.iter().any(|x| x.name == "link"));
+        assert_eq!(shell_quote("/sdcard/My Files"), "'/sdcard/My Files'");
+        assert_eq!(shell_quote("a'b"), "'a'\\''b'");
     }
 }

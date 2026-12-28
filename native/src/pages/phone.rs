@@ -15,6 +15,10 @@ impl TwinDeskApp {
         let mut want_info = false;
         let mut want_shot = false;
         let mut select: Option<String> = None;
+        let mut browse = false;
+        let mut open_dir: Option<String> = None;
+        let mut go_up = false;
+        let mut pull_file: Option<String> = None;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -142,6 +146,55 @@ impl TwinDeskApp {
             ui.add_space(12.0);
         }
 
+        // Phone files over ADB
+        if let Some(serial) = self.adb_selected.clone() {
+            let ready = self.adb_devices.iter().any(|d| d.serial == serial && d.state == "device");
+            theme::card_frame(&p).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.horizontal(|ui| {
+                    ui.vertical(|ui| {
+                        theme::section_title(ui, &p, "Phone files", Some("Browse the phone's storage with adb shell ls and pull files into the Received folder with adb pull. Upload, rename, delete and shared folders are not ported yet."));
+                    });
+                    ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                        theme::badge(ui, &p, "ADB FILES", p.good);
+                    });
+                });
+                ui.add_space(4.0);
+                ui.horizontal(|ui| {
+                    let resp = ui.add(egui::TextEdit::singleline(&mut self.phone_path).hint_text("/sdcard/").desired_width(ui.available_width() - 190.0).margin(Margin::symmetric(10, 7)));
+                    let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                    if theme::button(ui, &p, "Browse", true, false).clicked() || enter { browse = true; }
+                    if theme::button(ui, &p, "Up", false, false).clicked() { go_up = true; }
+                });
+                if let Some((ok, msg)) = &self.phone_files_msg {
+                    ui.add_space(4.0);
+                    ui.add(egui::Label::new(RichText::new(msg).size(12.0).color(if *ok { p.good } else { p.bad })).wrap());
+                }
+                ui.add_space(6.0);
+                if self.phone_files.is_empty() {
+                    ui.label(RichText::new(if ready { "Press Browse to list this folder." } else { "Device is not ready (authorise USB debugging)." }).size(13.0).color(p.muted));
+                }
+                egui::ScrollArea::vertical().id_salt("phone-files-scroll").max_height(280.0).show(ui, |ui| {
+                    for f in &self.phone_files {
+                        ui.horizontal(|ui| {
+                            ui.label(RichText::new(if f.is_dir { "▸" } else { "·" }).size(14.0).color(if f.is_dir { p.accent } else { p.faint }).strong());
+                            ui.vertical(|ui| {
+                                ui.spacing_mut().item_spacing.y = 0.0;
+                                ui.label(RichText::new(f.name.clone()).size(13.0).color(p.text));
+                                ui.label(RichText::new(if f.is_dir { format!("folder · {}", f.perms) } else { format!("{} · {}", fmt_bytes(f.size), f.perms) }).size(10.5).color(p.faint).monospace());
+                            });
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                if f.is_dir {
+                                    if theme::small_button(ui, &p, "Open").clicked() { open_dir = Some(f.name.clone()); }
+                                } else if theme::small_button(ui, &p, "Pull").clicked() { pull_file = Some(f.name.clone()); }
+                            });
+                        });
+                    }
+                });
+            });
+            ui.add_space(12.0);
+        }
+
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
             theme::section_title(ui, &p, "Still to port for the Android bridge", None);
@@ -164,6 +217,52 @@ impl TwinDeskApp {
             self.adb_info.clear();
             self.phone_tex = None;
             self.phone_tex_info = None;
+            self.phone_path = "/sdcard/".into();
+            self.phone_files.clear();
+            self.phone_files_msg = None;
+        }
+        if go_up {
+            let trimmed = self.phone_path.trim_end_matches('/');
+            self.phone_path = match trimmed.rfind('/') {
+                Some(0) | None => "/".into(),
+                Some(i) => format!("{}/", &trimmed[..i]),
+            };
+            browse = true;
+        }
+        if let Some(name) = open_dir {
+            let base = self.phone_path.trim_end_matches('/');
+            self.phone_path = format!("{base}/{name}/");
+            browse = true;
+        }
+        if browse {
+            if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
+                match adb::list_dir(pb, serial, &self.phone_path) {
+                    Ok(list) => {
+                        let n = list.len();
+                        self.phone_files = list;
+                        self.phone_files_msg = Some((true, format!("{n} item(s) in {}", self.phone_path)));
+                    }
+                    Err(e) => { self.phone_files.clear(); self.phone_files_msg = Some((false, e)); }
+                }
+            }
+        }
+        if let Some(name) = pull_file {
+            if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
+                let remote = format!("{}{}", if self.phone_path.ends_with('/') { self.phone_path.clone() } else { format!("{}/", self.phone_path) }, name);
+                let dir = self.paths.received_dir(&self.data);
+                match adb::pull(pb, serial, &remote, &dir) {
+                    Ok(target) => {
+                        let size = std::fs::metadata(&target).map(|m| m.len()).unwrap_or(0);
+                        self.data.transfers.insert(0, TransferRecord { id: new_id("f"), name: name.clone(), direction: "in".into(), bytes: size, total: size, status: "done".into(), path: target.to_string_lossy().to_string(), ts: now_ms(), error: String::new() });
+                        self.data.transfers.truncate(50);
+                        self.data.push_activity("files", format!("Pulled {name} from phone ({})", fmt_bytes(size)));
+                        self.save();
+                        self.phone_files_msg = Some((true, format!("Pulled {name} to Received ({})", fmt_bytes(size))));
+                        self.toast(format!("Pulled {name}"));
+                    }
+                    Err(e) => self.phone_files_msg = Some((false, e)),
+                }
+            }
         }
         if want_info {
             if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {

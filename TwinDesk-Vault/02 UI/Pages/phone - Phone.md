@@ -26,7 +26,7 @@ tags: ["twindesk", "page", "devices"]
 
 ## Native TwinDesk status
 
-**Partial** — Native Phone page: Android ADB groundwork — locates adb, lists USB/wireless-debugging devices, connects by ip:port, shows manufacturer/model/Android/SDK/battery and captures a single-frame screen snapshot (adb screencap). TwinDesk Android app pairing, calls, texts, notifications, files, live mirroring, apps, camera and unlock are not yet ported.
+**Partial** — Native Phone page: Android ADB groundwork — locates adb, lists USB/wireless-debugging devices, connects by ip:port, shows manufacturer/model/Android/SDK/battery and captures a single-frame screen snapshot (adb screencap), and browses phone storage / pulls files into Received (adb ls + adb pull). TwinDesk Android app pairing, calls, texts, notifications, uploads/deletes, live mirroring, apps, camera and unlock are not yet ported.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 
