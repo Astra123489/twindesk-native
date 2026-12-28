@@ -31,7 +31,7 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 
 PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `reports/native_benchmark.md` and `TwinDesk-Vault/05 Benchmarks/RAM Reduction Estimate.md`.
 
-## What the native app does today (v0.6.7)
+## What the native app does today (v0.6.8)
 
 **Working / partial (12 of 46 catalogued pages):**
 - **Home** — dashboard with a customizable card deck (reorder / hide / show, Ctrl+E), quick actions, paired/nearby peers, live memory comparison
@@ -40,7 +40,7 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 - **File Sharing** — file picker + drag-and-drop queue, chunked transfer (128 KB) to a native peer, local copy test, progress/cancel, Received folder
 - **Drop** — persisted text chat with the connected peer
 - **Screen** — local GDI capture + opt-in **Share my screen** preview frames (PNG over TLS, ~1 fps), live **Remote screen** viewer, and opt-in remote **mouse click / wheel / text** control
-- **Phone (ADB groundwork)** — finds adb, lists USB/wireless Android devices, pairs with a code, connects by `ip:port`, reads model/Android/battery, captures snapshots + an opt-in live ~1 fps preview, browses phone files, pulls/upload files, deletes with confirmation, sends taps, Back/Home/Recent/Power keys and typed text, installs APK files
+- **Phone (ADB groundwork)** — finds adb, lists USB/wireless Android devices, pairs with a code, connects by `ip:port`, reads model/Android/battery, captures snapshots + an opt-in live ~1 fps preview, browses phone files, pulls/upload files, deletes with confirmation, sends taps, swipes, Back/Home/Recent/Power keys and typed text, installs APK files
 - **TwinDesk iPhone** — QR code to open the Web companion on iPhone/iPad, plus the three upstream iPhone paths and honest status
 - **Mesh** — topology overview of this computer, active peer and paired/nearby devices, with Connect/Disconnect switching (simultaneous N-peer mesh not yet)
 - **TwinDesk Web (basic)** — opt-in local **HTTPS** (self-signed) + **access-token** protected status page + Drop form + Send clipboard text form + Received-files download + browser upload + screen snapshot + `/api/status` JSON

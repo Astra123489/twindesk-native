@@ -325,6 +325,12 @@ pub fn input_text(adb: &Path, serial: &str, text: &str) -> Result<String, String
     shell(adb, serial, &format!("input text {}", shell_quote(&escaped)))
 }
 
+
+/// Swipe between two phone pixel points with `adb shell input swipe`.
+pub fn input_swipe(adb: &Path, serial: &str, x1: u32, y1: u32, x2: u32, y2: u32, duration_ms: u32) -> Result<String, String> {
+    shell(adb, serial, &format!("input swipe {x1} {y1} {x2} {y2} {duration_ms}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

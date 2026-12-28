@@ -20,6 +20,7 @@ impl TwinDeskApp {
         let mut tap_at: Option<(u32, u32)> = None;
         let mut key_ev: Option<i32> = None;
         let mut type_text = false;
+        let mut swipe: Option<(u32, u32, u32, u32)> = None;
         let mut select: Option<String> = None;
         let mut browse = false;
         let mut open_dir: Option<String> = None;
@@ -192,6 +193,19 @@ impl TwinDeskApp {
                         let clicked = theme::button(ui, &p, "Type text", false, false).clicked();
                         if (enter || clicked) && !self.phone_type_text.trim().is_empty() { type_text = true; }
                     });
+                    ui.add_space(4.0);
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new("Swipe:").size(12.0).color(p.muted));
+                        let cx = w / 2;
+                        let cy = h / 2;
+                        let dx = (w as f32 * 0.28) as u32;
+                        let dy = (h as f32 * 0.28) as u32;
+                        if theme::button(ui, &p, "↑", false, false).on_hover_text("Swipe up").clicked() { swipe = Some((cx, cy + dy, cx, cy.saturating_sub(dy))); }
+                        if theme::button(ui, &p, "↓", false, false).on_hover_text("Swipe down").clicked() { swipe = Some((cx, cy.saturating_sub(dy), cx, cy + dy)); }
+                        if theme::button(ui, &p, "←", false, false).on_hover_text("Swipe left").clicked() { swipe = Some((cx + dx, cy, cx.saturating_sub(dx), cy)); }
+                        if theme::button(ui, &p, "→", false, false).on_hover_text("Swipe right").clicked() { swipe = Some((cx.saturating_sub(dx), cy, cx + dx, cy)); }
+                        ui.label(RichText::new(format!("from the {w}×{h} screen centre, 220 ms")).size(11.0).color(p.faint));
+                    });
                 }
             });
             ui.add_space(12.0);
@@ -336,6 +350,14 @@ impl TwinDeskApp {
             if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
                 match adb::input_tap(pb, serial, x, y) {
                     Ok(_) => self.adb_msg = Some((true, format!("Tapped phone at {x},{y}"))),
+                    Err(e) => self.adb_msg = Some((false, e)),
+                }
+            }
+        }
+        if let Some((x1, y1, x2, y2)) = swipe {
+            if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
+                match adb::input_swipe(pb, serial, x1, y1, x2, y2, 220) {
+                    Ok(_) => self.adb_msg = Some((true, "Swipe sent to phone".into())),
                     Err(e) => self.adb_msg = Some((false, e)),
                 }
             }
