@@ -1,0 +1,332 @@
+// TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
+// Persisted model: settings, peers, clipboard, transfers, notifications, activity, drop chat.
+use serde::{Deserialize, Serialize};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+static COUNTER: AtomicU64 = AtomicU64::new(1);
+
+pub fn now_ms() -> i64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0)
+}
+
+pub fn new_id(prefix: &str) -> String {
+    let n = COUNTER.fetch_add(1, Ordering::Relaxed);
+    format!("{prefix}-{}-{n}", now_ms())
+}
+
+pub fn fmt_time(ts_ms: i64) -> String {
+    chrono::DateTime::from_timestamp_millis(ts_ms)
+        .map(|d| d.with_timezone(&chrono::Local).format("%H:%M").to_string())
+        .unwrap_or_else(|| "--:--".into())
+}
+
+pub fn fmt_datetime(ts_ms: i64) -> String {
+    chrono::DateTime::from_timestamp_millis(ts_ms)
+        .map(|d| d.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M").to_string())
+        .unwrap_or_else(|| "-".into())
+}
+
+pub fn fmt_bytes(n: u64) -> String {
+    const KB: f64 = 1024.0;
+    const MB: f64 = KB * 1024.0;
+    const GB: f64 = MB * 1024.0;
+    let f = n as f64;
+    if f >= GB {
+        format!("{:.2} GB", f / GB)
+    } else if f >= MB {
+        format!("{:.1} MB", f / MB)
+    } else if f >= KB {
+        format!("{:.1} KB", f / KB)
+    } else {
+        format!("{n} B")
+    }
+}
+
+pub fn fmt_ago(ts_ms: i64) -> String {
+    let secs = ((now_ms() - ts_ms) / 1000).max(0);
+    if secs < 10 {
+        "just now".into()
+    } else if secs < 60 {
+        format!("{secs}s ago")
+    } else if secs < 3600 {
+        format!("{}m ago", secs / 60)
+    } else if secs < 86400 {
+        format!("{}h ago", secs / 3600)
+    } else {
+        format!("{}d ago", secs / 86400)
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Settings {
+    #[serde(default = "d_theme")]
+    pub theme: String,
+    #[serde(default = "d_accent")]
+    pub accent: String,
+    #[serde(default)]
+    pub start_with_windows: bool,
+    #[serde(default)]
+    pub minimize_on_close: bool,
+    #[serde(default = "d_true")]
+    pub discovery_enabled: bool,
+    #[serde(default = "d_tcp")]
+    pub tcp_port: u16,
+    #[serde(default = "d_udp")]
+    pub udp_port: u16,
+    #[serde(default = "d_true")]
+    pub clipboard_sync: bool,
+    #[serde(default = "d_true")]
+    pub clipboard_auto_apply: bool,
+    #[serde(default = "d_true")]
+    pub notifications_enabled: bool,
+    #[serde(default)]
+    pub received_dir: String,
+    #[serde(default)]
+    pub device_name: String,
+    #[serde(default = "d_max_kb")]
+    pub clipboard_max_kb: u32,
+    #[serde(default = "d_excluded")]
+    pub clipboard_excluded: String,
+    #[serde(default)]
+    pub allow_remote_terminal: bool,
+    #[serde(default = "d_home_cards")]
+    pub home_cards: Vec<String>,
+    #[serde(default)]
+    pub home_hidden: Vec<String>,
+}
+
+fn d_max_kb() -> u32 { 256 }
+fn d_excluded() -> String { "keepass.exe, bitwarden.exe, 1password.exe, lastpass.exe".into() }
+pub fn default_home_cards() -> Vec<String> {
+    ["hero", "stats", "actions", "peers", "coverage", "activity"].iter().map(|s| s.to_string()).collect()
+}
+fn d_home_cards() -> Vec<String> { default_home_cards() }
+
+fn d_theme() -> String { "dark".into() }
+fn d_accent() -> String { "blue".into() }
+fn d_true() -> bool { true }
+fn d_tcp() -> u16 { 47801 }
+fn d_udp() -> u16 { 47800 }
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            theme: d_theme(),
+            accent: d_accent(),
+            start_with_windows: false,
+            minimize_on_close: false,
+            discovery_enabled: true,
+            tcp_port: d_tcp(),
+            udp_port: d_udp(),
+            clipboard_sync: true,
+            clipboard_auto_apply: true,
+            notifications_enabled: true,
+            received_dir: String::new(),
+            device_name: String::new(),
+            clipboard_max_kb: d_max_kb(),
+            clipboard_excluded: d_excluded(),
+            allow_remote_terminal: false,
+            home_cards: default_home_cards(),
+            home_hidden: Vec::new(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct Peer {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub address: String,
+    #[serde(default)]
+    pub tcp_port: u16,
+    #[serde(default)]
+    pub platform: String,
+    #[serde(default)]
+    pub paired_at: i64,
+    #[serde(default)]
+    pub last_seen: i64,
+}
+
+impl Peer {
+    pub fn endpoint(&self) -> String {
+        if self.address.is_empty() {
+            String::new()
+        } else if self.tcp_port == 0 {
+            self.address.clone()
+        } else {
+            format!("{}:{}", self.address, self.tcp_port)
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ClipItem {
+    pub id: String,
+    pub text: String,
+    pub ts: i64,
+    #[serde(default)]
+    pub pinned: bool,
+    #[serde(default = "d_local")]
+    pub source: String,
+    #[serde(default = "d_text_kind")]
+    pub kind: String,
+}
+
+fn d_local() -> String { "local".into() }
+fn d_text_kind() -> String { "text".into() }
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct AppNotification {
+    pub id: String,
+    pub title: String,
+    pub body: String,
+    pub ts: i64,
+    #[serde(default)]
+    pub read: bool,
+    #[serde(default = "d_info")]
+    pub kind: String,
+}
+
+fn d_info() -> String { "info".into() }
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ActivityItem {
+    pub ts: i64,
+    pub kind: String,
+    pub text: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct TransferRecord {
+    pub id: String,
+    pub name: String,
+    /// "out" or "in"
+    pub direction: String,
+    pub bytes: u64,
+    pub total: u64,
+    /// queued | sending | done | failed | canceled
+    pub status: String,
+    #[serde(default)]
+    pub path: String,
+    pub ts: i64,
+    #[serde(default)]
+    pub error: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct DropMessage {
+    pub id: String,
+    pub text: String,
+    pub ts: i64,
+    pub outgoing: bool,
+    #[serde(default)]
+    pub peer: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct StoreData {
+    #[serde(default)]
+    pub device_id: String,
+    #[serde(default)]
+    pub settings: Settings,
+    #[serde(default)]
+    pub peers: Vec<Peer>,
+    #[serde(default)]
+    pub clipboard: Vec<ClipItem>,
+    #[serde(default)]
+    pub notifications: Vec<AppNotification>,
+    #[serde(default)]
+    pub activity: Vec<ActivityItem>,
+    #[serde(default)]
+    pub transfers: Vec<TransferRecord>,
+    #[serde(default)]
+    pub drop_messages: Vec<DropMessage>,
+}
+
+impl Default for StoreData {
+    fn default() -> Self {
+        Self {
+            device_id: String::new(),
+            settings: Settings::default(),
+            peers: Vec::new(),
+            clipboard: Vec::new(),
+            notifications: Vec::new(),
+            activity: Vec::new(),
+            transfers: Vec::new(),
+            drop_messages: Vec::new(),
+        }
+    }
+}
+
+impl StoreData {
+    pub fn push_activity(&mut self, kind: &str, text: impl Into<String>) {
+        self.activity.insert(0, ActivityItem { ts: now_ms(), kind: kind.into(), text: text.into() });
+        self.activity.truncate(200);
+    }
+
+    pub fn notify(&mut self, kind: &str, title: impl Into<String>, body: impl Into<String>) {
+        self.notifications.insert(0, AppNotification {
+            id: new_id("n"),
+            title: title.into(),
+            body: body.into(),
+            ts: now_ms(),
+            read: false,
+            kind: kind.into(),
+        });
+        self.notifications.truncate(100);
+    }
+
+    pub fn unread_notifications(&self) -> usize {
+        self.notifications.iter().filter(|n| !n.read).count()
+    }
+
+    pub fn add_clip(&mut self, text: &str, source: &str, limit: usize) -> Option<ClipItem> {
+        let text = text.trim_end_matches(['\r', '\n']);
+        if text.trim().is_empty() {
+            return None;
+        }
+        if let Some(pos) = self.clipboard.iter().position(|c| c.text == text) {
+            let mut item = self.clipboard.remove(pos);
+            item.ts = now_ms();
+            item.source = source.to_string();
+            self.clipboard.insert(0, item.clone());
+            return Some(item);
+        }
+        let item = ClipItem { id: new_id("c"), text: text.to_string(), ts: now_ms(), pinned: false, source: source.to_string(), kind: "text".into() };
+        self.clipboard.insert(0, item.clone());
+        // keep pinned + newest `limit`
+        let mut unpinned_seen = 0;
+        self.clipboard.retain(|c| {
+            if c.pinned {
+                true
+            } else {
+                unpinned_seen += 1;
+                unpinned_seen <= limit
+            }
+        });
+        Some(item)
+    }
+
+    /// Record an image clipboard item as a non-replayable placeholder (images are not persisted in history in v0.2).
+    pub fn add_clip_image(&mut self, width: usize, height: usize, source: &str, limit: usize) -> ClipItem {
+        let label = format!("Image {width}×{height}");
+        let item = ClipItem { id: new_id("c"), text: label, ts: now_ms(), pinned: false, source: source.to_string(), kind: "image".into() };
+        self.clipboard.insert(0, item.clone());
+        let mut unpinned_seen = 0;
+        self.clipboard.retain(|c| {
+            if c.pinned {
+                true
+            } else {
+                unpinned_seen += 1;
+                unpinned_seen <= limit
+            }
+        });
+        item
+    }
+}
+
+pub fn hostname() -> String {
+    std::env::var("COMPUTERNAME").or_else(|_| std::env::var("HOSTNAME")).unwrap_or_else(|_| "Windows PC".into())
+}

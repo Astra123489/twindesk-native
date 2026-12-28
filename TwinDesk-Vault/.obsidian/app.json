@@ -1,0 +1,8 @@
+{
+  "alwaysUpdateLinks": true,
+  "newLinkFormat": "relative",
+  "useMarkdownLinks": false,
+  "attachmentFolderPath": "99 Attachments",
+  "showInlineTitle": false,
+  "promptDelete": true
+}

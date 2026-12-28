@@ -1,0 +1,942 @@
+// TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
+// Native-to-native LAN protocol v1: UDP discovery + plain TCP newline-JSON session.
+// PROTOTYPE ONLY: no TLS, no certificate pinning. Use on trusted LANs for testing.
+use crate::events::{AppEvent, NetEvent};
+use crate::model::{new_id, now_ms, Peer};
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::fs::{self, File, OpenOptions};
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{SocketAddr, TcpListener, TcpStream, UdpSocket};
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::Sender;
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::{Duration, Instant};
+
+pub const DISCOVERY_MAGIC: &str = "TWINDESK_NATIVE_DISCOVER_V1";
+pub const PROTOCOL_VERSION: &str = "twindesk-native/1";
+const CHUNK: usize = 128 * 1024;
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Announce {
+    pub magic: String,
+    pub id: String,
+    pub name: String,
+    pub platform: String,
+    pub version: String,
+    pub tcp_port: u16,
+    pub pairing: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(tag = "t", rename_all = "snake_case")]
+pub enum Wire {
+    Hello { device_id: String, name: String, platform: String, version: String, tcp_port: u16 },
+    HelloAck { device_id: String, name: String, platform: String, version: String, tcp_port: u16, paired: bool, pairing: bool },
+    PairReq { code: String, device_id: String, name: String, tcp_port: u16 },
+    PairOk { device_id: String, name: String, tcp_port: u16 },
+    PairErr { reason: String },
+    Clip { text: String },
+    ClipImage { width: u32, height: u32, png: String },
+    Drop { text: String },
+    TerminalReq { id: String, command: String },
+    TerminalRes { id: String, command: String, ok: bool, output: String, code: i32 },
+    FileStart { id: String, name: String, size: u64 },
+    FileChunk { id: String, data: String },
+    FileEnd { id: String },
+    Ping,
+    Pong,
+    Bye,
+}
+
+#[derive(Clone, Debug)]
+pub struct DiscoveredPeer {
+    pub id: String,
+    pub name: String,
+    pub address: String,
+    pub tcp_port: u16,
+    pub platform: String,
+    pub pairing: bool,
+    pub last_seen: Instant,
+}
+
+#[derive(Clone, Debug)]
+pub struct ActivePeer {
+    pub id: String,
+    pub name: String,
+    pub address: String,
+    pub since: Instant,
+}
+
+pub struct NetShared {
+    pub paired: Vec<Peer>,
+    pub discovered: HashMap<String, DiscoveredPeer>,
+    pub active: Option<ActivePeer>,
+    pub pairing_code: Option<String>,
+    pub tcp_port: u16,
+    pub udp_port: u16,
+    pub discovery_enabled: bool,
+    pub discovery_error: Option<String>,
+    pub bind_error: Option<String>,
+    pub allow_remote_terminal: bool,
+    pub device_name: String,
+    pub received_dir: PathBuf,
+}
+
+pub struct NetStart {
+    pub device_id: String,
+    pub device_name: String,
+    pub tcp_port: u16,
+    pub udp_port: u16,
+    pub discovery_enabled: bool,
+    pub pairing_code: Option<String>,
+    pub paired: Vec<Peer>,
+    pub received_dir: PathBuf,
+    pub allow_remote_terminal: bool,
+}
+
+type Writer = Arc<Mutex<TcpStream>>;
+
+struct Ctx {
+    shared: Arc<Mutex<NetShared>>,
+    writer: Arc<Mutex<Option<(String, Writer)>>>,
+    events: Sender<AppEvent>,
+    ctx: egui::Context,
+    own_id: String,
+    own_name: String,
+    own_port: u16,
+    cancel: Arc<Mutex<HashMap<String, bool>>>,
+}
+
+impl Ctx {
+    fn emit(&self, ev: NetEvent) {
+        let _ = self.events.send(AppEvent::Net(ev));
+        self.ctx.request_repaint();
+    }
+
+    fn send_wire(&self, msg: &Wire) -> Result<(), String> {
+        let w = { self.writer.lock().unwrap().as_ref().map(|(_, w)| w.clone()) };
+        match w {
+            Some(w) => {
+                let mut s = w.lock().unwrap();
+                send_line(&mut s, msg)
+            }
+            None => Err("Not connected".into()),
+        }
+    }
+
+    fn set_active(&self, peer: &Peer, address: &str, stream: &TcpStream) {
+        if let Ok(clone) = stream.try_clone() {
+            *self.writer.lock().unwrap() = Some((peer.id.clone(), Arc::new(Mutex::new(clone))));
+        }
+        {
+            let mut sh = self.shared.lock().unwrap();
+            sh.active = Some(ActivePeer { id: peer.id.clone(), name: peer.name.clone(), address: address.to_string(), since: Instant::now() });
+        }
+        self.emit(NetEvent::Connected { peer_id: peer.id.clone(), name: peer.name.clone(), address: address.to_string() });
+    }
+
+    fn clear_active(&self, peer_id: &str, reason: &str) {
+        {
+            let mut w = self.writer.lock().unwrap();
+            if let Some((id, _)) = w.as_ref() {
+                if id == peer_id {
+                    *w = None;
+                }
+            }
+        }
+        let was = {
+            let mut sh = self.shared.lock().unwrap();
+            if sh.active.as_ref().map(|a| a.id.as_str()) == Some(peer_id) {
+                sh.active = None;
+                true
+            } else {
+                false
+            }
+        };
+        if was {
+            self.emit(NetEvent::Disconnected { peer_id: peer_id.to_string(), reason: reason.to_string() });
+        }
+    }
+
+    fn upsert_paired(&self, peer: Peer) {
+        {
+            let mut sh = self.shared.lock().unwrap();
+            if let Some(p) = sh.paired.iter_mut().find(|p| p.id == peer.id) {
+                *p = peer.clone();
+            } else {
+                sh.paired.push(peer.clone());
+            }
+        }
+        self.emit(NetEvent::Paired(peer));
+    }
+}
+
+#[derive(Clone)]
+pub struct NetHandle {
+    ctx: Arc<Ctx>,
+}
+
+impl NetHandle {
+    pub fn start(cfg: NetStart, events: Sender<AppEvent>, ctx: egui::Context) -> Result<Self, String> {
+        let (listener, actual_port, bind_error) = match TcpListener::bind(("0.0.0.0", cfg.tcp_port)) {
+            Ok(l) => (l, cfg.tcp_port, None),
+            Err(e) => {
+                let l = TcpListener::bind(("0.0.0.0", 0)).map_err(|e2| format!("Cannot open any TCP port: {e2}"))?;
+                let p = l.local_addr().map(|a| a.port()).unwrap_or(0);
+                let msg = format!("TCP port {} is already in use ({e}); listening on {p} instead", cfg.tcp_port);
+                (l, p, Some(msg))
+            }
+        };
+        let cfg_tcp_port = actual_port;
+        let udp = UdpSocket::bind(("0.0.0.0", cfg.udp_port)).ok();
+        let discovery_error = if udp.is_none() {
+            Some(format!("UDP port {} is already in use; discovery is off (connect by address instead)", cfg.udp_port))
+        } else {
+            None
+        };
+        let shared = Arc::new(Mutex::new(NetShared {
+            paired: cfg.paired,
+            discovered: HashMap::new(),
+            active: None,
+            pairing_code: cfg.pairing_code,
+            tcp_port: cfg_tcp_port,
+            udp_port: cfg.udp_port,
+            discovery_enabled: cfg.discovery_enabled,
+            discovery_error,
+            bind_error,
+            allow_remote_terminal: cfg.allow_remote_terminal,
+            device_name: cfg.device_name.clone(),
+            received_dir: cfg.received_dir,
+        }));
+        let ctx_arc = Arc::new(Ctx {
+            shared,
+            writer: Arc::new(Mutex::new(None)),
+            events,
+            ctx,
+            own_id: cfg.device_id,
+            own_name: cfg.device_name,
+            own_port: cfg_tcp_port,
+            cancel: Arc::new(Mutex::new(HashMap::new())),
+        });
+        let handle = Self { ctx: ctx_arc.clone() };
+
+        // TCP accept loop
+        {
+            let c = ctx_arc.clone();
+            thread::Builder::new().name("td-tcp-accept".into()).spawn(move || {
+                for stream in listener.incoming() {
+                    match stream {
+                        Ok(s) => {
+                            let c2 = c.clone();
+                            thread::spawn(move || {
+                                let _ = s.set_nodelay(true);
+                                let _ = s.set_read_timeout(Some(Duration::from_secs(120)));
+                                handle_connection(c2, s, false, None);
+                            });
+                        }
+                        Err(e) => {
+                            c.emit(NetEvent::Error(format!("TCP accept failed: {e}")));
+                            thread::sleep(Duration::from_millis(300));
+                        }
+                    }
+                }
+            }).map_err(|e| e.to_string())?;
+        }
+        // UDP discovery loop
+        if let Some(sock) = udp {
+            let c = ctx_arc.clone();
+            thread::Builder::new().name("td-discovery".into()).spawn(move || discovery_loop(c, sock))
+                .map_err(|e| e.to_string())?;
+        }
+        Ok(handle)
+    }
+
+    pub fn paired(&self) -> Vec<Peer> { self.ctx.shared.lock().unwrap().paired.clone() }
+    pub fn discovered(&self) -> Vec<DiscoveredPeer> {
+        let now = Instant::now();
+        let mut v: Vec<_> = self.ctx.shared.lock().unwrap().discovered.values()
+            .filter(|d| now.duration_since(d.last_seen) < Duration::from_secs(10)).cloned().collect();
+        v.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+        v
+    }
+    pub fn active(&self) -> Option<ActivePeer> { self.ctx.shared.lock().unwrap().active.clone() }
+    pub fn pairing_code(&self) -> Option<String> { self.ctx.shared.lock().unwrap().pairing_code.clone() }
+    pub fn discovery_error(&self) -> Option<String> { self.ctx.shared.lock().unwrap().discovery_error.clone() }
+    pub fn bind_error(&self) -> Option<String> { self.ctx.shared.lock().unwrap().bind_error.clone() }
+    pub fn own_port(&self) -> u16 { self.ctx.shared.lock().unwrap().tcp_port }
+    pub fn set_pairing(&self, code: Option<String>) { self.ctx.shared.lock().unwrap().pairing_code = code; }
+    pub fn set_discovery(&self, on: bool) { self.ctx.shared.lock().unwrap().discovery_enabled = on; }
+    pub fn set_allow_remote_terminal(&self, on: bool) { self.ctx.shared.lock().unwrap().allow_remote_terminal = on; }
+    pub fn allow_remote_terminal(&self) -> bool { self.ctx.shared.lock().unwrap().allow_remote_terminal }
+    pub fn set_received_dir(&self, dir: PathBuf) { self.ctx.shared.lock().unwrap().received_dir = dir; }
+    pub fn is_paired(&self, id: &str) -> bool { self.ctx.shared.lock().unwrap().paired.iter().any(|p| p.id == id) }
+
+    pub fn forget(&self, id: &str) -> Vec<Peer> {
+        let list = {
+            let mut sh = self.ctx.shared.lock().unwrap();
+            sh.paired.retain(|p| p.id != id);
+            sh.paired.clone()
+        };
+        if self.active().map(|a| a.id == id).unwrap_or(false) {
+            self.disconnect();
+        }
+        list
+    }
+
+    pub fn connect(&self, address: &str, code: Option<String>) {
+        let c = self.ctx.clone();
+        let addr = address.trim().to_string();
+        let port = self.ctx.shared.lock().unwrap().tcp_port;
+        thread::spawn(move || {
+            let endpoint = normalize_endpoint(&addr, port);
+            let sock: SocketAddr = match endpoint.parse() {
+                Ok(a) => a,
+                Err(_) => {
+                    // try DNS resolution
+                    use std::net::ToSocketAddrs;
+                    match endpoint.to_socket_addrs().ok().and_then(|mut it| it.next()) {
+                        Some(a) => a,
+                        None => {
+                            c.emit(NetEvent::PairingResult { ok: false, message: format!("'{endpoint}' is not a valid address") });
+                            return;
+                        }
+                    }
+                }
+            };
+            let stream = match TcpStream::connect_timeout(&sock, Duration::from_secs(4)) {
+                Ok(s) => s,
+                Err(e) => {
+                    c.emit(NetEvent::PairingResult { ok: false, message: format!("Cannot reach {endpoint}: {e}. Is TwinDesk Native running there?") });
+                    return;
+                }
+            };
+            let _ = stream.set_nodelay(true);
+            let _ = stream.set_read_timeout(Some(Duration::from_secs(15)));
+            handle_connection(c, stream, true, code.filter(|s| !s.trim().is_empty()).map(|s| s.trim().to_string()));
+        });
+    }
+
+    pub fn disconnect(&self) {
+        let _ = self.ctx.send_wire(&Wire::Bye);
+        let active = self.active();
+        if let Some(a) = active {
+            self.ctx.clear_active(&a.id, "Disconnected");
+        }
+    }
+
+    pub fn send_clip(&self, text: &str) -> bool {
+        self.ctx.send_wire(&Wire::Clip { text: text.to_string() }).is_ok()
+    }
+
+    pub fn send_drop(&self, text: &str) -> bool {
+        self.ctx.send_wire(&Wire::Drop { text: text.to_string() }).is_ok()
+    }
+
+    pub fn send_clip_image(&self, width: usize, height: usize, png: &[u8]) -> bool {
+        self.ctx.send_wire(&Wire::ClipImage { width: width as u32, height: height as u32, png: hex_encode(png) }).is_ok()
+    }
+
+    /// Ask the connected peer to run a shell command there. The reply arrives as NetEvent::TerminalResult.
+    pub fn run_remote(&self, command: &str) -> bool {
+        self.ctx.send_wire(&Wire::TerminalReq { id: new_id("t"), command: command.to_string() }).is_ok()
+    }
+
+    pub fn cancel_file(&self, id: &str) {
+        self.ctx.cancel.lock().unwrap().insert(id.to_string(), true);
+    }
+
+    pub fn send_file(&self, id: String, path: PathBuf) {
+        let c = self.ctx.clone();
+        if self.active().is_none() {
+            c.emit(NetEvent::FileDone { id, name: file_name(&path), path: String::new(), outgoing: true, error: Some("No device connected".into()) });
+            return;
+        }
+        c.cancel.lock().unwrap().remove(&id);
+        thread::spawn(move || {
+            let name = file_name(&path);
+            let total = match fs::metadata(&path) {
+                Ok(m) => m.len(),
+                Err(e) => {
+                    c.emit(NetEvent::FileDone { id, name, path: String::new(), outgoing: true, error: Some(format!("Cannot read file: {e}")) });
+                    return;
+                }
+            };
+            let mut file = match File::open(&path) {
+                Ok(f) => f,
+                Err(e) => {
+                    c.emit(NetEvent::FileDone { id, name, path: String::new(), outgoing: true, error: Some(format!("Cannot open file: {e}")) });
+                    return;
+                }
+            };
+            if let Err(e) = c.send_wire(&Wire::FileStart { id: id.clone(), name: name.clone(), size: total }) {
+                c.emit(NetEvent::FileDone { id, name, path: String::new(), outgoing: true, error: Some(e) });
+                return;
+            }
+            let mut buf = vec![0u8; CHUNK];
+            let mut sent: u64 = 0;
+            let mut chunks = 0u32;
+            loop {
+                if c.cancel.lock().unwrap().get(&id).copied().unwrap_or(false) {
+                    let _ = c.send_wire(&Wire::FileEnd { id: id.clone() });
+                    c.emit(NetEvent::FileDone { id, name, path: String::new(), outgoing: true, error: Some("Canceled".into()) });
+                    return;
+                }
+                let n = match file.read(&mut buf) {
+                    Ok(n) => n,
+                    Err(e) => {
+                        c.emit(NetEvent::FileDone { id, name, path: String::new(), outgoing: true, error: Some(format!("Read error: {e}")) });
+                        return;
+                    }
+                };
+                if n == 0 { break; }
+                let data = hex_encode(&buf[..n]);
+                if let Err(e) = c.send_wire(&Wire::FileChunk { id: id.clone(), data }) {
+                    c.emit(NetEvent::FileDone { id, name, path: String::new(), outgoing: true, error: Some(e) });
+                    return;
+                }
+                sent += n as u64;
+                chunks += 1;
+                if chunks % 4 == 0 || sent >= total {
+                    c.emit(NetEvent::FileProgress { id: id.clone(), received: sent, total, outgoing: true });
+                }
+            }
+            let _ = c.send_wire(&Wire::FileEnd { id: id.clone() });
+            c.cancel.lock().unwrap().remove(&id);
+            c.emit(NetEvent::FileDone { id, name, path: String::new(), outgoing: true, error: None });
+        });
+    }
+}
+
+fn file_name(path: &Path) -> String {
+    path.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "file".into())
+}
+
+fn normalize_endpoint(addr: &str, default_port: u16) -> String {
+    let a = addr.trim().trim_start_matches("tcp://");
+    if a.contains(':') {
+        // IPv6 in brackets is not handled in v0.1
+        a.to_string()
+    } else {
+        format!("{a}:{default_port}")
+    }
+}
+
+fn send_line(stream: &mut TcpStream, msg: &Wire) -> Result<(), String> {
+    let mut s = serde_json::to_string(msg).map_err(|e| e.to_string())?;
+    s.push('\n');
+    stream.write_all(s.as_bytes()).map_err(|e| e.to_string())?;
+    stream.flush().map_err(|e| e.to_string())
+}
+
+fn read_wire(reader: &mut BufReader<TcpStream>) -> Result<Wire, String> {
+    let mut line = String::new();
+    let n = reader.read_line(&mut line).map_err(|e| e.to_string())?;
+    if n == 0 {
+        return Err("Connection closed".into());
+    }
+    serde_json::from_str(line.trim()).map_err(|e| format!("Bad message: {e}"))
+}
+
+fn discovery_loop(c: Arc<Ctx>, sock: UdpSocket) {
+    let _ = sock.set_broadcast(true);
+    let _ = sock.set_read_timeout(Some(Duration::from_millis(400)));
+    let mut last_announce = Instant::now() - Duration::from_secs(10);
+    let mut buf = [0u8; 2048];
+    loop {
+        let (enabled, udp_port) = {
+            let sh = c.shared.lock().unwrap();
+            (sh.discovery_enabled, sh.udp_port)
+        };
+        if enabled && last_announce.elapsed() >= Duration::from_secs(2) {
+            let pairing = c.shared.lock().unwrap().pairing_code.is_some();
+            let msg = Announce {
+                magic: DISCOVERY_MAGIC.into(),
+                id: c.own_id.clone(),
+                name: c.own_name.clone(),
+                platform: std::env::consts::OS.into(),
+                version: PROTOCOL_VERSION.into(),
+                tcp_port: c.own_port,
+                pairing,
+            };
+            if let Ok(json) = serde_json::to_vec(&msg) {
+                let _ = sock.send_to(&json, ("255.255.255.255", udp_port));
+                let _ = sock.send_to(&json, ("127.0.0.1", udp_port));
+            }
+            last_announce = Instant::now();
+        }
+        match sock.recv_from(&mut buf) {
+            Ok((n, from)) => {
+                if let Ok(a) = serde_json::from_slice::<Announce>(&buf[..n]) {
+                    if a.magic != DISCOVERY_MAGIC || a.id == c.own_id {
+                        continue;
+                    }
+                    let is_new = {
+                        let mut sh = c.shared.lock().unwrap();
+                        let is_new = !sh.discovered.contains_key(&a.id);
+                        sh.discovered.insert(a.id.clone(), DiscoveredPeer {
+                            id: a.id,
+                            name: a.name,
+                            address: from.ip().to_string(),
+                            tcp_port: a.tcp_port,
+                            platform: a.platform,
+                            pairing: a.pairing,
+                            last_seen: Instant::now(),
+                        });
+                        is_new
+                    };
+                    if is_new {
+                        c.emit(NetEvent::PeerFound);
+                    }
+                }
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock || e.kind() == std::io::ErrorKind::TimedOut => {}
+            Err(_) => thread::sleep(Duration::from_millis(200)),
+        }
+    }
+}
+
+fn handle_connection(c: Arc<Ctx>, stream: TcpStream, outgoing: bool, code: Option<String>) {
+    let mut writer_stream = match stream.try_clone() {
+        Ok(s) => s,
+        Err(e) => { c.emit(NetEvent::Error(format!("Socket clone failed: {e}"))); return; }
+    };
+    let mut reader = BufReader::new(stream);
+    let remote_ip = reader.get_ref().peer_addr().map(|a| a.ip().to_string()).unwrap_or_else(|_| "?".into());
+    let hello = Wire::Hello {
+        device_id: c.own_id.clone(),
+        name: c.own_name.clone(),
+        platform: std::env::consts::OS.into(),
+        version: PROTOCOL_VERSION.into(),
+        tcp_port: c.own_port,
+    };
+
+    if outgoing {
+        if let Err(e) = send_line(&mut writer_stream, &hello) {
+            c.emit(NetEvent::PairingResult { ok: false, message: format!("Handshake failed: {e}") });
+            return;
+        }
+        let ack = match read_wire(&mut reader) {
+            Ok(w) => w,
+            Err(e) => { c.emit(NetEvent::PairingResult { ok: false, message: format!("No answer from device: {e}") }); return; }
+        };
+        let (rid, rname, rport, rpaired, rpairing) = match ack {
+            Wire::HelloAck { device_id, name, tcp_port, paired, pairing, .. } => (device_id, name, tcp_port, paired, pairing),
+            Wire::PairErr { reason } => { c.emit(NetEvent::PairingResult { ok: false, message: reason }); return; }
+            _ => { c.emit(NetEvent::PairingResult { ok: false, message: "Unexpected handshake reply".into() }); return; }
+        };
+        let known = c.shared.lock().unwrap().paired.iter().find(|p| p.id == rid).cloned();
+        if rpaired || known.is_some() {
+            let mut p = known.unwrap_or(Peer { id: rid.clone(), name: rname.clone(), address: String::new(), tcp_port: rport, platform: String::new(), paired_at: now_ms(), last_seen: now_ms() });
+            p.name = rname;
+            p.address = remote_ip.clone();
+            p.tcp_port = rport;
+            p.last_seen = now_ms();
+            c.upsert_paired(p.clone());
+            c.set_active(&p, &format!("{remote_ip}:{rport}"), &writer_stream);
+            c.emit(NetEvent::PairingResult { ok: true, message: format!("Connected to {}", p.name) });
+            read_loop(c, reader, p.id);
+        } else if rpairing {
+            let code = match code {
+                Some(c0) => c0,
+                None => { c.emit(NetEvent::PairingResult { ok: false, message: "This device is in pairing mode. Enter its 6-digit code.".into() }); return; }
+            };
+            if let Err(e) = send_line(&mut writer_stream, &Wire::PairReq { code, device_id: c.own_id.clone(), name: c.own_name.clone(), tcp_port: c.own_port }) {
+                c.emit(NetEvent::PairingResult { ok: false, message: e });
+                return;
+            }
+            match read_wire(&mut reader) {
+                Ok(Wire::PairOk { device_id, name, tcp_port }) => {
+                    let p = Peer { id: device_id, name, address: remote_ip.clone(), tcp_port, platform: String::new(), paired_at: now_ms(), last_seen: now_ms() };
+                    c.upsert_paired(p.clone());
+                    c.set_active(&p, &format!("{remote_ip}:{tcp_port}"), &writer_stream);
+                    c.emit(NetEvent::PairingResult { ok: true, message: format!("Paired with {}", p.name) });
+                    read_loop(c, reader, p.id);
+                }
+                Ok(Wire::PairErr { reason }) => c.emit(NetEvent::PairingResult { ok: false, message: reason }),
+                Ok(_) => c.emit(NetEvent::PairingResult { ok: false, message: "Unexpected pairing reply".into() }),
+                Err(e) => c.emit(NetEvent::PairingResult { ok: false, message: format!("Pairing failed: {e}") }),
+            }
+        } else {
+            c.emit(NetEvent::PairingResult { ok: false, message: "This device is not accepting pairing. Turn on 'Allow pairing' there first.".into() });
+        }
+    } else {
+        // Incoming: expect Hello
+        let hello_msg = match read_wire(&mut reader) {
+            Ok(w) => w,
+            Err(_) => return,
+        };
+        let (did, dname, dport) = match hello_msg {
+            Wire::Hello { device_id, name, tcp_port, .. } => (device_id, name, tcp_port),
+            _ => { let _ = send_line(&mut writer_stream, &Wire::PairErr { reason: "Expected hello".into() }); return; }
+        };
+        if did == c.own_id {
+            return;
+        }
+        let known = c.shared.lock().unwrap().paired.iter().find(|p| p.id == did).cloned();
+        let (pairing_code, pairing_on) = {
+            let sh = c.shared.lock().unwrap();
+            (sh.pairing_code.clone(), sh.pairing_code.is_some())
+        };
+        let ack = Wire::HelloAck {
+            device_id: c.own_id.clone(),
+            name: c.own_name.clone(),
+            platform: std::env::consts::OS.into(),
+            version: PROTOCOL_VERSION.into(),
+            tcp_port: c.own_port,
+            paired: known.is_some(),
+            pairing: pairing_on,
+        };
+        if send_line(&mut writer_stream, &ack).is_err() {
+            return;
+        }
+        if let Some(mut p) = known {
+            p.name = dname;
+            p.address = remote_ip.clone();
+            p.tcp_port = dport;
+            p.last_seen = now_ms();
+            c.upsert_paired(p.clone());
+            c.set_active(&p, &format!("{remote_ip}:{dport}"), &writer_stream);
+            read_loop(c, reader, p.id);
+        } else if let Some(expected) = pairing_code {
+            match read_wire(&mut reader) {
+                Ok(Wire::PairReq { code, device_id, name, tcp_port }) => {
+                    if device_id != did || code.trim() != expected {
+                        let _ = send_line(&mut writer_stream, &Wire::PairErr { reason: "That code is not right. Check the 6 digits on the other computer.".into() });
+                        c.emit(NetEvent::PairingResult { ok: false, message: format!("Pairing failed for {name}: wrong code") });
+                        return;
+                    }
+                    let p = Peer { id: did, name, address: remote_ip.clone(), tcp_port, platform: String::new(), paired_at: now_ms(), last_seen: now_ms() };
+                    let _ = send_line(&mut writer_stream, &Wire::PairOk { device_id: c.own_id.clone(), name: c.own_name.clone(), tcp_port: c.own_port });
+                    c.upsert_paired(p.clone());
+                    c.set_active(&p, &format!("{remote_ip}:{tcp_port}"), &writer_stream);
+                    c.emit(NetEvent::PairingResult { ok: true, message: format!("Paired with {}", p.name) });
+                    read_loop(c, reader, p.id);
+                }
+                _ => { let _ = send_line(&mut writer_stream, &Wire::PairErr { reason: "Pairing was canceled".into() }); }
+            }
+        } else {
+            let _ = send_line(&mut writer_stream, &Wire::PairErr { reason: "Not paired. Turn on 'Allow pairing' on this computer and try again.".into() });
+        }
+    }
+}
+
+fn read_loop(c: Arc<Ctx>, mut reader: BufReader<TcpStream>, peer_id: String) {
+    let mut incoming: HashMap<String, (File, u64, u64, String)> = HashMap::new();
+    let reason;
+    loop {
+        match read_wire(&mut reader) {
+            Ok(Wire::Clip { text }) => {
+                let from = c.shared.lock().unwrap().active.as_ref().map(|a| a.name.clone()).unwrap_or_else(|| "peer".into());
+                c.emit(NetEvent::ClipReceived { from, text });
+            }
+            Ok(Wire::ClipImage { width, height, png }) => {
+                match hex_decode(&png) {
+                    Ok(bytes) => {
+                        let from = c.shared.lock().unwrap().active.as_ref().map(|a| a.name.clone()).unwrap_or_else(|| "peer".into());
+                        c.emit(NetEvent::ClipImageReceived { from, width: width as usize, height: height as usize, png: bytes });
+                    }
+                    Err(e) => c.emit(NetEvent::Error(format!("Bad clipboard image: {e}"))),
+                }
+            }
+            Ok(Wire::Drop { text }) => {
+                let from = c.shared.lock().unwrap().active.as_ref().map(|a| a.name.clone()).unwrap_or_else(|| "peer".into());
+                c.emit(NetEvent::DropReceived { from, text });
+            }
+            Ok(Wire::TerminalReq { id, command }) => {
+                let allowed = c.shared.lock().unwrap().allow_remote_terminal;
+                if !allowed {
+                    let _ = c.send_wire(&Wire::TerminalRes { id, command, ok: false, output: "Remote terminal is turned off on this computer (Terminal → Allow remote commands).".into(), code: -1 });
+                } else {
+                    let c2 = c.clone();
+                    thread::spawn(move || {
+                        let (output, code) = crate::services::terminal::run_blocking(&command);
+                        let _ = c2.send_wire(&Wire::TerminalRes { id, command, ok: true, output, code });
+                    });
+                }
+            }
+            Ok(Wire::TerminalRes { id: _, command, ok, output, code }) => {
+                c.emit(NetEvent::TerminalResult { command, output, code, ok });
+            }
+            Ok(Wire::Ping) => { let _ = c.send_wire(&Wire::Pong); }
+            Ok(Wire::Pong) => {}
+            Ok(Wire::FileStart { id, name, size }) => {
+                let dir = c.shared.lock().unwrap().received_dir.clone();
+                let _ = fs::create_dir_all(&dir);
+                let path = unique_path(&dir, &name);
+                match OpenOptions::new().create_new(true).write(true).open(&path) {
+                    Ok(f) => {
+                        let pstr = path.to_string_lossy().to_string();
+                        incoming.insert(id.clone(), (f, 0, size, pstr.clone()));
+                        c.emit(NetEvent::FileIncoming { id, name, size, path: pstr });
+                    }
+                    Err(e) => {
+                        c.emit(NetEvent::FileDone { id, name, path: String::new(), outgoing: false, error: Some(format!("Cannot create file: {e}")) });
+                    }
+                }
+            }
+            Ok(Wire::FileChunk { id, data }) => {
+                if let Some((f, received, total, path)) = incoming.get_mut(&id) {
+                    let bytes = match hex_decode(&data) {
+                        Ok(b) => b,
+                        Err(e) => {
+                            c.emit(NetEvent::FileDone { id: id.clone(), name: file_name(Path::new(path)), path: path.clone(), outgoing: false, error: Some(format!("Corrupt chunk: {e}")) });
+                            incoming.remove(&id);
+                            continue;
+                        }
+                    };
+                    if let Err(e) = f.write_all(&bytes) {
+                        c.emit(NetEvent::FileDone { id: id.clone(), name: file_name(Path::new(path)), path: path.clone(), outgoing: false, error: Some(format!("Write error: {e}")) });
+                        incoming.remove(&id);
+                        continue;
+                    }
+                    *received += bytes.len() as u64;
+                    let (r, t) = (*received, *total);
+                    c.emit(NetEvent::FileProgress { id: id.clone(), received: r, total: t, outgoing: false });
+                }
+            }
+            Ok(Wire::FileEnd { id }) => {
+                if let Some((mut f, received, total, path)) = incoming.remove(&id) {
+                    let _ = f.flush();
+                    let name = file_name(Path::new(&path));
+                    let err = if received < total { Some(format!("Incomplete: got {} of {} bytes", received, total)) } else { None };
+                    c.emit(NetEvent::FileDone { id, name, path, outgoing: false, error: err });
+                }
+            }
+            Ok(Wire::Bye) => { reason = "The other device disconnected".into(); break; }
+            Ok(Wire::Hello { .. }) | Ok(Wire::HelloAck { .. }) | Ok(Wire::PairReq { .. }) | Ok(Wire::PairOk { .. }) | Ok(Wire::PairErr { .. }) => {}
+            Err(e) => { reason = if e.contains("closed") { "Connection closed".into() } else { e }; break; }
+        }
+    }
+    for (_, (_, _, _, path)) in incoming {
+        let _ = fs::remove_file(&path);
+    }
+    c.clear_active(&peer_id, &reason);
+}
+
+pub fn unique_path(dir: &Path, name: &str) -> PathBuf {
+    let safe: String = Path::new(name).file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "file".into())
+        .chars().map(|ch| if ch.is_control() { '_' } else { ch }).collect();
+    let safe = if safe.trim().is_empty() { "file".to_string() } else { safe };
+    let mut p = dir.join(&safe);
+    if !p.exists() {
+        return p;
+    }
+    let path = Path::new(&safe);
+    let stem = path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "file".into());
+    let ext = path.extension().map(|s| format!(".{}", s.to_string_lossy())).unwrap_or_default();
+    for i in 1..10000 {
+        p = dir.join(format!("{stem} ({i}){ext}"));
+        if !p.exists() {
+            return p;
+        }
+    }
+    dir.join(format!("{}-{}{}", stem, new_id("f"), ext))
+}
+
+pub fn hex_encode(data: &[u8]) -> String {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut s = String::with_capacity(data.len() * 2);
+    for &b in data {
+        s.push(HEX[(b >> 4) as usize] as char);
+        s.push(HEX[(b & 0xf) as usize] as char);
+    }
+    s
+}
+
+pub fn hex_decode(s: &str) -> Result<Vec<u8>, String> {
+    let bytes = s.as_bytes();
+    if bytes.len() % 2 != 0 {
+        return Err("odd hex length".into());
+    }
+    let mut out = Vec::with_capacity(bytes.len() / 2);
+    let val = |c: u8| -> Result<u8, String> {
+        match c {
+            b'0'..=b'9' => Ok(c - b'0'),
+            b'a'..=b'f' => Ok(c - b'a' + 10),
+            b'A'..=b'F' => Ok(c - b'A' + 10),
+            _ => Err("invalid hex digit".into()),
+        }
+    };
+    for pair in bytes.chunks(2) {
+        out.push((val(pair[0])? << 4) | val(pair[1])?);
+    }
+    Ok(out)
+}
+
+pub fn random_pairing_code() -> String {
+    let t = now_ms() as u64;
+    let h = (t ^ (t >> 7) ^ (std::process::id() as u64) << 13) % 900_000 + 100_000;
+    format!("{h:06}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hex_roundtrip() {
+        let data: Vec<u8> = (0u8..=255).collect();
+        let enc = hex_encode(&data);
+        assert_eq!(enc.len(), 512);
+        assert_eq!(hex_decode(&enc).unwrap(), data);
+        assert!(hex_decode("abc").is_err());
+        assert!(hex_decode("zz").is_err());
+    }
+
+    #[test]
+    fn wire_roundtrip() {
+        let msgs = vec![
+            Wire::Clip { text: "hello\nworld".into() },
+            Wire::FileChunk { id: "f1".into(), data: "00ff".into() },
+            Wire::PairReq { code: "123456".into(), device_id: "d".into(), name: "n".into(), tcp_port: 47801 },
+            Wire::ClipImage { width: 2, height: 2, png: "89504e47".into() },
+            Wire::TerminalReq { id: "t1".into(), command: "echo hi".into() },
+            Wire::TerminalRes { id: "t1".into(), command: "echo hi".into(), ok: true, output: "hi\n".into(), code: 0 },
+        ];
+        for m in msgs {
+            let s = serde_json::to_string(&m).unwrap();
+            let back: Wire = serde_json::from_str(&s).unwrap();
+            assert_eq!(format!("{m:?}"), format!("{back:?}"));
+        }
+    }
+
+    #[test]
+    fn endpoints() {
+        assert_eq!(normalize_endpoint("192.168.1.5", 47801), "192.168.1.5:47801");
+        assert_eq!(normalize_endpoint("192.168.1.5:5000", 47801), "192.168.1.5:5000");
+        assert_eq!(normalize_endpoint(" tcp://10.0.0.2 ", 47801), "10.0.0.2:47801");
+    }
+
+    fn wait_for<F: Fn(&NetEvent) -> bool>(rx: &std::sync::mpsc::Receiver<AppEvent>, secs: u64, pred: F) -> Option<NetEvent> {
+        let start = Instant::now();
+        while start.elapsed() < Duration::from_secs(secs) {
+            while let Ok(ev) = rx.try_recv() {
+                if let AppEvent::Net(ne) = ev {
+                    if pred(&ne) {
+                        return Some(ne);
+                    }
+                }
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
+        None
+    }
+
+    #[test]
+    fn two_peers_pair_sync_clip_drop_and_file() {
+        let ctx = egui::Context::default();
+        let (tx_a, rx_a) = std::sync::mpsc::channel::<AppEvent>();
+        let (tx_b, rx_b) = std::sync::mpsc::channel::<AppEvent>();
+        let dir_a = std::env::temp_dir().join(format!("tdn-net-a-{}", now_ms()));
+        let dir_b = std::env::temp_dir().join(format!("tdn-net-b-{}", now_ms()));
+        fs::create_dir_all(&dir_a).unwrap();
+        fs::create_dir_all(&dir_b).unwrap();
+        let a = NetHandle::start(NetStart {
+            device_id: "peer-a".into(), device_name: "Computer A".into(), tcp_port: 47920, udp_port: 47922,
+            discovery_enabled: false, pairing_code: Some("123456".into()), paired: vec![], received_dir: dir_a.clone(), allow_remote_terminal: true,
+        }, tx_a, ctx.clone()).unwrap();
+        let b = NetHandle::start(NetStart {
+            device_id: "peer-b".into(), device_name: "Computer B".into(), tcp_port: 47921, udp_port: 47923,
+            discovery_enabled: false, pairing_code: None, paired: vec![], received_dir: dir_b.clone(), allow_remote_terminal: false,
+        }, tx_b, ctx.clone()).unwrap();
+        b.connect("127.0.0.1:47920", Some("123456".into()));
+        assert!(wait_for(&rx_a, 5, |e| matches!(e, NetEvent::Connected { .. })).is_some(), "A did not connect");
+        assert!(wait_for(&rx_b, 5, |e| matches!(e, NetEvent::Connected { .. })).is_some(), "B did not connect");
+        assert!(a.is_paired("peer-b"));
+        assert!(b.is_paired("peer-a"));
+        assert!(a.active().is_some() && b.active().is_some());
+
+        assert!(b.send_clip("hello from B"));
+        match wait_for(&rx_a, 5, |e| matches!(e, NetEvent::ClipReceived { .. })) {
+            Some(NetEvent::ClipReceived { text, .. }) => assert_eq!(text, "hello from B"),
+            other => panic!("no clip: {other:?}"),
+        }
+        assert!(a.send_drop("hi B"));
+        match wait_for(&rx_b, 5, |e| matches!(e, NetEvent::DropReceived { .. })) {
+            Some(NetEvent::DropReceived { text, .. }) => assert_eq!(text, "hi B"),
+            other => panic!("no drop: {other:?}"),
+        }
+
+        // Clipboard image (PNG over the wire).
+        let rgba = vec![200u8; 4 * 4 * 4];
+        let png = crate::services::clipboard::encode_png(4, 4, &rgba).unwrap();
+        assert!(b.send_clip_image(4, 4, &png));
+        match wait_for(&rx_a, 5, |e| matches!(e, NetEvent::ClipImageReceived { .. })) {
+            Some(NetEvent::ClipImageReceived { width, height, png, .. }) => {
+                assert_eq!((width, height), (4, 4));
+                let dec = image::load_from_memory(&png).unwrap().to_rgba8();
+                assert_eq!(dec.dimensions(), (4, 4));
+            }
+            other => panic!("no clip image: {other:?}"),
+        }
+
+        // Remote terminal: B asks A (which allows it) to run a command.
+        assert!(b.run_remote("echo twin-remote-ok"));
+        match wait_for(&rx_b, 8, |e| matches!(e, NetEvent::TerminalResult { .. })) {
+            Some(NetEvent::TerminalResult { ok, output, code, .. }) => {
+                assert!(ok, "remote terminal failed: {output}");
+                assert_eq!(code, 0);
+                assert!(output.to_lowercase().contains("twin-remote-ok"), "output: {output}");
+            }
+            other => panic!("no terminal result: {other:?}"),
+        }
+
+        let src = std::env::temp_dir().join(format!("tdn-src-{}.bin", now_ms()));
+        let data: Vec<u8> = (0..300_000u32).map(|i| (i * 31 % 251) as u8).collect();
+        fs::write(&src, &data).unwrap();
+        b.send_file("file-1".into(), src.clone());
+        let mut got_path = String::new();
+        let done = wait_for(&rx_a, 10, |e| matches!(e, NetEvent::FileDone { outgoing: false, .. }));
+        match done {
+            Some(NetEvent::FileDone { path, error, .. }) => {
+                assert!(error.is_none(), "receive error: {error:?}");
+                got_path = path;
+            }
+            other => panic!("no file done: {other:?}"),
+        }
+        let received = fs::read(&got_path).unwrap();
+        assert_eq!(received.len(), data.len());
+        assert_eq!(received, data);
+        let _ = fs::remove_file(&src);
+        let _ = fs::remove_file(&got_path);
+        let _ = fs::remove_dir_all(&dir_a);
+        let _ = fs::remove_dir_all(&dir_b);
+    }
+
+    #[test]
+    fn wrong_pairing_code_is_rejected() {
+        let ctx = egui::Context::default();
+        let (tx_a, rx_a) = std::sync::mpsc::channel::<AppEvent>();
+        let (tx_b, rx_b) = std::sync::mpsc::channel::<AppEvent>();
+        let dir = std::env::temp_dir().join(format!("tdn-net-c-{}", now_ms()));
+        fs::create_dir_all(&dir).unwrap();
+        let a = NetHandle::start(NetStart {
+            device_id: "peer-a2".into(), device_name: "A2".into(), tcp_port: 47930, udp_port: 47932,
+            discovery_enabled: false, pairing_code: Some("654321".into()), paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false,
+        }, tx_a, ctx.clone()).unwrap();
+        let _b = NetHandle::start(NetStart {
+            device_id: "peer-b2".into(), device_name: "B2".into(), tcp_port: 47931, udp_port: 47933,
+            discovery_enabled: false, pairing_code: None, paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false,
+        }, tx_b, ctx.clone()).unwrap();
+        _b.connect("127.0.0.1:47930", Some("000000".into()));
+        let res = wait_for(&rx_b, 5, |e| matches!(e, NetEvent::PairingResult { .. }));
+        match res {
+            Some(NetEvent::PairingResult { ok, .. }) => assert!(!ok),
+            other => panic!("expected pairing failure, got {other:?}"),
+        }
+        assert!(!a.is_paired("peer-b2"));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn unique_names() {
+        let dir = std::env::temp_dir().join(format!("tdn-test-{}", now_ms()));
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("a.txt"), b"x").unwrap();
+        let p = unique_path(&dir, "a.txt");
+        assert_eq!(p.file_name().unwrap().to_string_lossy(), "a (1).txt");
+        let _ = fs::remove_dir_all(&dir);
+    }
+}

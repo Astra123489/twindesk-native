@@ -1,0 +1,11 @@
+# Build output (large)
+native/target/
+
+# Local assistant memory / session data
+.workbuddy-ai/
+
+# Local OS/editor noise
+*.tmp
+*.log
+.DS_Store
+Thumbs.db

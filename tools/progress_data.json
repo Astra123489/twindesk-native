@@ -1,0 +1,63 @@
+{
+  "current_phase": "Phase 2 — Desktop polish & background service",
+  "status": "In progress",
+  "next_milestone": "Phase 3 desktop parity: Flick/Drive/shared folders, Windows toast mirroring, device Overview/Debug; then Phase 4 TLS, tdv2 input and screen streaming",
+  "phases": [
+    {
+      "id": "0",
+      "name": "Inventory & baseline",
+      "weight": 10,
+      "percent": 100,
+      "status": "done",
+      "note": "Repo cloned, 46 pages / 3,319 UI strings extracted, Electron baseline measured (895.6 MB WS / 452.3 MB private / 8 processes)."
+    },
+    {
+      "id": "1",
+      "name": "Vault & native core",
+      "weight": 25,
+      "percent": 100,
+      "status": "done",
+      "note": "Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.2.0) built, tested (7 tests) and benchmarked at 72.6 MB WS / 83.7 MB private / 1 process."
+    },
+    {
+      "id": "2",
+      "name": "Desktop polish & background service",
+      "weight": 10,
+      "percent": 30,
+      "status": "in progress",
+      "note": "Theme, accent, tray, close-to-tray, autostart, clipboard filters/limits, Home deck customization and settings persistence work. Full Settings, 18 languages, updater and installer remain."
+    },
+    {
+      "id": "3",
+      "name": "Desktop feature parity",
+      "weight": 20,
+      "percent": 28,
+      "status": "in progress",
+      "note": "Clipboard text + live images, excluded-app/size filters, chunked native file transfer, in-app notifications, Drop and a customizable Home deck work. Encrypted history, Flick/Drive/shared folders, OS toasts and device Overviews remain."
+    },
+    {
+      "id": "4",
+      "name": "Screen, input & ReZume",
+      "weight": 15,
+      "percent": 15,
+      "status": "in progress",
+      "note": "Local GDI screen preview and remote command execution over the peer session work. Remote screen streaming, tdv2 input, virtual display, SSH terminal and ReZume remain."
+    },
+    {
+      "id": "5",
+      "name": "Phones, web, audio & camera",
+      "weight": 12,
+      "percent": 0,
+      "status": "planned",
+      "note": "Android bridge, iPhone/ANCS, TwinDesk Web, Mesh, audio/mic, camera/webcam, gamepad and remote/Deck are not yet ported."
+    },
+    {
+      "id": "6",
+      "name": "Advanced & ecosystem",
+      "weight": 8,
+      "percent": 0,
+      "status": "planned",
+      "note": "AirPlay, SMB, Login & UAC, Phone unlock, plugins, Local API/MCP/CLI, auto-update and editions packaging remain."
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+---
+type: migration
+tags: ["twindesk", "migration", "parity"]
+---
+
+# Parity Matrix
+
+> [!warning] The honest scoreboard
+> Native TwinDesk v0.1 has **2 working**, **10 partial** and **34 planned** page equivalents out of **46**. The vault catalogues everything; the binary does not yet implement everything. This table is the contract for closing the gap.
+
+## Page parity
+
+| Page | ID | Native | What exists in native v0.1 / what is missing | Phase |
+|---|---|---|---|---:|---|
+| [[02 UI/Pages/about - About\|About]] | `about` | `working` | Native version, license, upstream commit, live RAM comparison and links. | 1 |
+| [[02 UI/Pages/apps - Apps\|Apps]] | `apps` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 4 |
+| [[02 UI/Pages/audio - Audio\|Audio]] | `audio` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
+| [[02 UI/Pages/clipboard - Clipboard\|Clipboard]] | `clipboard` | `partial` | Live text and PNG image capture/sync, history with pin/copy/delete/clear, max text size and excluded-app filter. Image history is placeholder-only; encrypted history, per-app queueing and queue-while-away remain. | 3 |
+| [[02 UI/Pages/cursor - Mouse\|Mouse]] | `cursor` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 4 |
+| [[02 UI/Pages/files - File Sharing\|File Sharing]] | `files` | `partial` | Native file picker, drag-and-drop queue, chunked transfer to native peers, local receive-folder test copy, pause/cancel and transfer list. Drive, File Shelf, Flick, QR share, shared folders, Explorer integration and resume are not yet ported. | 3 |
+| [[02 UI/Pages/general - General\|General]] | `general` | `partial` | Theme, accent, start-with-Windows, received folder, discovery port, clipboard sync, notifications, reset, open data folder. Many upstream settings (permissions, firewall, Bluetooth roles, helper/VDD installers, Tailscale, encoder) are not yet ported. | 2 |
+| [[02 UI/Pages/keyboard - Keyboard\|Keyboard]] | `keyboard` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 4 |
+| [[02 UI/Pages/mount - Mount\|Mount]] | `mount` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
+| [[02 UI/Pages/multi - Multi-device\|Multi-device]] | `multi` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 6 |
+| [[02 UI/Pages/notifications - Notifications\|Notifications]] | `notifications` | `partial` | In-app notification center for native events. Windows toast mirroring, phone notification mirroring, per-app rules, quiet hours and OTP copy are not yet ported. | 3 |
+| [[02 UI/Pages/connection - Connection\|Connection]] | `connection` | `partial` | LAN UDP discovery, connect-by-address, 6-digit pairing and paired devices work between native TwinDesk instances. Android/iOS, Bluetooth, Wi-Fi Direct, hotspot, QR and Tailscale are not yet ported. | 3 |
+| [[02 UI/Pages/phone - Phone\|Phone]] | `phone` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 6 |
+| [[02 UI/Pages/mac-pc - Receive screen\|Receive screen]] | `mac-pc` | `partial` | Native page captures and shows this computer's own monitor (GDI). Receiving/controlling another computer's screen is not yet ported. | 4 |
+| [[02 UI/Pages/pc-mac - Share screen\|Share screen]] | `pc-mac` | `partial` | Native page captures and shows this computer's own monitor (GDI). Sharing/encoding (H.264/H.265, virtual display) to another device is not yet ported. | 4 |
+| [[02 UI/Pages/terminal - Terminal\|Terminal]] | `terminal` | `partial` | Local cmd /C runner and remote command execution over the native peer session (opt-in on the target). Upstream passwordless SSH terminal and interactive remote PTY remain. | 4 |
+| [[02 UI/Pages/ancs-home - Home\|Home]] | `ancs-home` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
+| [[02 UI/Pages/ios-papps - Apps\|Apps]] | `ios-papps` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
+| [[02 UI/Pages/calls - Calls\|Calls]] | `calls` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
+| [[02 UI/Pages/ios-calls - Calls\|Calls]] | `ios-calls` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
+| [[02 UI/Pages/camera - Camera & Controller\|Camera & Controller]] | `camera` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
+| [[02 UI/Pages/debug - Debug\|Debug]] | `debug` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 3 |
+| [[02 UI/Pages/deck - Deck\|Deck]] | `deck` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
+| [[02 UI/Pages/android-overview - Overview\|Overview]] | `android-overview` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
+| [[02 UI/Pages/ios-overview - Overview\|Overview]] | `ios-overview` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
+| [[02 UI/Pages/overview - Overview\|Overview]] | `overview` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 3 |
+| [[02 UI/Pages/tv-overview - Overview\|Overview]] | `tv-overview` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
+| [[02 UI/Pages/drop - Drop\|Drop]] | `drop` | `partial` | Text chat with connected native peers, persisted history. Phone/web Drop targets are not yet ported. | 3 |
+| [[02 UI/Pages/explore - Explore\|Explore]] | `explore` | `working` | Catalog page implemented natively; content is generated from the upstream inventory. | 1 |
+| [[02 UI/Pages/fullkvm - Login & UAC\|Login & UAC]] | `fullkvm` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 6 |
+| [[02 UI/Pages/biounlock - Phone unlock\|Phone unlock]] | `biounlock` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 6 |
+| [[02 UI/Pages/home - Home\|Home]] | `home` | `partial` | Native dashboard with a customizable card deck (reorder, hide/show; Ctrl+E), quick actions and live memory. Upstream add/resize cards and arbitrary embedded settings cards are not yet ported. | 3 |
+| [[02 UI/Pages/ios-mirror - Mirroring\|Mirroring]] | `ios-mirror` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
+| [[02 UI/Pages/iossign - TwinDesk iPhone\|TwinDesk iPhone]] | `iossign` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 6 |
+| [[02 UI/Pages/media - Photos\|Photos]] | `media` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
+| [[02 UI/Pages/meshmgr - Mesh manager\|Mesh manager]] | `meshmgr` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 6 |
+| [[02 UI/Pages/messages - Messages\|Messages]] | `messages` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
+| [[02 UI/Pages/ios-messages - Messages\|Messages]] | `ios-messages` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
+| [[02 UI/Pages/mirror - Mirroring\|Mirroring]] | `mirror` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
+| [[02 UI/Pages/papps - Apps\|Apps]] | `papps` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
+| [[02 UI/Pages/pfiles - Phone Files\|Phone Files]] | `pfiles` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
+| [[02 UI/Pages/remote - Remote\|Remote]] | `remote` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
+| [[02 UI/Pages/rezume - ReZume\|ReZume]] | `rezume` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
+| [[02 UI/Pages/activity - Activity\|Activity]] | `activity` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 3 |
+| [[02 UI/Pages/web - TwinDesk Web\|TwinDesk Web]] | `web` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 6 |
+| [[02 UI/Pages/airplay - AirPlay & SMB\|AirPlay & SMB]] | `airplay` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 6 |
+
+## Subsystem parity
+
+| Subsystem | Upstream | Native v0.1 | Status | Phase |
+|---|---|---|---|---:|---|
+| App shell & navigation | Electron BrowserWindow + HTML/CSS/JS | Rust + egui single window, sidebar, pages, palette | `partial` | 1 |
+| Theming & i18n | Aether/Simple + store themes, 18 languages | Dark/light + accent; English only | `partial` | 2 |
+| Settings persistence | `settings.json` validated | `settings.json` per profile (subset) | `partial` | 2 |
+| Tray / background service | Electron Tray + hide-to-tray | Close-to-tray optional (window stays alive); native tray icon | `partial` | 2 |
+| Auto-update | Updater + release channels | Not yet | `planned` | 6 |
+| Discovery | UDP 47801 + mDNS/Tailscale/BLE | UDP broadcast `TWINDESK_NATIVE_DISCOVER_V1` | `partial` | 3 |
+| Pairing & identity | 6-digit code + pinned cert | 6-digit code, persistent device id; no cert pinning | `partial` | 3 |
+| Transport security | TLS/WSS pinned, tdv2 UDP lane | Plain TCP JSON (trusted LAN only) | `planned` | 4 |
+| Clipboard | Text + images, filters, encrypted history | Text, history, pin, sync to native peer | `partial` | 3 |
+| Files | fx2 parallel/resume, Flick, Drive, shared folders | Chunked native transfer, queue, pause, local copy | `partial` | 3 |
+| Notifications | OS toast + phone mirror + rules | In-app event center | `partial` | 3 |
+| Screen / input | H.264/H.265, virtual display, tdv2, phone mirror | Local monitor capture only | `partial` | 4 |
+| Android bridge | Full peer, ADB, calls, SMS, apps, camera | None | `planned` | 5 |
+| iPhone / iPad | ANCS, app, signer | None | `planned` | 5 |
+| TwinDesk Web | `twindesk.local` browser client | None | `planned` | 5 |
+| Mesh | N-device mesh, managers | Single peer | `planned` | 6 |
+| Audio / camera / gamepad | Both-way sound, mic, virtual webcam | None | `planned` | 5 |
+| ReZume | Cross-platform activity handoff | None | `planned` | 5 |
+| AirPlay / SMB | AirPlay receiver, SMB share | None | `planned` | 6 |
+| Login & UAC / Phone unlock | Professional service + biometric | None | `planned` | 6 |
+| Plugins | JS plugin store + phone pages | None | `planned` | 6 |
+| Local API / MCP / CLI | HTTP API, MCP server, CLI plugin | None | `planned` | 6 |
+
+## Definition of done for parity
+
+A page is only `working` when: (1) every control in its vault page note exists, (2) the behaviour in its feature note works against a real peer, (3) regressions are covered by tests, and (4) it has been measured not to regress idle RAM above the budget in [[05 Benchmarks/RAM Reduction Estimate]].
+
+## Related
+
+- [[04 Migration/Migration Roadmap]]
+- [[04 Migration/Risks & Open Questions]]
+- [[01 Product/Feature Inventory]]

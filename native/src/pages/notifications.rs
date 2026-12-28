@@ -1,0 +1,109 @@
+// TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
+use crate::app::TwinDeskApp;
+use crate::model::*;
+use crate::theme;
+use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText, Stroke, Ui};
+
+impl TwinDeskApp {
+    pub(crate) fn page_notifications(&mut self, ui: &mut Ui) {
+        let p = self.p;
+        let items: Vec<AppNotification> = self.data.notifications.clone();
+        let activity: Vec<ActivityItem> = self.data.activity.iter().take(30).cloned().collect();
+        let unread = items.iter().filter(|n| !n.read).count();
+        let mut mark_all = false;
+        let mut clear = false;
+        let mut mark_one: Option<String> = None;
+
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    theme::section_title(ui, &p, "Notifications", Some("In-app notification center for native events. Windows toast mirroring, phone notification mirroring and reply actions are not yet ported."));
+                });
+                ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                    let mut on = self.data.settings.notifications_enabled;
+                    if theme::toggle(ui, &p, &mut on, true) {
+                        self.data.settings.notifications_enabled = on;
+                        self.save();
+                    }
+                });
+            });
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                theme::badge(ui, &p, &format!("{} UNREAD", unread), if unread > 0 { p.accent } else { p.faint });
+                theme::badge(ui, &p, &format!("{} TOTAL", items.len()), p.faint);
+                theme::badge(ui, &p, "IN-APP ONLY · V0.1", p.warn);
+            });
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                if theme::button(ui, &p, "Mark all read", false, false).clicked() { mark_all = true; }
+                if theme::button(ui, &p, "Clear all", false, true).clicked() { clear = true; }
+            });
+        });
+        ui.add_space(12.0);
+
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::section_title(ui, &p, "Inbox", None);
+            if items.is_empty() {
+                ui.add_space(8.0);
+                ui.label(RichText::new("No notifications yet. Connect a computer, receive a file or get a clipboard item and it will show up here.").size(13.0).color(p.muted));
+                ui.add_space(8.0);
+            }
+            for n in &items {
+                let col = match n.kind.as_str() { "good" => p.good, "warn" => p.warn, "bad" => p.bad, _ => p.accent };
+                egui::Frame::new().fill(if n.read { p.inset } else { p.accent_soft }).stroke(Stroke::new(1.0, if n.read { p.border } else { p.accent.linear_multiply(0.5) })).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(10)).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.horizontal(|ui| {
+                        let (r, _) = ui.allocate_exact_size(egui::vec2(10.0, 10.0), egui::Sense::hover());
+                        ui.painter().circle_filled(r.center(), 4.0, if n.read { p.faint } else { col });
+                        ui.vertical(|ui| {
+                            ui.set_width((ui.available_width() - 90.0).max(120.0));
+                            ui.label(theme::strong(n.title.clone(), 13.5, if n.read { p.muted } else { p.text }));
+                            ui.add(egui::Label::new(RichText::new(n.body.clone()).size(12.5).color(p.muted)).wrap());
+                        });
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            ui.label(RichText::new(fmt_ago(n.ts)).size(11.0).color(p.faint));
+                            if !n.read {
+                                if theme::small_button(ui, &p, "Mark read").clicked() { mark_one = Some(n.id.clone()); }
+                            }
+                        });
+                    });
+                });
+                ui.add_space(6.0);
+            }
+        });
+        ui.add_space(12.0);
+
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::section_title(ui, &p, "Activity", Some("Everything the native core has done, newest first."));
+            if activity.is_empty() {
+                ui.label(RichText::new("No activity yet.").size(13.0).color(p.muted));
+            }
+            for a in &activity {
+                ui.horizontal(|ui| {
+                    let col = match a.kind.as_str() { "connection" => p.accent, "clipboard" => Color32::from_rgb(0x30, 0xb0, 0xc7), "files" => Color32::from_rgb(0x64, 0xd2, 0xff), "warn" => p.warn, _ => p.muted };
+                    let (r, _) = ui.allocate_exact_size(egui::vec2(8.0, 8.0), egui::Sense::hover());
+                    ui.painter().circle_filled(r.center(), 3.0, col);
+                    ui.label(RichText::new(a.text.clone()).size(12.5).color(p.text));
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        ui.label(RichText::new(format!("{} · {}", fmt_time(a.ts), a.kind)).size(11.0).color(p.faint));
+                    });
+                });
+            }
+        });
+
+        if mark_all {
+            for n in self.data.notifications.iter_mut() { n.read = true; }
+            self.save();
+        }
+        if clear {
+            self.data.notifications.clear();
+            self.save();
+        }
+        if let Some(id) = mark_one {
+            if let Some(n) = self.data.notifications.iter_mut().find(|n| n.id == id) { n.read = true; self.save(); }
+        }
+    }
+}

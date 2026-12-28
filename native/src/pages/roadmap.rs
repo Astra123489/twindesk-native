@@ -1,0 +1,82 @@
+// TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
+use crate::app::TwinDeskApp;
+use crate::theme;
+use eframe::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Stroke, Ui};
+
+const PHASES: &[(&str, u32, f32, &str, &str)] = &[
+    ("Phase 0 — Inventory & baseline", 10, 100.0, "done", "Repo cloned, 46 pages / 3,319 UI strings extracted, Electron baseline measured (895.6 MB WS / 452.3 MB private, 8 processes)."),
+    ("Phase 1 — Vault & native core", 25, 100.0, "done", "Vault complete (85 notes + canvas + Progress card). Native Rust/egui core v0.2.0 built, tested (7 tests) and benchmarked at 72.6 MB WS / 83.7 MB private, 1 process."),
+    ("Phase 2 — Desktop polish & background service", 10, 30.0, "in progress", "Theme, accent, tray, close-to-tray, autostart, clipboard filters/limits, Home deck customization and settings persistence. Full settings, 18 languages, updater and installer remain."),
+    ("Phase 3 — Desktop feature parity", 20, 28.0, "in progress", "Clipboard text + live images, excluded-app/size filters, chunked files, in-app notifications, Drop, customizable Home deck. Encrypted history, Flick/Drive/shared folders, OS toasts and device Overviews remain."),
+    ("Phase 4 — Screen, input & ReZume", 15, 15.0, "in progress", "Local GDI screen preview and remote command execution over the peer session. Remote screen streaming, tdv2 input, virtual display, SSH terminal and ReZume remain."),
+    ("Phase 5 — Phones, web, audio & camera", 12, 0.0, "planned", "Android bridge, iPhone/ANCS, TwinDesk Web, Mesh, audio/mic, camera/webcam, gamepad, remote and Deck."),
+    ("Phase 6 — Advanced & ecosystem", 8, 0.0, "planned", "AirPlay, SMB, Login & UAC, Phone unlock, plugins, Local API/MCP/CLI, auto-update and editions packaging."),
+];
+
+impl TwinDeskApp {
+    pub(crate) fn page_roadmap(&mut self, ui: &mut Ui) {
+        let p = self.p;
+        let total_w: f32 = PHASES.iter().map(|x| x.1 as f32).sum();
+        let overall = PHASES.iter().map(|x| x.1 as f32 * x.2 / 100.0).sum::<f32>() / total_w * 100.0;
+
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("MIGRATION PROGRESS").size(10.5).color(p.faint).strong());
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    theme::badge(ui, &p, "v0.2 · NATIVE CORE", p.accent);
+                });
+            });
+            ui.label(theme::strong(format!("{overall:.0}% migrated"), 28.0, p.text));
+            ui.add(egui::Label::new(RichText::new("Same weighted score as TwinDesk-Vault/Progress.md. Honest: the vault catalogues 100% of upstream, while the native binary currently implements a working core.").size(12.5).color(p.muted)).wrap());
+            ui.add_space(6.0);
+            theme::progress_bar(ui, &p, overall / 100.0, ui.available_width(), p.accent);
+        });
+        ui.add_space(12.0);
+
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::section_title(ui, &p, "Stages", Some("Weights sum to 100. Refresh the vault card with: python tools/update_progress.py"));
+            for (name, weight, pct, status, note) in PHASES {
+                let col = match *status { "done" => p.good, "in progress" => p.warn, _ => p.faint };
+                ui.horizontal(|ui| {
+                    ui.label(theme::strong(*name, 13.5, p.text));
+                    theme::badge(ui, &p, &format!("{}% WEIGHT", weight), p.faint);
+                    theme::badge(ui, &p, if *status == "done" { "DONE" } else if *status == "in progress" { "IN PROGRESS" } else { "PLANNED" }, col);
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        ui.label(theme::strong(format!("{pct:.0}%"), 15.0, col));
+                    });
+                });
+                theme::progress_bar(ui, &p, *pct / 100.0, ui.available_width(), col);
+                ui.add_space(2.0);
+                ui.label(RichText::new(*note).size(12.0).color(p.muted));
+                ui.add_space(8.0);
+            }
+        });
+        ui.add_space(12.0);
+
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::section_title(ui, &p, "Not in the native app yet", Some("Catalogued in full, waiting for their phase."));
+            for (title, body) in [
+                ("Phones: Android & iPhone", "Calls, texts, notifications, photos, apps in windows, mirroring, phone files, mount, camera, remote, Deck, phone unlock. Android is a full peer; iPhone works over ANCS Bluetooth, the app, or Web."),
+                ("TwinDesk Web & Mesh", "twindesk.local browser client, multi-device mesh map, one clipboard/notification pool, mesh managers, jump shortcuts."),
+                ("Screen & input transport", "H.264/H.265 streaming, virtual display, tdv2 UDP input, mouse/keyboard sharing, remote terminal over SSH, ReZume handoff."),
+                ("Audio, camera, gamepad", "Sound both ways, microphone, virtual webcam, controllers, calls' audio."),
+                ("AirPlay, SMB, Login & UAC", "AirPlay receiver, SMB share, secure-desktop service, biometric unlock (Professional edition)."),
+                ("Plugins & ecosystem", "Notchie, AI agents, command palette, crossing animations, key mapping, automations, LocalSend, themes; Local API, MCP, CLI."),
+            ] {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("◇").size(13.0).color(p.faint));
+                    ui.vertical(|ui| {
+                        ui.spacing_mut().item_spacing.y = 1.0;
+                        ui.label(theme::strong(title, 13.0, p.text));
+                        ui.label(RichText::new(body).size(12.0).color(p.muted));
+                    });
+                });
+                ui.add_space(2.0);
+            }
+        });
+        let _ = (CornerRadius::same(0), Margin::same(0), Stroke::NONE);
+    }
+}

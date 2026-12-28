@@ -1,0 +1,133 @@
+// TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
+use crate::app::TwinDeskApp;
+use crate::model::*;
+use crate::pages::Page;
+use crate::theme;
+use eframe::egui::{self, Align, Layout, RichText, Ui};
+
+impl TwinDeskApp {
+    pub(crate) fn page_devices(&mut self, ui: &mut Ui) {
+        let p = self.p;
+        let active = self.net.active();
+        let paired = self.net.paired();
+        let mut disconnect = false;
+        let mut forget: Option<String> = None;
+        let mut send_clip = false;
+
+        match &active {
+            None => {
+                theme::card_frame(&p).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.label(theme::strong("No device connected", 17.0, p.text));
+                    ui.add_space(4.0);
+                    ui.label(RichText::new("Pair another computer running TwinDesk Native, then its Overview will appear here. Phones, browsers and upstream Electron peers are not supported yet.").size(13.0).color(p.muted));
+                    ui.add_space(10.0);
+                    if theme::button(ui, &p, "Go to Connection", true, false).clicked() {
+                        self.page = Page::Connection;
+                    }
+                });
+            }
+            Some(a) => {
+                theme::card_frame(&p).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.horizontal(|ui| {
+                        ui.vertical(|ui| {
+                            ui.label(RichText::new("CONNECTED COMPUTER").size(10.5).color(p.faint).strong());
+                            ui.label(theme::strong(a.name.clone(), 24.0, p.text));
+                            ui.label(RichText::new(format!("{} · connected {}s ago", a.address, a.since.elapsed().as_secs())).size(12.5).color(p.muted));
+                        });
+                        ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                            theme::badge(ui, &p, "ONLINE", p.good);
+                        });
+                    });
+                    ui.add_space(10.0);
+                    ui.horizontal_wrapped(|ui| {
+                        if theme::button(ui, &p, "Open Drop", true, false).clicked() {
+                            self.page = Page::Drop;
+                        }
+                        if theme::button(ui, &p, "Send files", false, false).clicked() {
+                            self.page = Page::Files;
+                        }
+                        if theme::button(ui, &p, "Send latest clipboard", false, false).clicked() {
+                            send_clip = true;
+                        }
+                        if theme::button(ui, &p, "Disconnect", false, true).clicked() {
+                            disconnect = true;
+                        }
+                    });
+                });
+                ui.add_space(12.0);
+
+                theme::card_frame(&p).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    theme::section_title(ui, &p, "What is shared with this computer", Some("Native v0.1 only implements the first four rows. Everything else is on the roadmap."));
+                    let rows: [(&str, bool, &str); 11] = [
+                        ("Clipboard (text)", self.data.settings.clipboard_sync, "Working"),
+                        ("Drop (messages & links)", true, "Working"),
+                        ("Files (chunked transfer)", true, "Working"),
+                        ("In-app notifications", self.data.settings.notifications_enabled, "Working"),
+                        ("Remote screen", false, "Planned · phase 4"),
+                        ("Mouse & keyboard sharing", false, "Planned · phase 4"),
+                        ("Remote terminal (SSH)", false, "Planned · phase 4"),
+                        ("Audio, microphone & camera", false, "Planned · phase 5"),
+                        ("Phone calls, texts & notifications", false, "Planned · phase 5"),
+                        ("ReZume & Deck", false, "Planned · phase 5"),
+                        ("Mesh managers & Login/UAC", false, "Planned · phase 6"),
+                    ];
+                    for (name, on, note) in rows {
+                        ui.horizontal(|ui| {
+                            ui.label(RichText::new(if on { "●" } else { "○" }).size(12.0).color(if on { p.good } else { p.faint }));
+                            ui.label(RichText::new(name).size(13.0).color(if on { p.text } else { p.muted }));
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                theme::badge(ui, &p, note, if on { p.good } else { p.faint });
+                            });
+                        });
+                    }
+                });
+            }
+        }
+        ui.add_space(12.0);
+
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::section_title(ui, &p, "All paired computers", None);
+            if paired.is_empty() {
+                ui.label(RichText::new("None yet.").size(13.0).color(p.muted));
+            }
+            for peer in &paired {
+                ui.horizontal(|ui| {
+                    ui.vertical(|ui| {
+                        ui.spacing_mut().item_spacing.y = 0.0;
+                        ui.label(theme::strong(peer.name.clone(), 13.5, p.text));
+                        ui.label(RichText::new(format!("{} · paired {}", peer.endpoint(), fmt_ago(peer.paired_at))).size(11.5).color(p.muted));
+                    });
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if theme::button(ui, &p, "Forget", false, true).clicked() {
+                            forget = Some(peer.id.clone());
+                        }
+                    });
+                });
+            }
+        });
+
+        if send_clip {
+            if let Some(item) = self.data.clipboard.first().cloned() {
+                if self.net.send_clip(&item.text) {
+                    self.data.push_activity("clipboard", "Sent latest clipboard item");
+                    self.save();
+                    self.toast("Latest clipboard item sent");
+                }
+            } else {
+                self.toast("Clipboard history is empty");
+            }
+        }
+        if disconnect {
+            self.net.disconnect();
+        }
+        if let Some(id) = forget {
+            self.data.peers = self.net.forget(&id);
+            self.data.push_activity("connection", "Forgot a paired computer");
+            self.save();
+        }
+    }
+}

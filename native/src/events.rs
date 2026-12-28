@@ -1,0 +1,35 @@
+// TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
+// Events sent from background threads to the UI thread.
+use crate::model::Peer;
+
+#[derive(Clone, Debug)]
+pub struct ClipImage {
+    pub width: usize,
+    pub height: usize,
+    pub png: Vec<u8>,
+}
+
+#[derive(Clone, Debug)]
+pub enum NetEvent {
+    PeerFound,
+    Connected { peer_id: String, name: String, address: String },
+    Disconnected { peer_id: String, reason: String },
+    Paired(Peer),
+    PairingResult { ok: bool, message: String },
+    ClipReceived { from: String, text: String },
+    ClipImageReceived { from: String, width: usize, height: usize, png: Vec<u8> },
+    DropReceived { from: String, text: String },
+    FileIncoming { id: String, name: String, size: u64, path: String },
+    FileProgress { id: String, received: u64, total: u64, outgoing: bool },
+    FileDone { id: String, name: String, path: String, outgoing: bool, error: Option<String> },
+    TerminalResult { command: String, output: String, code: i32, ok: bool },
+    Error(String),
+}
+
+#[derive(Clone, Debug)]
+pub enum AppEvent {
+    Net(NetEvent),
+    ClipboardLocal(String),
+    ClipboardLocalImage(ClipImage),
+    TerminalDone { command: String, output: String, code: i32, remote: bool },
+}

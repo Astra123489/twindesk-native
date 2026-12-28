@@ -1,0 +1,90 @@
+// TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
+use crate::app::TwinDeskApp;
+use crate::model::*;
+use crate::pages::Page;
+use crate::theme;
+use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText, Stroke, Ui};
+
+impl TwinDeskApp {
+    pub(crate) fn page_drop(&mut self, ui: &mut Ui) {
+        let p = self.p;
+        let active = self.net.active();
+        let msgs: Vec<DropMessage> = self.data.drop_messages.clone();
+        let mut send = false;
+
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    theme::section_title(ui, &p, "Drop", Some("One conversation with your connected computer: messages and links, stored locally."));
+                });
+                ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                    if let Some(a) = &active {
+                        theme::badge(ui, &p, &format!("WITH {}", a.name.to_uppercase()), p.good);
+                    } else {
+                        theme::badge(ui, &p, "NOT CONNECTED", p.warn);
+                    }
+                });
+            });
+            ui.add_space(6.0);
+            egui::Frame::new().fill(p.inset).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(12)).inner_margin(Margin::same(12)).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                egui::ScrollArea::vertical().id_salt("drop-scroll").max_height(360.0).stick_to_bottom(true).show(ui, |ui| {
+                    if msgs.is_empty() {
+                        ui.add_space(40.0);
+                        ui.vertical_centered(|ui| {
+                            ui.label(RichText::new("✉").size(26.0).color(p.faint));
+                            ui.label(RichText::new(if active.is_some() { "No messages yet. Say hello or paste a link." } else { "Connect a computer to start a Drop conversation." }).size(13.0).color(p.muted));
+                            ui.add_space(8.0);
+                            if active.is_none() && theme::button(ui, &p, "Go to Connection", false, false).clicked() {
+                                self.page = Page::Connection;
+                            }
+                        });
+                        ui.add_space(40.0);
+                    }
+                    for m in &msgs {
+                        let (fill, tcol) = if m.outgoing {
+                            (p.accent, p.on_accent)
+                        } else {
+                            (if p.dark { p.card_hi } else { Color32::from_rgb(0xee, 0xf1, 0xf6) }, p.text)
+                        };
+                        let align = if m.outgoing { Align::Max } else { Align::Min };
+                        ui.with_layout(Layout::top_down(align), |ui| {
+                            ui.set_max_width(520.0);
+                            egui::Frame::new().fill(fill).corner_radius(CornerRadius::same(12)).inner_margin(Margin::symmetric(12, 8)).show(ui, |ui| {
+                                ui.set_max_width(480.0);
+                                ui.add(egui::Label::new(RichText::new(m.text.clone()).size(13.5).color(tcol)).wrap());
+                            });
+                            ui.label(RichText::new(format!("{} · {}", if m.outgoing { "You" } else { m.peer.as_str() }, fmt_time(m.ts))).size(10.5).color(p.faint));
+                        });
+                        ui.add_space(4.0);
+                    }
+                });
+            });
+            ui.add_space(8.0);
+            let enabled = active.is_some();
+            ui.horizontal(|ui| {
+                let resp = ui.add_enabled(enabled, egui::TextEdit::singleline(&mut self.drop_input).hint_text(if enabled { "Message or link…" } else { "Connect a device first" }).desired_width(ui.available_width() - 96.0).margin(Margin::symmetric(10, 8)));
+                let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                let btn = ui.add_enabled(enabled && !self.drop_input.trim().is_empty(), egui::Button::new(RichText::new("Send").size(13.0).color(p.on_accent).strong()).fill(p.accent).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(76.0, 32.0)));
+                if (btn.clicked() || enter) && enabled && !self.drop_input.trim().is_empty() {
+                    send = true;
+                }
+            });
+        });
+
+        if send {
+            let text = self.drop_input.trim().to_string();
+            if !text.is_empty() && self.net.send_drop(&text) {
+                let peer = self.net.active().map(|a| a.name).unwrap_or_default();
+                self.data.drop_messages.push(DropMessage { id: new_id("d"), text, ts: now_ms(), outgoing: true, peer });
+                self.data.drop_messages.truncate(200);
+                self.drop_input.clear();
+                self.save();
+            } else {
+                self.toast("Not connected");
+            }
+        }
+        let _ = (p.border, Color32::WHITE);
+    }
+}

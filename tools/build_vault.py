@@ -1,0 +1,334 @@
+#!/usr/bin/env python3
+"""Generate the Obsidian TwinDesk vault from vault_data/inventory.json."""
+from __future__ import annotations
+import json
+import os
+import re
+import shutil
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+VAULT = os.path.join(ROOT, "TwinDesk-Vault")
+INV = json.load(open(os.path.join(ROOT, "vault_data", "inventory.json"), encoding="utf-8"))
+
+# Native TwinDesk v0.1 coverage. Keep in sync with native/src/parity.rs.
+STATUS = {
+    "explore": ("working", "Catalog page implemented natively; content is generated from the upstream inventory."),
+    "about": ("working", "Native version, license, upstream commit, live RAM comparison and links."),
+    "home": ("partial", "Native dashboard with a customizable card deck (reorder, hide/show; Ctrl+E), quick actions and live memory. Upstream add/resize cards and arbitrary embedded settings cards are not yet ported."),
+    "connection": ("partial", "LAN UDP discovery, connect-by-address, 6-digit pairing and paired devices work between native TwinDesk instances. Android/iOS, Bluetooth, Wi-Fi Direct, hotspot, QR and Tailscale are not yet ported."),
+    "clipboard": ("partial", "Live text and PNG image capture/sync, history with pin/copy/delete/clear, max text size and excluded-app filter. Image history is placeholder-only; encrypted history, per-app queueing and queue-while-away remain."),
+    "files": ("partial", "Native file picker, drag-and-drop queue, chunked transfer to native peers, local receive-folder test copy, pause/cancel and transfer list. Drive, File Shelf, Flick, QR share, shared folders, Explorer integration and resume are not yet ported."),
+    "drop": ("partial", "Text chat with connected native peers, persisted history. Phone/web Drop targets are not yet ported."),
+    "notifications": ("partial", "In-app notification center for native events. Windows toast mirroring, phone notification mirroring, per-app rules, quiet hours and OTP copy are not yet ported."),
+    "terminal": ("partial", "Local cmd /C runner and remote command execution over the native peer session (opt-in on the target). Upstream passwordless SSH terminal and interactive remote PTY remain."),
+    "general": ("partial", "Theme, accent, start-with-Windows, received folder, discovery port, clipboard sync, notifications, reset, open data folder. Many upstream settings (permissions, firewall, Bluetooth roles, helper/VDD installers, Tailscale, encoder) are not yet ported."),
+    "mac-pc": ("partial", "Native page captures and shows this computer's own monitor (GDI). Receiving/controlling another computer's screen is not yet ported."),
+    "pc-mac": ("partial", "Native page captures and shows this computer's own monitor (GDI). Sharing/encoding (H.264/H.265, virtual display) to another device is not yet ported."),
+}
+DEFAULT_STATUS = ("planned", "Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.")
+
+GROUP_ORDER = ["Start", "Devices", "Screen & Input", "Share", "Multi-device", "System"]
+
+
+def slug_title(t: str) -> str:
+    t = re.sub(r'[\\/:*?"<>|#^\[\]]', "-", t).strip()
+    return re.sub(r"\s+", " ", t) or "Untitled"
+
+
+def page_filename(p: dict) -> str:
+    return f"{p['id']} - {slug_title(p['title'])}"
+
+
+def page_link(p: dict, table: bool = False) -> str:
+    link = f"[[02 UI/Pages/{page_filename(p)}|{p['title']}]]"
+    return link.replace("|", "\\|") if table else link
+
+
+def frontmatter(d: dict) -> str:
+    lines = ["---"]
+    for k, v in d.items():
+        if isinstance(v, list):
+            lines.append(f"{k}: [{', '.join(json.dumps(x, ensure_ascii=False) for x in v)}]")
+        else:
+            lines.append(f"{k}: {json.dumps(v, ensure_ascii=False)}")
+    return "\n".join(lines + ["---", ""])
+
+
+def yaml_safe(s: str) -> str:
+    return s.replace('"', "'").replace("\n", " ")
+
+
+def build_pages():
+    pages_dir = os.path.join(VAULT, "02 UI", "Pages")
+    os.makedirs(pages_dir, exist_ok=True)
+    for p in INV["pages"]:
+        st, note = STATUS.get(p["id"], DEFAULT_STATUS)
+        fm = frontmatter({
+            "type": "page", "id": p["id"], "title": p["title"], "group": p["group"],
+            "source": f"upstream/{p['file']}#L{p['line']}", "native_status": st,
+            "tags": ["twindesk", "page", p["group"].lower().replace(" & ", "-").replace(" ", "-")],
+        })
+        desc = p["desc"] or "(no page description in source)"
+        out = [fm, f"# {p['title']} (`{p['id']}`)", "",
+               f"> **Group:** {p['group']} · **Source:** `upstream/{p['file']}` line {p['line']} · **Native status:** `{st}`", "",
+               "## What it is", "", desc, ""]
+        if p["header"]:
+            out += ["## Behaviour notes from the source", "", "> [!note] Extracted from the module header in the upstream repository.", ""]
+            for ln in p["header"].splitlines():
+                out.append(f"> {ln}")
+            out.append("")
+        if p["heading"] != p["title"]:
+            out += ["## Heading", "", p["heading"], ""]
+        flags = []
+        if p["variant_of"]:
+            flags.append(f"variant of `{p['variant_of']}`")
+        if p["for"]:
+            flags.append(f"shown for `{p['for']}`")
+        if p["has_master"]:
+            flags.append("has a page-level on/off switch (`master`)")
+        if flags:
+            out += ["## Registration facts", ""] + [f"- {f}" for f in flags] + [""]
+        out += ["## Native TwinDesk status", "", f"**{st.title()}** — {note}", "",
+                "See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].", ""]
+        out += ["## UI controls, settings and messages", "",
+                f"Every human-facing string passed to `t()` / `tr()` / `I18n.t()` or the `UI.row`, `UI.card`, `UI.note`, `UI.button`, `UI.switch`, `UI.select`, `UI.input` helpers in `{p['file']}` ({len(p['labels'])} unique). This is the closest static equivalent of walking the page.", ""]
+        if p["labels"]:
+            out += [f"- {lbl}" for lbl in p["labels"]]
+        else:
+            out.append("- No literal UI strings found (page is built from shared helpers or dynamic data).")
+        out += ["", "## IPC / bridge calls used", ""]
+        if p["api"]:
+            out += ["`" + "`, `".join(p["api"]) + "`", ""]
+        else:
+            out += ["None captured statically (page is driven by shared UI modules or direct DOM state).", ""]
+        out += ["## Source", "", f"- `upstream/{p['file']}` (registration at line {p['line']})", "",
+                "## Related", "", f"- [[02 UI/Pages/{page_filename(p)}|Self]]", "- [[02 UI/UI Shell & Navigation]]", "- [[01 Product/Feature Inventory]]", ""]
+        open(os.path.join(pages_dir, page_filename(p) + ".md"), "w", encoding="utf-8").write("\n".join(out))
+
+
+def build_index():
+    by_group = {g: [] for g in GROUP_ORDER}
+    for p in INV["pages"]:
+        by_group.setdefault(p["group"], []).append(p)
+    out = ["---", 'type: index', 'tags: ["twindesk", "ui", "index"]', "---", "",
+           "# UI Pages Index", "",
+           f"All {len(INV['pages'])} canonical page registrations found in the Windows renderer, grouped as in TwinDesk's sidebar.", "",
+           "> [!info] Generated from `UI.tab({...})` registrations. Each note lists the page's header comments, every UI label and the IPC calls used.", ""]
+    for g in GROUP_ORDER:
+        ps = by_group.get(g, [])
+        if not ps:
+            continue
+        out += [f"## {g} ({len(ps)})", "", "| Page | ID | Native | Controls captured | Source |", "|---|---|---|---|---|"]
+        for p in ps:
+            st, _ = STATUS.get(p["id"], DEFAULT_STATUS)
+            out.append(f"| {page_link(p, table=True)} | `{p['id']}` | `{st}` | {len(p['labels'])} | `{p['file']}:{p['line']}` |")
+        out.append("")
+    open(os.path.join(VAULT, "02 UI", "Pages Index.md"), "w", encoding="utf-8").write("\n".join(out))
+
+
+def build_product_indexes():
+    pdir = os.path.join(VAULT, "01 Product")
+    os.makedirs(pdir, exist_ok=True)
+    by_group = {g: [] for g in GROUP_ORDER}
+    for p in INV["pages"]:
+        by_group.setdefault(p["group"], []).append(p)
+
+    def purpose(p):
+        if p["desc"]:
+            return p["desc"]
+        if p["header"]:
+            return p["header"].splitlines()[0]
+        return "—"
+
+    # Feature Map: one line per page.
+    out = ["---", 'type: index', 'tags: ["twindesk", "features", "map"]', "---", "",
+           "# Feature Map", "",
+           "Every canonical page in the Windows app, grouped by sidebar area. Each links to its full UI/behaviour note.", ""]
+    for g in GROUP_ORDER:
+        ps = by_group.get(g, [])
+        if not ps:
+            continue
+        out += [f"## {g}", ""]
+        for p in ps:
+            out.append(f"- {page_link(p)} (`{p['id']}`) — {purpose(p)}")
+        out.append("")
+    out += ["## Feature areas", "",
+            "- [[03 Features/Screen Mirroring & Control]]", "- [[03 Features/Mouse Keyboard & Cursor Sharing]]",
+            "- [[03 Features/Clipboard]]", "- [[03 Features/Files Flick & Drive]]", "- [[03 Features/Notifications]]",
+            "- [[03 Features/Calls & Messages]]", "- [[03 Features/Android Bridge]]", "- [[03 Features/iPhone & iPad]]",
+            "- [[03 Features/TwinDesk Web]]", "- [[03 Features/Mesh Multi-Device]]", "- [[03 Features/ReZume]]",
+            "- [[03 Features/Camera Audio & Gamepad]]", "- [[03 Features/Remote Deck & Phone as Second Screen]]",
+            "- [[03 Features/AirPlay SMB & Login UAC]]", "- [[03 Features/Plugins & Extensibility]]",
+            "- [[03 Features/Security Privacy & Protocol]]", ""]
+    open(os.path.join(pdir, "Feature Map.md"), "w", encoding="utf-8").write("\n".join(out))
+
+    # Feature Inventory: status table.
+    out = ["---", 'type: index', 'tags: ["twindesk", "features", "inventory", "parity"]', "---", "",
+           "# Feature Inventory", "",
+           f"Complete inventory of the **{len(INV['pages'])} canonical page registrations** found in the Windows renderer. "
+           f"Static extraction also captured **{INV['counts']['ui_label_strings']} unique UI strings**, "
+           f"**{INV['counts']['i18n_keys_en']} English translation keys**, and **{INV['counts']['languages']} languages**.", "",
+           "> [!important] Scope of the inventory",
+           "> Pages are only the visible surface. Each page note lists every label, setting, button and IPC call found in its module; the feature notes cover behaviour that spans several modules (protocol, crypto, Android/iOS bridges, plugins, etc.).", "",
+           "## Page inventory and native status", "",
+           "| # | Page | ID | Group | What it does | UI strings | Native v0.1 |", "|---:|---|---|---|---|---:|---|"]
+    i = 0
+    for g in GROUP_ORDER:
+        for p in by_group.get(g, []):
+            i += 1
+            st, _ = STATUS.get(p["id"], DEFAULT_STATUS)
+            pur = purpose(p).replace("|", "\\|")
+            out.append(f"| {i} | {page_link(p, table=True)} | `{p['id']}` | {p['group']} | {pur} | {len(p['labels'])} | `{st}` |")
+    counts = {"working": 0, "partial": 0, "planned": 0}
+    for p in INV["pages"]:
+        counts[STATUS.get(p["id"], DEFAULT_STATUS)[0]] += 1
+    out += ["", "## Native coverage at a glance", "",
+            f"- **Working native equivalents:** {counts['working']} / {len(INV['pages'])}",
+            f"- **Partial native equivalents:** {counts['partial']} / {len(INV['pages'])}",
+            f"- **Planned (catalogued, not yet ported):** {counts['planned']} / {len(INV['pages'])}", "",
+            "> [!warning] Honest parity statement",
+            "> The native app is a working low-RAM core, **not a complete 1:1 replacement** for TwinDesk 3.6.3. Everything is catalogued, but phone bridges, remote screen/input transport, audio, camera, Mesh, plugins and OS integrations still need to be ported. See [[04 Migration/Parity Matrix]].", ""]
+    open(os.path.join(pdir, "Feature Inventory.md"), "w", encoding="utf-8").write("\n".join(out))
+
+
+PHASE = {
+    "explore": "1", "about": "1", "home": "3", "connection": "3", "clipboard": "3", "files": "3",
+    "drop": "3", "notifications": "3", "terminal": "4", "general": "2", "mac-pc": "4", "pc-mac": "4",
+    "cursor": "4", "keyboard": "4", "apps": "4", "camera": "5", "overview": "3", "android-overview": "5",
+    "ios-overview": "5", "tv-overview": "5", "ancs-home": "5", "calls": "5", "ios-calls": "5",
+    "messages": "5", "ios-messages": "5", "media": "5", "papps": "5", "ios-papps": "5", "mirror": "5",
+    "ios-mirror": "5", "pfiles": "5", "mount": "5", "remote": "5", "deck": "5", "rezume": "5",
+    "audio": "5", "activity": "3", "multi": "6", "meshmgr": "6", "web": "6", "airplay": "6",
+    "iossign": "6", "fullkvm": "6", "biounlock": "6", "debug": "3",
+}
+
+
+def build_parity():
+    mdir = os.path.join(VAULT, "04 Migration")
+    os.makedirs(mdir, exist_ok=True)
+    counts = {"working": 0, "partial": 0, "planned": 0}
+    for p in INV["pages"]:
+        counts[STATUS.get(p["id"], DEFAULT_STATUS)[0]] += 1
+    out = ["---", 'type: migration', 'tags: ["twindesk", "migration", "parity"]', "---", "",
+           "# Parity Matrix", "",
+           "> [!warning] The honest scoreboard",
+           f"> Native TwinDesk v0.1 has **{counts['working']} working**, **{counts['partial']} partial** and **{counts['planned']} planned** page equivalents out of **{len(INV['pages'])}**. "
+           "The vault catalogues everything; the binary does not yet implement everything. This table is the contract for closing the gap.", "",
+           "## Page parity", "",
+           "| Page | ID | Native | What exists in native v0.1 / what is missing | Phase |", "|---|---|---|---|---:|---|"]
+    for p in INV["pages"]:
+        st, note = STATUS.get(p["id"], DEFAULT_STATUS)
+        note = note.replace("|", "\\|")
+        out.append(f"| {page_link(p, table=True)} | `{p['id']}` | `{st}` | {note} | {PHASE.get(p['id'], '6')} |")
+    out += ["", "## Subsystem parity", "",
+            "| Subsystem | Upstream | Native v0.1 | Status | Phase |", "|---|---|---|---|---:|---|",
+            "| App shell & navigation | Electron BrowserWindow + HTML/CSS/JS | Rust + egui single window, sidebar, pages, palette | `partial` | 1 |",
+            "| Theming & i18n | Aether/Simple + store themes, 18 languages | Dark/light + accent; English only | `partial` | 2 |",
+            "| Settings persistence | `settings.json` validated | `settings.json` per profile (subset) | `partial` | 2 |",
+            "| Tray / background service | Electron Tray + hide-to-tray | Close-to-tray optional (window stays alive); native tray icon | `partial` | 2 |",
+            "| Auto-update | Updater + release channels | Not yet | `planned` | 6 |",
+            "| Discovery | UDP 47801 + mDNS/Tailscale/BLE | UDP broadcast `TWINDESK_NATIVE_DISCOVER_V1` | `partial` | 3 |",
+            "| Pairing & identity | 6-digit code + pinned cert | 6-digit code, persistent device id; no cert pinning | `partial` | 3 |",
+            "| Transport security | TLS/WSS pinned, tdv2 UDP lane | Plain TCP JSON (trusted LAN only) | `planned` | 4 |",
+            "| Clipboard | Text + images, filters, encrypted history | Text, history, pin, sync to native peer | `partial` | 3 |",
+            "| Files | fx2 parallel/resume, Flick, Drive, shared folders | Chunked native transfer, queue, pause, local copy | `partial` | 3 |",
+            "| Notifications | OS toast + phone mirror + rules | In-app event center | `partial` | 3 |",
+            "| Screen / input | H.264/H.265, virtual display, tdv2, phone mirror | Local monitor capture only | `partial` | 4 |",
+            "| Android bridge | Full peer, ADB, calls, SMS, apps, camera | None | `planned` | 5 |",
+            "| iPhone / iPad | ANCS, app, signer | None | `planned` | 5 |",
+            "| TwinDesk Web | `twindesk.local` browser client | None | `planned` | 5 |",
+            "| Mesh | N-device mesh, managers | Single peer | `planned` | 6 |",
+            "| Audio / camera / gamepad | Both-way sound, mic, virtual webcam | None | `planned` | 5 |",
+            "| ReZume | Cross-platform activity handoff | None | `planned` | 5 |",
+            "| AirPlay / SMB | AirPlay receiver, SMB share | None | `planned` | 6 |",
+            "| Login & UAC / Phone unlock | Professional service + biometric | None | `planned` | 6 |",
+            "| Plugins | JS plugin store + phone pages | None | `planned` | 6 |",
+            "| Local API / MCP / CLI | HTTP API, MCP server, CLI plugin | None | `planned` | 6 |",
+            "", "## Definition of done for parity", "",
+            "A page is only `working` when: (1) every control in its vault page note exists, (2) the behaviour in its feature note works against a real peer, (3) regressions are covered by tests, and (4) it has been measured not to regress idle RAM above the budget in [[05 Benchmarks/RAM Reduction Estimate]].", "",
+            "## Related", "", "- [[04 Migration/Migration Roadmap]]", "- [[04 Migration/Risks & Open Questions]]", "- [[01 Product/Feature Inventory]]", ""]
+    open(os.path.join(mdir, "Parity Matrix.md"), "w", encoding="utf-8").write("\n".join(out))
+
+
+def build_canvas():
+    cdir = os.path.join(VAULT, "Canvases")
+    os.makedirs(cdir, exist_ok=True)
+    # A compact map of the project: product -> UI/features -> migration -> benchmarks.
+    nodes, edges = [], []
+
+    def add(id, text, x, y, w=340, h=120, color=None, file=None):
+        n = {"id": id, "type": "file" if file else "text", "x": x, "y": y, "width": w, "height": h}
+        if file:
+            n["file"] = file
+        else:
+            n["text"] = text
+        if color:
+            n["color"] = color
+        nodes.append(n)
+
+    def edge(a, b, label="", color=None):
+        e = {"id": f"e{a}{b}", "fromNode": a, "fromSide": "right", "toNode": b, "toSide": "left"}
+        if label:
+            e["label"] = label
+        if color:
+            e["color"] = color
+        edges.append(e)
+
+    add("start", "# TwinDesk Native\nStart here: [[00 Start Here]]\nLive status: [[Progress]]\nUpstream 3.6.3 → native Rust 0.1", 0, 0, 360, 160, "4")
+    add("product", "## Product\n[[01 Product/What is TwinDesk]]\n[[01 Product/Feature Map]]\n[[01 Product/Feature Inventory]]", 0, 220, 360, 180, "5")
+    add("ui", "## UI\n[[02 UI/UI Shell & Navigation]]\n[[02 UI/UI Components & Design Language]]\n[[02 UI/Pages Index]]", 440, 220, 360, 180, "5")
+    add("features", "## Features\n[[03 Features/Screen Mirroring & Control]]\n[[03 Features/Clipboard]]\n[[03 Features/Files Flick & Drive]]\n[[03 Features/Android Bridge]]\n[[03 Features/iPhone & iPad]]", 880, 220, 380, 220, "5")
+    add("arch", "## Migration\n[[04 Migration/Electron Architecture (As-Is)]]\n[[04 Migration/Native Architecture (To-Be)]]\n[[04 Migration/Parity Matrix]]\n[[04 Migration/Migration Roadmap]]", 440, 520, 380, 200, "2")
+    add("bench", "## Benchmarks\n[[05 Benchmarks/Electron Baseline]]\n[[05 Benchmarks/Native Benchmark]]\n[[05 Benchmarks/RAM Reduction Estimate]]", 880, 520, 360, 160, "3")
+    add("risk", "## Guardrails\n[[04 Migration/Risks & Open Questions]]\n[[03 Features/Security Privacy & Protocol]]\n[[06 Reference/Source Map]]", 0, 520, 360, 160, "1")
+    edge("start", "product")
+    edge("start", "ui")
+    edge("ui", "features")
+    edge("product", "arch")
+    edge("arch", "bench")
+    edge("arch", "risk")
+    edge("ui", "arch")
+    json.dump({"nodes": nodes, "edges": edges}, open(os.path.join(cdir, "TwinDesk Map.canvas"), "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+
+
+def build_obsidian():
+    od = os.path.join(VAULT, ".obsidian")
+    os.makedirs(od, exist_ok=True)
+    app = {"alwaysUpdateLinks": True, "newLinkFormat": "relative", "useMarkdownLinks": False,
+           "attachmentFolderPath": "99 Attachments", "showInlineTitle": False, "promptDelete": True}
+    appearance = {"accentColor": "#0a84ff", "theme": "obsidian", "baseFontSize": 16}
+    core = {"file-explorer": True, "global-search": True, "switcher": True, "graph": True, "backlink": True,
+            "canvas": True, "outgoing-link": True, "tag-pane": True, "page-preview": True,
+            "templates": True, "command-palette": True, "outline": True, "word-count": True}
+    for name, obj in (("app.json", app), ("appearance.json", appearance), ("core-plugins.json", core)):
+        json.dump(obj, open(os.path.join(od, name), "w", encoding="utf-8"), indent=2)
+    open(os.path.join(od, "graph.json"), "w", encoding="utf-8").write(json.dumps({
+        "collapse-filter": False, "search": "tag:#twindesk", "showTags": True, "showAttachments": False,
+        "hideUnresolved": True, "showOrphans": True, "collapse-color-groups": True, "colorGroups": [],
+        "collapse-display": True, "showArrow": True, "textFadeMultiplier": 0, "nodeSizeMultiplier": 1,
+        "lineSizeMultiplier": 1, "collapse-forces": True, "centerStrength": 0.518713248970312,
+        "repelStrength": 10, "linkStrength": 1, "linkDistance": 180, "scale": 1, "close": False,
+    }, indent=2))
+
+
+def main():
+    os.makedirs(VAULT, exist_ok=True)
+    build_pages()
+    build_index()
+    build_product_indexes()
+    build_parity()
+    build_canvas()
+    build_obsidian()
+    # Copy upstream licence + icon for provenance.
+    ref = os.path.join(VAULT, "06 Reference")
+    os.makedirs(ref, exist_ok=True)
+    for src, dst in ((os.path.join(ROOT, "upstream", "LICENSE"), os.path.join(ref, "Upstream LICENSE (GPL-3.0).txt")),):
+        if os.path.exists(src):
+            shutil.copyfile(src, dst)
+    print("vault generated at", VAULT)
+    print("pages:", len(INV["pages"]), "labels:", INV["counts"]["ui_label_strings"])
+
+
+if __name__ == "__main__":
+    main()

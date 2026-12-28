@@ -1,0 +1,231 @@
+// TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
+use crate::app::TwinDeskApp;
+use crate::model::*;
+use crate::theme;
+use eframe::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Stroke, Ui};
+
+impl TwinDeskApp {
+    pub(crate) fn page_files(&mut self, ui: &mut Ui) {
+        let p = self.p;
+        let active = self.net.active();
+        let pending: Vec<std::path::PathBuf> = self.pending_files.clone();
+        let transfers: Vec<TransferRecord> = self.data.transfers.clone();
+        let received_dir = self.paths.received_dir(&self.data);
+
+        let mut pick_files = false;
+        let mut clear_queue = false;
+        let mut remove_idx: Option<usize> = None;
+        let mut send_peer = false;
+        let mut send_self = false;
+        let mut cancel_id: Option<String> = None;
+        let mut clear_done = false;
+        let mut open_received = false;
+        let mut change_received = false;
+
+        // Send card
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    theme::section_title(ui, &p, "Send files", Some("Pick files or drop them anywhere on this window. They are queued here, then sent in 128 KB chunks."));
+                });
+                ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                    if let Some(a) = &active {
+                        theme::badge(ui, &p, &format!("READY · {}", a.name.to_uppercase()), p.good);
+                    } else {
+                        theme::badge(ui, &p, "NO DEVICE CONNECTED", p.warn);
+                    }
+                });
+            });
+            ui.add_space(4.0);
+            egui::Frame::new().fill(p.inset).stroke(Stroke::new(1.0, p.border_hi)).corner_radius(CornerRadius::same(12)).inner_margin(Margin::same(16)).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.vertical_centered(|ui| {
+                    ui.label(RichText::new("⇧").size(26.0).color(p.accent));
+                    ui.label(RichText::new("Drop files here").size(14.0).color(p.text).strong());
+                    ui.label(RichText::new("or choose them from disk").size(12.0).color(p.muted));
+                    ui.add_space(6.0);
+                    if theme::button(ui, &p, "Choose files…", true, false).clicked() {
+                        pick_files = true;
+                    }
+                });
+            });
+            ui.add_space(8.0);
+            if pending.is_empty() {
+                ui.label(RichText::new("Queue is empty.").size(12.5).color(p.muted));
+            } else {
+                for (i, path) in pending.iter().enumerate() {
+                    let name = path.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| path.display().to_string());
+                    let size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new("▤").size(13.0).color(p.accent));
+                        ui.label(RichText::new(name).size(13.0).color(p.text));
+                        ui.label(RichText::new(fmt_bytes(size)).size(11.5).color(p.faint));
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            if theme::small_button(ui, &p, "Remove").clicked() {
+                                remove_idx = Some(i);
+                            }
+                        });
+                    });
+                }
+            }
+            ui.add_space(8.0);
+            ui.horizontal_wrapped(|ui| {
+                let can_send = !pending.is_empty() && active.is_some();
+                let label = if let Some(a) = &active { format!("Send to {}", a.name) } else { "Connect to send files".to_string() };
+                let resp = ui.add_enabled(can_send, egui::Button::new(RichText::new(label).size(13.0).color(if can_send { p.on_accent } else { p.faint }).strong()).fill(if can_send { p.accent } else { p.card_hi }).stroke(if can_send { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 30.0)));
+                if resp.clicked() {
+                    send_peer = true;
+                }
+                if theme::button(ui, &p, "Send to this PC (test)", false, false).on_hover_text("Copies the queued files into the Received folder — useful for trying the queue without a peer.").clicked() {
+                    send_self = true;
+                }
+                if !pending.is_empty() && theme::button(ui, &p, "Clear queue", false, false).clicked() {
+                    clear_queue = true;
+                }
+            });
+        });
+        ui.add_space(12.0);
+
+        // Transfers
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                theme::section_title(ui, &p, "Transfers", Some("Incoming and outgoing files, newest first."));
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if !transfers.is_empty() && theme::button(ui, &p, "Clear finished", false, false).clicked() {
+                        clear_done = true;
+                    }
+                });
+            });
+            if transfers.is_empty() {
+                ui.add_space(6.0);
+                ui.label(RichText::new("No transfers yet.").size(13.0).color(p.muted));
+                ui.add_space(6.0);
+            }
+            for t in &transfers {
+                let frac = if t.total > 0 { t.bytes as f32 / t.total as f32 } else { 0.0 };
+                let (col, status_txt) = match t.status.as_str() {
+                    "done" => (p.good, "Done".to_string()),
+                    "failed" => (p.bad, format!("Failed{}", if t.error.is_empty() { String::new() } else { format!(" · {}", t.error) })),
+                    "canceled" => (p.warn, "Canceled".to_string()),
+                    _ => (p.accent, format!("Sending {} / {}", fmt_bytes(t.bytes), fmt_bytes(t.total))),
+                };
+                egui::Frame::new().fill(p.inset).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(10)).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new(if t.direction == "out" { "↑" } else { "↓" }).size(15.0).color(col).strong());
+                        ui.vertical(|ui| {
+                            ui.set_width((ui.available_width() - 100.0).max(120.0));
+                            ui.add(egui::Label::new(RichText::new(t.name.clone()).size(13.0).color(p.text)).truncate());
+                            ui.label(RichText::new(format!("{} · {} · {}", if t.direction == "out" { "To peer" } else { "Received" }, fmt_bytes(t.total), status_txt)).size(11.0).color(if t.status == "failed" { p.bad } else { p.faint }));
+                            if t.status == "sending" || t.status == "queued" {
+                                theme::progress_bar(ui, &p, frac, ui.available_width(), col);
+                            }
+                        });
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            if t.status == "sending" && t.direction == "out" {
+                                if theme::small_button(ui, &p, "Cancel").clicked() {
+                                    cancel_id = Some(t.id.clone());
+                                }
+                            }
+                        });
+                    });
+                });
+                ui.add_space(6.0);
+            }
+        });
+        ui.add_space(12.0);
+
+        // Received folder
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::section_title(ui, &p, "Received files", Some("Incoming files are saved here. The upstream 'Received files' setting does the same on Electron."));
+            egui::Frame::new().fill(p.inset).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(8)).inner_margin(Margin::symmetric(10, 8)).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.label(RichText::new(received_dir.display().to_string()).size(12.5).color(p.text).monospace());
+            });
+            ui.add_space(8.0);
+            ui.horizontal_wrapped(|ui| {
+                if theme::button(ui, &p, "Open folder", false, false).clicked() { open_received = true; }
+                if theme::button(ui, &p, "Change folder…", false, false).clicked() { change_received = true; }
+            });
+            ui.add_space(4.0);
+            ui.label(RichText::new("Not yet ported: Flick, File Shelf, TwinDesk Drive, shared folders, QR share, Explorer integration, resume and wire encryption. See Explore → files.").size(11.5).color(p.faint));
+        });
+
+        // Apply actions
+        if pick_files {
+            if let Some(paths) = rfd::FileDialog::new().set_title("Choose files to send").pick_files() {
+                for path in paths {
+                    if !self.pending_files.contains(&path) {
+                        self.pending_files.push(path);
+                    }
+                }
+            }
+        }
+        if let Some(i) = remove_idx {
+            if i < self.pending_files.len() {
+                self.pending_files.remove(i);
+            }
+        }
+        if clear_queue {
+            self.pending_files.clear();
+        }
+        if clear_done {
+            self.data.transfers.retain(|t| t.status == "sending" || t.status == "queued");
+            self.save();
+        }
+        if let Some(id) = cancel_id {
+            self.net.cancel_file(&id);
+        }
+        if send_peer {
+            for path in self.pending_files.drain(..) {
+                let name = path.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "file".into());
+                let total = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+                let id = new_id("f");
+                let rec_name = name.clone();
+                self.data.transfers.insert(0, TransferRecord { id: id.clone(), name, direction: "out".into(), bytes: 0, total, status: "sending".into(), path: path.to_string_lossy().to_string(), ts: now_ms(), error: String::new() });
+                self.data.push_activity("files", format!("Sending {} ({})", rec_name, fmt_bytes(total)));
+                self.net.send_file(id, path);
+            }
+            self.data.transfers.truncate(50);
+            self.save();
+        }
+        if send_self {
+            let dir = self.paths.received_dir(&self.data);
+            let _ = std::fs::create_dir_all(&dir);
+            let files: Vec<_> = self.pending_files.drain(..).collect();
+            for path in files {
+                let name = path.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "file".into());
+                let target = crate::net::unique_path(&dir, &name);
+                let total = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+                let id = new_id("f");
+                match std::fs::copy(&path, &target) {
+                    Ok(_) => {
+                        self.data.transfers.insert(0, TransferRecord { id, name: name.clone(), direction: "in".into(), bytes: total, total, status: "done".into(), path: target.to_string_lossy().to_string(), ts: now_ms(), error: String::new() });
+                        self.data.push_activity("files", format!("Copied {name} to Received (local test)"));
+                        self.toast(format!("Copied {name} to Received"));
+                    }
+                    Err(e) => {
+                        self.data.transfers.insert(0, TransferRecord { id, name: name.clone(), direction: "in".into(), bytes: 0, total, status: "failed".into(), path: String::new(), ts: now_ms(), error: e.to_string() });
+                        self.toast(format!("Copy failed: {e}"));
+                    }
+                }
+            }
+            self.data.transfers.truncate(50);
+            self.save();
+        }
+        if open_received {
+            crate::store::open_folder(&received_dir);
+        }
+        if change_received {
+            if let Some(dir) = rfd::FileDialog::new().set_title("Choose the Received files folder").pick_folder() {
+                self.data.settings.received_dir = dir.to_string_lossy().to_string();
+                self.net.set_received_dir(dir);
+                self.save();
+                self.toast("Received folder changed");
+            }
+        }
+    }
+}

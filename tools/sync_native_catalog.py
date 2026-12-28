@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Generate native/src/catalog.rs from the vault inventory."""
+import json, os
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+INV = json.load(open(os.path.join(ROOT, "vault_data", "inventory.json"), encoding="utf-8"))
+
+STATUS = {
+    "explore": ("working", "Catalog page implemented natively; content is generated from the upstream inventory."),
+    "about": ("working", "Native version, license, upstream commit, live RAM comparison and links."),
+    "home": ("partial", "Native dashboard with a customizable card deck (reorder, hide/show; Ctrl+E), quick actions and live memory. Upstream add/resize cards and arbitrary embedded settings cards are not yet ported."),
+    "connection": ("partial", "LAN UDP discovery, connect-by-address, 6-digit pairing and paired devices work between native TwinDesk instances. Android/iOS, Bluetooth, Wi-Fi Direct, hotspot, QR and Tailscale are not yet ported."),
+    "clipboard": ("partial", "Live text and PNG image capture/sync, history with pin/copy/delete/clear, max text size and excluded-app filter. Image history is placeholder-only; encrypted history, per-app queueing and queue-while-away remain."),
+    "files": ("partial", "Native file picker, drag-and-drop queue, chunked transfer to native peers, local receive-folder test copy, pause/cancel and transfer list. Drive, File Shelf, Flick, QR share, shared folders, Explorer integration and resume are not yet ported."),
+    "drop": ("partial", "Text chat with connected native peers, persisted history. Phone/web Drop targets are not yet ported."),
+    "notifications": ("partial", "In-app notification center for native events. Windows toast mirroring, phone notification mirroring, per-app rules, quiet hours and OTP copy are not yet ported."),
+    "terminal": ("partial", "Local cmd /C runner and remote command execution over the native peer session (opt-in on the target). Upstream passwordless SSH terminal and interactive remote PTY remain."),
+    "general": ("partial", "Theme, accent, start-with-Windows, received folder, discovery port, clipboard sync, notifications, reset, open data folder. Many upstream settings (permissions, firewall, Bluetooth roles, helper/VDD installers, Tailscale, encoder) are not yet ported."),
+    "mac-pc": ("partial", "Native page captures and shows this computer's own monitor (GDI). Receiving/controlling another computer's screen is not yet ported."),
+    "pc-mac": ("partial", "Native page captures and shows this computer's own monitor (GDI). Sharing/encoding (H.264/H.265, virtual display) to another device is not yet ported."),
+}
+DEFAULT = ("planned", "Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.")
+
+PHASE = {
+    "explore": 1, "about": 1, "home": 3, "connection": 3, "clipboard": 3, "files": 3, "drop": 3,
+    "notifications": 3, "terminal": 4, "general": 2, "mac-pc": 4, "pc-mac": 4, "cursor": 4,
+    "keyboard": 4, "apps": 4, "camera": 5, "overview": 3, "android-overview": 5, "ios-overview": 5,
+    "tv-overview": 5, "ancs-home": 5, "calls": 5, "ios-calls": 5, "messages": 5, "ios-messages": 5,
+    "media": 5, "papps": 5, "ios-papps": 5, "mirror": 5, "ios-mirror": 5, "pfiles": 5, "mount": 5,
+    "remote": 5, "deck": 5, "rezume": 5, "audio": 5, "activity": 3, "multi": 6, "meshmgr": 6,
+    "web": 6, "airplay": 6, "iossign": 6, "fullkvm": 6, "biounlock": 6, "debug": 3,
+}
+
+
+def rs(s: str) -> str:
+    return json.dumps(s, ensure_ascii=False)
+
+
+def main():
+    lines = [
+        "// TwinDesk Native — GPL-3.0. Generated from vault_data/inventory.json by tools/sync_native_catalog.py.",
+        "// Upstream TwinDesk (C) 2026 inukaasith, GPL-3.0.",
+        "",
+        "#[derive(Clone, Copy, Debug)]",
+        "pub struct CatalogPage {",
+        "    pub id: &'static str,",
+        "    pub title: &'static str,",
+        "    pub group: &'static str,",
+        "    pub desc: &'static str,",
+        "    pub status: &'static str,",
+        "    pub note: &'static str,",
+        "    pub source: &'static str,",
+        "    pub labels: u32,",
+        "    pub phase: u8,",
+        "}",
+        "",
+        "pub static PAGES: &[CatalogPage] = &[",
+    ]
+    for p in INV["pages"]:
+        st, note = STATUS.get(p["id"], DEFAULT)
+        lines.append(
+            "    CatalogPage { id: %s, title: %s, group: %s, desc: %s, status: %s, note: %s, source: %s, labels: %d, phase: %d },"
+            % (rs(p["id"]), rs(p["title"]), rs(p["group"]), rs(p["desc"]), rs(st), rs(note),
+               rs(f"upstream/{p['file']}:{p['line']}"), len(p["labels"]), PHASE.get(p["id"], 6))
+        )
+    lines += ["];", ""]
+    out = os.path.join(ROOT, "native", "src", "catalog.rs")
+    open(out, "w", encoding="utf-8").write("\n".join(lines))
+    print("wrote", out, "pages", len(INV["pages"]))
+
+
+if __name__ == "__main__":
+    main()

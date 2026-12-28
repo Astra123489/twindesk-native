@@ -1,0 +1,232 @@
+// TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
+use crate::app::TwinDeskApp;
+use crate::model::Settings;
+use crate::store;
+use crate::theme;
+use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText, Stroke, Ui};
+
+impl TwinDeskApp {
+    pub(crate) fn page_settings(&mut self, ui: &mut Ui) {
+        let p = self.p;
+        let mut changed_theme = false;
+        let mut save = false;
+        let mut autostart_change: Option<bool> = None;
+        let mut reset = false;
+        let mut change_received = false;
+        let mut open_received = false;
+        let mut open_data = false;
+
+        // Appearance
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::section_title(ui, &p, "Appearance", Some("Upstream has Aether, Simple and store themes with light/dark and accent colours. v0.1 ships the dark/light palette and accent colours."));
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("Theme").size(13.0).color(p.muted));
+                ui.add_space(8.0);
+                for (value, label) in [("dark", "Dark"), ("light", "Light")] {
+                    let selected = self.data.settings.theme == value;
+                    let btn = egui::Button::new(RichText::new(label).size(13.0).color(if selected { p.on_accent } else { p.text }).strong())
+                        .fill(if selected { p.accent } else { p.card_hi })
+                        .stroke(if selected { Stroke::NONE } else { Stroke::new(1.0, p.border) })
+                        .corner_radius(CornerRadius::same(8))
+                        .min_size(egui::vec2(86.0, 30.0));
+                    if ui.add(btn).clicked() && !selected {
+                        self.data.settings.theme = value.into();
+                        changed_theme = true;
+                        save = true;
+                    }
+                }
+            });
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("Accent colour").size(13.0).color(p.muted));
+                ui.add_space(8.0);
+                for (value, label) in theme::accent_names() {
+                    let col = theme::accent_color(value);
+                    let selected = self.data.settings.accent == *value;
+                    let (rect, resp) = ui.allocate_exact_size(egui::vec2(26.0, 26.0), egui::Sense::click());
+                    let resp = resp.on_hover_text(*label).on_hover_cursor(egui::CursorIcon::PointingHand);
+                    ui.painter().circle_filled(rect.center(), 11.0, col);
+                    if selected {
+                        ui.painter().circle_stroke(rect.center(), 13.0, Stroke::new(2.0, p.text));
+                    }
+                    if resp.clicked() && !selected {
+                        self.data.settings.accent = (*value).into();
+                        changed_theme = true;
+                        save = true;
+                    }
+                }
+            });
+        });
+        ui.add_space(12.0);
+
+        // General behaviour
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::section_title(ui, &p, "Behaviour", None);
+            ui.horizontal(|ui| {
+                let mut v = self.data.settings.start_with_windows;
+                if theme::toggle(ui, &p, &mut v, true) {
+                    autostart_change = Some(v);
+                }
+                ui.vertical(|ui| {
+                    ui.label(RichText::new("Start with Windows").size(13.5).color(p.text));
+                    ui.label(RichText::new("Adds TwinDesk Native to HKCU\\…\\Run, starting hidden in the tray.").size(12.0).color(p.muted));
+                });
+            });
+            ui.horizontal(|ui| {
+                let mut v = self.data.settings.minimize_on_close;
+                if theme::toggle(ui, &p, &mut v, self.has_tray()) {
+                    self.data.settings.minimize_on_close = v;
+                    save = true;
+                }
+                ui.vertical(|ui| {
+                    ui.label(RichText::new("Close to tray instead of quitting").size(13.5).color(if self.has_tray() { p.text } else { p.faint }));
+                    ui.label(RichText::new(if self.has_tray() { "The window hides; clipboard sync, discovery and connected peers keep running. Use the tray menu to quit." } else { "Tray icon is unavailable in this session, so closing quits." }).size(12.0).color(p.muted));
+                });
+            });
+            ui.horizontal(|ui| {
+                let mut v = self.data.settings.discovery_enabled;
+                if theme::toggle(ui, &p, &mut v, true) {
+                    self.data.settings.discovery_enabled = v;
+                    self.net.set_discovery(v);
+                    save = true;
+                }
+                ui.vertical(|ui| {
+                    ui.label(RichText::new("LAN discovery").size(13.5).color(p.text));
+                    ui.label(RichText::new("Announce this computer over UDP broadcast and listen for other native TwinDesk instances.").size(12.0).color(p.muted));
+                });
+            });
+            ui.horizontal(|ui| {
+                let mut v = self.data.settings.clipboard_sync;
+                if theme::toggle(ui, &p, &mut v, true) {
+                    self.data.settings.clipboard_sync = v;
+                    save = true;
+                }
+                ui.label(RichText::new("Clipboard sync with connected peers").size(13.5).color(p.text));
+            });
+            ui.horizontal(|ui| {
+                let mut v = self.data.settings.clipboard_auto_apply;
+                if theme::toggle(ui, &p, &mut v, true) {
+                    self.data.settings.clipboard_auto_apply = v;
+                    save = true;
+                }
+                ui.label(RichText::new("Put received clipboard text on this computer's clipboard").size(13.5).color(p.text));
+            });
+            ui.horizontal(|ui| {
+                let mut v = self.data.settings.notifications_enabled;
+                if theme::toggle(ui, &p, &mut v, true) {
+                    self.data.settings.notifications_enabled = v;
+                    save = true;
+                }
+                ui.label(RichText::new("In-app notifications").size(13.5).color(p.text));
+            });
+        });
+        ui.add_space(12.0);
+
+        // Network
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::section_title(ui, &p, "Network", Some("Ports are read at launch. For local multi-instance testing you can set TDN_TCP_PORT / TDN_UDP_PORT."));
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("TCP session port").size(13.0).color(p.muted));
+                let mut tcp = self.data.settings.tcp_port as u32;
+                if ui.add(egui::DragValue::new(&mut tcp).range(1024..=65535).speed(1)).changed() {
+                    self.data.settings.tcp_port = tcp as u16;
+                    save = true;
+                }
+                ui.label(RichText::new(format!("(listening on {})", self.net.own_port())).size(11.5).color(p.faint));
+                ui.add_space(12.0);
+                ui.label(RichText::new("UDP discovery port").size(13.0).color(p.muted));
+                let mut udp = self.data.settings.udp_port as u32;
+                if ui.add(egui::DragValue::new(&mut udp).range(1024..=65535).speed(1)).changed() {
+                    self.data.settings.udp_port = udp as u16;
+                    save = true;
+                }
+            });
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("Computer name").size(13.0).color(p.muted));
+                let resp = ui.add(egui::TextEdit::singleline(&mut self.data.settings.device_name).desired_width(260.0).margin(Margin::symmetric(10, 6)));
+                if resp.changed() {
+                    save = true;
+                }
+                ui.label(RichText::new("shown to other computers (next launch for discovery)").size(11.5).color(p.faint));
+            });
+        });
+        ui.add_space(12.0);
+
+        // Folders & data
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::section_title(ui, &p, "Folders & data", None);
+            let dir = self.paths.received_dir(&self.data);
+            theme::kv(ui, &p, "Received files", &dir.display().to_string());
+            theme::kv(ui, &p, "Data folder", &self.paths.dir.display().to_string());
+            theme::kv(ui, &p, "Profile", &self.paths.profile);
+            ui.add_space(8.0);
+            ui.horizontal_wrapped(|ui| {
+                if theme::button(ui, &p, "Open Received folder", false, false).clicked() { open_received = true; }
+                if theme::button(ui, &p, "Change Received folder…", false, false).clicked() { change_received = true; }
+                if theme::button(ui, &p, "Open data folder", false, false).clicked() { open_data = true; }
+                if theme::button(ui, &p, "Reset settings", false, true).clicked() { reset = true; }
+            });
+            ui.add_space(4.0);
+            ui.label(RichText::new("Reset restores settings only. Pairings, clipboard history, transfers and messages are kept.").size(11.5).color(p.faint));
+        });
+        ui.add_space(12.0);
+
+        // Upstream settings not yet ported
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::section_title(ui, &p, "Upstream General settings still to port", Some("Catalogue only — see the vault note for the full list of 141 UI strings."));
+            ui.label(RichText::new("Permissions (Firewall check/Fix, Bluetooth, Location) · Startup extras · Security (lock together, proximity lock) · Privacy · full Appearance · 18 languages · Tutorial · Bluetooth switches/roles/stability · Right-click Explorer menu · Tailscale · Mouse & keyboard helper · Virtual display driver · Connections (prioritise performance, local API) · Advanced (input protocol tdv1/tdv2, encoder, engines) · Plugins & Modules.").size(12.5).color(p.muted));
+        });
+
+        // Apply
+        if changed_theme {
+            self.refresh_theme();
+        }
+        if let Some(v) = autostart_change {
+            match store::set_autostart(v) {
+                Ok(_) => {
+                    self.data.settings.start_with_windows = v;
+                    save = true;
+                    self.toast(if v { "TwinDesk Native will start with Windows" } else { "Removed from Windows startup" });
+                }
+                Err(e) => self.toast(format!("Could not update startup: {e}")),
+            }
+        }
+        if reset {
+            let name = self.data.settings.device_name.clone();
+            let mut s = Settings::default();
+            s.device_name = name;
+            self.data.settings = s;
+            self.net.set_discovery(true);
+            changed_theme = true;
+            save = true;
+            self.toast("Settings reset to defaults");
+        }
+        if changed_theme {
+            self.refresh_theme();
+        }
+        if save {
+            self.save();
+        }
+        if open_received {
+            store::open_folder(&self.paths.received_dir(&self.data));
+        }
+        if open_data {
+            store::open_folder(&self.paths.dir);
+        }
+        if change_received {
+            if let Some(dir) = rfd::FileDialog::new().set_title("Choose the Received files folder").pick_folder() {
+                self.data.settings.received_dir = dir.to_string_lossy().to_string();
+                self.net.set_received_dir(dir);
+                self.save();
+                self.toast("Received folder changed");
+            }
+        }
+        let _ = (Align::LEFT, Color32::WHITE, Layout::left_to_right(Align::Center));
+    }
+}

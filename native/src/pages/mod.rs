@@ -1,0 +1,107 @@
+// TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
+// Native page registry and sidebar model.
+pub mod about;
+pub mod clipboard;
+pub mod connection;
+pub mod devices;
+pub mod drop;
+pub mod explore;
+pub mod files;
+pub mod home;
+pub mod notifications;
+pub mod roadmap;
+pub mod screen;
+pub mod settings;
+pub mod terminal;
+
+use eframe::egui::Color32;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Page {
+    Home,
+    Connection,
+    Explore,
+    Devices,
+    Drop,
+    Screen,
+    Clipboard,
+    Files,
+    Notifications,
+    Terminal,
+    Roadmap,
+    Settings,
+    About,
+}
+
+pub const NAV_GROUPS: &[(&str, &[Page])] = &[
+    ("Start", &[Page::Home, Page::Connection, Page::Explore]),
+    ("Devices", &[Page::Devices, Page::Drop]),
+    ("Screen & Input", &[Page::Screen]),
+    ("Share", &[Page::Clipboard, Page::Files, Page::Notifications, Page::Terminal]),
+    ("More", &[Page::Roadmap]),
+    ("System", &[Page::Settings, Page::About]),
+];
+
+impl Page {
+    pub fn all() -> Vec<Page> {
+        NAV_GROUPS.iter().flat_map(|(_, ps)| ps.iter().copied()).collect()
+    }
+    pub fn id(self) -> &'static str {
+        match self {
+            Page::Home => "home", Page::Connection => "connection", Page::Explore => "explore",
+            Page::Devices => "devices", Page::Drop => "drop", Page::Screen => "screen",
+            Page::Clipboard => "clipboard", Page::Files => "files", Page::Notifications => "notifications",
+            Page::Terminal => "terminal", Page::Roadmap => "roadmap", Page::Settings => "general", Page::About => "about",
+        }
+    }
+    pub fn title(self) -> &'static str {
+        match self {
+            Page::Home => "Home", Page::Connection => "Connection", Page::Explore => "Explore",
+            Page::Devices => "Devices", Page::Drop => "Drop", Page::Screen => "Screen",
+            Page::Clipboard => "Clipboard", Page::Files => "File Sharing", Page::Notifications => "Notifications",
+            Page::Terminal => "Terminal", Page::Roadmap => "Roadmap", Page::Settings => "Settings", Page::About => "About",
+        }
+    }
+    pub fn subtitle(self) -> &'static str {
+        match self {
+            Page::Home => "Your devices, at a glance.",
+            Page::Connection => "Pair with another computer on your network.",
+            Page::Explore => "Every TwinDesk feature, and how far the native port has got.",
+            Page::Devices => "The computer you are connected to.",
+            Page::Drop => "Messages and links with your connected device.",
+            Page::Screen => "This computer's screen, captured locally.",
+            Page::Clipboard => "Copy on one computer, paste on the other.",
+            Page::Files => "Send files between computers.",
+            Page::Notifications => "What happened on your desk.",
+            Page::Terminal => "Run commands on this computer.",
+            Page::Roadmap => "TwinDesk Web, Mesh, phones and the road ahead.",
+            Page::Settings => "Make TwinDesk Native yours.",
+            Page::About => "Low-RAM native TwinDesk.",
+        }
+    }
+    pub fn glyph(self) -> &'static str {
+        match self {
+            Page::Home => "⌂", Page::Connection => "⇄", Page::Explore => "✦", Page::Devices => "▣",
+            Page::Drop => "✉", Page::Screen => "▤", Page::Clipboard => "❐", Page::Files => "⇧",
+            Page::Notifications => "●", Page::Terminal => ">_", Page::Roadmap => "◎",
+            Page::Settings => "⚙", Page::About => "ⓘ",
+        }
+    }
+    pub fn color(self) -> Color32 {
+        match self {
+            Page::Home => Color32::from_rgb(0x8e, 0x8e, 0x93),
+            Page::Connection => Color32::from_rgb(0x0a, 0x84, 0xff),
+            Page::Explore => Color32::from_rgb(0xff, 0x37, 0x5f),
+            Page::Devices => Color32::from_rgb(0x5e, 0x5c, 0xe6),
+            Page::Drop => Color32::from_rgb(0xff, 0x9f, 0x0a),
+            Page::Screen => Color32::from_rgb(0x32, 0xad, 0xe6),
+            Page::Clipboard => Color32::from_rgb(0x30, 0xb0, 0xc7),
+            Page::Files => Color32::from_rgb(0x0a, 0x84, 0xff),
+            Page::Notifications => Color32::from_rgb(0xff, 0x45, 0x3a),
+            Page::Terminal => Color32::from_rgb(0x30, 0xd1, 0x58),
+            Page::Roadmap => Color32::from_rgb(0xbf, 0x5a, 0xf2),
+            Page::Settings => Color32::from_rgb(0x8e, 0x8e, 0x93),
+            Page::About => Color32::from_rgb(0x64, 0xd2, 0xff),
+        }
+    }
+}

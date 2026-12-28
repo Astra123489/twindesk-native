@@ -1,0 +1,948 @@
+// TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
+// Application state, background event handling, sidebar, top bar, page dispatch, command palette.
+use crate::events::{AppEvent, ClipImage, NetEvent};
+use crate::model::*;
+use crate::net::{NetHandle, NetStart};
+use crate::pages::Page;
+use crate::platform::{self, Capture, MemInfo};
+use crate::services::clipboard::ClipService;
+use crate::store::{self, Paths};
+use crate::theme::{self, Palette};
+use eframe::egui::{self, Align, Color32, CornerRadius, FontId, Layout, Margin, Rect, RichText, Stroke, Ui, Vec2, ViewportCommand};
+use std::path::PathBuf;
+use std::sync::mpsc::{channel, Receiver, Sender};
+use std::time::{Duration, Instant};
+
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const ELECTRON_BASELINE_WS_MB: f64 = 895.6;
+pub const ELECTRON_BASELINE_PRIVATE_MB: f64 = 452.3;
+pub const ELECTRON_PROCESSES: u32 = 8;
+
+pub struct Options {
+    pub profile: String,
+    pub smoke: bool,
+    pub screenshot: Option<PathBuf>,
+    pub exit_after: Option<u64>,
+    pub hidden: bool,
+    pub start_page: Option<Page>,
+}
+
+pub struct ScreenInfo {
+    pub width: u32,
+    pub height: u32,
+    pub full_width: u32,
+    pub full_height: u32,
+    pub took_ms: u128,
+    pub monitors: i32,
+    pub captured_at: i64,
+}
+
+#[derive(Clone, Debug)]
+pub struct TermLine {
+    pub command: String,
+    pub output: String,
+    pub code: i32,
+    pub ts: i64,
+    pub remote: bool,
+}
+
+enum Action {
+    Go(Page),
+    ToggleTheme,
+    TogglePairing,
+    CopyAddress,
+    RefreshDiscovery,
+    OpenReceived,
+    OpenData,
+    Quit,
+}
+
+pub struct TwinDeskApp {
+    pub(crate) paths: Paths,
+    pub(crate) data: StoreData,
+    pub(crate) net: NetHandle,
+    pub(crate) clip: ClipService,
+    pub(crate) events_tx: Sender<AppEvent>,
+    events_rx: Receiver<AppEvent>,
+    pub(crate) page: Page,
+    pub(crate) p: Palette,
+    pub(crate) started: Instant,
+    pub(crate) mem: MemInfo,
+    last_mem: Instant,
+    pub(crate) allow_pairing: bool,
+    pub(crate) connect_addr: String,
+    pub(crate) connect_code: String,
+    pub(crate) connect_msg: Option<(bool, String)>,
+    pub(crate) pending_files: Vec<PathBuf>,
+    pub(crate) screen_tex: Option<egui::TextureHandle>,
+    pub(crate) screen_info: Option<ScreenInfo>,
+    pub(crate) screen_error: Option<String>,
+    pub(crate) term_input: String,
+    pub(crate) term_log: Vec<TermLine>,
+    pub(crate) term_running: bool,
+    pub(crate) drop_input: String,
+    pub(crate) palette_open: bool,
+    pub(crate) palette_query: String,
+    palette_focus: bool,
+    pub(crate) explore_query: String,
+    pub(crate) explore_status: String,
+    pub(crate) toast: Option<(String, Instant)>,
+    pub(crate) show_licenses: bool,
+    pub(crate) home_edit: bool,
+    pub(crate) term_remote: bool,
+    pub(crate) term_pending_remote: Option<String>,
+    pub(crate) last_ip: String,
+    tray: Option<tray_icon::TrayIcon>,
+    icon_tex: Option<egui::TextureHandle>,
+    // automation flags
+    opts: Options,
+    frames: u64,
+    screenshot_taken: bool,
+    quitting: bool,
+}
+
+impl TwinDeskApp {
+    pub fn new(cc: &eframe::CreationContext<'_>, opts: Options) -> Self {
+        let ctx = cc.egui_ctx.clone();
+        theme::install_fonts(&ctx);
+        let paths = Paths::new(&opts.profile);
+        let mut data = store::load(&paths);
+        // Apply CLI port overrides for local multi-instance testing.
+        if let Ok(p) = std::env::var("TDN_TCP_PORT") {
+            if let Ok(v) = p.parse::<u16>() {
+                data.settings.tcp_port = v;
+            }
+        }
+        if let Ok(p) = std::env::var("TDN_UDP_PORT") {
+            if let Ok(v) = p.parse::<u16>() {
+                data.settings.udp_port = v;
+            }
+        }
+        let p = Palette::new(data.settings.theme != "light", &data.settings.accent);
+        theme::apply_style(&ctx, &p);
+
+        let (tx, rx) = channel::<AppEvent>();
+        let received_dir = paths.received_dir(&data);
+        let _ = std::fs::create_dir_all(&received_dir);
+        let net = NetHandle::start(NetStart {
+            device_id: data.device_id.clone(),
+            device_name: data.settings.device_name.clone(),
+            tcp_port: data.settings.tcp_port,
+            udp_port: data.settings.udp_port,
+            discovery_enabled: data.settings.discovery_enabled,
+            pairing_code: None,
+            paired: data.peers.clone(),
+            received_dir,
+            allow_remote_terminal: data.settings.allow_remote_terminal,
+        }, tx.clone(), ctx.clone()).expect("failed to start network services");
+        let clip = ClipService::spawn(tx.clone(), ctx.clone());
+
+        // Icon texture (window/tray icon comes from the same bytes).
+        let icon_tex = load_icon_rgba().and_then(|(rgba, w, h)| {
+            let img = egui::ColorImage::from_rgba_unmultiplied([w as usize, h as usize], &rgba);
+            Some(ctx.load_texture("td-icon", img, egui::TextureOptions::LINEAR))
+        });
+        let tray = make_tray().ok();
+
+        let mut app = Self {
+            paths, data, net, clip, events_tx: tx, events_rx: rx,
+            page: Page::Home, p, started: Instant::now(), mem: platform::mem_info(), last_mem: Instant::now(),
+            allow_pairing: false, connect_addr: String::new(), connect_code: String::new(), connect_msg: None,
+            pending_files: Vec::new(), screen_tex: None, screen_info: None, screen_error: None,
+            term_input: String::new(), term_log: Vec::new(), term_running: false, drop_input: String::new(),
+            palette_open: false, palette_query: String::new(), palette_focus: false,
+            explore_query: String::new(), explore_status: "all".into(), toast: None, show_licenses: false,
+            home_edit: false, term_remote: false, term_pending_remote: None,
+            last_ip: platform::local_ip(), tray, icon_tex, opts: Options { hidden: opts.hidden, ..opts },
+            frames: 0, screenshot_taken: false, quitting: false,
+        };
+        app.data.settings.device_name = app.data.settings.device_name.trim().to_string();
+        if let Some(page) = app.opts.start_page {
+            app.page = page;
+        }
+        if let Some(err) = app.net.bind_error() {
+            app.data.push_activity("warn", err);
+        }
+        app.save();
+        if app.opts.hidden {
+            ctx.send_viewport_cmd(ViewportCommand::Visible(false));
+        }
+        app
+    }
+
+    pub(crate) fn save(&self) {
+        if let Err(e) = store::save(&self.paths, &self.data) {
+            eprintln!("save failed: {e}");
+        }
+    }
+
+    pub(crate) fn toast(&mut self, msg: impl Into<String>) {
+        self.toast = Some((msg.into(), Instant::now()));
+    }
+
+    pub(crate) fn connected(&self) -> bool {
+        self.net.active().is_some()
+    }
+
+    pub(crate) fn has_tray(&self) -> bool {
+        self.tray.is_some()
+    }
+
+    pub(crate) fn set_page(&mut self, page: Page) {
+        self.page = page;
+    }
+
+    pub(crate) fn toggle_theme(&mut self) {
+        self.data.settings.theme = if self.data.settings.theme == "light" { "dark".into() } else { "light".into() };
+        self.refresh_theme();
+        self.save();
+    }
+
+    pub(crate) fn refresh_theme(&mut self) {
+        self.p = Palette::new(self.data.settings.theme != "light", &self.data.settings.accent);
+        theme::apply_style(&self.events_ctx(), &self.p);
+    }
+
+    fn events_ctx(&self) -> egui::Context {
+        // The egui context is also held by the clipboard poller's callback; clone from the active frame is not available here,
+        // so we store it lazily in `ui()`. This helper is replaced by `ctx_for_theme` below when needed.
+        CTX.with(|c| c.borrow().clone().expect("egui context not set"))
+    }
+
+    pub(crate) fn copy_text(&mut self, text: &str, record: bool) {
+        if let Err(e) = self.clip.set_text(text) {
+            self.toast(format!("Clipboard error: {e}"));
+            return;
+        }
+        if record {
+            self.data.add_clip(text, "This PC", 50);
+            self.save();
+        }
+    }
+
+    pub(crate) fn allow_pairing_on(&mut self) {
+        let code = crate::net::random_pairing_code();
+        self.net.set_pairing(Some(code));
+        self.allow_pairing = true;
+        self.data.push_activity("connection", "Pairing mode on");
+        self.save();
+    }
+
+    pub(crate) fn allow_pairing_off(&mut self) {
+        self.net.set_pairing(None);
+        self.allow_pairing = false;
+    }
+
+    pub(crate) fn copy_address(&mut self) {
+        let addr = format!("{}:{}", self.last_ip, self.net.own_port());
+        self.copy_text(&addr, false);
+        self.toast(format!("Address copied: {addr}"));
+    }
+
+    pub(crate) fn open_palette(&mut self) {
+        self.palette_open = true;
+        self.palette_focus = true;
+        self.palette_query.clear();
+    }
+
+    fn process_events(&mut self) {
+        while let Ok(ev) = self.events_rx.try_recv() {
+            match ev {
+                AppEvent::ClipboardLocal(text) => {
+                    let limit = 50usize;
+                    // Exclusion rules: skip copies made in password managers / listed apps.
+                    let excluded: Vec<String> = self.data.settings.clipboard_excluded.split(',').map(|x| x.trim().to_lowercase()).filter(|x| !x.is_empty()).collect();
+                    let fg = platform::foreground_process_name().unwrap_or_default();
+                    if !fg.is_empty() && excluded.iter().any(|x| x == &fg) {
+                        self.data.push_activity("clipboard", format!("Skipped a copy from excluded app {fg}"));
+                        self.save();
+                        continue;
+                    }
+                    let max_bytes = (self.data.settings.clipboard_max_kb.max(16) as usize) * 1024;
+                    if text.len() > max_bytes {
+                        self.data.push_activity("clipboard", format!("Skipped clipboard text: {} over the {} KB limit", fmt_bytes(text.len() as u64), self.data.settings.clipboard_max_kb));
+                        self.save();
+                        continue;
+                    }
+                    if self.data.add_clip(&text, "This PC", limit).is_some() {
+                        if self.data.settings.clipboard_sync && self.connected() {
+                            self.net.send_clip(&text);
+                        }
+                        self.save();
+                    }
+                }
+                AppEvent::ClipboardLocalImage(img) => {
+                    if img.png.len() > crate::services::clipboard::MAX_IMAGE_BYTES {
+                        self.data.push_activity("clipboard", format!("Skipped clipboard image: {} over the 10 MB limit", fmt_bytes(img.png.len() as u64)));
+                        self.save();
+                        continue;
+                    }
+                    self.data.add_clip_image(img.width, img.height, "This PC", 50);
+                    if self.data.settings.clipboard_sync && self.connected() {
+                        self.net.send_clip_image(img.width, img.height, &img.png);
+                    }
+                    self.data.push_activity("clipboard", format!("Copied an image {}×{}", img.width, img.height));
+                    self.save();
+                }
+                AppEvent::TerminalDone { command, output, code, remote } => {
+                    self.term_running = false;
+                    self.term_log.push(TermLine { command, output, code, ts: now_ms(), remote });
+                    if self.term_log.len() > 30 {
+                        self.term_log.remove(0);
+                    }
+                }
+                AppEvent::Net(ev) => self.handle_net_event(ev),
+            }
+        }
+    }
+
+    fn handle_net_event(&mut self, ev: NetEvent) {
+        match ev {
+            NetEvent::PeerFound => {}
+            NetEvent::Connected { peer_id, name, address } => {
+                self.connect_msg = Some((true, format!("Connected to {name} ({address})")));
+                self.data.push_activity("connection", format!("Connected to {name} at {address}"));
+                if self.data.settings.notifications_enabled {
+                    self.data.notify("good", "Connected", format!("{name} is now connected at {address}"));
+                }
+                let _ = peer_id;
+                self.data.peers = self.net.paired();
+                self.save();
+            }
+            NetEvent::Disconnected { peer_id: _, reason } => {
+                self.data.push_activity("connection", format!("Disconnected: {reason}"));
+                if self.data.settings.notifications_enabled {
+                    self.data.notify("warn", "Disconnected", reason.clone());
+                }
+                self.connect_msg = Some((false, format!("Disconnected: {reason}")));
+                self.save();
+            }
+            NetEvent::Paired(peer) => {
+                self.data.peers = self.net.paired();
+                self.data.push_activity("connection", format!("Paired with {} ({})", peer.name, peer.endpoint()));
+                self.save();
+            }
+            NetEvent::PairingResult { ok, message } => {
+                self.connect_msg = Some((ok, message.clone()));
+                if ok {
+                    self.connect_code.clear();
+                    self.allow_pairing_off();
+                }
+                self.data.push_activity("connection", message);
+                self.save();
+            }
+            NetEvent::ClipReceived { from, text } => {
+                if self.data.settings.clipboard_sync {
+                    self.data.add_clip(&text, &from, 50);
+                    if self.data.settings.clipboard_auto_apply {
+                        let _ = self.clip.set_text(&text);
+                    }
+                    self.data.push_activity("clipboard", format!("Clipboard received from {from}"));
+                    self.save();
+                }
+            }
+            NetEvent::ClipImageReceived { from, width, height, png } => {
+                if self.data.settings.clipboard_sync {
+                    let mut applied = false;
+                    if self.data.settings.clipboard_auto_apply {
+                        if let Ok(dec) = image::load_from_memory(&png) {
+                            let rgba = dec.to_rgba8();
+                            let (w, h) = rgba.dimensions();
+                            if self.clip.set_image(w as usize, h as usize, rgba.as_raw()).is_ok() {
+                                applied = true;
+                            }
+                        }
+                    }
+                    self.data.add_clip_image(width, height, &from, 50);
+                    self.data.push_activity("clipboard", format!("Image {width}×{height} received from {from}{}", if applied { " and put on the clipboard" } else { "" }));
+                    if self.data.settings.notifications_enabled {
+                        self.data.notify("info", format!("Image clipboard from {from}"), format!("{width}×{height} picture"));
+                    }
+                    self.save();
+                }
+            }
+            NetEvent::TerminalResult { command, output, code, ok } => {
+                self.term_running = false;
+                self.term_pending_remote = None;
+                let out = if ok { output } else { format!("{output}") };
+                self.term_log.push(TermLine { command, output: out, code, ts: now_ms(), remote: true });
+                if self.term_log.len() > 30 {
+                    self.term_log.remove(0);
+                }
+                self.data.push_activity("terminal", "Remote command finished");
+                self.save();
+            }
+            NetEvent::DropReceived { from, text } => {
+                self.data.drop_messages.push(DropMessage { id: new_id("d"), text: text.clone(), ts: now_ms(), outgoing: false, peer: from.clone() });
+                self.data.drop_messages.truncate(200);
+                self.data.push_activity("drop", format!("Message from {from}"));
+                if self.data.settings.notifications_enabled {
+                    let snippet: String = text.chars().take(120).collect();
+                    self.data.notify("info", format!("Drop from {from}"), snippet);
+                }
+                self.save();
+            }
+            NetEvent::FileIncoming { id, name, size, path } => {
+                if !self.data.transfers.iter().any(|t| t.id == id) {
+                    self.data.transfers.insert(0, TransferRecord { id, name: name.clone(), direction: "in".into(), bytes: 0, total: size, status: "sending".into(), path: path.clone(), ts: now_ms(), error: String::new() });
+                }
+                self.data.push_activity("files", format!("Receiving {name} ({})", fmt_bytes(size)));
+                self.save();
+            }
+            NetEvent::FileProgress { id, received, total, outgoing: _ } => {
+                if let Some(t) = self.data.transfers.iter_mut().find(|t| t.id == id) {
+                    t.bytes = received;
+                    t.total = total;
+                    t.status = "sending".into();
+                }
+            }
+            NetEvent::FileDone { id, name, path, outgoing, error } => {
+                let ok = error.is_none();
+                if let Some(t) = self.data.transfers.iter_mut().find(|t| t.id == id) {
+                    if let Some(e) = &error {
+                        t.error = e.clone();
+                        t.status = if e == "Canceled" { "canceled".into() } else { "failed".into() };
+                    } else {
+                        t.status = "done".into();
+                        t.bytes = t.total;
+                        if !path.is_empty() {
+                            t.path = path.clone();
+                        }
+                    }
+                } else if let Some(e) = &error {
+                    self.data.transfers.insert(0, TransferRecord { id, name: name.clone(), direction: if outgoing { "out".into() } else { "in".into() }, bytes: 0, total: 0, status: "failed".into(), path, ts: now_ms(), error: e.clone() });
+                }
+                self.data.transfers.truncate(50);
+                if let Some(e) = &error {
+                    self.data.push_activity("files", format!("{} {} failed: {e}", if outgoing { "Send" } else { "Receive" }, name));
+                } else {
+                    self.data.push_activity("files", format!("{} {name}", if outgoing { "Sent" } else { "Received" }));
+                    if self.data.settings.notifications_enabled {
+                        self.data.notify("good", if outgoing { "File sent" } else { "File received" }, if outgoing { name.clone() } else { format!("{name} → {}", self.paths.received_dir(&self.data).display()) });
+                    }
+                    self.toast(format!("{} {name}", if outgoing { "Sent" } else { "Received" }));
+                }
+                self.save();
+            }
+            NetEvent::Error(e) => {
+                self.data.push_activity("warn", e.clone());
+                self.toast(e);
+                self.save();
+            }
+        }
+    }
+
+    fn handle_tray_events(&mut self, ctx: &egui::Context) {
+        while let Ok(ev) = tray_icon::menu::MenuEvent::receiver().try_recv() {
+            if ev.id.0 == "show" {
+                ctx.send_viewport_cmd(ViewportCommand::Visible(true));
+                ctx.send_viewport_cmd(ViewportCommand::Minimized(false));
+                ctx.send_viewport_cmd(ViewportCommand::Focus);
+            } else if ev.id.0 == "quit" {
+                self.quitting = true;
+                self.save();
+                std::process::exit(0);
+            }
+        }
+    }
+
+    fn handle_dropped_files(&mut self, ctx: &egui::Context) {
+        let dropped: Vec<PathBuf> = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).collect());
+        if dropped.is_empty() {
+            return;
+        }
+        for path in dropped {
+            if path.is_dir() {
+                self.toast("Folders are not supported yet — pick files instead");
+                continue;
+            }
+            if !self.pending_files.contains(&path) {
+                self.pending_files.push(path);
+            }
+        }
+        self.page = Page::Files;
+        self.toast("Files added to the send queue");
+    }
+
+    pub(crate) fn capture_screen(&mut self, ctx: &egui::Context) {
+        match platform::capture_primary_monitor() {
+            Ok(Capture { width, height, rgb, full_width, full_height, took_ms, monitors }) => {
+                let img = egui::ColorImage::from_rgb([width as usize, height as usize], &rgb);
+                self.screen_tex = Some(ctx.load_texture("screen-capture", img, egui::TextureOptions::LINEAR));
+                self.screen_info = Some(ScreenInfo { width, height, full_width, full_height, took_ms, monitors, captured_at: now_ms() });
+                self.screen_error = None;
+            }
+            Err(e) => {
+                self.screen_error = Some(e);
+            }
+        }
+    }
+
+    fn sidebar(&mut self, ui: &mut Ui) {
+        let p = self.p;
+        // Brand
+        ui.add_space(4.0);
+        ui.horizontal(|ui| {
+            let (rect, _) = ui.allocate_exact_size(Vec2::splat(34.0), egui::Sense::hover());
+            if let Some(tex) = &self.icon_tex {
+                ui.painter().image(tex.id(), rect, Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
+            } else {
+                ui.painter().rect_filled(rect, CornerRadius::same(9), p.accent);
+                ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, "TD", FontId::new(13.0, egui::FontFamily::Proportional), Color32::WHITE);
+            }
+            ui.add_space(2.0);
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 1.0;
+                ui.horizontal(|ui| {
+                    ui.label(theme::strong("TwinDesk", 16.0, p.text));
+                    theme::badge(ui, &p, "NATIVE", p.accent);
+                });
+                let (dot, line) = if let Some(a) = self.net.active() {
+                    (p.good, format!("Connected · {}", a.name))
+                } else if self.allow_pairing {
+                    (p.warn, "Pairing mode on".to_string())
+                } else {
+                    (p.faint, "Not paired".to_string())
+                };
+                ui.horizontal(|ui| {
+                    let (r, _) = ui.allocate_exact_size(Vec2::splat(8.0), egui::Sense::hover());
+                    ui.painter().circle_filled(r.center(), 3.5, dot);
+                    ui.label(RichText::new(line).size(11.5).color(p.muted));
+                });
+            });
+        });
+        ui.add_space(12.0);
+
+        let unread = self.data.unread_notifications();
+        let active = self.net.active();
+        let mut go: Option<Page> = None;
+        let nav_h = (ui.available_height() - 86.0).max(200.0);
+        egui::ScrollArea::vertical().id_salt("nav-scroll").max_height(nav_h).auto_shrink([false, false]).show(ui, |ui| {
+            ui.spacing_mut().item_spacing.y = 1.0;
+            for (gi, (group, pages)) in crate::pages::NAV_GROUPS.iter().enumerate() {
+                if gi > 0 {
+                    ui.add_space(5.0);
+                }
+                ui.label(RichText::new(group.to_uppercase()).size(10.0).color(p.faint).strong());
+                ui.add_space(1.0);
+                for &page in pages.iter() {
+                    let selected = self.page == page;
+                    let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 31.0), egui::Sense::click());
+                    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+                    if selected {
+                        ui.painter().rect_filled(rect, CornerRadius::same(9), p.accent_soft);
+                        let bar = Rect::from_min_size(rect.min + egui::vec2(0.0, 6.0), Vec2::new(3.0, rect.height() - 12.0));
+                        ui.painter().rect_filled(bar, CornerRadius::same(2), p.accent);
+                    } else if resp.hovered() {
+                        ui.painter().rect_filled(rect, CornerRadius::same(9), p.card_hi);
+                    }
+                    // icon tile
+                    let tile = Rect::from_min_size(rect.min + egui::vec2(12.0, 5.5), Vec2::splat(20.0));
+                    let col = if selected { p.accent } else { page.color() };
+                    let bg = Color32::from_rgba_unmultiplied(col.r(), col.g(), col.b(), if p.dark { 38 } else { 30 });
+                    ui.painter().rect_filled(tile, CornerRadius::same(6), bg);
+                    ui.painter().text(tile.center() + egui::vec2(0.0, -0.5), egui::Align2::CENTER_CENTER, page.glyph(), FontId::new(11.0, egui::FontFamily::Proportional), col);
+                    let tcol = if selected { p.text } else { p.muted };
+                    ui.painter().text(egui::pos2(tile.right() + 10.0, rect.center().y), egui::Align2::LEFT_CENTER, page.title(), FontId::new(13.0, egui::FontFamily::Proportional), tcol);
+                    // right-side badge
+                    let mut badge_txt: Option<(String, Color32)> = None;
+                    if page == Page::Notifications && unread > 0 {
+                        badge_txt = Some((unread.to_string(), p.bad));
+                    } else if page == Page::Connection {
+                        if let Some(a) = &active {
+                            let _ = a;
+                            badge_txt = Some(("●".into(), p.good));
+                        }
+                    } else if page == Page::Devices && active.is_some() {
+                        badge_txt = Some(("●".into(), p.good));
+                    } else if page == Page::Files {
+                        let n = self.pending_files.len();
+                        if n > 0 {
+                            badge_txt = Some((n.to_string(), p.warn));
+                        }
+                    }
+                    if let Some((txt, col)) = badge_txt {
+                        ui.painter().text(egui::pos2(rect.right() - 12.0, rect.center().y), egui::Align2::RIGHT_CENTER, txt, FontId::new(11.0, egui::FontFamily::Proportional), col);
+                    }
+                    if resp.clicked() {
+                        go = Some(page);
+                    }
+                }
+            }
+        });
+        if let Some(page) = go {
+            self.page = page;
+        }
+
+        // Footer: live RAM meter
+        ui.add_space(4.0);
+        let frame = egui::Frame::new().fill(p.card).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(9));
+        frame.show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("RAM").size(11.0).color(p.muted).strong());
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    ui.label(RichText::new(format!("{:.0} MB", self.mem.working_set as f64 / 1_048_576.0)).size(11.5).color(p.text).strong());
+                });
+            });
+            theme::progress_bar(ui, &p, (self.mem.working_set as f64 / 1_048_576.0 / ELECTRON_BASELINE_WS_MB) as f32, ui.available_width(), p.good);
+            ui.label(RichText::new(format!("vs {:.0} MB Electron baseline", ELECTRON_BASELINE_WS_MB)).size(10.5).color(p.faint));
+        });
+        ui.add_space(4.0);
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(format!("v{VERSION} · GPL-3.0")).size(10.5).color(p.faint));
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.label(RichText::new(platform::uptime_text(self.started)).size(10.5).color(p.faint));
+            });
+        });
+    }
+
+    fn top_bar(&mut self, ui: &mut Ui) {
+        let p = self.p;
+        let h = 54.0;
+        ui.allocate_ui_with_layout(Vec2::new(ui.available_width(), h), Layout::left_to_right(Align::Center), |ui| {
+            ui.add_space(24.0);
+            // Search / command palette button
+            let (rect, resp) = ui.allocate_exact_size(Vec2::new(330.0, 34.0), egui::Sense::click());
+            let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+            ui.painter().rect_filled(rect, CornerRadius::same(9), if resp.hovered() { p.card_hi } else { p.card });
+            ui.painter().rect_stroke(rect, CornerRadius::same(9), Stroke::new(1.0, if resp.hovered() { p.border_hi } else { p.border }), egui::StrokeKind::Inside);
+            ui.painter().text(egui::pos2(rect.left() + 12.0, rect.center().y), egui::Align2::LEFT_CENTER, "⌕  Search pages, settings, actions…", FontId::new(12.5, egui::FontFamily::Proportional), p.faint);
+            let key = Rect::from_min_size(egui::pos2(rect.right() - 58.0, rect.top() + 6.0), Vec2::new(48.0, 22.0));
+            ui.painter().rect_filled(key, CornerRadius::same(6), p.inset);
+            ui.painter().text(key.center(), egui::Align2::CENTER_CENTER, "Ctrl K", FontId::new(10.5, egui::FontFamily::Proportional), p.muted);
+            if resp.clicked() {
+                self.open_palette();
+            }
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.add_space(22.0);
+                let theme_glyph = if self.data.settings.theme == "light" { "☾" } else { "☀" };
+                if ui.add(egui::Button::new(RichText::new(theme_glyph).size(15.0).color(p.muted)).fill(Color32::TRANSPARENT).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(8)).min_size(Vec2::splat(32.0))).on_hover_text("Toggle light / dark theme").clicked() {
+                    self.toggle_theme();
+                }
+                ui.add_space(6.0);
+                // Peer pill
+                let (text, dot) = if let Some(a) = self.net.active() {
+                    (format!("Connected · {}", a.name), p.good)
+                } else if self.allow_pairing {
+                    ("Pairing mode".to_string(), p.warn)
+                } else {
+                    ("Not paired".to_string(), p.faint)
+                };
+                let galley = ui.painter().layout_no_wrap(text.clone(), FontId::new(12.0, egui::FontFamily::Proportional), p.muted);
+                let pill_w = galley.size().x + 34.0;
+                let (prect, presp) = ui.allocate_exact_size(Vec2::new(pill_w, 28.0), egui::Sense::click());
+                let presp = presp.on_hover_cursor(egui::CursorIcon::PointingHand);
+                ui.painter().rect_filled(prect, CornerRadius::same(14), p.card);
+                ui.painter().rect_stroke(prect, CornerRadius::same(14), Stroke::new(1.0, p.border), egui::StrokeKind::Inside);
+                ui.painter().circle_filled(egui::pos2(prect.left() + 14.0, prect.center().y), 4.0, dot);
+                ui.painter().text(egui::pos2(prect.left() + 24.0, prect.center().y), egui::Align2::LEFT_CENTER, text, FontId::new(12.0, egui::FontFamily::Proportional), p.muted);
+                if presp.clicked() {
+                    self.page = Page::Connection;
+                }
+            });
+        });
+        // bottom divider
+        let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 1.0), egui::Sense::hover());
+        ui.painter().rect_filled(rect, 0.0, p.border);
+    }
+
+    fn page_body(&mut self, ui: &mut Ui) {
+        match self.page {
+            Page::Home => self.page_home(ui),
+            Page::Connection => self.page_connection(ui),
+            Page::Explore => self.page_explore(ui),
+            Page::Devices => self.page_devices(ui),
+            Page::Drop => self.page_drop(ui),
+            Page::Screen => self.page_screen(ui),
+            Page::Clipboard => self.page_clipboard(ui),
+            Page::Files => self.page_files(ui),
+            Page::Notifications => self.page_notifications(ui),
+            Page::Terminal => self.page_terminal(ui),
+            Page::Roadmap => self.page_roadmap(ui),
+            Page::Settings => self.page_settings(ui),
+            Page::About => self.page_about(ui),
+        }
+    }
+
+    fn palette_results(&self) -> Vec<(String, String, Action)> {
+        let q = self.palette_query.trim().to_lowercase();
+        let mut out: Vec<(String, String, Action)> = Vec::new();
+        for page in Page::all() {
+            let hay = format!("{} {}", page.title(), page.subtitle()).to_lowercase();
+            if q.is_empty() || hay.contains(&q) || page.id().contains(&q) {
+                out.push((page.title().to_string(), page.subtitle().to_string(), Action::Go(page)));
+            }
+        }
+        let mut actions: Vec<(&str, &str, Action)> = vec![
+            ("Toggle light / dark theme", "Appearance", Action::ToggleTheme),
+            ("Copy this computer's address", "Connection", Action::CopyAddress),
+            ("Refresh nearby devices", "Connection", Action::RefreshDiscovery),
+            ("Open Received folder", "Files", Action::OpenReceived),
+            ("Open data folder", "Settings", Action::OpenData),
+        ];
+        if self.allow_pairing {
+            actions.insert(0, ("Turn off pairing mode", "Connection", Action::TogglePairing));
+        } else {
+            actions.insert(0, ("Turn on pairing mode", "Connection", Action::TogglePairing));
+        }
+        actions.push(("Quit TwinDesk Native", "Application", Action::Quit));
+        for (title, sub, act) in actions {
+            if q.is_empty() || title.to_lowercase().contains(&q) || sub.to_lowercase().contains(&q) {
+                out.push((title.to_string(), sub.to_string(), act));
+            }
+        }
+        out.truncate(12);
+        out
+    }
+
+    fn run_action(&mut self, ctx: &egui::Context, action: Action) {
+        self.palette_open = false;
+        match action {
+            Action::Go(page) => self.page = page,
+            Action::ToggleTheme => self.toggle_theme(),
+            Action::TogglePairing => {
+                if self.allow_pairing { self.allow_pairing_off() } else { self.allow_pairing_on() }
+            }
+            Action::CopyAddress => self.copy_address(),
+            Action::RefreshDiscovery => { self.toast("Listening for nearby devices…"); }
+            Action::OpenReceived => { let d = self.paths.received_dir(&self.data); store::open_folder(&d); }
+            Action::OpenData => store::open_folder(&self.paths.dir),
+            Action::Quit => { self.quitting = true; self.save(); ctx.send_viewport_cmd(ViewportCommand::Close); }
+        }
+    }
+
+    fn palette_ui(&mut self, ctx: &egui::Context) {
+        if !self.palette_open {
+            return;
+        }
+        let p = self.p;
+        // Dim backdrop
+        let screen = ctx.content_rect();
+        egui::Area::new(egui::Id::new("palette-dim")).order(egui::Order::Middle).fixed_pos(screen.min).show(ctx, |ui| {
+            let (rect, resp) = ui.allocate_exact_size(screen.size(), egui::Sense::click());
+            ui.painter().rect_filled(rect, 0.0, Color32::from_black_alpha(120));
+            if resp.clicked() {
+                self.palette_open = false;
+            }
+        });
+        let results = self.palette_results();
+        let mut chosen: Option<Action> = None;
+        let mut close = false;
+        egui::Window::new("command-palette")
+            .title_bar(false)
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_TOP, [0.0, 86.0])
+            .fixed_size([580.0, 430.0])
+            .frame(egui::Frame::new().fill(p.card).stroke(Stroke::new(1.0, p.border_hi)).corner_radius(CornerRadius::same(16)).inner_margin(Margin::same(14)))
+            .order(egui::Order::Foreground)
+            .show(ctx, |ui| {
+                ui.set_width(552.0);
+                let edit = egui::TextEdit::singleline(&mut self.palette_query)
+                    .hint_text("Search pages, settings and actions…")
+                    .font(FontId::new(16.0, egui::FontFamily::Proportional))
+                    .desired_width(f32::INFINITY)
+                    .margin(Margin::symmetric(10, 9));
+                let resp = ui.add(edit);
+                if self.palette_focus {
+                    resp.request_focus();
+                    self.palette_focus = false;
+                }
+                let enter = ui.input(|i| i.key_pressed(egui::Key::Enter));
+                let esc = ui.input(|i| i.key_pressed(egui::Key::Escape));
+                if esc {
+                    close = true;
+                }
+                ui.add_space(6.0);
+                theme::hline(ui, &p);
+                ui.add_space(4.0);
+                egui::ScrollArea::vertical().max_height(340.0).show(ui, |ui| {
+                    if results.is_empty() {
+                        ui.add_space(18.0);
+                        ui.label(RichText::new("No matches. Try 'clipboard', 'theme' or 'pairing'.").size(13.0).color(p.muted));
+                    }
+                    for (i, (title, sub, act)) in results.iter().enumerate() {
+                        let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 40.0), egui::Sense::click());
+                        let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+                        if i == 0 || resp.hovered() {
+                            ui.painter().rect_filled(rect, CornerRadius::same(8), if i == 0 { p.accent_soft } else { p.card_hi });
+                        }
+                        ui.painter().text(egui::pos2(rect.left() + 12.0, rect.center().y), egui::Align2::LEFT_CENTER, title, FontId::new(13.5, egui::FontFamily::Proportional), p.text);
+                        ui.painter().text(egui::pos2(rect.right() - 12.0, rect.center().y), egui::Align2::RIGHT_CENTER, sub, FontId::new(11.0, egui::FontFamily::Proportional), p.faint);
+                        if resp.clicked() || (enter && i == 0) {
+                            chosen = Some(match act { Action::Go(x) => Action::Go(*x), Action::ToggleTheme => Action::ToggleTheme, Action::TogglePairing => Action::TogglePairing, Action::CopyAddress => Action::CopyAddress, Action::RefreshDiscovery => Action::RefreshDiscovery, Action::OpenReceived => Action::OpenReceived, Action::OpenData => Action::OpenData, Action::Quit => Action::Quit });
+                        }
+                    }
+                });
+                ui.add_space(4.0);
+                ui.label(RichText::new("↑↓ not needed: click a result or press Enter for the first · Esc closes").size(10.5).color(p.faint));
+            });
+        if close {
+            self.palette_open = false;
+        }
+        if let Some(a) = chosen {
+            self.run_action(ctx, a);
+        }
+    }
+
+    fn tick_automation(&mut self, ctx: &egui::Context) {
+        self.frames += 1;
+        if let Some(secs) = self.opts.exit_after {
+            if self.started.elapsed() >= Duration::from_secs(secs) {
+                self.save();
+                std::process::exit(0);
+            }
+        }
+        if self.opts.smoke && self.frames >= 4 {
+            self.save();
+            std::process::exit(0);
+        }
+        if let Some(path) = self.opts.screenshot.clone() {
+            if !self.screenshot_taken && self.frames >= 4 {
+                self.screenshot_taken = true;
+                let cb = egui::ScreenshotCallback::new(move |img| {
+                    let (w, h) = (img.size()[0] as u32, img.size()[1] as u32);
+                    let mut rgba = Vec::with_capacity(img.pixels().len() * 4);
+                    for px in img.pixels() {
+                        rgba.extend_from_slice(&[px.r(), px.g(), px.b(), px.a()]);
+                    }
+                    match image::save_buffer(&path, &rgba, w, h, image::ColorType::Rgba8) {
+                        Ok(_) => eprintln!("screenshot saved: {} ({w}x{h})", path.display()),
+                        Err(e) => eprintln!("screenshot save failed: {e}"),
+                    }
+                    std::process::exit(0);
+                });
+                ctx.send_viewport_cmd(ViewportCommand::Screenshot(cb));
+            }
+        }
+    }
+}
+
+impl eframe::App for TwinDeskApp {
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        CTX.with(|c| *c.borrow_mut() = Some(ctx.clone()));
+        self.process_events();
+        self.handle_tray_events(ctx);
+        if self.last_mem.elapsed() >= Duration::from_secs(1) {
+            self.mem = platform::mem_info();
+            self.last_mem = Instant::now();
+        }
+        ctx.request_repaint_after(Duration::from_secs(1));
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        CTX.with(|c| *c.borrow_mut() = Some(ctx.clone()));
+        self.process_events();
+        self.handle_tray_events(&ctx);
+        self.handle_dropped_files(&ctx);
+        if self.last_mem.elapsed() >= Duration::from_secs(1) {
+            self.mem = platform::mem_info();
+            self.last_mem = Instant::now();
+            let ip = platform::local_ip();
+            if ip != self.last_ip {
+                self.last_ip = ip;
+            }
+        }
+        // Close-to-tray
+        if ctx.input(|i| i.viewport().close_requested()) && self.data.settings.minimize_on_close && !self.quitting && self.tray.is_some() {
+            ctx.send_viewport_cmd(ViewportCommand::CancelClose);
+            ctx.send_viewport_cmd(ViewportCommand::Visible(false));
+            self.toast("Still running in the tray");
+        }
+        // Shortcuts
+        let ctrl_k = ctx.input(|i| i.modifiers.command && i.key_pressed(egui::Key::K));
+        if ctrl_k {
+            self.open_palette();
+        }
+        if self.page == Page::Home && ctx.input(|i| i.modifiers.command && i.key_pressed(egui::Key::E)) {
+            self.home_edit = !self.home_edit;
+        }
+
+        let p = self.p;
+        egui::Panel::left("sidebar")
+            .resizable(false)
+            .exact_size(246.0)
+            .frame(egui::Frame::new().fill(p.sidebar).inner_margin(Margin { left: 12, right: 12, top: 10, bottom: 10 }))
+            .show(ui, |ui| self.sidebar(ui));
+
+        egui::CentralPanel::default()
+            .frame(egui::Frame::new().fill(p.bg).inner_margin(Margin::same(0)))
+            .show(ui, |ui| {
+                self.top_bar(ui);
+                egui::ScrollArea::vertical().id_salt("page-scroll").auto_shrink([false, false]).show(ui, |ui| {
+                    ui.add_space(22.0);
+                    ui.horizontal(|ui| {
+                        ui.add_space(26.0);
+                        ui.vertical(|ui| {
+                            let w = (ui.available_width() - 26.0).clamp(320.0, 1040.0);
+                            ui.set_width(w);
+                            // Page header
+                            ui.horizontal(|ui| {
+                                ui.label(theme::strong(self.page.title(), 24.0, p.text));
+                                if self.page == Page::Home {
+                                    theme::badge(ui, &p, "NATIVE CORE", p.accent);
+                                }
+                            });
+                            ui.label(RichText::new(self.page.subtitle()).size(13.0).color(p.muted));
+                            ui.add_space(12.0);
+                            self.page_body(ui);
+                            ui.add_space(36.0);
+                        });
+                    });
+                });
+            });
+
+        self.palette_ui(&ctx);
+
+        // Toast
+        if let Some((msg, at)) = self.toast.clone() {
+            if at.elapsed() < Duration::from_secs(4) {
+                egui::Area::new(egui::Id::new("toast")).order(egui::Order::Tooltip).anchor(egui::Align2::CENTER_BOTTOM, [0.0, -24.0]).show(&ctx, |ui| {
+                    egui::Frame::new().fill(if p.dark { Color32::from_rgb(0x22, 0x2c, 0x3c) } else { Color32::from_rgb(0x1f, 0x29, 0x37) }).stroke(Stroke::new(1.0, p.border_hi)).corner_radius(CornerRadius::same(10)).inner_margin(Margin::symmetric(16, 10)).show(ui, |ui| {
+                        ui.label(RichText::new(msg).size(13.0).color(Color32::WHITE));
+                    });
+                });
+            } else {
+                self.toast = None;
+            }
+        }
+
+        self.tick_automation(&ctx);
+        ctx.request_repaint_after(Duration::from_secs(1));
+    }
+}
+
+// The egui context is needed by `refresh_theme` outside of a frame; keep a thread-local clone.
+thread_local! {
+    static CTX: std::cell::RefCell<Option<egui::Context>> = const { std::cell::RefCell::new(None) };
+}
+
+pub fn load_icon_rgba() -> Option<(Vec<u8>, u32, u32)> {
+    let bytes = include_bytes!("../assets/icon.png");
+    let img = image::load_from_memory(bytes).ok()?.to_rgba8();
+    let (w, h) = img.dimensions();
+    Some((img.into_raw(), w, h))
+}
+
+fn make_tray() -> Result<tray_icon::TrayIcon, String> {
+    use tray_icon::menu::{Menu, MenuItem, PredefinedMenuItem};
+    let (rgba, w, h) = load_icon_rgba().ok_or("no icon")?;
+    let icon = tray_icon::Icon::from_rgba(rgba, w, h).map_err(|e| e.to_string())?;
+    let menu = Menu::new();
+    menu.append(&MenuItem::with_id("show", "Show TwinDesk", true, None)).map_err(|e| e.to_string())?;
+    menu.append(&PredefinedMenuItem::separator()).map_err(|e| e.to_string())?;
+    menu.append(&MenuItem::with_id("quit", "Quit TwinDesk Native", true, None)).map_err(|e| e.to_string())?;
+    tray_icon::TrayIconBuilder::new()
+        .with_tooltip("TwinDesk Native")
+        .with_icon(icon)
+        .with_menu(Box::new(menu))
+        .with_menu_on_left_click(false)
+        .build()
+        .map_err(|e| e.to_string())
+}
+
+// Allow dead code for helper kept for future pages.
+#[allow(dead_code)]
+fn _unused(p: &Palette) -> Color32 { p.card }

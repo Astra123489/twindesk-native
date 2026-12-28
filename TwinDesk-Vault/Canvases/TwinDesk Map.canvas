@@ -1,0 +1,125 @@
+{
+  "nodes": [
+    {
+      "id": "start",
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 360,
+      "height": 160,
+      "text": "# TwinDesk Native\nStart here: [[00 Start Here]]\nLive status: [[Progress]]\nUpstream 3.6.3 → native Rust 0.1",
+      "color": "4"
+    },
+    {
+      "id": "product",
+      "type": "text",
+      "x": 0,
+      "y": 220,
+      "width": 360,
+      "height": 180,
+      "text": "## Product\n[[01 Product/What is TwinDesk]]\n[[01 Product/Feature Map]]\n[[01 Product/Feature Inventory]]",
+      "color": "5"
+    },
+    {
+      "id": "ui",
+      "type": "text",
+      "x": 440,
+      "y": 220,
+      "width": 360,
+      "height": 180,
+      "text": "## UI\n[[02 UI/UI Shell & Navigation]]\n[[02 UI/UI Components & Design Language]]\n[[02 UI/Pages Index]]",
+      "color": "5"
+    },
+    {
+      "id": "features",
+      "type": "text",
+      "x": 880,
+      "y": 220,
+      "width": 380,
+      "height": 220,
+      "text": "## Features\n[[03 Features/Screen Mirroring & Control]]\n[[03 Features/Clipboard]]\n[[03 Features/Files Flick & Drive]]\n[[03 Features/Android Bridge]]\n[[03 Features/iPhone & iPad]]",
+      "color": "5"
+    },
+    {
+      "id": "arch",
+      "type": "text",
+      "x": 440,
+      "y": 520,
+      "width": 380,
+      "height": 200,
+      "text": "## Migration\n[[04 Migration/Electron Architecture (As-Is)]]\n[[04 Migration/Native Architecture (To-Be)]]\n[[04 Migration/Parity Matrix]]\n[[04 Migration/Migration Roadmap]]",
+      "color": "2"
+    },
+    {
+      "id": "bench",
+      "type": "text",
+      "x": 880,
+      "y": 520,
+      "width": 360,
+      "height": 160,
+      "text": "## Benchmarks\n[[05 Benchmarks/Electron Baseline]]\n[[05 Benchmarks/Native Benchmark]]\n[[05 Benchmarks/RAM Reduction Estimate]]",
+      "color": "3"
+    },
+    {
+      "id": "risk",
+      "type": "text",
+      "x": 0,
+      "y": 520,
+      "width": 360,
+      "height": 160,
+      "text": "## Guardrails\n[[04 Migration/Risks & Open Questions]]\n[[03 Features/Security Privacy & Protocol]]\n[[06 Reference/Source Map]]",
+      "color": "1"
+    }
+  ],
+  "edges": [
+    {
+      "id": "estartproduct",
+      "fromNode": "start",
+      "fromSide": "right",
+      "toNode": "product",
+      "toSide": "left"
+    },
+    {
+      "id": "estartui",
+      "fromNode": "start",
+      "fromSide": "right",
+      "toNode": "ui",
+      "toSide": "left"
+    },
+    {
+      "id": "euifeatures",
+      "fromNode": "ui",
+      "fromSide": "right",
+      "toNode": "features",
+      "toSide": "left"
+    },
+    {
+      "id": "eproductarch",
+      "fromNode": "product",
+      "fromSide": "right",
+      "toNode": "arch",
+      "toSide": "left"
+    },
+    {
+      "id": "earchbench",
+      "fromNode": "arch",
+      "fromSide": "right",
+      "toNode": "bench",
+      "toSide": "left"
+    },
+    {
+      "id": "earchrisk",
+      "fromNode": "arch",
+      "fromSide": "right",
+      "toNode": "risk",
+      "toSide": "left"
+    },
+    {
+      "id": "euiarch",
+      "fromNode": "ui",
+      "fromSide": "right",
+      "toNode": "arch",
+      "toSide": "left"
+    }
+  ]
+}

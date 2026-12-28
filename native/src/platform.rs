@@ -1,0 +1,174 @@
+// TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
+// Windows platform glue: memory counters, local IP, monitor capture (GDI), uptime.
+use std::net::UdpSocket;
+use std::time::Instant;
+
+pub struct MemInfo {
+    pub working_set: u64,
+    pub private_bytes: u64,
+}
+
+#[cfg(windows)]
+pub fn mem_info() -> MemInfo {
+    use std::mem::{size_of, zeroed};
+    use windows_sys::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS_EX};
+    use windows_sys::Win32::System::Threading::GetCurrentProcess;
+    unsafe {
+        let mut c: PROCESS_MEMORY_COUNTERS_EX = zeroed();
+        c.cb = size_of::<PROCESS_MEMORY_COUNTERS_EX>() as u32;
+        if GetProcessMemoryInfo(GetCurrentProcess(), &mut c as *mut _ as *mut _, c.cb) != 0 {
+            MemInfo { working_set: c.WorkingSetSize as u64, private_bytes: c.PrivateUsage as u64 }
+        } else {
+            MemInfo { working_set: 0, private_bytes: 0 }
+        }
+    }
+}
+
+#[cfg(not(windows))]
+pub fn mem_info() -> MemInfo {
+    MemInfo { working_set: 0, private_bytes: 0 }
+}
+
+pub fn local_ip() -> String {
+    if let Ok(sock) = UdpSocket::bind("0.0.0.0:0") {
+        if sock.connect("8.8.8.8:80").is_ok() {
+            if let Ok(addr) = sock.local_addr() {
+                if !addr.ip().is_loopback() {
+                    return addr.ip().to_string();
+                }
+            }
+        }
+    }
+    "127.0.0.1".into()
+}
+
+pub struct Capture {
+    pub width: u32,
+    pub height: u32,
+    /// RGB8, top-down
+    pub rgb: Vec<u8>,
+    pub full_width: u32,
+    pub full_height: u32,
+    pub took_ms: u128,
+    pub monitors: i32,
+}
+
+#[cfg(windows)]
+pub fn capture_primary_monitor() -> Result<Capture, String> {
+    use std::mem::{size_of, zeroed};
+    use std::ptr::null_mut;
+    use windows_sys::Win32::Graphics::Gdi::*;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CMONITORS, SM_CXSCREEN, SM_CYSCREEN};
+    let started = Instant::now();
+    unsafe {
+        let w = GetSystemMetrics(SM_CXSCREEN);
+        let h = GetSystemMetrics(SM_CYSCREEN);
+        if w <= 0 || h <= 0 {
+            return Err("No primary monitor reported".into());
+        }
+        let monitors = GetSystemMetrics(SM_CMONITORS);
+        let hdc = GetDC(null_mut());
+        if hdc.is_null() {
+            return Err("GetDC failed".into());
+        }
+        let memdc = CreateCompatibleDC(hdc);
+        let bmp = CreateCompatibleBitmap(hdc, w, h);
+        let old = SelectObject(memdc, bmp);
+        let ok = BitBlt(memdc, 0, 0, w, h, hdc, 0, 0, SRCCOPY);
+        let mut bmi: BITMAPINFO = zeroed();
+        bmi.bmiHeader.biSize = size_of::<BITMAPINFOHEADER>() as u32;
+        bmi.bmiHeader.biWidth = w;
+        bmi.bmiHeader.biHeight = -h; // top-down
+        bmi.bmiHeader.biPlanes = 1;
+        bmi.bmiHeader.biBitCount = 32;
+        bmi.bmiHeader.biCompression = BI_RGB;
+        let mut bgra = vec![0u8; (w as usize) * (h as usize) * 4];
+        let lines = GetDIBits(memdc, bmp, 0, h as u32, bgra.as_mut_ptr() as *mut _, &mut bmi, DIB_RGB_COLORS);
+        SelectObject(memdc, old);
+        DeleteObject(bmp as _);
+        DeleteDC(memdc);
+        ReleaseDC(null_mut(), hdc);
+        if ok == 0 || lines == 0 {
+            return Err("BitBlt/GetDIBits failed (the desktop may be on a secure or GPU-only surface)".into());
+        }
+        // BGRA -> RGB and downscale to max 1280 px wide for the preview texture.
+        let max_w = 1280usize;
+        let scale = (max_w as f32 / w as f32).min(1.0);
+        let out_w = ((w as f32 * scale).round() as usize).max(1);
+        let out_h = ((h as f32 * scale).round() as usize).max(1);
+        let mut rgb = vec![0u8; out_w * out_h * 3];
+        for y in 0..out_h {
+            let sy = ((y as f32 / scale) as usize).min(h as usize - 1);
+            for x in 0..out_w {
+                let sx = ((x as f32 / scale) as usize).min(w as usize - 1);
+                let i = (sy * w as usize + sx) * 4;
+                let o = (y * out_w + x) * 3;
+                rgb[o] = bgra[i + 2];
+                rgb[o + 1] = bgra[i + 1];
+                rgb[o + 2] = bgra[i];
+            }
+        }
+        Ok(Capture {
+            width: out_w as u32,
+            height: out_h as u32,
+            rgb,
+            full_width: w as u32,
+            full_height: h as u32,
+            took_ms: started.elapsed().as_millis(),
+            monitors,
+        })
+    }
+}
+
+#[cfg(not(windows))]
+pub fn capture_primary_monitor() -> Result<Capture, String> {
+    Err("Screen capture is implemented for Windows (GDI) in v0.1".into())
+}
+
+/// File name (lowercase) of the process owning the foreground window, for clipboard exclusion rules.
+#[cfg(windows)]
+pub fn foreground_process_name() -> Option<String> {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd.is_null() {
+            return None;
+        }
+        let mut pid: u32 = 0;
+        GetWindowThreadProcessId(hwnd, &mut pid);
+        if pid == 0 {
+            return None;
+        }
+        let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if h.is_null() {
+            return None;
+        }
+        let mut buf = [0u16; 1024];
+        let mut len = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(h, 0, buf.as_mut_ptr(), &mut len);
+        CloseHandle(h);
+        if ok == 0 {
+            return None;
+        }
+        let path = String::from_utf16_lossy(&buf[..len as usize]);
+        path.rsplit(['\\', '/']).next().map(|s| s.to_lowercase())
+    }
+}
+
+#[cfg(not(windows))]
+pub fn foreground_process_name() -> Option<String> {
+    None
+}
+
+pub fn uptime_text(started: Instant) -> String {
+    let s = started.elapsed().as_secs();
+    if s < 60 {
+        format!("{s}s")
+    } else if s < 3600 {
+        format!("{}m {:02}s", s / 60, s % 60)
+    } else {
+        format!("{}h {:02}m", s / 3600, (s % 3600) / 60)
+    }
+}
