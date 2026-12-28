@@ -1402,6 +1402,26 @@ mod tests {
     }
 
     #[test]
+    fn scan_drive_records_tombstones_and_safe_paths() {
+        let dir = std::env::temp_dir().join(format!("tdn-scan-{}", now_ms()));
+        fs::create_dir_all(dir.join("sub")).unwrap();
+        fs::write(dir.join("keep.txt"), b"k").unwrap();
+        fs::write(dir.join("sub").join("gone.txt"), b"g").unwrap();
+        let first = scan_drive(&dir);
+        assert!(first.iter().any(|e| e.path == "keep.txt" && !e.deleted));
+        assert!(first.iter().any(|e| e.path == "sub/gone.txt" && !e.deleted));
+        fs::remove_file(dir.join("sub").join("gone.txt")).unwrap();
+        let second = scan_drive(&dir);
+        assert!(second.iter().any(|e| e.path == "sub/gone.txt" && e.deleted), "deletion should produce a tombstone");
+        assert!(second.iter().any(|e| e.path == "keep.txt" && !e.deleted));
+        assert!(safe_drive_path(&dir, "a/b/c.txt").unwrap().ends_with("a/b/c.txt") || safe_drive_path(&dir, "a/b/c.txt").unwrap().ends_with("a\\b\\c.txt"));
+        assert!(safe_drive_path(&dir, "../x").is_none());
+        assert!(safe_drive_path(&dir, "/abs").is_none());
+        assert!(safe_drive_path(&dir, "C:/x").is_none());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn unique_names() {
         let dir = std::env::temp_dir().join(format!("tdn-test-{}", now_ms()));
         fs::create_dir_all(&dir).unwrap();

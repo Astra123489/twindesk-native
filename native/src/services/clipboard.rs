@@ -129,6 +129,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn rgb_png_roundtrip() {
+        let rgb: Vec<u8> = (0..(4 * 3 * 3)).map(|i| (i * 5 % 256) as u8).collect();
+        let png = encode_rgb_png(4, 3, &rgb).unwrap();
+        assert_eq!(&png[..4], &[0x89, b'P', b'N', b'G']);
+        let dec = image::load_from_memory(&png).unwrap().to_rgb8();
+        assert_eq!(dec.dimensions(), (4, 3));
+        assert_eq!(dec.into_raw(), rgb);
+        assert!(encode_rgb_png(4, 3, &[0u8; 2]).is_err());
+    }
+
+    #[test]
     fn png_roundtrip() {
         let rgba: Vec<u8> = (0..(8 * 4 * 4)).map(|i| (i * 7 % 256) as u8).collect();
         let png = encode_png(8, 4, &rgba).unwrap();

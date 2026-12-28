@@ -432,3 +432,65 @@ impl StoreData {
 pub fn hostname() -> String {
     std::env::var("COMPUTERNAME").or_else(|_| std::env::var("HOSTNAME")).unwrap_or_else(|_| "Windows PC".into())
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn add_clip_trims_unpinned_but_keeps_pinned() {
+        let mut d = StoreData::default();
+        let a = d.add_clip("a", "PC", 2).unwrap();
+        let _ = d.add_clip("b", "PC", 2).unwrap();
+        d.clipboard.iter_mut().find(|c| c.id == a.id).unwrap().pinned = true;
+        let _ = d.add_clip("c", "PC", 2).unwrap();
+        let _ = d.add_clip("d", "PC", 2).unwrap();
+        assert!(d.clipboard.iter().any(|c| c.text == "a" && c.pinned));
+        assert!(d.clipboard.iter().any(|c| c.text == "d"));
+        assert!(d.clipboard.len() <= 4);
+    }
+
+    #[test]
+    fn add_clip_image_caps_unpinned_images_at_five() {
+        let mut d = StoreData::default();
+        for i in 0..7 {
+            d.add_clip_image(10, 10, "PC", 50, Some(format!("{i:02x}")));
+        }
+        let images = d.clipboard.iter().filter(|c| c.kind == "image").count();
+        assert_eq!(images, 5, "only 5 unpinned image entries should remain");
+        assert!(d.clipboard[0].image_png.is_some());
+    }
+
+    #[test]
+    fn default_home_cards_are_unique() {
+        let cards = default_home_cards();
+        assert_eq!(cards.len(), 6);
+        let mut uniq = cards.clone();
+        uniq.sort();
+        uniq.dedup();
+        assert_eq!(uniq.len(), 6);
+    }
+
+    #[test]
+    fn rezume_offer_roundtrip() {
+        let o = RezumeOffer { kind: "link".into(), value: "https://example.com".into(), title: "Example".into(), from: "PC".into(), ts: 7 };
+        let back: RezumeOffer = serde_json::from_str(&serde_json::to_string(&o).unwrap()).unwrap();
+        assert_eq!(back.value, "https://example.com");
+        assert_eq!(back.ts, 7);
+    }
+
+    #[test]
+    fn settings_roundtrip_keeps_new_fields() {
+        let mut st = Settings::default();
+        st.web_clients.push(WebClient { name: "iPhone".into(), token: "abc".into(), created_at: 42 });
+        st.shared_folders.push("C:/Share".into());
+        st.home_hidden.push("activity".into());
+        let js = serde_json::to_string(&st).unwrap();
+        let back: Settings = serde_json::from_str(&js).unwrap();
+        assert_eq!(back.web_clients.len(), 1);
+        assert_eq!(back.web_clients[0].name, "iPhone");
+        assert_eq!(back.shared_folders, vec!["C:/Share".to_string()]);
+        assert_eq!(back.home_hidden, vec!["activity".to_string()]);
+    }
+}

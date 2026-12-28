@@ -221,8 +221,9 @@ fn handle_client<S: Read + Write>(shared: Arc<Mutex<WebShared>>, mut stream: S, 
             let _ = stream.flush();
             return;
         }
-        let msg = "Screen snapshot unavailable (web off, bad token, or capture failed)";
-        let resp = format!("HTTP/1.1 503 Service Unavailable\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{msg}", msg.len());
+        let unauthorized = !token_ok(&shared, &query);
+        let (status, msg) = if unauthorized { ("401 Unauthorized", "Access token missing or wrong") } else { ("503 Service Unavailable", "Screen snapshot unavailable (web off or capture failed)") };
+        let resp = format!("HTTP/1.1 {status}\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{msg}", msg.len());
         let _ = stream.write_all(resp.as_bytes());
         let _ = stream.flush();
         return;
@@ -249,7 +250,7 @@ fn handle_client<S: Read + Write>(shared: Arc<Mutex<WebShared>>, mut stream: S, 
             ctx.request_repaint();
         }
     }
-    let response = format!("HTTP/1.1 {status}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n\r\n{resp}", resp.len());
+    let response = format!("HTTP/1.1 {status}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\n\r\n{resp}", resp.len());
     let _ = stream.write_all(response.as_bytes());
     let _ = stream.flush();
 }
@@ -543,6 +544,13 @@ mod tests {
         assert!(serve_file(&sh2, "/file/nope.txt", "k=tok").is_none());
         let (st, _, _) = build_response(&sh, "GET", "/nope", "k=tok", "");
         assert_eq!(st, "404 Not Found");
+        sh.lock().unwrap().valid_tokens.push("clienttok".into());
+        let (st, _, _) = build_response(&sh, "GET", "/api/health", "k=clienttok", "");
+        assert_eq!(st, "200 OK", "named browser token should be accepted");
+        let (st, _, _) = build_response(&sh, "GET", "/api/health", "k=clientbad", "");
+        assert_eq!(st, "401 Unauthorized");
+        assert_eq!(form_text("body=a+b%20c%21"), "a b c!");
+        assert_eq!(form_text("plain+text"), "plain text");
         let (st, _, login) = build_response(&sh, "GET", "/", "", "");
         assert_eq!(st, "401 Unauthorized");
         assert!(login.contains("Access token"));
