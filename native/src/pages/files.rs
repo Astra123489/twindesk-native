@@ -192,8 +192,17 @@ impl TwinDeskApp {
                 if ui.add_enabled(can_sync, btn).clicked() { sync_drive = true; }
                 if !drive_dir.is_empty() && theme::button(ui, &p, "Open folder", false, false).clicked() { open_drive = true; }
             });
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                let mut auto = self.data.settings.drive_auto;
+                if theme::toggle(ui, &p, &mut auto, true) {
+                    self.data.settings.drive_auto = auto;
+                    self.save();
+                }
+                ui.label(RichText::new("Sync Drive automatically when a computer connects").size(12.5).color(p.text));
+            });
             ui.add_space(4.0);
-            ui.label(RichText::new("How it works: each side scans up to 500 files; newer mtime wins, missing files are requested, transfers write into the peer's Drive folder (path traversal rejected). Still to port: automatic sync on connect, conflict copies, deletions/Trash, per-device shared folders, phone sync.").size(11.5).color(p.faint));
+            ui.label(RichText::new("How it works: each side scans up to 500 files; missing files and files with a newer mtime are pulled. If both sides changed the same file, the newer local copy is kept and the older incoming one is saved as a “(conflict)” copy. Path traversal is rejected. Still to port: deletions/Trash, per-device shared folders, phone sync.").size(11.5).color(p.faint));
         });
         ui.add_space(12.0);
 

@@ -468,6 +468,17 @@ impl TwinDeskApp {
                 }
                 let _ = peer_id;
                 self.data.peers = self.net.paired();
+                // Optional Drive auto-sync on connect.
+                if self.data.settings.drive_auto && !self.data.settings.drive_dir.trim().is_empty() {
+                    let dir = std::path::PathBuf::from(&self.data.settings.drive_dir);
+                    if dir.is_dir() {
+                        self.net.set_drive_dir(dir);
+                        match self.net.start_drive_sync() {
+                            Ok(_) => self.data.push_activity("files", "Drive auto-sync started on connect"),
+                            Err(e) => self.data.push_activity("warn", format!("Drive auto-sync failed: {e}")),
+                        }
+                    }
+                }
                 self.save();
             }
             NetEvent::Disconnected { peer_id: _, reason } => {

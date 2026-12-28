@@ -54,7 +54,7 @@ pub enum Wire {
     Rezume { kind: String, value: String, title: String },
     DriveManifest { entries: Vec<DriveEntry>, reply: bool },
     DriveRequest { path: String },
-    DriveFileStart { path: String, size: u64 },
+    DriveFileStart { path: String, size: u64, mtime: u64 },
     DriveFileChunk { data: String },
     DriveFileEnd,
     Drop { text: String },
@@ -815,11 +815,13 @@ fn read_loop(c: Arc<Ctx>, stream: Arc<Mutex<tls::ConnStream>>, peer_id: String) 
             Wire::DriveRequest { path } => {
                 let dir = c.shared.lock().unwrap().drive_dir.clone();
                 let target = match safe_drive_path(&dir, &path) { Some(t) if t.is_file() => t, _ => continue };
-                let size = fs::metadata(&target).map(|m| m.len()).unwrap_or(0);
+                let md = fs::metadata(&target).ok();
+                let size = md.as_ref().map(|m| m.len()).unwrap_or(0);
+                let mtime = md.as_ref().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0);
                 let c2 = c.clone();
                 thread::spawn(move || {
                     let mut f = match File::open(&target) { Ok(f) => f, Err(_) => return };
-                    if c2.send_wire(&Wire::DriveFileStart { path: path.clone(), size }).is_err() { return; }
+                    if c2.send_wire(&Wire::DriveFileStart { path: path.clone(), size, mtime }).is_err() { return; }
                     let mut buf = vec![0u8; CHUNK];
                     loop {
                         match f.read(&mut buf) {
@@ -833,12 +835,23 @@ fn read_loop(c: Arc<Ctx>, stream: Arc<Mutex<tls::ConnStream>>, peer_id: String) 
                     let _ = c2.send_wire(&Wire::DriveFileEnd);
                 });
             }
-            Wire::DriveFileStart { path, size } => {
+            Wire::DriveFileStart { path, size, mtime } => {
                 let dir = c.shared.lock().unwrap().drive_dir.clone();
-                if let Some(target) = safe_drive_path(&dir, &path) {
+                if let Some(mut target) = safe_drive_path(&dir, &path) {
+                    // Conflict guard: if the local file is newer than the incoming copy, keep both.
+                    let mut final_rel = path.clone();
+                    if target.exists() {
+                        let local_m = fs::metadata(&target).ok().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0);
+                        if mtime > 0 && local_m > mtime {
+                            let fname = target.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "file".into());
+                            let conflict = unique_path(target.parent().unwrap_or(&dir), &format!("{fname} (conflict)"));
+                            final_rel = conflict.strip_prefix(&dir).unwrap_or(&conflict).to_string_lossy().replace('\\', "/");
+                            target = conflict;
+                        }
+                    }
                     if let Some(parent) = target.parent() { let _ = fs::create_dir_all(parent); }
                     match OpenOptions::new().create(true).write(true).truncate(true).open(&target) {
-                        Ok(f) => { drive_in = Some((f, 0, size, path)); }
+                        Ok(f) => { drive_in = Some((f, 0, size, final_rel)); }
                         Err(e) => { drive_in = None; c.emit(NetEvent::Error(format!("Drive write failed: {e}"))); }
                     }
                 } else {
@@ -1058,6 +1071,7 @@ mod tests {
             Wire::Rezume { kind: "link".into(), value: "https://example.com".into(), title: "Example".into() },
             Wire::DriveManifest { entries: vec![DriveEntry { path: "a.txt".into(), size: 1, mtime: 2 }], reply: false },
             Wire::DriveRequest { path: "a.txt".into() },
+            Wire::DriveFileStart { path: "a.txt".into(), size: 1, mtime: 2 },
             Wire::TerminalReq { id: "t1".into(), command: "echo hi".into() },
             Wire::TerminalRes { id: "t1".into(), command: "echo hi".into(), ok: true, output: "hi\n".into(), code: 0 },
         ];
