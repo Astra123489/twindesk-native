@@ -19,6 +19,9 @@ impl TwinDeskApp {
         let mut open_dir: Option<String> = None;
         let mut go_up = false;
         let mut pull_file: Option<String> = None;
+        let mut upload_file = false;
+        let mut delete_file: Option<String> = None;
+        let mut cancel_delete = false;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -153,10 +156,11 @@ impl TwinDeskApp {
                 ui.set_width(ui.available_width());
                 ui.horizontal(|ui| {
                     ui.vertical(|ui| {
-                        theme::section_title(ui, &p, "Phone files", Some("Browse the phone's storage with adb shell ls and pull files into the Received folder with adb pull. Upload, rename, delete and shared folders are not ported yet."));
+                        theme::section_title(ui, &p, "Phone files", Some("Browse the phone's storage, pull files into Received, upload files to the current folder, and delete with a two-step confirmation. Rename, new folder and shared folders are not ported yet."));
                     });
                     ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                         theme::badge(ui, &p, "ADB FILES", p.good);
+                        if theme::button(ui, &p, "Upload file…", true, false).clicked() { upload_file = true; }
                     });
                 });
                 ui.add_space(4.0);
@@ -184,9 +188,15 @@ impl TwinDeskApp {
                                 ui.label(RichText::new(if f.is_dir { format!("folder · {}", f.perms) } else { format!("{} · {}", fmt_bytes(f.size), f.perms) }).size(10.5).color(p.faint).monospace());
                             });
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                if f.is_dir {
-                                    if theme::small_button(ui, &p, "Open").clicked() { open_dir = Some(f.name.clone()); }
-                                } else if theme::small_button(ui, &p, "Pull").clicked() { pull_file = Some(f.name.clone()); }
+                                if self.phone_confirm_delete.as_deref() == Some(f.name.as_str()) {
+                                    if theme::button(ui, &p, "Confirm delete", false, true).clicked() { delete_file = Some(f.name.clone()); }
+                                    if theme::small_button(ui, &p, "Cancel").clicked() { cancel_delete = true; }
+                                } else {
+                                    if f.is_dir {
+                                        if theme::small_button(ui, &p, "Open").clicked() { open_dir = Some(f.name.clone()); }
+                                    } else if theme::small_button(ui, &p, "Pull").clicked() { pull_file = Some(f.name.clone()); }
+                                    if theme::small_button(ui, &p, "Delete").clicked() { self.phone_confirm_delete = Some(f.name.clone()); }
+                                }
                             });
                         });
                     }
@@ -220,6 +230,7 @@ impl TwinDeskApp {
             self.phone_path = "/sdcard/".into();
             self.phone_files.clear();
             self.phone_files_msg = None;
+            self.phone_confirm_delete = None;
         }
         if go_up {
             let trimmed = self.phone_path.trim_end_matches('/');
@@ -287,6 +298,56 @@ impl TwinDeskApp {
                         Err(e) => self.adb_msg = Some((false, format!("Screenshot decode failed: {e}"))),
                     },
                     Err(e) => self.adb_msg = Some((false, e)),
+                }
+            }
+        }
+        if cancel_delete {
+            self.phone_confirm_delete = None;
+        }
+        if upload_file {
+            if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
+                if let Some(files) = rfd::FileDialog::new().set_title("Choose files to upload to the phone").pick_files() {
+                    let mut ok_count = 0usize;
+                    let mut last_err = String::new();
+                    for local in files {
+                        match adb::push(pb, serial, &local, &self.phone_path) {
+                            Ok(_) => {
+                                ok_count += 1;
+                                let name = local.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "file".into());
+                                let size = std::fs::metadata(&local).map(|m| m.len()).unwrap_or(0);
+                                let remote = adb::remote_join(&self.phone_path, &name);
+                                self.data.transfers.insert(0, TransferRecord { id: new_id("f"), name: name.clone(), direction: "out".into(), bytes: size, total: size, status: "done".into(), path: remote, ts: now_ms(), error: String::new() });
+                                self.data.push_activity("files", format!("Uploaded {name} to phone ({})", fmt_bytes(size)));
+                            }
+                            Err(e) => last_err = e,
+                        }
+                    }
+                    self.data.transfers.truncate(50);
+                    self.save();
+                    if ok_count > 0 {
+                        self.phone_files_msg = Some((true, format!("Uploaded {ok_count} file(s) to {}", self.phone_path)));
+                        self.toast(format!("Uploaded {ok_count} file(s)"));
+                        browse = true;
+                    }
+                    if !last_err.is_empty() {
+                        self.phone_files_msg = Some((false, last_err));
+                    }
+                }
+            }
+        }
+        if let Some(name) = delete_file {
+            if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
+                let remote = adb::remote_join(&self.phone_path, &name);
+                match adb::remove(pb, serial, &remote) {
+                    Ok(_) => {
+                        self.data.push_activity("files", format!("Deleted {name} on phone"));
+                        self.save();
+                        self.phone_files_msg = Some((true, format!("Deleted {name}")));
+                        self.toast(format!("Deleted {name} on phone"));
+                        self.phone_confirm_delete = None;
+                        browse = true;
+                    }
+                    Err(e) => { self.phone_confirm_delete = None; self.phone_files_msg = Some((false, e)); }
                 }
             }
         }

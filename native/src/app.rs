@@ -115,6 +115,7 @@ pub struct TwinDeskApp {
     pub(crate) phone_path: String,
     pub(crate) phone_files: Vec<crate::services::adb::AdbFile>,
     pub(crate) phone_files_msg: Option<(bool, String)>,
+    pub(crate) phone_confirm_delete: Option<String>,
     pub(crate) last_ip: String,
     tray: Option<tray_icon::TrayIcon>,
     icon_tex: Option<egui::TextureHandle>,
@@ -207,7 +208,7 @@ impl TwinDeskApp {
             remote_control: false, remote_text: String::new(),
             adb_devices: Vec::new(), adb_msg: None, adb_path: crate::services::adb::find_adb(), phone_addr: String::new(),
             adb_selected: None, adb_info: Vec::new(), phone_tex: None, phone_tex_info: None,
-            phone_path: "/sdcard/".into(), phone_files: Vec::new(), phone_files_msg: None,
+            phone_path: "/sdcard/".into(), phone_files: Vec::new(), phone_files_msg: None, phone_confirm_delete: None,
             last_ip: platform::local_ip(), tray, icon_tex, opts: Options { hidden: opts.hidden, ..opts },
             frames: 0, screenshot_taken: false, quitting: false,
         };

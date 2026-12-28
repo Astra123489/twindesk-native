@@ -219,6 +219,42 @@ pub fn pull(adb: &Path, serial: &str, remote: &str, local_dir: &Path) -> Result<
     }
 }
 
+
+pub fn remote_join(dir: &str, name: &str) -> String {
+    if dir.ends_with('/') { format!("{dir}{name}") } else { format!("{dir}/{name}") }
+}
+
+/// Refuse obviously catastrophic delete targets.
+pub fn is_safe_remote_delete(remote: &str) -> bool {
+    let r = remote.trim();
+    if !r.starts_with('/') || r.ends_with('/') { return false; }
+    let lower = r.to_lowercase();
+    let forbidden = ["/", "/sdcard", "/storage", "/storage/emulated", "/storage/emulated/0", "/system", "/data", "/data/media", "/data/media/0", "/mnt", "/vendor", "/proc", "/etc"];
+    !forbidden.contains(&lower.as_str())
+}
+
+/// Upload a local file into a remote folder with `adb push`.
+pub fn push(adb: &Path, serial: &str, local: &Path, remote_dir: &str) -> Result<String, String> {
+    if !local.is_file() {
+        return Err("Not a file".into());
+    }
+    let target = if remote_dir.ends_with('/') { remote_dir.to_string() } else { format!("{remote_dir}/") };
+    let out = Command::new(adb).args(["-s", serial, "push", &local.to_string_lossy(), &target]).output().map_err(|e| format!("adb could not run: {e}"))?;
+    let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)).trim().to_string();
+    if out.status.success() { Ok(text) } else { Err(if text.is_empty() { "adb push failed".into() } else { text }) }
+}
+
+/// Delete a remote file/folder with `adb shell rm -rf -- <quoted path>` after safety checks.
+pub fn remove(adb: &Path, serial: &str, remote: &str) -> Result<String, String> {
+    if !is_safe_remote_delete(remote) {
+        return Err("Refusing to delete that path (safety check)".into());
+    }
+    let cmd = format!("rm -rf -- {}", shell_quote(remote));
+    let out = Command::new(adb).args(["-s", serial, "shell", &cmd]).output().map_err(|e| format!("adb could not run: {e}"))?;
+    let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)).trim().to_string();
+    if out.status.success() { Ok(text) } else { Err(if text.is_empty() { "adb rm failed".into() } else { text }) }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -257,5 +293,13 @@ mod tests {
         assert!(f.iter().any(|x| x.name == "link"));
         assert_eq!(shell_quote("/sdcard/My Files"), "'/sdcard/My Files'");
         assert_eq!(shell_quote("a'b"), "'a'\\''b'");
+        assert_eq!(remote_join("/sdcard/", "a.txt"), "/sdcard/a.txt");
+        assert_eq!(remote_join("/sdcard/DCIM", "a.txt"), "/sdcard/DCIM/a.txt");
+        assert!(is_safe_remote_delete("/sdcard/DCIM/a.jpg"));
+        assert!(!is_safe_remote_delete("/"));
+        assert!(!is_safe_remote_delete("/sdcard"));
+        assert!(!is_safe_remote_delete("/sdcard/"));
+        assert!(!is_safe_remote_delete("/storage/emulated/0"));
+        assert!(!is_safe_remote_delete("relative/path"));
     }
 }
