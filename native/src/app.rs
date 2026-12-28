@@ -357,6 +357,14 @@ impl TwinDeskApp {
                     self.save();
                     self.toast("Clipboard set from TwinDesk Web");
                 }
+                AppEvent::WebUpload { name, size } => {
+                    let rdir = self.paths.received_dir(&self.data);
+                    self.data.transfers.insert(0, TransferRecord { id: new_id("f"), name: name.clone(), direction: "in".into(), bytes: size, total: size, status: "done".into(), path: rdir.join(&name).to_string_lossy().to_string(), ts: now_ms(), error: String::new() });
+                    self.data.transfers.truncate(50);
+                    self.data.push_activity("files", format!("Uploaded {name} from Web ({})", fmt_bytes(size)));
+                    self.save();
+                    self.toast(format!("Uploaded {name} to Received"));
+                }
                 AppEvent::WebDrop(text) => {
                     let peer = self.net.active().map(|a| a.name);
                     let mut incoming_from_web = false;

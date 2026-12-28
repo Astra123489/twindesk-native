@@ -100,10 +100,14 @@ fn handle_client(shared: Arc<Mutex<WebShared>>, mut stream: TcpStream, events: S
     let mut parts = req_line.split_whitespace();
     let method = parts.next().unwrap_or("").to_string();
     let path = parts.next().unwrap_or("/").split('?').next().unwrap_or("/").to_string();
+    let content_type = head.lines().find_map(|l| {
+        let (k, v) = l.split_once(':')?;
+        if k.trim().eq_ignore_ascii_case("content-type") { Some(v.trim().to_string()) } else { None }
+    }).unwrap_or_default();
     let content_length: usize = lines.find_map(|l| {
         let (k, v) = l.split_once(':')?;
         if k.trim().eq_ignore_ascii_case("content-length") { v.trim().parse::<usize>().ok() } else { None }
-    }).unwrap_or(0).min(64 * 1024);
+    }).unwrap_or(0).min(8 * 1024 * 1024);
     let body_start = header_end + 4;
     let mut body = buf.get(body_start..).map(|s| s.to_vec()).unwrap_or_default();
     while body.len() < content_length {
@@ -115,6 +119,33 @@ fn handle_client(shared: Arc<Mutex<WebShared>>, mut stream: TcpStream, events: S
     }
     body.truncate(content_length);
     let body_text = String::from_utf8_lossy(&body).to_string();
+    if method == "POST" && path == "/upload" {
+        if let Some((name, data)) = parse_multipart_file(&content_type, &body) {
+            let dir = shared.lock().unwrap().received_dir.clone();
+            let _ = std::fs::create_dir_all(&dir);
+            let target = crate::net::unique_path(&dir, &name);
+            let size = data.len() as u64;
+            let saved = std::fs::write(&target, &data).is_ok();
+            let safe_name = target.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or(name);
+            let (status, body_msg) = if saved {
+                let _ = events.send(AppEvent::WebUpload { name: safe_name, size });
+                ctx.request_repaint();
+                ("303 See Other", "<html><body>Uploaded. <a href=\"/\">Back</a></body></html>".to_string())
+            } else {
+                ("500 Internal Server Error", "Could not save the upload".to_string())
+            };
+            let resp = format!("HTTP/1.1 {status}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body_msg}", body_msg.len());
+            let _ = stream.write_all(resp.as_bytes());
+            let _ = stream.flush();
+            return;
+        } else {
+            let msg = "Expected a multipart/form-data upload with a file";
+            let resp = format!("HTTP/1.1 400 Bad Request\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{msg}", msg.len());
+            let _ = stream.write_all(resp.as_bytes());
+            let _ = stream.flush();
+            return;
+        }
+    }
     if method == "GET" && path.starts_with("/file/") {
         if let Some(bytes) = serve_file(&shared, &path) {
             let _ = stream.write_all(&bytes);
@@ -167,6 +198,44 @@ fn find_header_end(buf: &[u8]) -> Option<usize> {
 
 fn esc(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+}
+
+/// Extract (filename, bytes) from a multipart/form-data body. Returns the first file part.
+pub fn parse_multipart_file(content_type: &str, body: &[u8]) -> Option<(String, Vec<u8>)> {
+    let boundary = content_type.split(';').find_map(|p| p.trim().strip_prefix("boundary=")).map(|b| b.trim_matches('"').to_string())?;
+    if boundary.is_empty() { return None; }
+    let delim = format!("--{boundary}").into_bytes();
+    let mut pos = 0usize;
+    while let Some(rel) = find_bytes(&body[pos..], &delim) {
+        let start = pos + rel + delim.len();
+        if start + 2 <= body.len() && &body[start..start + 2] == b"--" { break; }
+        let part_start = if body.get(start..start + 2) == Some(b"\r\n") { start + 2 } else { start };
+        let next = match find_bytes(&body[part_start..], &delim) { Some(n) => part_start + n, None => break };
+        let part = &body[part_start..next];
+        pos = next;
+        let hdr_end = match find_bytes(part, b"\r\n\r\n") { Some(h) => h, None => continue };
+        let headers = String::from_utf8_lossy(&part[..hdr_end]);
+        let filename = headers.lines().find_map(|l| {
+            if !l.to_ascii_lowercase().contains("content-disposition") { return None; }
+            let i = l.find("filename=\"")? + 10;
+            let rest = &l[i..];
+            let j = rest.find('"')?;
+            Some(rest[..j].to_string())
+        });
+        let mut data = part[hdr_end + 4..].to_vec();
+        if data.ends_with(b"\r\n") { data.truncate(data.len() - 2); }
+        if let Some(name) = filename {
+            let clean: String = name.rsplit(['/', '\\']).next().unwrap_or("upload.bin").chars().filter(|c| !c.is_control()).collect();
+            let clean = if clean.trim().is_empty() || clean == "." || clean == ".." { "upload.bin".to_string() } else { clean };
+            return Some((clean, data));
+        }
+    }
+    None
+}
+
+fn find_bytes(hay: &[u8], needle: &[u8]) -> Option<usize> {
+    if needle.is_empty() || hay.len() < needle.len() { return None; }
+    hay.windows(needle.len()).position(|w| w == needle)
 }
 
 fn url_encode(s: &str) -> String {
@@ -276,7 +345,7 @@ fn page_home(name: &str, peer: &str, clipboard: usize, transfers: usize, activit
     let items: String = activity.iter().map(|a| format!("<li>{}</li>", esc(a))).collect();
     let clip_items: String = clips.iter().map(|c| format!("<li><code style=\"color:#b8c2d1\">{}</code></li>", esc(c))).collect();
     let file_items: String = files.iter().map(|(n, sz)| format!("<li><a style=\"color:#64d2ff\" href=\"/file/{}\">{}</a> <span style=\"color:#5f6c80\">({} KB)</span></li>", url_encode(n), esc(n), (sz + 1023) / 1024)).collect();
-    format!("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta http-equiv=\"refresh\" content=\"4\"><title>TwinDesk Native Web</title></head><body style=\"font-family:Segoe UI,system-ui,sans-serif;background:#0c1118;color:#e9eef6;margin:0;padding:24px\"><div style=\"max-width:640px;margin:0 auto\"><h1 style=\"margin:0 0 4px\">TwinDesk <span style=\"color:#0a84ff\">Web</span></h1><p style=\"color:#8d9aae;margin-top:0\">Basic companion: live status and Drop. The full upstream web client (screen, files, clipboard, remote, Deck) is not ported yet.</p><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><div style=\"color:#5f6c80;font-size:12px\">COMPUTER</div><div style=\"font-size:22px;font-weight:600\">{}</div><div style=\"margin-top:8px\">Connected peer: {}</div><div style=\"margin-top:4px;color:#8d9aae\">Clipboard items: {} · Transfers done: {}</div></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Drop a message or link</h2><form method=\"post\" action=\"/drop\"><textarea name=\"x\" id=\"t\" rows=\"3\" style=\"width:100%;box-sizing:border-box;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:10px;font:inherit\" placeholder=\"Type here, then Send\"></textarea><button type=\"submit\" style=\"margin-top:8px;background:#0a84ff;color:white;border:0;border-radius:9px;padding:9px 16px;font-weight:600\">Send Drop</button></form></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Send clipboard text</h2><form method=\"post\" action=\"/clipboard\"><textarea name=\"body\" rows=\"2\" style=\"width:100%;box-sizing:border-box;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:10px;font:inherit\" placeholder=\"Text to put on the computer clipboard (and sync to its peer)\"></textarea><button type=\"submit\" style=\"margin-top:8px;background:#30b0c7;color:white;border:0;border-radius:9px;padding:9px 16px;font-weight:600\">Send clipboard</button></form><h3 style=\"margin:14px 0 6px;font-size:14px;color:#8d9aae\">Recent text</h3><ul style=\"margin:0;padding-left:18px\">{}</ul></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Received files</h2><ul style=\"margin:0;padding-left:18px\">{}</ul><p style=\"color:#5f6c80;font-size:12px;margin-bottom:0\">Files in the computer's Received folder. Click to download to this device.</p></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Recent activity</h2><ul style=\"margin:0;padding-left:18px;color:#b8c2d1\">{}</ul></div><p style=\"color:#5f6c80;font-size:12px\">TwinDesk Native · GPL-3.0 · local network only</p></div></body></html>", esc(name), peer_html, clipboard, transfers, if clip_items.is_empty() { "<li style=\"color:#5f6c80\">No text clipboard items yet</li>".to_string() } else { clip_items }, if file_items.is_empty() { "<li style=\"color:#5f6c80\">No files in Received yet</li>".to_string() } else { file_items }, if items.is_empty() { "<li>No activity yet</li>".to_string() } else { items })
+    format!("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta http-equiv=\"refresh\" content=\"4\"><title>TwinDesk Native Web</title></head><body style=\"font-family:Segoe UI,system-ui,sans-serif;background:#0c1118;color:#e9eef6;margin:0;padding:24px\"><div style=\"max-width:640px;margin:0 auto\"><h1 style=\"margin:0 0 4px\">TwinDesk <span style=\"color:#0a84ff\">Web</span></h1><p style=\"color:#8d9aae;margin-top:0\">Basic companion: live status and Drop. The full upstream web client (screen, files, clipboard, remote, Deck) is not ported yet.</p><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><div style=\"color:#5f6c80;font-size:12px\">COMPUTER</div><div style=\"font-size:22px;font-weight:600\">{}</div><div style=\"margin-top:8px\">Connected peer: {}</div><div style=\"margin-top:4px;color:#8d9aae\">Clipboard items: {} · Transfers done: {}</div></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Drop a message or link</h2><form method=\"post\" action=\"/drop\"><textarea name=\"x\" id=\"t\" rows=\"3\" style=\"width:100%;box-sizing:border-box;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:10px;font:inherit\" placeholder=\"Type here, then Send\"></textarea><button type=\"submit\" style=\"margin-top:8px;background:#0a84ff;color:white;border:0;border-radius:9px;padding:9px 16px;font-weight:600\">Send Drop</button></form></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Send clipboard text</h2><form method=\"post\" action=\"/clipboard\"><textarea name=\"body\" rows=\"2\" style=\"width:100%;box-sizing:border-box;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:10px;font:inherit\" placeholder=\"Text to put on the computer clipboard (and sync to its peer)\"></textarea><button type=\"submit\" style=\"margin-top:8px;background:#30b0c7;color:white;border:0;border-radius:9px;padding:9px 16px;font-weight:600\">Send clipboard</button></form><h3 style=\"margin:14px 0 6px;font-size:14px;color:#8d9aae\">Recent text</h3><ul style=\"margin:0;padding-left:18px\">{}</ul></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Received files</h2><ul style=\"margin:0 0 10px;padding-left:18px\">{}</ul><form method=\"post\" action=\"/upload\" enctype=\"multipart/form-data\"><input type=\"file\" name=\"file\" style=\"color:#b8c2d1\"><button type=\"submit\" style=\"margin-left:8px;background:#0a84ff;color:white;border:0;border-radius:9px;padding:8px 14px;font-weight:600\">Upload to PC</button></form><p style=\"color:#5f6c80;font-size:12px;margin-bottom:0\">Files in the computer's Received folder. Click to download to this device, or upload a file from this device to the computer (max 8 MB).</p></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Recent activity</h2><ul style=\"margin:0;padding-left:18px;color:#b8c2d1\">{}</ul></div><p style=\"color:#5f6c80;font-size:12px\">TwinDesk Native · GPL-3.0 · local network only</p></div></body></html>", esc(name), peer_html, clipboard, transfers, if clip_items.is_empty() { "<li style=\"color:#5f6c80\">No text clipboard items yet</li>".to_string() } else { clip_items }, if file_items.is_empty() { "<li style=\"color:#5f6c80\">No files in Received yet</li>".to_string() } else { file_items }, if items.is_empty() { "<li>No activity yet</li>".to_string() } else { items })
 }
 
 #[cfg(test)]
@@ -326,6 +395,18 @@ mod tests {
         let (st, _, _) = build_response(&off, "GET", "/", "");
         assert_eq!(st, "503 Service Unavailable");
         assert_eq!(off.lock().unwrap().requests, 0);
+    }
+
+    #[test]
+    fn parses_multipart_upload() {
+        let ct = "multipart/form-data; boundary=----WebKitFormBoundaryABC";
+        let body = b"------WebKitFormBoundaryABC\r\nContent-Disposition: form-data; name=\"file\"; filename=\"hello world.txt\"\r\nContent-Type: text/plain\r\n\r\nhello upload\r\n------WebKitFormBoundaryABC--\r\n";
+        let (name, data) = parse_multipart_file(ct, body).unwrap();
+        assert_eq!(name, "hello world.txt");
+        assert_eq!(data, b"hello upload");
+        let evil = b"------WebKitFormBoundaryABC\r\nContent-Disposition: form-data; name=\"file\"; filename=\"..\\..\\evil.txt\"\r\n\r\nx\r\n------WebKitFormBoundaryABC--\r\n";
+        assert_eq!(parse_multipart_file(ct, evil).unwrap().0, "evil.txt");
+        assert!(parse_multipart_file("text/plain", body).is_none());
     }
 
     #[test]

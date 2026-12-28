@@ -5,7 +5,7 @@ tags: ["twindesk", "benchmark", "native", "ram"]
 
 # Native Benchmark
 
-**Date:** 2026-12-28 · **Version:** 0.4.9 · **Binary:** `native/target/release/twindesk-native.exe` (5.2 MB) · **Stack:** Rust 1.98.1 + eframe/egui 0.38.1 (glow), release `opt-level="s"`, `lto="thin"`, stripped.
+**Date:** 2026-12-28 · **Version:** 0.5.0 · **Binary:** `native/target/release/twindesk-native.exe` (5.2 MB) · **Stack:** Rust 1.98.1 + eframe/egui 0.38.1 (glow), release `opt-level="s"`, `lto="thin"`, stripped.
 
 **Machine:** same as [[05 Benchmarks/Electron Baseline]] (i5-10400, 16 GB, RTX 3050, Windows 10 Pro 19045).
 
@@ -29,7 +29,7 @@ tags: ["twindesk", "benchmark", "native", "ram"]
 
 ## Functional checks
 
-- `cargo test --offline`: **14 passed** — hex/wire/endpoint/unique-path units, PNG round-trip, real two-peer pairing + clipboard text + PNG + Drop + 300 KB file transfer (bytes verified) + remote terminal command, wrong-code rejection.
+- `cargo test --offline`: **15 passed** — hex/wire/endpoint/unique-path units, PNG round-trip, real two-peer pairing + clipboard text + PNG + Drop + 300 KB file transfer (bytes verified) + remote terminal command, wrong-code rejection.
 - `--smoke`: exits 0 after 4 rendered frames.
 - `--screenshot`: all 13 pages rendered to `screenshots/` (1200×800).
 - Live clipboard: text set with `Set-Clipboard` appeared in `data.json` within one poll interval (500 ms).
