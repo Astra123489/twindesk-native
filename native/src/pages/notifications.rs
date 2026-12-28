@@ -38,6 +38,11 @@ impl TwinDeskApp {
             ui.horizontal(|ui| {
                 if theme::button(ui, &p, "Mark all read", false, false).clicked() { mark_all = true; }
                 if theme::button(ui, &p, "Clear all", false, true).clicked() { clear = true; }
+                let mut unread_only = self.notif_unread_only;
+                if theme::toggle(ui, &p, &mut unread_only, true) {
+                    self.notif_unread_only = unread_only;
+                }
+                ui.label(RichText::new("Unread only").size(12.5).color(p.text));
             });
         });
         ui.add_space(12.0);
@@ -50,7 +55,10 @@ impl TwinDeskApp {
                 ui.label(RichText::new("No notifications yet. Connect a computer, receive a file or get a clipboard item and it will show up here.").size(13.0).color(p.muted));
                 ui.add_space(8.0);
             }
+            let mut shown = 0usize;
             for n in &items {
+                if self.notif_unread_only && n.read { continue; }
+                shown += 1;
                 let col = match n.kind.as_str() { "good" => p.good, "warn" => p.warn, "bad" => p.bad, _ => p.accent };
                 egui::Frame::new().fill(if n.read { p.inset } else { p.accent_soft }).stroke(Stroke::new(1.0, if n.read { p.border } else { p.accent.linear_multiply(0.5) })).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(10)).show(ui, |ui| {
                     ui.set_width(ui.available_width());
@@ -71,6 +79,9 @@ impl TwinDeskApp {
                     });
                 });
                 ui.add_space(6.0);
+            }
+            if shown == 0 && !items.is_empty() {
+                ui.label(RichText::new("No unread notifications.").size(13.0).color(p.muted));
             }
         });
         ui.add_space(12.0);
