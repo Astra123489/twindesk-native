@@ -373,6 +373,16 @@ mod tests {
     }
 
     #[test]
+    fn parse_ls_sorts_dirs_first_and_skips_dot_entries() {
+        let text = "total 8\n-rw-rw---- 1 u0_a1 everybody 5 2025-01-01 00:00 b.txt\ndrwxrwx--x 2 root sdcard_rw 4096 2025-01-01 00:00 Zdir\n-rw-rw---- 1 u0_a1 everybody 5 2025-01-01 00:00 a.txt\ndrwxrwx--x 2 root sdcard_rw 4096 2025-01-01 00:00 .\n";
+        let f = parse_ls(text);
+        assert_eq!(f.len(), 3);
+        assert!(f[0].is_dir && f[0].name == "Zdir");
+        assert_eq!(f[1].name, "a.txt");
+        assert_eq!(f[2].name, "b.txt");
+    }
+
+    #[test]
     fn parses_android_ls_and_quotes() {
         let text = "total 24\ndrwxrwx--x 2 root sdcard_rw 4096 2025-12-01 10:00 DCIM\n-rw-rw---- 1 u0_a123 everybody 12345 2025-12-02 08:15 My Photo.jpg\nlrwxrwxrwx 1 root root 21 2025-01-01 00:00 link -> /sdcard/DCIM\n";
         let f = parse_ls(text);

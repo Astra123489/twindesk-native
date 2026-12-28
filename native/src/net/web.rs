@@ -551,6 +551,12 @@ mod tests {
         assert_eq!(st, "401 Unauthorized");
         assert_eq!(form_text("body=a+b%20c%21"), "a b c!");
         assert_eq!(form_text("plain+text"), "plain text");
+        assert_eq!(form_text("body=a%0Ab"), "a\nb");
+        assert_eq!(form_text(""), "");
+        let (st, _, _) = build_response(&sh, "GET", "/api/activity", "k=clienttok", "");
+        assert_eq!(st, "200 OK");
+        let (st, _, _) = build_response(&sh, "GET", "/api/clipboard", "k=clienttok", "");
+        assert_eq!(st, "200 OK");
         let (st, _, login) = build_response(&sh, "GET", "/", "", "");
         assert_eq!(st, "401 Unauthorized");
         assert!(login.contains("Access token"));

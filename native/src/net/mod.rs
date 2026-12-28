@@ -1402,6 +1402,26 @@ mod tests {
     }
 
     #[test]
+    fn endpoint_and_pairing_code_helpers() {
+        assert_eq!(normalize_endpoint("192.168.1.5", 47801), "192.168.1.5:47801");
+        assert_eq!(normalize_endpoint("192.168.1.5:50000", 47801), "192.168.1.5:50000");
+        let c1 = random_pairing_code();
+        assert_eq!(c1.len(), 6);
+        assert!(c1.chars().all(|c| c.is_ascii_digit()));
+        let c2 = random_pairing_code();
+        assert_eq!(c2.len(), 6);
+        assert!(c2.chars().all(|c| c.is_ascii_digit()));
+    }
+
+    #[test]
+    fn wire_rejects_unknown_variant() {
+        assert!(serde_json::from_str::<Wire>("{\"t\":\"nope\"}").is_err());
+        let w = Wire::Clip { text: "x".into() };
+        let js = serde_json::to_string(&w).unwrap();
+        assert!(matches!(serde_json::from_str::<Wire>(&js).unwrap(), Wire::Clip { .. }));
+    }
+
+    #[test]
     fn scan_drive_records_tombstones_and_safe_paths() {
         let dir = std::env::temp_dir().join(format!("tdn-scan-{}", now_ms()));
         fs::create_dir_all(dir.join("sub")).unwrap();

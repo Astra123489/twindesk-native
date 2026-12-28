@@ -439,6 +439,32 @@ mod tests {
     use super::*;
 
     #[test]
+    fn formats_bytes_thresholds() {
+        assert!(fmt_bytes(0).contains('B'));
+        assert!(fmt_bytes(1023).contains('B'));
+        assert!(fmt_bytes(1024).contains("KB"));
+        assert!(fmt_bytes(1_048_576).contains("MB"));
+    }
+
+    #[test]
+    fn formats_time_and_ago() {
+        let now = now_ms();
+        assert!(!fmt_time(now).is_empty());
+        assert!(!fmt_ago(now).is_empty());
+        assert!(!fmt_datetime(now).is_empty());
+    }
+
+    #[test]
+    fn default_settings_web_defaults() {
+        let st = Settings::default();
+        assert!(st.web_https);
+        assert!(!st.web_enabled);
+        assert_eq!(st.web_port, 47810);
+        assert!(st.web_clients.is_empty());
+        assert_eq!(st.ssh_port, 22);
+    }
+
+    #[test]
     fn add_clip_trims_unpinned_but_keeps_pinned() {
         let mut d = StoreData::default();
         let a = d.add_clip("a", "PC", 2).unwrap();
