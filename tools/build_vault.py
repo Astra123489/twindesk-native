@@ -23,9 +23,9 @@ STATUS = {
     "notifications": ("partial", "In-app inbox plus native Windows toast notifications for connected/disconnected, files, Drop and image clipboard events (toggle in Settings, test button in Diagnostics). Phone notification mirroring, per-app rules, quiet hours and OTP copy are not yet ported."),
     "terminal": ("partial", "Local cmd /C runner and remote command execution over the native peer session (opt-in on the target). Upstream passwordless SSH terminal and interactive remote PTY remain."),
     "general": ("partial", "Theme, accent, start-with-Windows, received folder, discovery port, clipboard sync, notifications, reset, open data folder. Many upstream settings (permissions, firewall, Bluetooth roles, helper/VDD installers, Tailscale, encoder) are not yet ported."),
-    "mac-pc": ("partial", "Native Screen page shows the remote computer's preview frames (PNG over TLS, ~1 fps) and captures this computer locally (GDI). H.264/H.265, input control, virtual display and phone mirroring are not yet ported."),
+    "mac-pc": ("partial", "Native Screen page shows the remote computer's preview frames (PNG over TLS, ~1 fps), captures this computer locally (GDI), and supports opt-in remote mouse clicks/wheel/text injection. Full keyboard shortcuts, H.264/H.265, virtual display and phone mirroring are not yet ported."),
     "debug": ("partial", "Native Diagnostics page: version, ports, data paths, live memory, recent events and one-click copy of a diagnostics report. Remote device logs/screenshots remain."),
-    "pc-mac": ("partial", "Native Screen page captures this computer and can share downscaled PNG preview frames (~1 fps) over TLS to the connected peer. H.264/H.265, 4K, virtual display and phone mirroring are not yet ported."),
+    "pc-mac": ("partial", "Native Screen page captures this computer, shares downscaled PNG preview frames (~1 fps) over TLS, and can allow the connected peer to control mouse and type text (opt-in). Full keyboard shortcuts, H.264/H.265, 4K, virtual display and phone mirroring are not yet ported."),
 }
 DEFAULT_STATUS = ("planned", "Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.")
 

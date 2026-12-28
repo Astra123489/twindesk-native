@@ -90,6 +90,21 @@ impl TwinDeskApp {
                 });
             });
             ui.add_space(6.0);
+            // Consent on this computer: allow the connected peer to control mouse/text here.
+            ui.horizontal(|ui| {
+                let mut allow = self.data.settings.allow_remote_control;
+                if theme::toggle(ui, &p, &mut allow, true) {
+                    self.data.settings.allow_remote_control = allow;
+                    self.net.set_allow_remote_control(allow);
+                    self.data.push_activity("screen", if allow { "Remote control allowed" } else { "Remote control turned off" });
+                    self.save();
+                }
+                ui.label(RichText::new("Allow the connected computer to control mouse and type text here").size(12.5).color(p.text));
+                if self.data.settings.allow_remote_control {
+                    theme::badge(ui, &p, "CONTROL ALLOWED", p.warn);
+                }
+            });
+            ui.add_space(4.0);
             if active.is_none() {
                 ui.label(RichText::new("Connect a computer, then turn on Share my screen on that computer to see its screen here.").size(13.0).color(p.muted));
             } else if let Some(tex) = self.remote_tex.clone() {
@@ -97,11 +112,55 @@ impl TwinDeskApp {
                 let max_w = (ui.available_width() - 4.0).min(980.0);
                 let scale = (max_w / ow.max(1) as f32).min(1.0);
                 let size = Vec2::new(ow as f32 * scale, oh as f32 * scale);
+                ui.horizontal(|ui| {
+                    let mut ctl = self.remote_control;
+                    if theme::toggle(ui, &p, &mut ctl, true) {
+                        self.remote_control = ctl;
+                    }
+                    ui.label(RichText::new("Control remote").size(12.5).color(p.text));
+                    ui.label(RichText::new("Click = left click · right-click = right click · scroll = wheel · type text below. The other computer must allow remote control.").size(11.5).color(p.muted));
+                    if self.remote_control { theme::badge(ui, &p, "CONTROL ON", p.accent); }
+                });
+                ui.add_space(4.0);
+                let mut click: Option<(String, f32, f32)> = None;
+                let mut wheel: Option<i32> = None;
                 ui.vertical_centered(|ui| {
                     egui::Frame::new().fill(Color32::BLACK).stroke(Stroke::new(1.0, p.border_hi)).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(4)).show(ui, |ui| {
-                        ui.add(egui::Image::new(egui::load::SizedTexture::new(tex.id(), size)).corner_radius(7));
+                        let resp = ui.add(egui::Image::new(egui::load::SizedTexture::new(tex.id(), size)).corner_radius(7).sense(egui::Sense::click()));
+                        if self.remote_control {
+                            let r = resp.rect;
+                            let norm = |pos: egui::Pos2| (((pos.x - r.left()) / r.width().max(1.0)).clamp(0.0, 1.0), ((pos.y - r.top()) / r.height().max(1.0)).clamp(0.0, 1.0));
+                            if resp.clicked() {
+                                if let Some(pos) = resp.interact_pointer_pos() { let (nx, ny) = norm(pos); click = Some(("click_left".into(), nx, ny)); }
+                            }
+                            if resp.secondary_clicked() {
+                                if let Some(pos) = resp.interact_pointer_pos() { let (nx, ny) = norm(pos); click = Some(("click_right".into(), nx, ny)); }
+                            }
+                            if resp.hovered() {
+                                let dy = ui.input(|i| i.smooth_scroll_delta.y);
+                                if dy.abs() > 2.0 { wheel = Some((dy.signum() * 120.0) as i32); }
+                            }
+                        }
                     });
                 });
+                if let Some((kind, nx, ny)) = click {
+                    self.net.send_remote_input(&kind, nx, ny, "");
+                }
+                if let Some(delta) = wheel {
+                    self.net.send_remote_input("wheel", 0.0, 0.0, &delta.to_string());
+                }
+                if self.remote_control {
+                    ui.add_space(6.0);
+                    ui.horizontal(|ui| {
+                        let resp = ui.add(egui::TextEdit::singleline(&mut self.remote_text).hint_text("Text to type on the other computer…").desired_width(ui.available_width() - 110.0).margin(Margin::symmetric(10, 8)));
+                        let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                        let clicked = theme::button(ui, &p, "Send text", true, false).clicked();
+                        if (enter || clicked) && !self.remote_text.is_empty() {
+                            let text = std::mem::take(&mut self.remote_text);
+                            self.net.send_remote_input("text", 0.0, 0.0, &text);
+                        }
+                    });
+                }
             } else {
                 ui.label(RichText::new(format!("Waiting for {} to share its screen… Turn on Share my screen there (Screen page).", active.as_ref().map(|a| a.name.clone()).unwrap_or_default())).size(13.0).color(p.muted));
             }

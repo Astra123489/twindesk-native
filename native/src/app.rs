@@ -98,6 +98,8 @@ pub struct TwinDeskApp {
     pub(crate) term_remote: bool,
     pub(crate) term_pending_remote: Option<String>,
     pub(crate) flick_anim: Option<(String, Instant)>,
+    pub(crate) remote_control: bool,
+    pub(crate) remote_text: String,
     pub(crate) last_ip: String,
     tray: Option<tray_icon::TrayIcon>,
     icon_tex: Option<egui::TextureHandle>,
@@ -141,6 +143,7 @@ impl TwinDeskApp {
             paired: data.peers.clone(),
             received_dir,
             allow_remote_terminal: data.settings.allow_remote_terminal,
+            allow_remote_control: data.settings.allow_remote_control,
             data_dir: paths.dir.clone(),
         }, tx.clone(), ctx.clone()).expect("failed to start network services");
         let clip = ClipService::spawn(tx.clone(), ctx.clone());
@@ -184,6 +187,7 @@ impl TwinDeskApp {
             palette_open: false, palette_query: String::new(), palette_focus: false,
             explore_query: String::new(), explore_status: "all".into(), toast: None, show_licenses: false,
             home_edit: false, term_remote: false, term_pending_remote: None, flick_anim: None,
+            remote_control: false, remote_text: String::new(),
             last_ip: platform::local_ip(), tray, icon_tex, opts: Options { hidden: opts.hidden, ..opts },
             frames: 0, screenshot_taken: false, quitting: false,
         };

@@ -42,6 +42,7 @@ pub enum Wire {
     Clip { text: String },
     ClipImage { width: u32, height: u32, png: String },
     ScreenFrame { width: u32, height: u32, png: String },
+    RemoteInput { kind: String, x: f32, y: f32, value: String },
     Drop { text: String },
     TerminalReq { id: String, command: String },
     TerminalRes { id: String, command: String, ok: bool, output: String, code: i32 },
@@ -83,6 +84,7 @@ pub struct NetShared {
     pub discovery_error: Option<String>,
     pub bind_error: Option<String>,
     pub allow_remote_terminal: bool,
+    pub allow_remote_control: bool,
     pub device_name: String,
     pub received_dir: PathBuf,
 }
@@ -97,6 +99,7 @@ pub struct NetStart {
     pub paired: Vec<Peer>,
     pub received_dir: PathBuf,
     pub allow_remote_terminal: bool,
+    pub allow_remote_control: bool,
     pub data_dir: PathBuf,
 }
 
@@ -210,6 +213,7 @@ impl NetHandle {
             discovery_error,
             bind_error,
             allow_remote_terminal: cfg.allow_remote_terminal,
+            allow_remote_control: cfg.allow_remote_control,
             device_name: cfg.device_name.clone(),
             received_dir: cfg.received_dir,
         }));
@@ -274,6 +278,7 @@ impl NetHandle {
     pub fn set_pairing(&self, code: Option<String>) { self.ctx.shared.lock().unwrap().pairing_code = code; }
     pub fn set_discovery(&self, on: bool) { self.ctx.shared.lock().unwrap().discovery_enabled = on; }
     pub fn set_allow_remote_terminal(&self, on: bool) { self.ctx.shared.lock().unwrap().allow_remote_terminal = on; }
+    pub fn set_allow_remote_control(&self, on: bool) { self.ctx.shared.lock().unwrap().allow_remote_control = on; }
     pub fn allow_remote_terminal(&self) -> bool { self.ctx.shared.lock().unwrap().allow_remote_terminal }
     pub fn set_received_dir(&self, dir: PathBuf) { self.ctx.shared.lock().unwrap().received_dir = dir; }
     pub fn is_paired(&self, id: &str) -> bool { self.ctx.shared.lock().unwrap().paired.iter().any(|p| p.id == id) }
@@ -352,6 +357,11 @@ impl NetHandle {
     /// Send one screen-preview frame (PNG) to the connected peer. Returns false when not connected.
     pub fn send_screen_frame(&self, width: usize, height: usize, png: &[u8]) -> bool {
         self.ctx.send_wire(&Wire::ScreenFrame { width: width as u32, height: height as u32, png: hex_encode(png) }).is_ok()
+    }
+
+    /// Send a remote mouse/text input event to the connected peer (only honoured if the peer allowed remote control).
+    pub fn send_remote_input(&self, kind: &str, x: f32, y: f32, value: &str) -> bool {
+        self.ctx.send_wire(&Wire::RemoteInput { kind: kind.to_string(), x, y, value: value.to_string() }).is_ok()
     }
 
     /// Ask the connected peer to run a shell command there. The reply arrives as NetEvent::TerminalResult.
@@ -727,6 +737,12 @@ fn read_loop(c: Arc<Ctx>, stream: Arc<Mutex<tls::ConnStream>>, peer_id: String) 
                     Err(e) => c.emit(NetEvent::Error(format!("Bad screen frame: {e}"))),
                 }
             }
+            Wire::RemoteInput { kind, x, y, value } => {
+                let allowed = c.shared.lock().unwrap().allow_remote_control;
+                if allowed {
+                    crate::platform::inject_remote_input(&kind, x, y, &value);
+                }
+            }
             Wire::Drop { text } => {
                 let from = c.shared.lock().unwrap().active.as_ref().map(|a| a.name.clone()).unwrap_or_else(|| "peer".into());
                 c.emit(NetEvent::DropReceived { from, text });
@@ -879,6 +895,7 @@ mod tests {
             Wire::PairReq { code: "123456".into(), device_id: "d".into(), name: "n".into(), tcp_port: 47801 },
             Wire::ClipImage { width: 2, height: 2, png: "89504e47".into() },
             Wire::ScreenFrame { width: 4, height: 4, png: "89504e47".into() },
+            Wire::RemoteInput { kind: "click_left".into(), x: 0.5, y: 0.5, value: String::new() },
             Wire::TerminalReq { id: "t1".into(), command: "echo hi".into() },
             Wire::TerminalRes { id: "t1".into(), command: "echo hi".into(), ok: true, output: "hi\n".into(), code: 0 },
         ];
@@ -922,11 +939,11 @@ mod tests {
         fs::create_dir_all(&dir_b).unwrap();
         let a = NetHandle::start(NetStart {
             device_id: "peer-a".into(), device_name: "Computer A".into(), tcp_port: 47920, udp_port: 47922,
-            discovery_enabled: false, pairing_code: Some("123456".into()), paired: vec![], received_dir: dir_a.clone(), allow_remote_terminal: true, data_dir: dir_a.clone(),
+            discovery_enabled: false, pairing_code: Some("123456".into()), paired: vec![], received_dir: dir_a.clone(), allow_remote_terminal: true, allow_remote_control: false, data_dir: dir_a.clone(),
         }, tx_a, ctx.clone()).unwrap();
         let b = NetHandle::start(NetStart {
             device_id: "peer-b".into(), device_name: "Computer B".into(), tcp_port: 47921, udp_port: 47923,
-            discovery_enabled: false, pairing_code: None, paired: vec![], received_dir: dir_b.clone(), allow_remote_terminal: false, data_dir: dir_b.clone(),
+            discovery_enabled: false, pairing_code: None, paired: vec![], received_dir: dir_b.clone(), allow_remote_terminal: false, allow_remote_control: false, data_dir: dir_b.clone(),
         }, tx_b, ctx.clone()).unwrap();
         b.connect("127.0.0.1:47920", Some("123456".into()));
         assert!(wait_for(&rx_a, 5, |e| matches!(e, NetEvent::Connected { .. })).is_some(), "A did not connect");
@@ -1013,11 +1030,11 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         let a = NetHandle::start(NetStart {
             device_id: "peer-a2".into(), device_name: "A2".into(), tcp_port: 47930, udp_port: 47932,
-            discovery_enabled: false, pairing_code: Some("654321".into()), paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false, data_dir: dir.clone(),
+            discovery_enabled: false, pairing_code: Some("654321".into()), paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false, allow_remote_control: false, data_dir: dir.clone(),
         }, tx_a, ctx.clone()).unwrap();
         let _b = NetHandle::start(NetStart {
             device_id: "peer-b2".into(), device_name: "B2".into(), tcp_port: 47931, udp_port: 47933,
-            discovery_enabled: false, pairing_code: None, paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false, data_dir: dir.clone(),
+            discovery_enabled: false, pairing_code: None, paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false, allow_remote_control: false, data_dir: dir.clone(),
         }, tx_b, ctx.clone()).unwrap();
         _b.connect("127.0.0.1:47930", Some("000000".into()));
         let res = wait_for(&rx_b, 5, |e| matches!(e, NetEvent::PairingResult { .. }));
@@ -1038,11 +1055,11 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         let a = NetHandle::start(NetStart {
             device_id: "peer-pin-a".into(), device_name: "Pin A".into(), tcp_port: 47940, udp_port: 47942,
-            discovery_enabled: false, pairing_code: Some("111222".into()), paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false, data_dir: dir.join("a"),
+            discovery_enabled: false, pairing_code: Some("111222".into()), paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false, allow_remote_control: false, data_dir: dir.join("a"),
         }, tx_a, ctx.clone()).unwrap();
         let b = NetHandle::start(NetStart {
             device_id: "peer-pin-b".into(), device_name: "Pin B".into(), tcp_port: 47941, udp_port: 47943,
-            discovery_enabled: false, pairing_code: None, paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false, data_dir: dir.join("b"),
+            discovery_enabled: false, pairing_code: None, paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false, allow_remote_control: false, data_dir: dir.join("b"),
         }, tx_b, ctx.clone()).unwrap();
         b.connect("127.0.0.1:47940", Some("111222".into()));
         assert!(wait_for(&rx_a, 8, |e| matches!(e, NetEvent::Connected { .. })).is_some());

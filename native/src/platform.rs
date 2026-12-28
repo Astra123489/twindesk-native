@@ -177,6 +177,64 @@ pub fn show_toast(title: &str, body: &str) {
     });
 }
 
+
+/// Inject a remote mouse click, wheel or Unicode text at the local desktop.
+/// Coordinates are normalised 0..1 over the primary screen. Only called when the user enabled remote control.
+#[cfg(windows)]
+pub fn inject_remote_input(kind: &str, nx: f32, ny: f32, value: &str) {
+    use std::mem::size_of;
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
+    unsafe {
+        match kind {
+            "click_left" | "click_right" => {
+                let ax = (nx.clamp(0.0, 1.0) * 65535.0) as i32;
+                let ay = (ny.clamp(0.0, 1.0) * 65535.0) as i32;
+                let (down, up) = if kind == "click_left" {
+                    (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP)
+                } else {
+                    (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP)
+                };
+                let mk = |flags: u32, dx: i32, dy: i32| INPUT {
+                    r#type: INPUT_MOUSE,
+                    Anonymous: INPUT_0 { mi: MOUSEINPUT { dx, dy, mouseData: 0, dwFlags: flags, time: 0, dwExtraInfo: 0 } },
+                };
+                let inputs = [
+                    mk(MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE, ax, ay),
+                    mk(down, 0, 0),
+                    mk(up, 0, 0),
+                ];
+                SendInput(inputs.len() as u32, inputs.as_ptr(), size_of::<INPUT>() as i32);
+            }
+            "wheel" => {
+                let delta: i32 = value.trim().parse().unwrap_or(0);
+                let input = INPUT {
+                    r#type: INPUT_MOUSE,
+                    Anonymous: INPUT_0 { mi: MOUSEINPUT { dx: 0, dy: 0, mouseData: delta as u32, dwFlags: MOUSEEVENTF_WHEEL, time: 0, dwExtraInfo: 0 } },
+                };
+                SendInput(1, &input, size_of::<INPUT>() as i32);
+            }
+            "text" => {
+                let mut inputs: Vec<INPUT> = Vec::new();
+                for unit in value.encode_utf16() {
+                    for flags in [KEYEVENTF_UNICODE, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP] {
+                        inputs.push(INPUT {
+                            r#type: INPUT_KEYBOARD,
+                            Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: 0, wScan: unit, dwFlags: flags, time: 0, dwExtraInfo: 0 } },
+                        });
+                    }
+                }
+                if !inputs.is_empty() {
+                    SendInput(inputs.len() as u32, inputs.as_ptr(), size_of::<INPUT>() as i32);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+#[cfg(not(windows))]
+pub fn inject_remote_input(_kind: &str, _nx: f32, _ny: f32, _value: &str) {}
+
 pub fn uptime_text(started: Instant) -> String {
     let s = started.elapsed().as_secs();
     if s < 60 {
