@@ -19,6 +19,7 @@ impl TwinDeskApp {
         let mut copy_mine = false;
         let mut copy_received = false;
         let mut copy_summary = false;
+        let mut copy_peer = false;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -46,6 +47,9 @@ impl TwinDeskApp {
                     }
                     if !msgs.is_empty() && theme::button(ui, &p, "Copy summary", false, false).clicked() {
                         copy_summary = true;
+                    }
+                    if msgs.iter().any(|m| !m.outgoing) && theme::button(ui, &p, "Copy peer", false, false).clicked() {
+                        copy_peer = true;
                     }
                     if !msgs.is_empty() && theme::button(ui, &p, "Export…", false, false).clicked() {
                         export_chat = true;
@@ -122,6 +126,12 @@ impl TwinDeskApp {
             });
         });
 
+        if copy_peer {
+            if let Some(peer) = msgs.iter().rev().find(|m| !m.outgoing).map(|m| m.peer.clone()) {
+                self.copy_text(&peer, false);
+                self.toast("Peer name copied");
+            }
+        }
         if copy_summary {
             let mine = msgs.iter().filter(|m| m.outgoing).count();
             let theirs = msgs.len() - mine;

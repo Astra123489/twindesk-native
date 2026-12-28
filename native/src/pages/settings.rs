@@ -188,6 +188,11 @@ impl TwinDeskApp {
                     self.copy_text(&dir, false);
                     self.toast("Data path copied");
                 }
+                if theme::button(ui, &p, "Copy device name", false, false).clicked() {
+                    let n = self.data.settings.device_name.clone();
+                    self.copy_text(&n, false);
+                    self.toast("Device name copied");
+                }
                 if theme::button(ui, &p, "Copy profile", false, false).clicked() {
                     let prof = self.paths.profile.clone();
                     self.copy_text(&prof, false);

@@ -66,6 +66,11 @@ impl TwinDeskApp {
                     self.copy_text(&txt, false);
                     self.toast("Network info copied");
                 }
+                if theme::button(ui, &p, "Copy pairing state", false, false).clicked() {
+                    let txt = format!("Allow pairing: {}", if self.allow_pairing { "on" } else { "off" });
+                    self.copy_text(&txt, false);
+                    self.toast("Pairing state copied");
+                }
                 if theme::button(ui, &p, "Copy ports", false, false).clicked() {
                     let txt = format!("TCP {} · UDP {}", self.net.own_port(), self.data.settings.udp_port);
                     self.copy_text(&txt, false);

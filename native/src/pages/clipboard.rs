@@ -58,6 +58,7 @@ impl TwinDeskApp {
         let mut clear_images = false;
         let mut copy_oldest = false;
         let mut copy_search = false;
+        let mut copy_sources = false;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -81,6 +82,9 @@ impl TwinDeskApp {
                     }
                     if !items.is_empty() && theme::button(ui, &p, "Copy newest", false, false).clicked() {
                         copy_newest = true;
+                    }
+                    if !items.is_empty() && theme::button(ui, &p, "Copy sources", false, false).clicked() {
+                        copy_sources = true;
                     }
                     if items.iter().any(|c| c.kind == "text") && theme::button(ui, &p, "Copy oldest", false, false).clicked() {
                         copy_oldest = true;
@@ -260,6 +264,13 @@ impl TwinDeskApp {
             let q = self.clip_query.trim().to_lowercase();
             let txt = items.iter().filter(|c| c.kind == "text" && (c.text.to_lowercase().contains(&q) || c.source.to_lowercase().contains(&q))).map(|c| c.text.clone()).collect::<Vec<_>>().join("\n\n");
             if txt.is_empty() { self.toast("No matching text items"); } else { self.copy_text(&txt, false); self.toast("Matching items copied"); }
+        }
+        if copy_sources {
+            let mut srcs: Vec<String> = items.iter().map(|c| c.source.clone()).collect();
+            srcs.sort(); srcs.dedup();
+            let txt = format!("{}", srcs.join(", "));
+            self.copy_text(&txt, false);
+            self.toast("Clipboard sources copied");
         }
         if copy_oldest {
             if let Some(c) = items.iter().rev().find(|c| c.kind == "text") {

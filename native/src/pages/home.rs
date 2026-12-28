@@ -287,6 +287,12 @@ impl TwinDeskApp {
                 if theme::button(ui, &p, "Open Diagnostics", false, false).clicked() {
                     self.page = Page::Debug;
                 }
+                if theme::button(ui, &p, "Open Devices", false, false).clicked() {
+                    self.page = Page::Devices;
+                }
+                if theme::button(ui, &p, "Open Settings", false, false).clicked() {
+                    self.page = Page::Settings;
+                }
             });
         });
     }
