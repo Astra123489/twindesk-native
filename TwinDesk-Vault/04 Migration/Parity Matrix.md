@@ -6,7 +6,7 @@ tags: ["twindesk", "migration", "parity"]
 # Parity Matrix
 
 > [!warning] The honest scoreboard
-> Native TwinDesk v0.1 has **2 working**, **12 partial** and **32 planned** page equivalents out of **46**. The vault catalogues everything; the binary does not yet implement everything. This table is the contract for closing the gap.
+> Native TwinDesk v0.1 has **2 working**, **13 partial** and **31 planned** page equivalents out of **46**. The vault catalogues everything; the binary does not yet implement everything. This table is the contract for closing the gap.
 
 ## Page parity
 
@@ -56,7 +56,7 @@ tags: ["twindesk", "migration", "parity"]
 | [[02 UI/Pages/remote - Remote\|Remote]] | `remote` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
 | [[02 UI/Pages/rezume - ReZume\|ReZume]] | `rezume` | `partial` | Native ReZume page: explicit handoff of a copied http/https link, an existing file path, or the foreground window title; last offer stored, Open here (links/files), Copy, Dismiss, opt-in. Automatic browser-tab/document detection via UI Automation and mesh partner selection remain. | 5 |
 | [[02 UI/Pages/activity - Activity\|Activity]] | `activity` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 3 |
-| [[02 UI/Pages/web - TwinDesk Web\|TwinDesk Web]] | `web` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 6 |
+| [[02 UI/Pages/web - TwinDesk Web\|TwinDesk Web]] | `web` | `partial` | Native TwinDesk Web (basic): opt-in local HTTP server with a live status page, /api/status JSON and a Drop form that sends text to the connected peer or the local Drop inbox. Pairing, screen, files, clipboard, remote, Deck, plugins and auth/TLS are not yet ported. | 6 |
 | [[02 UI/Pages/airplay - AirPlay & SMB\|AirPlay & SMB]] | `airplay` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 6 |
 
 ## Subsystem parity

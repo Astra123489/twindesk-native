@@ -17,7 +17,7 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 1. **Obsidian:** *Open folder as vault* → `G:\twindesk low ram\TwinDesk-Vault` → open **`Progress.md`** for the live status card, or **`00 Start Here.md`**.
 2. **Run the native app:** `native\target\release\twindesk-native.exe`
 3. **Build from source:** `cd native && cargo build --release` (Rust 1.98+, MSVC toolchain)
-4. **Tests:** `cd native && cargo test` → 9 passed
+4. **Tests:** `cd native && cargo test` → 11 passed
 5. **Refresh the Obsidian progress card:** `python tools\update_progress.py`
 
 ## RAM result (measured on this PC)
@@ -31,7 +31,7 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 
 PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `reports/native_benchmark.md` and `TwinDesk-Vault/05 Benchmarks/RAM Reduction Estimate.md`.
 
-## What the native app does today (v0.3.4)
+## What the native app does today (v0.4.0)
 
 **Working / partial (12 of 46 catalogued pages):**
 - **Home** — dashboard with a customizable card deck (reorder / hide / show, Ctrl+E), quick actions, paired/nearby peers, live memory comparison
@@ -40,6 +40,7 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 - **File Sharing** — file picker + drag-and-drop queue, chunked transfer (128 KB) to a native peer, local copy test, progress/cancel, Received folder
 - **Drop** — persisted text chat with the connected peer
 - **Screen** — local GDI capture + opt-in **Share my screen** preview frames (PNG over TLS, ~1 fps), live **Remote screen** viewer, and opt-in remote **mouse click / wheel / text** control
+- **TwinDesk Web (basic)** — opt-in local HTTP status page + Drop form + `/api/status` JSON
 - **ReZume** — explicit handoff of a copied link, existing file path or foreground window title to the connected peer, with Open here / Copy / Dismiss
 - **Notifications** — in-app inbox + native Windows toast notifications (toggle in Settings, test button in Diagnostics) + activity timeline
 - **Terminal** — local `cmd /C`, remote commands over the TLS peer session, and **SSH** through the system OpenSSH client (saved host/user/port)
@@ -52,7 +53,7 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 
 **Not yet ported (34 pages + cross-cutting features):** Android/iPhone bridges, calls & messages, photos, phone apps/mirroring, remote/mouse/keyboard sharing, camera/audio/gamepad, ReZume, Deck, TwinDesk Web, Mesh, AirPlay/SMB, Login & UAC, Phone unlock, plugins, local API/MCP, auto-update, i18n. Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
 
-> **Honest status:** the vault captures 100% of the upstream feature surface; the native binary is a working, measured low-RAM core — **not a complete 1:1 replacement yet**. Migration progress is 59% on the weighted scale in `Progress.md`.
+> **Honest status:** the vault captures 100% of the upstream feature surface; the native binary is a working, measured low-RAM core — **not a complete 1:1 replacement yet**. Migration progress is 62% on the weighted scale in `Progress.md`.
 
 ## Native protocol (prototype)
 

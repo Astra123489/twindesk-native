@@ -33,5 +33,6 @@ pub enum AppEvent {
     Net(NetEvent),
     ClipboardLocal(String),
     ClipboardLocalImage(ClipImage),
+    WebDrop(String),
     TerminalDone { command: String, output: String, code: i32, remote: bool, ssh: bool },
 }

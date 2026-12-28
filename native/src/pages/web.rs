@@ -1,0 +1,114 @@
+// TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
+// TwinDesk Web (basic): local HTTP companion with live status + Drop. Off by default.
+use crate::app::TwinDeskApp;
+use crate::platform;
+use crate::theme;
+use eframe::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Stroke, Ui};
+
+impl TwinDeskApp {
+    pub(crate) fn page_web(&mut self, ui: &mut Ui) {
+        let p = self.p;
+        let port = self.web.as_ref().map(|w| w.port).unwrap_or(self.data.settings.web_port);
+        let url = format!("http://{}:{}", self.last_ip, port);
+        let requests = self.web.as_ref().map(|w| w.requests()).unwrap_or(0);
+        let active = self.net.active();
+        let mut copy_url = false;
+        let mut open_browser = false;
+
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    theme::section_title(ui, &p, "TwinDesk Web (basic)", Some("Open a page from any phone, tablet or computer on this network — no app to install. v0.4 ships a live status page and a Drop form; the full upstream web client is not ported yet."));
+                });
+                ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                    let mut on = self.data.settings.web_enabled;
+                    if theme::toggle(ui, &p, &mut on, true) {
+                        self.data.settings.web_enabled = on;
+                        if let Some(w) = &self.web { w.set_enabled(on); }
+                        self.data.push_activity("web", if on { "TwinDesk Web on" } else { "TwinDesk Web off" });
+                        self.save();
+                    }
+                    ui.label(RichText::new("Web access").size(12.5).color(p.text));
+                });
+            });
+            ui.add_space(4.0);
+            if self.web.is_none() {
+                ui.label(RichText::new("The web server could not start on this system. Check that the port is free and restart TwinDesk Native.").size(13.0).color(p.bad));
+            } else if !self.data.settings.web_enabled {
+                ui.label(RichText::new("Web access is off. Browsers that open the address get a 503 page until you turn it on.").size(13.0).color(p.muted));
+            } else {
+                ui.label(RichText::new(if active.is_some() { "Web access is on. Drop messages from the page go to the connected computer; with no peer they land in this computer's Drop inbox as “Web”." } else { "Web access is on. With no computer connected, Drop messages land in this computer's Drop inbox as “Web”." }).size(13.0).color(p.text));
+            }
+            ui.add_space(8.0);
+            egui::Frame::new().fill(p.inset).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(12)).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.horizontal(|ui| {
+                    ui.vertical(|ui| {
+                        ui.label(RichText::new("ADDRESS ON THIS NETWORK").size(10.5).color(p.faint).strong());
+                        ui.label(RichText::new(url.clone()).size(20.0).color(p.text).strong().monospace());
+                    });
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if theme::button(ui, &p, "Open in browser", true, false).clicked() { open_browser = true; }
+                        if theme::button(ui, &p, "Copy URL", false, false).clicked() { copy_url = true; }
+                    });
+                });
+            });
+            ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| {
+                theme::badge(ui, &p, if self.data.settings.web_enabled { "WEB ON" } else { "WEB OFF" }, if self.data.settings.web_enabled { p.good } else { p.faint });
+                theme::badge(ui, &p, &format!("{requests} REQUESTS"), p.accent);
+                theme::badge(ui, &p, &format!("PORT {port}"), p.faint);
+                theme::badge(ui, &p, "HTTP · LAN ONLY · NO LOGIN YET", p.warn);
+            });
+        });
+        ui.add_space(12.0);
+
+        ui.columns(2, |cols| {
+            theme::card_frame(&p).show(&mut cols[0], |ui| {
+                ui.set_width(ui.available_width());
+                theme::section_title(ui, &p, "Works today", None);
+                for line in [
+                    "GET / — live status page (computer, connected peer, clipboard count, transfers, recent activity), auto-refresh every 4 s.",
+                    "POST /drop — a text area + Send Drop button. Text goes to the connected computer over TLS, or into this computer's Drop inbox as “Web”.",
+                    "GET /api/status — JSON snapshot for scripts.",
+                    "Off by default; returns 503 while Web access is off. No cookies, no login, no external assets.",
+                ] {
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new("✓").size(12.0).color(p.good).strong());
+                        ui.add(egui::Label::new(RichText::new(line).size(12.5).color(p.text)).wrap());
+                    });
+                }
+            });
+            theme::card_frame(&p).show(&mut cols[1], |ui| {
+                ui.set_width(ui.available_width());
+                theme::section_title(ui, &p, "Not yet ported from upstream Web", None);
+                for line in [
+                    "Browser pairing with QR code / 6-digit code and per-device permissions",
+                    "Screen viewing and remote control from the browser",
+                    "File send/receive, Flick shelf and shared folders",
+                    "Clipboard, notifications, Media and Remote touchpad",
+                    "Deck tiles, plugins, PWA/service worker and 18 languages",
+                    "TLS/HTTPS and authentication — the basic server is plain HTTP on the LAN",
+                ] {
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new("○").size(12.0).color(p.faint));
+                        ui.add(egui::Label::new(RichText::new(line).size(12.5).color(p.muted)).wrap());
+                    });
+                }
+            });
+        });
+        ui.add_space(8.0);
+        ui.label(RichText::new("Try it: turn Web access on, open the address on another device on the same Wi-Fi, type a message and press Send Drop. Plain HTTP means anyone on that network who knows the address can read the status page and post to Drop — use it on trusted networks only.").size(11.5).color(p.faint));
+
+        if copy_url {
+            self.copy_text(&url, false);
+            self.toast("Web address copied");
+        }
+        if open_browser {
+            if let Err(e) = platform::open_external(&url) {
+                self.toast(format!("Could not open browser: {e}"));
+            }
+        }
+    }
+}

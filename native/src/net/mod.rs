@@ -2,6 +2,7 @@
 // Native-to-native LAN protocol v1: UDP discovery + plain TCP newline-JSON session.
 // PROTOTYPE ONLY: no TLS, no certificate pinning. Use on trusted LANs for testing.
 pub mod tls;
+pub mod web;
 
 use crate::events::{AppEvent, NetEvent};
 use crate::model::{new_id, now_ms, Peer};

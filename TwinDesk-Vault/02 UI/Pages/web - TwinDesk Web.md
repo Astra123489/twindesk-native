@@ -4,13 +4,13 @@ id: "web"
 title: "TwinDesk Web"
 group: "Multi-device"
 source: "upstream/shared/ui-web.js#L105"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "multi-device"]
 ---
 
 # TwinDesk Web (`web`)
 
-> **Group:** Multi-device · **Source:** `upstream/shared/ui-web.js` line 105 · **Native status:** `planned`
+> **Group:** Multi-device · **Source:** `upstream/shared/ui-web.js` line 105 · **Native status:** `partial`
 
 ## What it is
 
@@ -39,7 +39,7 @@ twindesk.local (TwinDesk Web)
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native TwinDesk Web (basic): opt-in local HTTP server with a live status page, /api/status JSON and a Drop form that sends text to the connected peer or the local Drop inbox. Pairing, screen, files, clipboard, remote, Deck, plugins and auth/TLS are not yet ported.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

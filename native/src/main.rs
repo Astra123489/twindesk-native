@@ -31,6 +31,7 @@ fn parse_page(s: &str) -> Option<Page> {
         "files" | "file-sharing" => Some(Page::Files),
         "notifications" | "notifs" => Some(Page::Notifications),
         "rezume" => Some(Page::Rezume),
+        "web" => Some(Page::Web),
         "terminal" | "term" => Some(Page::Terminal),
         "roadmap" => Some(Page::Roadmap),
         "debug" | "diagnostics" => Some(Page::Debug),

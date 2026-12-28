@@ -101,6 +101,10 @@ pub struct Settings {
     #[serde(default)]
     pub rezume_enabled: bool,
     #[serde(default)]
+    pub web_enabled: bool,
+    #[serde(default = "d_web_port")]
+    pub web_port: u16,
+    #[serde(default)]
     pub ssh_host: String,
     #[serde(default)]
     pub ssh_user: String,
@@ -123,6 +127,7 @@ fn d_theme() -> String { "dark".into() }
 fn d_accent() -> String { "blue".into() }
 fn d_true() -> bool { true }
 fn d_ssh_port() -> u16 { 22 }
+fn d_web_port() -> u16 { 47810 }
 fn d_tcp() -> u16 { 47801 }
 fn d_udp() -> u16 { 47800 }
 
@@ -149,6 +154,8 @@ impl Default for Settings {
             screen_share: false,
             allow_remote_control: false,
             rezume_enabled: false,
+            web_enabled: false,
+            web_port: d_web_port(),
             ssh_host: String::new(),
             ssh_user: String::new(),
             ssh_port: 22,

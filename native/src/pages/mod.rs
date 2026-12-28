@@ -15,6 +15,7 @@ pub mod roadmap;
 pub mod screen;
 pub mod settings;
 pub mod terminal;
+pub mod web;
 
 use eframe::egui::Color32;
 
@@ -30,6 +31,7 @@ pub enum Page {
     Files,
     Notifications,
     Rezume,
+    Web,
     Terminal,
     Roadmap,
     Debug,
@@ -42,7 +44,7 @@ pub const NAV_GROUPS: &[(&str, &[Page])] = &[
     ("Devices", &[Page::Devices, Page::Drop]),
     ("Screen & Input", &[Page::Screen]),
     ("Share", &[Page::Clipboard, Page::Files, Page::Notifications, Page::Rezume, Page::Terminal]),
-    ("More", &[Page::Roadmap]),
+    ("Web & Mesh", &[Page::Web, Page::Roadmap]),
     ("System", &[Page::Debug, Page::Settings, Page::About]),
 ];
 
@@ -54,7 +56,7 @@ impl Page {
         match self {
             Page::Home => "home", Page::Connection => "connection", Page::Explore => "explore",
             Page::Devices => "devices", Page::Drop => "drop", Page::Screen => "screen",
-            Page::Clipboard => "clipboard", Page::Files => "files", Page::Notifications => "notifications", Page::Rezume => "rezume",
+            Page::Clipboard => "clipboard", Page::Files => "files", Page::Notifications => "notifications", Page::Rezume => "rezume", Page::Web => "web",
             Page::Terminal => "terminal", Page::Roadmap => "roadmap", Page::Debug => "debug", Page::Settings => "general", Page::About => "about",
         }
     }
@@ -62,7 +64,7 @@ impl Page {
         match self {
             Page::Home => "Home", Page::Connection => "Connection", Page::Explore => "Explore",
             Page::Devices => "Devices", Page::Drop => "Drop", Page::Screen => "Screen",
-            Page::Clipboard => "Clipboard", Page::Files => "File Sharing", Page::Notifications => "Notifications", Page::Rezume => "ReZume",
+            Page::Clipboard => "Clipboard", Page::Files => "File Sharing", Page::Notifications => "Notifications", Page::Rezume => "ReZume", Page::Web => "TwinDesk Web",
             Page::Terminal => "Terminal", Page::Roadmap => "Roadmap", Page::Debug => "Diagnostics", Page::Settings => "Settings", Page::About => "About",
         }
     }
@@ -78,6 +80,7 @@ impl Page {
             Page::Files => "Send files between computers.",
             Page::Notifications => "What happened on your desk.",
             Page::Rezume => "Pick up where you left off on the other computer.",
+            Page::Web => "Join from any browser on your network — basic status and Drop.",
             Page::Terminal => "Run commands on this computer or the connected one.",
             Page::Roadmap => "TwinDesk Web, Mesh, phones and the road ahead.",
             Page::Debug => "Ports, paths, live memory and recent events for troubleshooting.",
@@ -89,7 +92,7 @@ impl Page {
         match self {
             Page::Home => "⌂", Page::Connection => "⇄", Page::Explore => "✦", Page::Devices => "▣",
             Page::Drop => "✉", Page::Screen => "▤", Page::Clipboard => "❐", Page::Files => "⇧",
-            Page::Notifications => "●", Page::Rezume => "↪", Page::Terminal => ">_", Page::Roadmap => "◎",
+            Page::Notifications => "●", Page::Rezume => "↪", Page::Web => "◍", Page::Terminal => ">_", Page::Roadmap => "◎",
             Page::Debug => "✚", Page::Settings => "⚙", Page::About => "ⓘ",
         }
     }
@@ -105,6 +108,7 @@ impl Page {
             Page::Files => Color32::from_rgb(0x0a, 0x84, 0xff),
             Page::Notifications => Color32::from_rgb(0xff, 0x45, 0x3a),
             Page::Rezume => Color32::from_rgb(0xbf, 0x5a, 0xf2),
+            Page::Web => Color32::from_rgb(0x30, 0xd5, 0xc8),
             Page::Terminal => Color32::from_rgb(0x30, 0xd1, 0x58),
             Page::Roadmap => Color32::from_rgb(0xbf, 0x5a, 0xf2),
             Page::Debug => Color32::from_rgb(0x64, 0xd2, 0xff),

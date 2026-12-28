@@ -2,6 +2,7 @@
 // Application state, background event handling, sidebar, top bar, page dispatch, command palette.
 use crate::events::{AppEvent, ClipImage, NetEvent};
 use crate::model::*;
+use crate::net::web::{self, WebHandle};
 use crate::net::{NetHandle, NetStart};
 use crate::pages::Page;
 use crate::platform::{self, Capture, MemInfo};
@@ -64,6 +65,7 @@ pub struct TwinDeskApp {
     pub(crate) paths: Paths,
     pub(crate) data: StoreData,
     pub(crate) net: NetHandle,
+    pub(crate) web: Option<WebHandle>,
     pub(crate) clip: ClipService,
     pub(crate) events_tx: Sender<AppEvent>,
     events_rx: Receiver<AppEvent>,
@@ -149,6 +151,7 @@ impl TwinDeskApp {
             rezume_enabled: data.settings.rezume_enabled,
             data_dir: paths.dir.clone(),
         }, tx.clone(), ctx.clone()).expect("failed to start network services");
+        let web = web::start(data.settings.web_port, data.settings.web_enabled, tx.clone(), ctx.clone()).ok();
         let clip = ClipService::spawn(tx.clone(), ctx.clone());
 
         // Screen sharing worker: sends a PNG preview frame roughly once per second while enabled and connected.
@@ -181,7 +184,7 @@ impl TwinDeskApp {
         let tray = make_tray().ok();
 
         let mut app = Self {
-            paths, data, net, clip, events_tx: tx, events_rx: rx,
+            paths, data, net, web, clip, events_tx: tx, events_rx: rx,
             page: Page::Home, p, started: Instant::now(), mem: platform::mem_info(), last_mem: Instant::now(),
             allow_pairing: false, connect_addr: String::new(), connect_code: String::new(), connect_msg: None,
             pending_files: Vec::new(), screen_tex: None, screen_info: None, screen_error: None,
@@ -328,6 +331,30 @@ impl TwinDeskApp {
                     }
                     self.data.push_activity("clipboard", format!("Copied an image {}×{}", img.width, img.height));
                     self.save();
+                }
+                AppEvent::WebDrop(text) => {
+                    let peer = self.net.active().map(|a| a.name);
+                    let mut incoming_from_web = false;
+                    if let Some(p) = peer {
+                        if self.net.send_drop(&text) {
+                            self.data.drop_messages.push(DropMessage { id: new_id("d"), text: text.clone(), ts: now_ms(), outgoing: true, peer: p.clone() });
+                            self.data.push_activity("drop", format!("Drop sent from Web to {p}"));
+                        } else {
+                            incoming_from_web = true;
+                        }
+                    } else {
+                        incoming_from_web = true;
+                    }
+                    if incoming_from_web {
+                        self.data.drop_messages.push(DropMessage { id: new_id("d"), text: text.clone(), ts: now_ms(), outgoing: false, peer: "Web".into() });
+                        self.data.push_activity("drop", "Drop received from TwinDesk Web");
+                        if self.data.settings.notifications_enabled {
+                            self.data.notify("info", "Drop from Web", text.chars().take(120).collect::<String>());
+                        }
+                    }
+                    self.data.drop_messages.truncate(200);
+                    self.save();
+                    self.toast("Drop from TwinDesk Web");
                 }
                 AppEvent::TerminalDone { command, output, code, remote, ssh } => {
                     self.term_running = false;
@@ -791,6 +818,7 @@ impl TwinDeskApp {
             Page::Files => self.page_files(ui),
             Page::Notifications => self.page_notifications(ui),
             Page::Rezume => self.page_rezume(ui),
+            Page::Web => self.page_web(ui),
             Page::Terminal => self.page_terminal(ui),
             Page::Roadmap => self.page_roadmap(ui),
             Page::Debug => self.page_diagnostics(ui),
@@ -977,6 +1005,12 @@ impl eframe::App for TwinDeskApp {
             let ip = platform::local_ip();
             if ip != self.last_ip {
                 self.last_ip = ip;
+            }
+            if let Some(w) = &self.web {
+                let activity: Vec<String> = self.data.activity.iter().take(5).map(|a| a.text.clone()).collect();
+                let peer = self.net.active().map(|a| a.name).unwrap_or_default();
+                let done = self.data.transfers.iter().filter(|t| t.status == "done").count();
+                w.update(&self.data.settings.device_name, &peer, self.data.clipboard.len(), done, activity);
             }
         }
         // Close-to-tray
