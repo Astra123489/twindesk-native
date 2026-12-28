@@ -19,7 +19,7 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    theme::section_title(ui, &p, "TwinDesk Web (basic)", Some("Open a page from any phone, tablet or computer on this network — no app to install. v0.4 ships a live status page and a Drop form; the full upstream web client is not ported yet."));
+                    theme::section_title(ui, &p, "TwinDesk Web (basic)", Some("Open a page from any phone, tablet or computer on this network — no app to install. v0.4 ships a live status page, a Drop form and clipboard text sending; the full upstream web client is not ported yet."));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                     let mut on = self.data.settings.web_enabled;
@@ -71,6 +71,7 @@ impl TwinDeskApp {
                 for line in [
                     "GET / — live status page (computer, connected peer, clipboard count, transfers, recent activity), auto-refresh every 4 s.",
                     "POST /drop — a text area + Send Drop button. Text goes to the connected computer over TLS, or into this computer's Drop inbox as “Web”.",
+                    "POST /clipboard — Send clipboard text: puts text on this computer's clipboard and syncs it to the connected peer (recent text shown on the page).",
                     "GET /api/status — JSON snapshot for scripts.",
                     "Off by default; returns 503 while Web access is off. No cookies, no login, no external assets.",
                 ] {

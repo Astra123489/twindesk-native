@@ -348,6 +348,15 @@ impl TwinDeskApp {
                     self.data.push_activity("clipboard", format!("Copied an image {}×{}", img.width, img.height));
                     self.save();
                 }
+                AppEvent::WebClip(text) => {
+                    self.copy_text(&text, true);
+                    if self.data.settings.clipboard_sync && self.connected() {
+                        self.net.send_clip(&text);
+                    }
+                    self.data.push_activity("clipboard", "Clipboard text from TwinDesk Web");
+                    self.save();
+                    self.toast("Clipboard set from TwinDesk Web");
+                }
                 AppEvent::WebDrop(text) => {
                     let peer = self.net.active().map(|a| a.name);
                     let mut incoming_from_web = false;
@@ -1029,7 +1038,11 @@ impl eframe::App for TwinDeskApp {
                 let activity: Vec<String> = self.data.activity.iter().take(5).map(|a| a.text.clone()).collect();
                 let peer = self.net.active().map(|a| a.name).unwrap_or_default();
                 let done = self.data.transfers.iter().filter(|t| t.status == "done").count();
-                w.update(&self.data.settings.device_name, &peer, self.data.clipboard.len(), done, activity);
+                let clip_preview: Vec<String> = self.data.clipboard.iter().filter(|c| c.kind == "text").take(5).map(|c| {
+                    let s: String = c.text.replace(['\n', '\r'], " ").chars().take(80).collect();
+                    s
+                }).collect();
+                w.update(&self.data.settings.device_name, &peer, self.data.clipboard.len(), done, activity, clip_preview);
             }
         }
         // Close-to-tray

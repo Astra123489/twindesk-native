@@ -34,5 +34,6 @@ pub enum AppEvent {
     ClipboardLocal(String),
     ClipboardLocalImage(ClipImage),
     WebDrop(String),
+    WebClip(String),
     TerminalDone { command: String, output: String, code: i32, remote: bool, ssh: bool },
 }
