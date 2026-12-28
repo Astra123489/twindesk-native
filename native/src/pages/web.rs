@@ -17,6 +17,7 @@ impl TwinDeskApp {
         let active = self.net.active();
         let mut copy_url = false;
         let mut open_browser = false;
+        let mut rotate_token = false;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -54,6 +55,7 @@ impl TwinDeskApp {
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if theme::button(ui, &p, "Open in browser", true, false).clicked() { open_browser = true; }
                         if theme::button(ui, &p, "Copy URL", false, false).clicked() { copy_url = true; }
+                        if theme::button(ui, &p, "New token", false, false).on_hover_text("Regenerate the access token; old links and QR codes stop working immediately").clicked() { rotate_token = true; }
                     });
                 });
             });
@@ -118,6 +120,14 @@ impl TwinDeskApp {
         ui.add_space(8.0);
         ui.label(RichText::new("Try it: turn Web access on, open the address on another device on the same Wi-Fi, type a message and press Send Drop. Plain HTTP means anyone on that network who knows the address can read the status page and post to Drop — use it on trusted networks only.").size(11.5).color(p.faint));
 
+        if rotate_token {
+            let token = format!("{}{}", crate::net::random_pairing_code(), crate::net::random_pairing_code());
+            self.data.settings.web_token = token.clone();
+            if let Some(w) = &self.web { w.set_token(&token); }
+            self.data.push_activity("web", "Web access token regenerated");
+            self.save();
+            self.toast("New Web token generated — rescan the QR or copy the new URL");
+        }
         if copy_url {
             self.copy_text(&url, false);
             self.toast("Web address copied");

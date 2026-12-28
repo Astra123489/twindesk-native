@@ -34,6 +34,7 @@ pub struct WebHandle {
 
 impl WebHandle {
     pub fn set_enabled(&self, on: bool) { self.shared.lock().unwrap().enabled = on; }
+    pub fn set_token(&self, token: &str) { self.shared.lock().unwrap().token = token.to_string(); }
     pub fn enabled(&self) -> bool { self.shared.lock().unwrap().enabled }
     pub fn requests(&self) -> u64 { self.shared.lock().unwrap().requests }
     pub fn update(&self, name: &str, peer: &str, clipboard: usize, transfers_done: usize, activity: Vec<String>, clip_preview: Vec<String>, received_dir: std::path::PathBuf, received_files: Vec<(String, u64)>) {
