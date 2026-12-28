@@ -193,6 +193,11 @@ impl TwinDeskApp {
                     self.copy_text(&prof, false);
                     self.toast("Profile name copied");
                 }
+                if theme::button(ui, &p, "Copy version", false, false).clicked() {
+                    let v = crate::app::VERSION.to_string();
+                    self.copy_text(&v, false);
+                    self.toast("Version copied");
+                }
                 if theme::button(ui, &p, "Reset settings", false, true).clicked() { reset = true; }
                 if theme::button(ui, &p, "Export settings…", false, false).clicked() { export_settings = true; }
                 if theme::button(ui, &p, "Import settings…", false, false).clicked() { import_settings = true; }

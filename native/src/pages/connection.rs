@@ -56,6 +56,11 @@ impl TwinDeskApp {
                     self.copy_text(&id, false);
                     self.toast("Device ID copied");
                 }
+                if theme::button(ui, &p, "Copy my endpoint", false, false).clicked() {
+                    let ep = format!("{}:{}", self.last_ip, self.net.own_port());
+                    self.copy_text(&ep, false);
+                    self.toast("Endpoint copied");
+                }
                 let mut disc = self.data.settings.discovery_enabled;
                 if theme::toggle(ui, &p, &mut disc, true) {
                     self.data.settings.discovery_enabled = disc;

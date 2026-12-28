@@ -16,6 +16,7 @@ impl TwinDeskApp {
         let mut mark_one: Option<String> = None;
         let mut copy_n: Option<String> = None;
         let mut copy_unread = false;
+        let mut copy_all_n = false;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -41,6 +42,7 @@ impl TwinDeskApp {
             ui.horizontal(|ui| {
                 if theme::button(ui, &p, "Mark all read", false, false).clicked() { mark_all = true; }
                 if unread > 0 && theme::button(ui, &p, "Copy unread", false, false).clicked() { copy_unread = true; }
+                if !items.is_empty() && theme::button(ui, &p, "Copy all", false, false).clicked() { copy_all_n = true; }
                 if items.iter().any(|n| n.read) && theme::button(ui, &p, "Clear read", false, false).clicked() { clear_read = true; }
                 if theme::button(ui, &p, "Clear all", false, true).clicked() { clear = true; }
                 let mut unread_only = self.notif_unread_only;
@@ -115,6 +117,11 @@ impl TwinDeskApp {
             }
         });
 
+        if copy_all_n {
+            let txt = items.iter().map(|n| format!("{} — {}", n.title, n.body)).collect::<Vec<_>>().join("\n");
+            self.copy_text(&txt, false);
+            self.toast("All notifications copied");
+        }
         if copy_unread {
             let txt = items.iter().filter(|n| !n.read).map(|n| format!("{} — {}", n.title, n.body)).collect::<Vec<_>>().join("\n");
             if !txt.is_empty() {

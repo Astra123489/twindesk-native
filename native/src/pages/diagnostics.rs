@@ -40,6 +40,11 @@ impl TwinDeskApp {
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
                 if theme::button(ui, &p, "Copy diagnostics", true, false).clicked() { copy = true; }
+                if theme::button(ui, &p, "Copy recent events", false, false).clicked() {
+                    let txt = activity.iter().map(|a| format!("[{}] {} — {}", fmt_time(a.ts), a.kind, a.text)).collect::<Vec<_>>().join("\n");
+                    self.copy_text(&txt, false);
+                    self.toast("Recent events copied");
+                }
                 if theme::button(ui, &p, "Copy data path", false, false).clicked() {
                     let d = self.paths.dir.to_string_lossy().to_string();
                     self.copy_text(&d, false);

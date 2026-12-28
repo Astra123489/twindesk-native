@@ -459,6 +459,14 @@ pub fn build_response(shared: &Arc<Mutex<WebShared>>, method: &str, path: &str, 
             let v = serde_json::json!({"files": files});
             ("200 OK", "application/json; charset=utf-8", v.to_string())
         }
+        ("GET", "/api/activity") => {
+            let v = serde_json::json!({"activity": snap.4});
+            ("200 OK", "application/json; charset=utf-8", v.to_string())
+        }
+        ("GET", "/api/clipboard") => {
+            let v = serde_json::json!({"items": snap.5});
+            ("200 OK", "application/json; charset=utf-8", v.to_string())
+        }
         ("GET", "/favicon.ico") => ("204 No Content", "image/x-icon", String::new()),
         _ => ("404 Not Found", "text/plain; charset=utf-8", "Not found".into()),
     }

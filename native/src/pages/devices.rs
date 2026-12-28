@@ -51,7 +51,11 @@ impl TwinDeskApp {
                         if theme::button(ui, &p, "Send latest clipboard", false, false).clicked() {
                             send_clip = true;
                         }
-                        if theme::button(ui, &p, "Copy permissions", false, false).clicked() {
+                        if theme::button(ui, &p, "Copy active links", false, false).clicked() {
+                    let txt = self.net.actives().iter().map(|x| format!("{} — {}", x.name, x.address)).collect::<Vec<_>>().join("\n");
+                    if txt.is_empty() { self.toast("No active links"); } else { self.copy_text(&txt, false); self.toast("Active links copied"); }
+                }
+                if theme::button(ui, &p, "Copy permissions", false, false).clicked() {
                             let txt = format!("TwinDesk Native — sharing with {}\nClipboard: {}\nDrop: on\nFiles: on\nIn-app notifications: {}\nRemote screen: planned\nMouse/keyboard: planned\nAudio/camera: planned\nPhone calls/texts: planned", a.name, self.data.settings.clipboard_sync, self.data.settings.notifications_enabled);
                             self.copy_text(&txt, false);
                             self.toast("Permissions copied");

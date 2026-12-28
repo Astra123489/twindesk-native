@@ -27,6 +27,7 @@ impl TwinDeskApp {
         let mut copy_path: Option<String> = None;
         let mut copy_queue = false;
         let mut copy_received_paths = false;
+        let mut copy_transfers = false;
         let mut open_received = false;
         let mut change_received = false;
         let mut choose_drive = false;
@@ -140,6 +141,9 @@ impl TwinDeskApp {
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     if !transfers.is_empty() && theme::button(ui, &p, "Clear finished", false, false).clicked() {
                         clear_done = true;
+                    }
+                    if !transfers.is_empty() && theme::button(ui, &p, "Copy list", false, false).clicked() {
+                        copy_transfers = true;
                     }
                 });
             });
@@ -448,6 +452,11 @@ impl TwinDeskApp {
             if let Some(dir) = self.data.settings.shared_folders.get(i) {
                 crate::store::open_folder(&std::path::PathBuf::from(dir));
             }
+        }
+        if copy_transfers {
+            let txt = transfers.iter().map(|t| format!("{} · {} · {} · {}", t.name, t.direction, t.status, t.path)).collect::<Vec<_>>().join("\n");
+            self.copy_text(&txt, false);
+            self.toast("Transfer list copied");
         }
         if copy_received_paths {
             let mut paths: Vec<String> = std::fs::read_dir(&received_dir).map(|rd| rd.flatten().filter(|e| e.path().is_file()).map(|e| e.path().to_string_lossy().to_string()).collect()).unwrap_or_default();

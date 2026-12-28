@@ -97,6 +97,11 @@ impl TwinDeskApp {
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
             theme::section_title(ui, &p, "Paired computers", Some("Connect any paired computer. Multiple simultaneous links are supported; clipboard/Drop broadcast to all, files/remote use the primary link."));
+            if !paired.is_empty() && theme::button(ui, &p, "Copy paired list", false, false).clicked() {
+                let txt = paired.iter().map(|x| format!("{} — {}", x.name, x.endpoint())).collect::<Vec<_>>().join("\n");
+                self.copy_text(&txt, false);
+                self.toast("Paired list copied");
+            }
             if paired.is_empty() {
                 ui.label(RichText::new("No paired computers yet. Pair one from Connection first.").size(13.0).color(p.muted));
                 if theme::button(ui, &p, "Go to Connection", true, false).clicked() {
