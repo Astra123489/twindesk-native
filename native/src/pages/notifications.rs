@@ -19,6 +19,7 @@ impl TwinDeskApp {
         let mut copy_all_n = false;
         let mut copy_titles = false;
         let mut copy_latest = false;
+        let mut copy_filtered = false;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -47,6 +48,7 @@ impl TwinDeskApp {
                 if !items.is_empty() && theme::button(ui, &p, "Copy all", false, false).clicked() { copy_all_n = true; }
                 if !items.is_empty() && theme::button(ui, &p, "Copy titles", false, false).clicked() { copy_titles = true; }
                 if !items.is_empty() && theme::button(ui, &p, "Copy latest", false, false).clicked() { copy_latest = true; }
+                if !items.is_empty() && theme::button(ui, &p, "Copy filtered", false, false).clicked() { copy_filtered = true; }
                 if items.iter().any(|n| n.read) && theme::button(ui, &p, "Clear read", false, false).clicked() { clear_read = true; }
                 if theme::button(ui, &p, "Clear all", false, true).clicked() { clear = true; }
                 let mut unread_only = self.notif_unread_only;
@@ -121,6 +123,11 @@ impl TwinDeskApp {
             }
         });
 
+        if copy_filtered {
+            let nq = self.notif_query.trim().to_lowercase();
+            let txt = items.iter().filter(|n| (!self.notif_unread_only || !n.read) && (nq.is_empty() || n.title.to_lowercase().contains(&nq) || n.body.to_lowercase().contains(&nq))).map(|n| format!("{} — {}", n.title, n.body)).collect::<Vec<_>>().join("\n");
+            if txt.is_empty() { self.toast("Nothing matches the current filter"); } else { self.copy_text(&txt, false); self.toast("Filtered notifications copied"); }
+        }
         if copy_latest {
             if let Some(n) = items.first() {
                 let txt = format!("{}\n{}", n.title, n.body);

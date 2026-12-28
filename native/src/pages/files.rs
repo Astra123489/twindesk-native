@@ -29,6 +29,7 @@ impl TwinDeskApp {
         let mut copy_queue_names = false;
         let mut copy_queue_summary = false;
         let mut copy_received_paths = false;
+        let mut copy_received_names = false;
         let mut copy_transfers = false;
         let mut copy_done_paths = false;
         let mut open_received = false;
@@ -294,6 +295,7 @@ impl TwinDeskApp {
             ui.horizontal_wrapped(|ui| {
                 if theme::button(ui, &p, "Open folder", false, false).clicked() { open_received = true; }
                 if theme::button(ui, &p, "Copy paths", false, false).clicked() { copy_received_paths = true; }
+                if theme::button(ui, &p, "Copy names", false, false).clicked() { copy_received_names = true; }
                 if theme::button(ui, &p, "Change folder…", false, false).clicked() { change_received = true; }
             });
             ui.add_space(4.0);
@@ -474,6 +476,11 @@ impl TwinDeskApp {
             let txt = transfers.iter().map(|t| format!("{} · {} · {} · {}", t.name, t.direction, t.status, t.path)).collect::<Vec<_>>().join("\n");
             self.copy_text(&txt, false);
             self.toast("Transfer list copied");
+        }
+        if copy_received_names {
+            let mut names: Vec<String> = std::fs::read_dir(&received_dir).map(|rd| rd.flatten().filter(|e| e.path().is_file()).map(|e| e.file_name().to_string_lossy().to_string()).collect()).unwrap_or_default();
+            names.sort();
+            if names.is_empty() { self.toast("Received folder is empty"); } else { let txt = names.join("\n"); self.copy_text(&txt, false); self.toast(format!("{} received name(s) copied", names.len())); }
         }
         if copy_received_paths {
             let mut paths: Vec<String> = std::fs::read_dir(&received_dir).map(|rd| rd.flatten().filter(|e| e.path().is_file()).map(|e| e.path().to_string_lossy().to_string()).collect()).unwrap_or_default();

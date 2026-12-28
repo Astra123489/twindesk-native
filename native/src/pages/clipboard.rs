@@ -57,6 +57,7 @@ impl TwinDeskApp {
         let mut copy_newest = false;
         let mut clear_images = false;
         let mut copy_oldest = false;
+        let mut copy_search = false;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -99,6 +100,7 @@ impl TwinDeskApp {
                     let q = self.clip_query.trim().to_lowercase();
                     let matches = items.iter().filter(|c| c.text.to_lowercase().contains(&q) || c.source.to_lowercase().contains(&q) || c.kind.contains(&q)).count();
                     ui.label(RichText::new(format!("{matches} of {} match", items.len())).size(11.5).color(p.muted));
+                    if theme::small_button(ui, &p, "Copy results").clicked() { copy_search = true; }
                     if theme::small_button(ui, &p, "Clear").clicked() { self.clip_query.clear(); }
                 }
             });
@@ -253,6 +255,11 @@ impl TwinDeskApp {
             self.data.clipboard.retain(|c| c.kind != "image" || c.pinned);
             self.save();
             self.toast("Clipboard images cleared (pinned kept)");
+        }
+        if copy_search {
+            let q = self.clip_query.trim().to_lowercase();
+            let txt = items.iter().filter(|c| c.kind == "text" && (c.text.to_lowercase().contains(&q) || c.source.to_lowercase().contains(&q))).map(|c| c.text.clone()).collect::<Vec<_>>().join("\n\n");
+            if txt.is_empty() { self.toast("No matching text items"); } else { self.copy_text(&txt, false); self.toast("Matching items copied"); }
         }
         if copy_oldest {
             if let Some(c) = items.iter().rev().find(|c| c.kind == "text") {

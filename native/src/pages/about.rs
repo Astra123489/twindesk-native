@@ -30,6 +30,11 @@ impl TwinDeskApp {
                         if theme::button(ui, &p, "Open data folder", false, false).clicked() {
                             crate::store::open_folder(&self.paths.dir);
                         }
+                        if theme::button(ui, &p, "Copy memory", false, false).clicked() {
+                            let txt = format!("Working set: {ws_mb:.1} MB · Private: {priv_mb:.1} MB · Electron baseline: {ELECTRON_BASELINE_WS_MB:.1} MB WS / {ELECTRON_BASELINE_PRIVATE_MB:.1} MB private");
+                            self.copy_text(&txt, false);
+                            self.toast("Memory figures copied");
+                        }
                         if theme::button(ui, &p, "Copy license", false, false).clicked() {
                             let txt = "TwinDesk Native — GPL-3.0-or-later\nDerived from TwinDesk (GPL-3.0). Upstream notices and licenses are bundled under THIRD_PARTY_NOTICES and upstream/.".to_string();
                             self.copy_text(&txt, false);

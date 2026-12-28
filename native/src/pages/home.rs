@@ -284,6 +284,9 @@ impl TwinDeskApp {
                 if theme::button(ui, &p, "Open Files", false, false).clicked() {
                     self.page = Page::Files;
                 }
+                if theme::button(ui, &p, "Open Diagnostics", false, false).clicked() {
+                    self.page = Page::Debug;
+                }
             });
         });
     }

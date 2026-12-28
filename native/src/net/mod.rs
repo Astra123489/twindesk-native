@@ -1109,8 +1109,11 @@ pub fn hex_decode(s: &str) -> Result<Vec<u8>, String> {
 }
 
 pub fn random_pairing_code() -> String {
+    static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let c = COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let t = now_ms() as u64;
-    let h = (t ^ (t >> 7) ^ (std::process::id() as u64) << 13) % 900_000 + 100_000;
+    let mixed = t.wrapping_mul(6364136223846793005).wrapping_add(c.wrapping_mul(1442695040888963407));
+    let h = (mixed ^ ((std::process::id() as u64) << 13)) % 900_000 + 100_000;
     format!("{h:06}")
 }
 
@@ -1411,6 +1414,7 @@ mod tests {
         let c2 = random_pairing_code();
         assert_eq!(c2.len(), 6);
         assert!(c2.chars().all(|c| c.is_ascii_digit()));
+        assert_ne!(c1, c2, "consecutive pairing codes must differ");
     }
 
     #[test]

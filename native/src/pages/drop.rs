@@ -18,6 +18,7 @@ impl TwinDeskApp {
         let mut copy_all_chat = false;
         let mut copy_mine = false;
         let mut copy_received = false;
+        let mut copy_summary = false;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -42,6 +43,9 @@ impl TwinDeskApp {
                     }
                     if msgs.iter().any(|m| !m.outgoing) && theme::button(ui, &p, "Copy received", false, false).clicked() {
                         copy_received = true;
+                    }
+                    if !msgs.is_empty() && theme::button(ui, &p, "Copy summary", false, false).clicked() {
+                        copy_summary = true;
                     }
                     if !msgs.is_empty() && theme::button(ui, &p, "Export…", false, false).clicked() {
                         export_chat = true;
@@ -118,6 +122,13 @@ impl TwinDeskApp {
             });
         });
 
+        if copy_summary {
+            let mine = msgs.iter().filter(|m| m.outgoing).count();
+            let theirs = msgs.len() - mine;
+            let txt = format!("Drop: {} message(s) — {} sent, {} received", msgs.len(), mine, theirs);
+            self.copy_text(&txt, false);
+            self.toast("Drop summary copied");
+        }
         if copy_received {
             let txt = msgs.iter().filter(|m| !m.outgoing).map(|m| m.text.clone()).collect::<Vec<_>>().join("\n");
             self.copy_text(&txt, false);
