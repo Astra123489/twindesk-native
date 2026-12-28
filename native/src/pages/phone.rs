@@ -512,5 +512,15 @@ impl TwinDeskApp {
                 }
             }
         }
+        // Convenience: auto-load device facts when an online device is selected and info is still empty.
+        if self.adb_info.is_empty() {
+            if let (Some(pb), Some(serial)) = (&path, &self.adb_selected.clone()) {
+                if self.adb_devices.iter().any(|d| d.serial == *serial && d.state == "device") {
+                    if let Ok(info) = adb::device_info(pb, &serial) {
+                        self.adb_info = info;
+                    }
+                }
+            }
+        }
     }
 }

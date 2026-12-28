@@ -262,6 +262,12 @@ impl TwinDeskApp {
                 if theme::button(ui, &p, "Explore features", false, false).clicked() {
                     self.page = Page::Explore;
                 }
+                if theme::button(ui, &p, "Open Web page", false, false).clicked() {
+                    self.page = Page::Web;
+                }
+                if theme::button(ui, &p, "Open Drop", false, false).clicked() {
+                    self.page = Page::Drop;
+                }
             });
         });
     }

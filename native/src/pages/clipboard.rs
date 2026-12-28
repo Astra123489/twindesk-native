@@ -65,7 +65,15 @@ impl TwinDeskApp {
                 });
             });
             ui.add_space(4.0);
-            ui.add(egui::TextEdit::singleline(&mut self.clip_query).hint_text("Search clipboard history by text or source…").desired_width(360.0).margin(Margin::symmetric(10, 6)));
+            ui.horizontal(|ui| {
+                ui.add(egui::TextEdit::singleline(&mut self.clip_query).hint_text("Search clipboard history by text or source…").desired_width(320.0).margin(Margin::symmetric(10, 6)));
+                if !self.clip_query.trim().is_empty() {
+                    let q = self.clip_query.trim().to_lowercase();
+                    let matches = items.iter().filter(|c| c.text.to_lowercase().contains(&q) || c.source.to_lowercase().contains(&q) || c.kind.contains(&q)).count();
+                    ui.label(RichText::new(format!("{matches} of {} match", items.len())).size(11.5).color(p.muted));
+                    if theme::small_button(ui, &p, "Clear").clicked() { self.clip_query.clear(); }
+                }
+            });
             ui.add_space(4.0);
             if items.is_empty() {
                 ui.add_space(10.0);

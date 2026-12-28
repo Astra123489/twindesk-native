@@ -61,6 +61,16 @@ impl TwinDeskApp {
             });
             ui.add_space(6.0);
             ui.horizontal(|ui| {
+                ui.label(RichText::new("Web port").size(12.5).color(p.muted));
+                let mut port_edit = self.data.settings.web_port as u32;
+                if ui.add(egui::DragValue::new(&mut port_edit).range(1024..=65535).speed(1)).changed() {
+                    self.data.settings.web_port = port_edit as u16;
+                    self.save();
+                }
+                ui.label(RichText::new(format!("(running on {port}; restart to apply a change)")).size(11.5).color(p.faint));
+            });
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
                 let mut tls = self.data.settings.web_https;
                 if theme::toggle(ui, &p, &mut tls, true) {
                     self.data.settings.web_https = tls;

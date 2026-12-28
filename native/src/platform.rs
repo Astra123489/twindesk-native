@@ -295,6 +295,21 @@ pub fn open_external(value: &str) -> Result<(), String> {
     Err("ReZume only opens http/https links or paths that exist on this computer".into())
 }
 
+
+/// Reveal a file in Windows Explorer (selects it in its folder).
+pub fn show_in_folder(path: &str) {
+    #[cfg(windows)]
+    {
+        let _ = std::process::Command::new("explorer").arg(format!("/select,{}", path)).spawn();
+    }
+    #[cfg(not(windows))]
+    {
+        if let Some(parent) = std::path::Path::new(path).parent() {
+            crate::store::open_folder(parent);
+        }
+    }
+}
+
 pub fn uptime_text(started: Instant) -> String {
     let s = started.elapsed().as_secs();
     if s < 60 {
