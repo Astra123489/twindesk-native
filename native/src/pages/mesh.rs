@@ -142,6 +142,10 @@ impl TwinDeskApp {
             theme::card_frame(&p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 theme::section_title(ui, &p, "Nearby, not paired", None);
+                if theme::button(ui, &p, "Copy nearby", false, false).clicked() {
+                    let txt = discovered.iter().filter(|d| !paired.iter().any(|x| x.id == d.id)).map(|d| format!("{} — {}:{}", d.name, d.address, d.tcp_port)).collect::<Vec<_>>().join("\n");
+                    if txt.is_empty() { self.toast("Nothing nearby"); } else { self.copy_text(&txt, false); self.toast("Nearby devices copied"); }
+                }
                 for d in discovered.iter().filter(|d| !paired.iter().any(|x| x.id == d.id)) {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("◇").size(13.0).color(p.warn));

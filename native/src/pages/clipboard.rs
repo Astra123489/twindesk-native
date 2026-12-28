@@ -54,6 +54,7 @@ impl TwinDeskApp {
         let mut export_clip = false;
         let mut copy_all_text = false;
         let mut copy_pinned = false;
+        let mut copy_newest = false;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -74,6 +75,9 @@ impl TwinDeskApp {
                     }
                     if items.iter().any(|c| c.kind == "text") && theme::button(ui, &p, "Copy all text", false, false).clicked() {
                         copy_all_text = true;
+                    }
+                    if !items.is_empty() && theme::button(ui, &p, "Copy newest", false, false).clicked() {
+                        copy_newest = true;
                     }
                     if items.iter().any(|c| c.pinned && c.kind == "text") && theme::button(ui, &p, "Copy pinned", false, false).clicked() {
                         copy_pinned = true;
@@ -236,6 +240,12 @@ impl TwinDeskApp {
             for c in &mut self.data.clipboard { c.pinned = false; }
             self.save();
             self.toast("All clipboard items unpinned");
+        }
+        if copy_newest {
+            if let Some(c) = items.first() {
+                if c.kind == "text" { let t = c.text.clone(); self.copy_text(&t, false); self.toast("Newest item copied"); }
+                else { self.toast("Newest item is an image — use its Copy button"); }
+            }
         }
         if copy_pinned {
             let joined = items.iter().filter(|c| c.pinned && c.kind == "text").map(|c| c.text.clone()).collect::<Vec<_>>().join("\n\n");

@@ -27,6 +27,11 @@ impl TwinDeskApp {
                         theme::badge(ui, &p, "RUST + EGUI 0.38", p.accent);
                         theme::badge(ui, &p, "NO CHROMIUM · NO NODE", p.good);
                         theme::badge(ui, &p, "1 PROCESS", p.good);
+                        if theme::button(ui, &p, "Copy license", false, false).clicked() {
+                            let txt = "TwinDesk Native — GPL-3.0-or-later\nDerived from TwinDesk (GPL-3.0). Upstream notices and licenses are bundled under THIRD_PARTY_NOTICES and upstream/.".to_string();
+                            self.copy_text(&txt, false);
+                            self.toast("License info copied");
+                        }
                         if theme::button(ui, &p, "Copy version info", false, false).clicked() {
                             let txt = format!("TwinDesk Native {VERSION}\nRust + egui 0.38 (glow) · single process\nWorking set: {ws_mb:.1} MB · Private: {priv_mb:.1} MB\nElectron baseline: {ELECTRON_BASELINE_WS_MB:.1} MB WS / {ELECTRON_BASELINE_PRIVATE_MB:.1} MB private\nCatalogue: {} working / {} partial / {} planned of {} pages", working, partial, planned, PAGES.len());
                             self.copy_text(&txt, false);

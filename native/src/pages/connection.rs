@@ -61,6 +61,11 @@ impl TwinDeskApp {
                     self.copy_text(&ep, false);
                     self.toast("Endpoint copied");
                 }
+                if theme::button(ui, &p, "Copy network", false, false).clicked() {
+                    let txt = format!("TwinDesk Native network\nIP: {}\nTCP: {}\nUDP discovery: {} ({})\nProfile: {}", self.last_ip, self.net.own_port(), self.data.settings.udp_port, if self.data.settings.discovery_enabled { "on" } else { "off" }, self.paths.profile);
+                    self.copy_text(&txt, false);
+                    self.toast("Network info copied");
+                }
                 let mut disc = self.data.settings.discovery_enabled;
                 if theme::toggle(ui, &p, &mut disc, true) {
                     self.data.settings.discovery_enabled = disc;

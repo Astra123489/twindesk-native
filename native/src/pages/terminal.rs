@@ -22,6 +22,7 @@ impl TwinDeskApp {
         let mut copy_last_out = false;
         let mut copy_all_out = false;
         let mut copy_cmds = false;
+        let mut copy_errors = false;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -122,6 +123,7 @@ impl TwinDeskApp {
                 theme::section_title(ui, &p, "Output", None);
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     if !log.is_empty() && theme::button(ui, &p, "Copy cmds", false, false).clicked() { copy_cmds = true; }
+                    if log.iter().any(|e| e.code != 0) && theme::button(ui, &p, "Copy errors", false, false).clicked() { copy_errors = true; }
                     if !log.is_empty() && theme::button(ui, &p, "Copy all", false, false).clicked() { copy_all_out = true; }
                     if !log.is_empty() && theme::button(ui, &p, "Copy last", false, false).clicked() { copy_last_out = true; }
                     if !log.is_empty() && theme::button(ui, &p, "Clear", false, false).clicked() { clear = true; }
@@ -166,6 +168,11 @@ impl TwinDeskApp {
             });
         });
 
+        if copy_errors {
+            let txt = log.iter().filter(|e| e.code != 0).map(|e| format!("> {} (exit {})\n{}", e.command, e.code, e.output)).collect::<Vec<_>>().join("\n");
+            self.copy_text(&txt, false);
+            self.toast("Failed commands copied");
+        }
         if copy_cmds {
             let txt = log.iter().map(|e| e.command.clone()).collect::<Vec<_>>().join("\n");
             self.copy_text(&txt, false);

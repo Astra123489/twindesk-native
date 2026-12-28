@@ -198,6 +198,13 @@ impl TwinDeskApp {
                     self.copy_text(&v, false);
                     self.toast("Version copied");
                 }
+                if theme::button(ui, &p, "Copy Web URL", false, false).clicked() {
+                    let port = self.web.as_ref().map(|w| w.port).unwrap_or(self.data.settings.web_port);
+                    let scheme = if self.data.settings.web_https { "https" } else { "http" };
+                    let url = format!("{scheme}://{}:{}?k={}", self.last_ip, port, self.data.settings.web_token);
+                    self.copy_text(&url, false);
+                    self.toast("Web URL copied");
+                }
                 if theme::button(ui, &p, "Reset settings", false, true).clicked() { reset = true; }
                 if theme::button(ui, &p, "Export settings…", false, false).clicked() { export_settings = true; }
                 if theme::button(ui, &p, "Import settings…", false, false).clicked() { import_settings = true; }

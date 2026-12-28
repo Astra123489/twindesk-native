@@ -139,6 +139,11 @@ impl TwinDeskApp {
                         self.copy_text(&txt, false);
                         self.toast("Paired list copied");
                     }
+                    if !paired.is_empty() && theme::button(ui, &p, "Copy names", false, false).clicked() {
+                        let txt = paired.iter().map(|x| x.name.clone()).collect::<Vec<_>>().join(", ");
+                        self.copy_text(&txt, false);
+                        self.toast("Paired names copied");
+                    }
                 });
             });
             if paired.is_empty() {
