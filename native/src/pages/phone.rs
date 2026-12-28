@@ -16,6 +16,7 @@ impl TwinDeskApp {
         let mut pair_now = false;
         let mut want_info = false;
         let mut want_shot = false;
+        let mut want_install = false;
         let mut select: Option<String> = None;
         let mut browse = false;
         let mut open_dir: Option<String> = None;
@@ -133,6 +134,7 @@ impl TwinDeskApp {
                     });
                     ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                         if theme::button(ui, &p, "Capture screen", true, false).clicked() { want_shot = true; }
+                        if theme::button(ui, &p, "Install APK…", false, false).clicked() { want_install = true; }
                         if theme::button(ui, &p, "Device info", false, false).clicked() { want_info = true; }
                     });
                 });
@@ -301,6 +303,22 @@ impl TwinDeskApp {
                 match adb::device_info(pb, serial) {
                     Ok(info) => { self.adb_info = info; self.adb_msg = Some((true, "Device info refreshed".into())); }
                     Err(e) => self.adb_msg = Some((false, e)),
+                }
+            }
+        }
+        if want_install {
+            if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
+                if let Some(apk) = rfd::FileDialog::new().set_title("Choose an APK to install").add_filter("Android package", &["apk"]).pick_file() {
+                    match adb::install_apk(pb, serial, &apk) {
+                        Ok(msg) => {
+                            let name = apk.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "app.apk".into());
+                            self.adb_msg = Some((true, format!("Installed {name}: {msg}")));
+                            self.data.push_activity("phone", format!("Installed {name} on phone"));
+                            self.save();
+                            self.toast(format!("Installed {name}"));
+                        }
+                        Err(e) => self.adb_msg = Some((false, e)),
+                    }
                 }
             }
         }

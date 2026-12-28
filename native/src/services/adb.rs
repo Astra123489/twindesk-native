@@ -281,6 +281,24 @@ pub fn pair(adb: &Path, addr: &str, code: &str) -> Result<String, String> {
     }
 }
 
+
+/// Install (or upgrade) an APK on the device with `adb install -r`.
+pub fn install_apk(adb: &Path, serial: &str, apk: &Path) -> Result<String, String> {
+    if !apk.is_file() {
+        return Err("APK file not found".into());
+    }
+    if apk.extension().map(|e| !e.to_string_lossy().eq_ignore_ascii_case("apk")).unwrap_or(true) {
+        return Err("Choose an .apk file".into());
+    }
+    let out = Command::new(adb).args(["-s", serial, "install", "-r", &apk.to_string_lossy()]).output().map_err(|e| format!("adb could not run: {e}"))?;
+    let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)).trim().to_string();
+    if out.status.success() && text.to_lowercase().contains("success") {
+        Ok(if text.is_empty() { "Installed".into() } else { text })
+    } else {
+        Err(if text.is_empty() { "adb install failed".into() } else { text })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
