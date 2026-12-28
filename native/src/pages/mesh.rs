@@ -25,6 +25,11 @@ impl TwinDeskApp {
                 });
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                     theme::badge(ui, &p, "TOPOLOGY · ONE PEER AT A TIME", p.warn);
+                    if theme::button(ui, &p, "Copy desk summary", false, false).clicked() {
+                        let txt = format!("TwinDesk Native — Mesh desk\nThis computer: {} ({}:{})\nConnected peer: {}\nPaired: {}\nNearby: {}", self.data.settings.device_name, self.last_ip, own_port, active.as_ref().map(|a| format!("{} ({})", a.name, a.address)).unwrap_or_else(|| "none".into()), paired.len(), discovered.len());
+                        self.copy_text(&txt, false);
+                        self.toast("Desk summary copied");
+                    }
                 });
             });
             ui.add_space(6.0);

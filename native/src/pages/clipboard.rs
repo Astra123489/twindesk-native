@@ -50,6 +50,8 @@ impl TwinDeskApp {
         let mut del_idx: Option<usize> = None;
         let mut clear_unpinned = false;
         let mut clear_all = false;
+        let mut unpin_all = false;
+        let mut export_clip = false;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -61,6 +63,12 @@ impl TwinDeskApp {
                     }
                     if theme::button(ui, &p, "Clear unpinned", false, false).clicked() {
                         clear_unpinned = true;
+                    }
+                    if items.iter().any(|c| c.pinned) && theme::button(ui, &p, "Unpin all", false, false).clicked() {
+                        unpin_all = true;
+                    }
+                    if !items.is_empty() && theme::button(ui, &p, "Export…", false, false).clicked() {
+                        export_clip = true;
                     }
                 });
             });
@@ -215,6 +223,23 @@ impl TwinDeskApp {
             self.data.clipboard.retain(|c| c.pinned);
             self.save();
             self.toast("Unpinned items cleared");
+        }
+        if unpin_all {
+            for c in &mut self.data.clipboard { c.pinned = false; }
+            self.save();
+            self.toast("All clipboard items unpinned");
+        }
+        if export_clip {
+            if let Some(path) = rfd::FileDialog::new().set_title("Export clipboard history").set_file_name("twindesk-clipboard.txt").add_filter("Text", &["txt"]).save_file() {
+                let mut out = String::from("TwinDesk Native — clipboard history export\n\n");
+                for c in &items {
+                    out.push_str(&format!("[{}] {} ({}){}\n{}\n\n", fmt_datetime(c.ts), c.source, c.kind, if c.pinned { " [pinned]" } else { "" }, c.text));
+                }
+                match std::fs::write(&path, out) {
+                    Ok(_) => self.toast(format!("Clipboard history exported to {}", path.display())),
+                    Err(e) => self.toast(format!("Export failed: {e}")),
+                }
+            }
         }
         if clear_all {
             self.data.clipboard.clear();

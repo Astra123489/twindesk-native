@@ -102,6 +102,10 @@ impl TwinDeskApp {
                 if ui.add_enabled(enabled, btn).clicked() {
                     share = true;
                 }
+                if kind != "none" && theme::button(ui, &p, "Copy detected", false, false).clicked() {
+                    self.copy_text(&value, false);
+                    self.toast("Detected item copied");
+                }
                 if active.is_some() && !self.data.settings.rezume_enabled {
                     ui.label(RichText::new("Turn ReZume on above first.").size(11.5).color(p.warn));
                 }

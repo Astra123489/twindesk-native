@@ -259,7 +259,8 @@ impl TwinDeskApp {
         // Received folder
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Received files", Some("Incoming files are saved here. The upstream 'Received files' setting does the same on Electron."));
+            let n_recv = std::fs::read_dir(&received_dir).map(|rd| rd.flatten().filter(|e| e.path().is_file()).count()).unwrap_or(0);
+            theme::section_title(ui, &p, "Received files", Some(&format!("{n_recv} file(s) in this folder. Incoming files are saved here.")));
             egui::Frame::new().fill(p.inset).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(8)).inner_margin(Margin::symmetric(10, 8)).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.label(RichText::new(received_dir.display().to_string()).size(12.5).color(p.text).monospace());

@@ -42,6 +42,11 @@ impl TwinDeskApp {
                 if theme::button(ui, &p, "Copy diagnostics", true, false).clicked() { copy = true; }
                 if theme::button(ui, &p, "Test toast", false, false).clicked() { test_toast = true; }
                 if theme::button(ui, &p, "Open data folder", false, false).clicked() { open_data = true; }
+                if theme::button(ui, &p, "Open app folder", false, false).clicked() {
+                    if let Ok(exe) = std::env::current_exe() {
+                        if let Some(dir) = exe.parent() { crate::store::open_folder(dir); }
+                    }
+                }
                 if theme::button(ui, &p, "Open Received folder", false, false).clicked() { open_recv = true; }
                 if active.is_some() && theme::button(ui, &p, "Disconnect peer", false, true).clicked() { disconnect = true; }
             });

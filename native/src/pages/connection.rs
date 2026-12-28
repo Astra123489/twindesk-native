@@ -51,6 +51,11 @@ impl TwinDeskApp {
                 if theme::button(ui, &p, "Copy address", true, false).clicked() {
                     self.copy_address();
                 }
+                if theme::button(ui, &p, "Copy device ID", false, false).clicked() {
+                    let id = self.data.device_id.clone();
+                    self.copy_text(&id, false);
+                    self.toast("Device ID copied");
+                }
                 let mut disc = self.data.settings.discovery_enabled;
                 if theme::toggle(ui, &p, &mut disc, true) {
                     self.data.settings.discovery_enabled = disc;

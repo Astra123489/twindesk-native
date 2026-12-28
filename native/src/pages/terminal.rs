@@ -18,6 +18,7 @@ impl TwinDeskApp {
         let log = self.term_log.clone();
         let mut run = false;
         let mut clear = false;
+        let mut copy_out: Option<String> = None;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -135,6 +136,7 @@ impl TwinDeskApp {
                         ui.label(RichText::new(fmt_time(entry.ts)).size(11.0).color(p.faint));
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             theme::badge(ui, &p, &format!("EXIT {}", entry.code), if entry.code == 0 { p.good } else { p.warn });
+                            if theme::small_button(ui, &p, "Copy").clicked() { copy_out = Some(entry.output.clone()); }
                         });
                     });
                     egui::Frame::new().fill(p.inset).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(8)).inner_margin(Margin::same(10)).show(ui, |ui| {
@@ -158,6 +160,10 @@ impl TwinDeskApp {
             });
         });
 
+        if let Some(out) = copy_out {
+            self.copy_text(&out, false);
+            self.toast("Output copied");
+        }
         if clear {
             self.term_log.clear();
         }

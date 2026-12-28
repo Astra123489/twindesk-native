@@ -13,6 +13,7 @@ impl TwinDeskApp {
         let mut send = false;
         let mut clear_chat = false;
         let mut export_chat = false;
+        let mut copy_msg: Option<String> = None;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -77,7 +78,10 @@ impl TwinDeskApp {
                                 ui.set_max_width(480.0);
                                 ui.add(egui::Label::new(RichText::new(m.text.clone()).size(13.5).color(tcol)).wrap());
                             });
-                            ui.label(RichText::new(format!("{} · {}", if m.outgoing { "You" } else { m.peer.as_str() }, fmt_time(m.ts))).size(10.5).color(p.faint));
+                            ui.horizontal(|ui| {
+                                ui.label(RichText::new(format!("{} · {}", if m.outgoing { "You" } else { m.peer.as_str() }, fmt_time(m.ts))).size(10.5).color(p.faint));
+                                if theme::small_button(ui, &p, "Copy").clicked() { copy_msg = Some(m.text.clone()); }
+                            });
                         });
                         ui.add_space(4.0);
                     }
@@ -98,6 +102,10 @@ impl TwinDeskApp {
             });
         });
 
+        if let Some(text) = copy_msg {
+            self.copy_text(&text, false);
+            self.toast("Message copied");
+        }
         if export_chat {
             if let Some(path) = rfd::FileDialog::new().set_title("Export Drop conversation").set_file_name("twindesk-drop.txt").add_filter("Text", &["txt"]).save_file() {
                 let mut out = String::from("TwinDesk Native — Drop export\n\n");

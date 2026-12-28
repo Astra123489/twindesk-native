@@ -54,6 +54,11 @@ impl TwinDeskApp {
                         if theme::button(ui, &p, "Disconnect", false, true).clicked() {
                             disconnect = true;
                         }
+                        if theme::button(ui, &p, "Copy overview", false, false).clicked() {
+                            let txt = format!("TwinDesk Native — connected device\nName: {}\nAddress: {}\nPaired: {}\nClipboard items: {}\nTransfers done: {}\nUnread notifications: {}", a.name, a.address, paired.len(), self.data.clipboard.len(), self.data.transfers.iter().filter(|t| t.status == "done").count(), self.data.unread_notifications());
+                            self.copy_text(&txt, false);
+                            self.toast("Device overview copied");
+                        }
                     });
                 });
                 ui.add_space(12.0);

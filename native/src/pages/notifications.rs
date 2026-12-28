@@ -52,14 +52,18 @@ impl TwinDeskApp {
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
             theme::section_title(ui, &p, "Inbox", None);
+            ui.add(egui::TextEdit::singleline(&mut self.notif_query).hint_text("Search notifications by title or text…").desired_width(340.0).margin(Margin::symmetric(10, 6)));
+            ui.add_space(4.0);
             if items.is_empty() {
                 ui.add_space(8.0);
                 ui.label(RichText::new("No notifications yet. Connect a computer, receive a file or get a clipboard item and it will show up here.").size(13.0).color(p.muted));
                 ui.add_space(8.0);
             }
             let mut shown = 0usize;
+            let nq = self.notif_query.trim().to_lowercase();
             for n in &items {
                 if self.notif_unread_only && n.read { continue; }
+                if !nq.is_empty() && !n.title.to_lowercase().contains(&nq) && !n.body.to_lowercase().contains(&nq) { continue; }
                 shown += 1;
                 let col = match n.kind.as_str() { "good" => p.good, "warn" => p.warn, "bad" => p.bad, _ => p.accent };
                 egui::Frame::new().fill(if n.read { p.inset } else { p.accent_soft }).stroke(Stroke::new(1.0, if n.read { p.border } else { p.accent.linear_multiply(0.5) })).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(10)).show(ui, |ui| {
@@ -83,7 +87,7 @@ impl TwinDeskApp {
                 ui.add_space(6.0);
             }
             if shown == 0 && !items.is_empty() {
-                ui.label(RichText::new("No unread notifications.").size(13.0).color(p.muted));
+                ui.label(RichText::new(if self.notif_unread_only { "No unread notifications." } else { "No notifications match that search." }).size(13.0).color(p.muted));
             }
         });
         ui.add_space(12.0);

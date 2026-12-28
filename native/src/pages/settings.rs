@@ -183,6 +183,11 @@ impl TwinDeskApp {
                 if theme::button(ui, &p, "Open Received folder", false, false).clicked() { open_received = true; }
                 if theme::button(ui, &p, "Change Received folder…", false, false).clicked() { change_received = true; }
                 if theme::button(ui, &p, "Open data folder", false, false).clicked() { open_data = true; }
+                if theme::button(ui, &p, "Copy data path", false, false).clicked() {
+                    let dir = self.paths.dir.to_string_lossy().to_string();
+                    self.copy_text(&dir, false);
+                    self.toast("Data path copied");
+                }
                 if theme::button(ui, &p, "Reset settings", false, true).clicked() { reset = true; }
                 if theme::button(ui, &p, "Export settings…", false, false).clicked() { export_settings = true; }
                 if theme::button(ui, &p, "Import settings…", false, false).clicked() { import_settings = true; }
