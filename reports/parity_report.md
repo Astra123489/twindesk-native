@@ -1,6 +1,6 @@
 # TwinDesk Native — parity & migration report
 
-**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.4.1
+**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.4.2
 
 ## 1. What was delivered
 
@@ -11,7 +11,7 @@
 | Progress dashboard card | `TwinDesk-Vault/Progress.md` | Weighted bar, stage, **last refreshed**, page parity, refresh script |
 | Feature inventory | `vault_data/inventory.json` | 46 canonical pages, 3,319 UI labels, 51 tab registrations, 18 languages, 4,503 i18n keys |
 | Native Rust app | `native/` → `native/target/release/twindesk-native.exe` | 5.2 MB single process, builds & runs |
-| Tests | `native/src/net/mod.rs` (`cargo test`) | 12 passed (incl. TLS two-peer pairing, pinned-certificate mismatch rejection, clipboard text + PNG, Drop, 300 KB file transfer and remote terminal) |
+| Tests | `native/src/net/mod.rs` (`cargo test`) | 13 passed (incl. TLS two-peer pairing, pinned-certificate mismatch rejection, clipboard text + PNG, Drop, 300 KB file transfer and remote terminal) |
 | Benchmarks | `reports/*.md`, `TwinDesk-Vault/05 Benchmarks/` | Measured |
 | Screenshots | `screenshots/*.png` | 13 pages, 1200×800 |
 

@@ -3,7 +3,8 @@
 use crate::app::TwinDeskApp;
 use crate::services::adb;
 use crate::theme;
-use eframe::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Stroke, Ui};
+use crate::model::*;
+use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText, Stroke, Ui, Vec2};
 
 impl TwinDeskApp {
     pub(crate) fn page_phone(&mut self, ui: &mut Ui) {
@@ -11,6 +12,9 @@ impl TwinDeskApp {
         let path = self.adb_path.clone();
         let mut scan = false;
         let mut connect = false;
+        let mut want_info = false;
+        let mut want_shot = false;
+        let mut select: Option<String> = None;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -64,7 +68,8 @@ impl TwinDeskApp {
                 ui.add_space(6.0);
             }
             for d in &devices {
-                egui::Frame::new().fill(p.inset).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(10)).show(ui, |ui| {
+                let sel = self.adb_selected.as_deref() == Some(d.serial.as_str());
+                egui::Frame::new().fill(if sel { p.accent_soft } else { p.inset }).stroke(Stroke::new(1.0, if sel { p.accent.linear_multiply(0.6) } else { p.border })).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(10)).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("▯").size(16.0).color(p.good));
@@ -76,6 +81,11 @@ impl TwinDeskApp {
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             let col = match d.state.as_str() { "device" => p.good, "unauthorized" | "authorizing" => p.warn, _ => p.faint };
                             theme::badge(ui, &p, &d.state.to_uppercase(), col);
+                            if sel {
+                                theme::badge(ui, &p, "SELECTED", p.accent);
+                            } else if theme::button(ui, &p, "Select", false, false).clicked() {
+                                select = Some(d.serial.clone());
+                            }
                         });
                     });
                 });
@@ -83,6 +93,54 @@ impl TwinDeskApp {
             }
         });
         ui.add_space(12.0);
+
+        // Selected phone: info + single-frame screen snapshot
+        if let Some(serial) = self.adb_selected.clone() {
+            let ready = self.adb_devices.iter().any(|d| d.serial == serial && d.state == "device");
+            theme::card_frame(&p).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.horizontal(|ui| {
+                    ui.vertical(|ui| {
+                        theme::section_title(ui, &p, "Selected phone", Some("Basic facts and a single-frame screen snapshot over ADB. Live mirroring, touch/keyboard control and apps in windows are still planned."));
+                        ui.label(RichText::new(format!("Serial: {serial}")).size(12.0).color(p.muted).monospace());
+                    });
+                    ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                        if theme::button(ui, &p, "Capture screen", true, false).clicked() { want_shot = true; }
+                        if theme::button(ui, &p, "Device info", false, false).clicked() { want_info = true; }
+                    });
+                });
+                if !ready {
+                    ui.label(RichText::new("This device is not in the 'device' state (authorise USB debugging on the phone, or reconnect).").size(12.0).color(p.warn));
+                }
+                if !self.adb_info.is_empty() {
+                    ui.add_space(6.0);
+                    egui::Frame::new().fill(p.inset).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(12)).show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        for (k, v) in &self.adb_info {
+                            theme::kv(ui, &p, k, v);
+                        }
+                    });
+                }
+                if let Some(tex) = self.phone_tex.clone() {
+                    let (w, h, ts) = self.phone_tex_info.unwrap_or((1, 1, 0));
+                    ui.add_space(8.0);
+                    ui.horizontal_wrapped(|ui| {
+                        theme::badge(ui, &p, &format!("{w}×{h} SNAPSHOT"), p.good);
+                        ui.label(RichText::new(format!("captured {}", fmt_ago(ts))).size(11.5).color(p.faint));
+                    });
+                    let max_w = (ui.available_width() - 4.0).min(420.0);
+                    let scale = (max_w / w.max(1) as f32).min(1.0);
+                    let size = Vec2::new(w as f32 * scale, h as f32 * scale);
+                    ui.add_space(4.0);
+                    ui.vertical_centered(|ui| {
+                        egui::Frame::new().fill(Color32::BLACK).stroke(Stroke::new(1.0, p.border_hi)).corner_radius(CornerRadius::same(14)).inner_margin(Margin::same(4)).show(ui, |ui| {
+                            ui.add(egui::Image::new(egui::load::SizedTexture::new(tex.id(), size)).corner_radius(10));
+                        });
+                    });
+                }
+            });
+            ui.add_space(12.0);
+        }
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -101,6 +159,38 @@ impl TwinDeskApp {
             }
         });
 
+        if let Some(serial) = select {
+            self.adb_selected = Some(serial);
+            self.adb_info.clear();
+            self.phone_tex = None;
+            self.phone_tex_info = None;
+        }
+        if want_info {
+            if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
+                match adb::device_info(pb, serial) {
+                    Ok(info) => { self.adb_info = info; self.adb_msg = Some((true, "Device info refreshed".into())); }
+                    Err(e) => self.adb_msg = Some((false, e)),
+                }
+            }
+        }
+        if want_shot {
+            if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
+                match adb::screencap(pb, serial) {
+                    Ok(bytes) => match image::load_from_memory(&bytes) {
+                        Ok(dec) => {
+                            let rgba = dec.to_rgba8();
+                            let (w, h) = rgba.dimensions();
+                            let img = egui::ColorImage::from_rgba_unmultiplied([w as usize, h as usize], rgba.as_raw());
+                            self.phone_tex = Some(ui.ctx().load_texture("phone-shot", img, egui::TextureOptions::LINEAR));
+                            self.phone_tex_info = Some((w, h, now_ms()));
+                            self.adb_msg = Some((true, format!("Phone screen captured ({w}×{h})")));
+                        }
+                        Err(e) => self.adb_msg = Some((false, format!("Screenshot decode failed: {e}"))),
+                    },
+                    Err(e) => self.adb_msg = Some((false, e)),
+                }
+            }
+        }
         if connect {
             if let Some(pb) = &path {
                 let addr = self.phone_addr.trim().to_string();
@@ -115,6 +205,11 @@ impl TwinDeskApp {
                 match adb::list_devices(pb) {
                     Ok(list) => {
                         let n = list.len();
+                        if self.adb_selected.is_none() || !list.iter().any(|d| Some(&d.serial) == self.adb_selected.as_ref()) {
+                            self.adb_selected = list.iter().find(|d| d.state == "device").or_else(|| list.first()).map(|d| d.serial.clone());
+                            self.adb_info.clear();
+                            self.phone_tex = None;
+                        }
                         self.adb_devices = list;
                         if self.adb_msg.as_ref().map(|m| m.0).unwrap_or(true) {
                             self.adb_msg = Some((true, format!("{n} ADB device(s) listed")));

@@ -108,6 +108,10 @@ pub struct TwinDeskApp {
     pub(crate) adb_msg: Option<(bool, String)>,
     pub(crate) adb_path: Option<std::path::PathBuf>,
     pub(crate) phone_addr: String,
+    pub(crate) adb_selected: Option<String>,
+    pub(crate) adb_info: Vec<(String, String)>,
+    pub(crate) phone_tex: Option<egui::TextureHandle>,
+    pub(crate) phone_tex_info: Option<(u32, u32, i64)>,
     pub(crate) last_ip: String,
     tray: Option<tray_icon::TrayIcon>,
     icon_tex: Option<egui::TextureHandle>,
@@ -199,6 +203,7 @@ impl TwinDeskApp {
             home_edit: false, term_remote: false, term_ssh: false, term_pending_remote: None, flick_anim: None,
             remote_control: false, remote_text: String::new(),
             adb_devices: Vec::new(), adb_msg: None, adb_path: crate::services::adb::find_adb(), phone_addr: String::new(),
+            adb_selected: None, adb_info: Vec::new(), phone_tex: None, phone_tex_info: None,
             last_ip: platform::local_ip(), tray, icon_tex, opts: Options { hidden: opts.hidden, ..opts },
             frames: 0, screenshot_taken: false, quitting: false,
         };
