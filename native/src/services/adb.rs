@@ -255,6 +255,32 @@ pub fn remove(adb: &Path, serial: &str, remote: &str) -> Result<String, String> 
     if out.status.success() { Ok(text) } else { Err(if text.is_empty() { "adb rm failed".into() } else { text }) }
 }
 
+
+/// Validate inputs for `adb pair <ip:port> <code>`.
+pub fn validate_pair_input(addr: &str, code: &str) -> Result<(), String> {
+    let a = addr.trim();
+    if !a.contains(':') || a.starts_with(':') || a.ends_with(':') {
+        return Err("Enter the pairing address as ip:port shown under Pair device with pairing code".into());
+    }
+    let c = code.trim();
+    if c.len() < 4 || c.len() > 12 || !c.chars().all(|ch| ch.is_ascii_digit()) {
+        return Err("Enter the numeric pairing code shown on the phone".into());
+    }
+    Ok(())
+}
+
+/// Pair with an Android device using wireless debugging (`adb pair <ip:port> <code>`).
+pub fn pair(adb: &Path, addr: &str, code: &str) -> Result<String, String> {
+    validate_pair_input(addr, code)?;
+    let out = Command::new(adb).args(["pair", addr.trim(), code.trim()]).output().map_err(|e| format!("adb could not run: {e}"))?;
+    let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)).trim().to_string();
+    if out.status.success() && !text.to_lowercase().contains("failed") {
+        Ok(if text.is_empty() { "Paired".into() } else { text })
+    } else {
+        Err(if text.is_empty() { "adb pair failed".into() } else { text })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -301,5 +327,9 @@ mod tests {
         assert!(!is_safe_remote_delete("/sdcard/"));
         assert!(!is_safe_remote_delete("/storage/emulated/0"));
         assert!(!is_safe_remote_delete("relative/path"));
+        assert!(validate_pair_input("192.168.1.40:37123", "123456").is_ok());
+        assert!(validate_pair_input("192.168.1.40", "123456").is_err());
+        assert!(validate_pair_input("192.168.1.40:37123", "abc").is_err());
+        assert!(validate_pair_input("192.168.1.40:37123", "12").is_err());
     }
 }

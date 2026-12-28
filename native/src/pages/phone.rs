@@ -13,6 +13,7 @@ impl TwinDeskApp {
         let path = self.adb_path.clone();
         let mut scan = false;
         let mut connect = false;
+        let mut pair_now = false;
         let mut want_info = false;
         let mut want_shot = false;
         let mut select: Option<String> = None;
@@ -61,8 +62,17 @@ impl TwinDeskApp {
                 ui.add_space(4.0);
                 ui.add(egui::Label::new(RichText::new(msg).size(12.0).color(if *ok { p.good } else { p.bad })).wrap());
             }
-            ui.add_space(4.0);
-            ui.label(RichText::new("Wireless debugging: on the phone enable Developer options → Wireless debugging → Pair device with pairing code, then use adb pair once; after that Connect here with the ip:port shown on the phone.").size(11.5).color(p.faint));
+            ui.add_space(6.0);
+            ui.label(RichText::new("Pair a new phone (Wireless debugging → Pair device with pairing code)").size(12.5).color(p.text).strong());
+            ui.horizontal(|ui| {
+                let a = ui.add(egui::TextEdit::singleline(&mut self.phone_pair_addr).hint_text("Pairing ip:port").desired_width(200.0).margin(Margin::symmetric(10, 6)));
+                let c = ui.add(egui::TextEdit::singleline(&mut self.phone_pair_code).hint_text("6-digit code").desired_width(130.0).margin(Margin::symmetric(10, 6)));
+                let can = path.is_some() && !self.phone_pair_addr.trim().is_empty() && !self.phone_pair_code.trim().is_empty();
+                let resp = ui.add_enabled(can, egui::Button::new(RichText::new("Pair").size(13.0).color(if can { p.on_accent } else { p.faint }).strong()).fill(if can { p.accent } else { p.card_hi }).stroke(if can { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 30.0)));
+                let _ = (a, c);
+                if resp.clicked() { pair_now = true; }
+            });
+            ui.label(RichText::new("Pairing uses a different port from the debug connection: after Pair succeeds, go back to the phone's Wireless debugging screen and use the ip:port shown there with Connect above.").size(11.5).color(p.faint));
         });
         ui.add_space(12.0);
 
@@ -359,6 +369,14 @@ impl TwinDeskApp {
                         browse = true;
                     }
                     Err(e) => { self.phone_confirm_delete = None; self.phone_files_msg = Some((false, e)); }
+                }
+            }
+        }
+        if pair_now {
+            if let Some(pb) = &path {
+                match adb::pair(pb, &self.phone_pair_addr, &self.phone_pair_code) {
+                    Ok(msg) => { self.adb_msg = Some((true, format!("Paired: {msg}"))); self.phone_pair_code.clear(); }
+                    Err(e) => self.adb_msg = Some((false, e)),
                 }
             }
         }
