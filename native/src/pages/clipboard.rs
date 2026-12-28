@@ -65,13 +65,21 @@ impl TwinDeskApp {
                 });
             });
             ui.add_space(4.0);
+            ui.add(egui::TextEdit::singleline(&mut self.clip_query).hint_text("Search clipboard history by text or source…").desired_width(360.0).margin(Margin::symmetric(10, 6)));
+            ui.add_space(4.0);
             if items.is_empty() {
                 ui.add_space(10.0);
                 ui.label(RichText::new("Nothing copied yet. Copy some text in any app — it will appear here within half a second.").size(13.0).color(p.muted));
                 ui.add_space(10.0);
             }
+            let query = self.clip_query.trim().to_lowercase();
             egui::ScrollArea::vertical().id_salt("clip-scroll").max_height(440.0).show(ui, |ui| {
+                let mut shown = 0usize;
                 for (i, item) in items.iter().enumerate() {
+                    if !query.is_empty() && !item.text.to_lowercase().contains(&query) && !item.source.to_lowercase().contains(&query) && !item.kind.contains(&query) {
+                        continue;
+                    }
+                    shown += 1;
                     egui::Frame::new().fill(if item.pinned { p.accent_soft } else { p.inset }).stroke(Stroke::new(1.0, if item.pinned { p.accent.linear_multiply(0.5) } else { p.border })).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(10)).show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         ui.horizontal(|ui| {
@@ -108,6 +116,9 @@ impl TwinDeskApp {
                         });
                     });
                     ui.add_space(6.0);
+                }
+                if shown == 0 && !items.is_empty() {
+                    ui.label(RichText::new("No clipboard items match that search.").size(13.0).color(p.muted));
                 }
             });
         });
