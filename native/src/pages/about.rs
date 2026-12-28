@@ -27,6 +27,9 @@ impl TwinDeskApp {
                         theme::badge(ui, &p, "RUST + EGUI 0.38", p.accent);
                         theme::badge(ui, &p, "NO CHROMIUM · NO NODE", p.good);
                         theme::badge(ui, &p, "1 PROCESS", p.good);
+                        if theme::button(ui, &p, "Open data folder", false, false).clicked() {
+                            crate::store::open_folder(&self.paths.dir);
+                        }
                         if theme::button(ui, &p, "Copy license", false, false).clicked() {
                             let txt = "TwinDesk Native — GPL-3.0-or-later\nDerived from TwinDesk (GPL-3.0). Upstream notices and licenses are bundled under THIRD_PARTY_NOTICES and upstream/.".to_string();
                             self.copy_text(&txt, false);

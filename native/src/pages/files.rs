@@ -26,6 +26,7 @@ impl TwinDeskApp {
         let mut show_path: Option<String> = None;
         let mut copy_path: Option<String> = None;
         let mut copy_queue = false;
+        let mut copy_queue_names = false;
         let mut copy_received_paths = false;
         let mut copy_transfers = false;
         let mut copy_done_paths = false;
@@ -113,6 +114,9 @@ impl TwinDeskApp {
                 }
                 if !pending.is_empty() && theme::button(ui, &p, "Copy paths", false, false).clicked() {
                     copy_queue = true;
+                }
+                if !pending.is_empty() && theme::button(ui, &p, "Copy names", false, false).clicked() {
+                    copy_queue_names = true;
                 }
                 if !pending.is_empty() && theme::button(ui, &p, "Clear queue", false, false).clicked() {
                     clear_queue = true;
@@ -475,6 +479,11 @@ impl TwinDeskApp {
                 self.copy_text(&txt, false);
                 self.toast(format!("{} received path(s) copied", paths.len()));
             }
+        }
+        if copy_queue_names {
+            let txt = pending.iter().map(|p| p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()).collect::<Vec<_>>().join("\n");
+            self.copy_text(&txt, false);
+            self.toast("Queued names copied");
         }
         if copy_queue {
             let txt = pending.iter().map(|p| p.to_string_lossy().to_string()).collect::<Vec<_>>().join("\n");

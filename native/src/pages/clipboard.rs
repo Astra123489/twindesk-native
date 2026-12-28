@@ -55,6 +55,7 @@ impl TwinDeskApp {
         let mut copy_all_text = false;
         let mut copy_pinned = false;
         let mut copy_newest = false;
+        let mut clear_images = false;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -78,6 +79,9 @@ impl TwinDeskApp {
                     }
                     if !items.is_empty() && theme::button(ui, &p, "Copy newest", false, false).clicked() {
                         copy_newest = true;
+                    }
+                    if items.iter().any(|c| c.kind == "image") && theme::button(ui, &p, "Clear images", false, false).clicked() {
+                        clear_images = true;
                     }
                     if items.iter().any(|c| c.pinned && c.kind == "text") && theme::button(ui, &p, "Copy pinned", false, false).clicked() {
                         copy_pinned = true;
@@ -240,6 +244,11 @@ impl TwinDeskApp {
             for c in &mut self.data.clipboard { c.pinned = false; }
             self.save();
             self.toast("All clipboard items unpinned");
+        }
+        if clear_images {
+            self.data.clipboard.retain(|c| c.kind != "image" || c.pinned);
+            self.save();
+            self.toast("Clipboard images cleared (pinned kept)");
         }
         if copy_newest {
             if let Some(c) = items.first() {

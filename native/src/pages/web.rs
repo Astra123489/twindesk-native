@@ -22,6 +22,7 @@ impl TwinDeskApp {
         let mut add_client = false;
         let mut revoke_client: Option<usize> = None;
         let mut copy_client_url: Option<String> = None;
+        let mut revoke_all_clients = false;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -105,6 +106,7 @@ impl TwinDeskApp {
             ui.horizontal(|ui| {
                 ui.add(egui::TextEdit::singleline(&mut self.web_client_name).hint_text("Browser name (e.g. iPhone Safari)").desired_width(260.0).margin(Margin::symmetric(10, 6)));
                 if theme::button(ui, &p, "Add browser", false, false).clicked() { add_client = true; }
+                if !clients.is_empty() && theme::button(ui, &p, "Revoke all", false, true).clicked() { revoke_all_clients = true; }
             });
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
@@ -166,6 +168,14 @@ impl TwinDeskApp {
             self.data.push_activity("web", format!("Web browser token added: {name}"));
             self.save();
             self.toast(format!("Browser '{name}' added — use its Copy URL"));
+        }
+        if revoke_all_clients {
+            let n = self.data.settings.web_clients.len();
+            self.data.settings.web_clients.clear();
+            self.sync_web_tokens();
+            self.data.push_activity("web", format!("Revoked all {n} named Web browser token(s)"));
+            self.save();
+            self.toast(format!("Revoked {n} named browser token(s) — primary QR still works"));
         }
         if let Some(i) = revoke_client {
             if i < self.data.settings.web_clients.len() {

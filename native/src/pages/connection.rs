@@ -188,6 +188,11 @@ impl TwinDeskApp {
                         self.copy_text(&txt, false);
                         self.toast("Paired list copied");
                     }
+                    if !paired.is_empty() && theme::button(ui, &p, "Copy endpoints", false, false).clicked() {
+                        let txt = paired.iter().map(|x| x.endpoint()).collect::<Vec<_>>().join("\n");
+                        self.copy_text(&txt, false);
+                        self.toast("Paired endpoints copied");
+                    }
                 });
             });
             if paired.is_empty() {

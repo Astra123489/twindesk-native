@@ -40,6 +40,11 @@ impl TwinDeskApp {
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
                 if theme::button(ui, &p, "Copy diagnostics", true, false).clicked() { copy = true; }
+                if theme::button(ui, &p, "Copy system info", false, false).clicked() {
+                    let txt = format!("TwinDesk Native {VERSION}\nOS: {} {}\nProfile: {}\nComputer: {}\nUptime: {}\nWorking set: {ws_mb:.1} MB\nPrivate: {priv_mb:.1} MB", std::env::consts::OS, std::env::consts::ARCH, self.paths.profile, self.data.settings.device_name, platform::uptime_text(self.started));
+                    self.copy_text(&txt, false);
+                    self.toast("System info copied");
+                }
                 if theme::button(ui, &p, "Copy recent events", false, false).clicked() {
                     let txt = activity.iter().map(|a| format!("[{}] {} — {}", fmt_time(a.ts), a.kind, a.text)).collect::<Vec<_>>().join("\n");
                     self.copy_text(&txt, false);
