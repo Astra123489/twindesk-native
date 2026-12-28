@@ -36,5 +36,6 @@ pub enum AppEvent {
     WebDrop(String),
     WebClip(String),
     WebUpload { name: String, size: u64 },
+    PhoneFrame(Vec<u8>),
     TerminalDone { command: String, output: String, code: i32, remote: bool, ssh: bool },
 }

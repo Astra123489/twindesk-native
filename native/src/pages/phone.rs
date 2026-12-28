@@ -4,6 +4,7 @@ use crate::app::TwinDeskApp;
 use crate::services::adb;
 use crate::theme;
 use crate::model::*;
+use std::sync::atomic::Ordering;
 use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText, Stroke, Ui, Vec2};
 
 impl TwinDeskApp {
@@ -110,6 +111,15 @@ impl TwinDeskApp {
                     ui.vertical(|ui| {
                         theme::section_title(ui, &p, "Selected phone", Some("Basic facts and a single-frame screen snapshot over ADB. Live mirroring, touch/keyboard control and apps in windows are still planned."));
                         ui.label(RichText::new(format!("Serial: {serial}")).size(12.0).color(p.muted).monospace());
+                        ui.horizontal(|ui| {
+                            let mut live = self.phone_live.load(Ordering::Relaxed);
+                            if theme::toggle(ui, &p, &mut live, ready) {
+                                self.phone_live.store(live, Ordering::Relaxed);
+                                if live { *self.phone_live_serial.lock().unwrap() = Some(serial.clone()); }
+                            }
+                            ui.label(RichText::new("Live preview (~1 fps via adb screencap)").size(12.0).color(p.text));
+                            if live { theme::badge(ui, &p, &format!("LIVE · {:.0} FRAMES", self.phone_frames), p.good); }
+                        });
                     });
                     ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                         if theme::button(ui, &p, "Capture screen", true, false).clicked() { want_shot = true; }
@@ -223,6 +233,7 @@ impl TwinDeskApp {
         });
 
         if let Some(serial) = select {
+            if self.phone_live.load(Ordering::Relaxed) { *self.phone_live_serial.lock().unwrap() = Some(serial.clone()); }
             self.adb_selected = Some(serial);
             self.adb_info.clear();
             self.phone_tex = None;
@@ -367,6 +378,7 @@ impl TwinDeskApp {
                         let n = list.len();
                         if self.adb_selected.is_none() || !list.iter().any(|d| Some(&d.serial) == self.adb_selected.as_ref()) {
                             self.adb_selected = list.iter().find(|d| d.state == "device").or_else(|| list.first()).map(|d| d.serial.clone());
+                            if let Some(s) = &self.adb_selected { *self.phone_live_serial.lock().unwrap() = Some(s.clone()); }
                             self.adb_info.clear();
                             self.phone_tex = None;
                         }

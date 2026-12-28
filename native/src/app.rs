@@ -116,6 +116,9 @@ pub struct TwinDeskApp {
     pub(crate) phone_files: Vec<crate::services::adb::AdbFile>,
     pub(crate) phone_files_msg: Option<(bool, String)>,
     pub(crate) phone_confirm_delete: Option<String>,
+    pub(crate) phone_live: Arc<AtomicBool>,
+    pub(crate) phone_live_serial: Arc<std::sync::Mutex<Option<String>>>,
+    pub(crate) phone_frames: u32,
     pub(crate) last_ip: String,
     tray: Option<tray_icon::TrayIcon>,
     icon_tex: Option<egui::TextureHandle>,
@@ -170,6 +173,8 @@ impl TwinDeskApp {
         let web = web::start(data.settings.web_port, data.settings.web_enabled, paths.received_dir(&data), data.settings.web_https, data.settings.web_token.clone(), web_identity, tx.clone(), ctx.clone()).ok();
         let clip = ClipService::spawn(tx.clone(), ctx.clone());
 
+        let adb_path = crate::services::adb::find_adb();
+
         // Screen sharing worker: sends a PNG preview frame roughly once per second while enabled and connected.
         let screen_share = Arc::new(AtomicBool::new(data.settings.screen_share));
         {
@@ -187,6 +192,29 @@ impl TwinDeskApp {
                             let _ = net2.send_screen_frame(cap.width as usize, cap.height as usize, &png);
                             ctx2.request_repaint();
                         }
+                    }
+                }
+            });
+        }
+
+        // Live phone preview worker: captures a PNG frame roughly every 800 ms while enabled and a device is selected.
+        let phone_live = Arc::new(AtomicBool::new(false));
+        let phone_live_serial: Arc<std::sync::Mutex<Option<String>>> = Arc::new(std::sync::Mutex::new(None));
+        if let Some(adb_path) = adb_path.clone() {
+            let live_flag = phone_live.clone();
+            let live_serial = phone_live_serial.clone();
+            let ev = tx.clone();
+            let cx = ctx.clone();
+            let _ = std::thread::Builder::new().name("td-phone-live".into()).spawn(move || loop {
+                std::thread::sleep(Duration::from_millis(800));
+                if !live_flag.load(Ordering::Relaxed) {
+                    continue;
+                }
+                let serial = live_serial.lock().unwrap().clone();
+                if let Some(serial) = serial {
+                    if let Ok(png) = crate::services::adb::screencap(&adb_path, &serial) {
+                        let _ = ev.send(AppEvent::PhoneFrame(png));
+                        cx.request_repaint();
                     }
                 }
             });
@@ -210,9 +238,10 @@ impl TwinDeskApp {
             explore_query: String::new(), explore_status: "all".into(), toast: None, show_licenses: false,
             home_edit: false, term_remote: false, term_ssh: false, term_pending_remote: None, flick_anim: None,
             remote_control: false, remote_text: String::new(),
-            adb_devices: Vec::new(), adb_msg: None, adb_path: crate::services::adb::find_adb(), phone_addr: String::new(),
+            adb_devices: Vec::new(), adb_msg: None, adb_path, phone_addr: String::new(),
             adb_selected: None, adb_info: Vec::new(), phone_tex: None, phone_tex_info: None,
             phone_path: "/sdcard/".into(), phone_files: Vec::new(), phone_files_msg: None, phone_confirm_delete: None,
+            phone_live, phone_live_serial, phone_frames: 0,
             last_ip: platform::local_ip(), tray, icon_tex, opts: Options { hidden: opts.hidden, ..opts },
             frames: 0, screenshot_taken: false, quitting: false,
         };
@@ -360,6 +389,17 @@ impl TwinDeskApp {
                     self.data.push_activity("clipboard", "Clipboard text from TwinDesk Web");
                     self.save();
                     self.toast("Clipboard set from TwinDesk Web");
+                }
+                AppEvent::PhoneFrame(png) => {
+                    if let Ok(dec) = image::load_from_memory(&png) {
+                        let rgba = dec.to_rgba8();
+                        let (w, h) = rgba.dimensions();
+                        let img = egui::ColorImage::from_rgba_unmultiplied([w as usize, h as usize], rgba.as_raw());
+                        let ctx = self.events_ctx();
+                        self.phone_tex = Some(ctx.load_texture("phone-shot", img, egui::TextureOptions::LINEAR));
+                        self.phone_tex_info = Some((w, h, now_ms()));
+                        self.phone_frames = self.phone_frames.wrapping_add(1);
+                    }
                 }
                 AppEvent::WebUpload { name, size } => {
                     let rdir = self.paths.received_dir(&self.data);
