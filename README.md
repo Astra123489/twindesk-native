@@ -31,7 +31,7 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 
 PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `reports/native_benchmark.md` and `TwinDesk-Vault/05 Benchmarks/RAM Reduction Estimate.md`.
 
-## What the native app does today (v0.4.8)
+## What the native app does today (v0.4.9)
 
 **Working / partial (12 of 46 catalogued pages):**
 - **Home** — dashboard with a customizable card deck (reorder / hide / show, Ctrl+E), quick actions, paired/nearby peers, live memory comparison
@@ -43,7 +43,7 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 - **Phone (ADB groundwork)** — finds adb, lists USB/wireless Android devices, connects by `ip:port`, reads model/Android/battery, captures a single-frame screen snapshot, browses phone files, pulls/upload files and deletes with confirmation
 - **TwinDesk iPhone** — QR code to open the Web companion on iPhone/iPad, plus the three upstream iPhone paths and honest status
 - **Mesh** — topology overview of this computer, active peer and paired/nearby devices, with Connect/Disconnect switching (simultaneous N-peer mesh not yet)
-- **TwinDesk Web (basic)** — opt-in local HTTP status page + Drop form + Send clipboard text form + `/api/status` JSON
+- **TwinDesk Web (basic)** — opt-in local HTTP status page + Drop form + Send clipboard text form + Received-files download + `/api/status` JSON
 - **ReZume** — explicit handoff of a copied link, existing file path or foreground window title to the connected peer, with Open here / Copy / Dismiss
 - **Notifications** — in-app inbox + native Windows toast notifications (toggle in Settings, test button in Diagnostics) + activity timeline
 - **Terminal** — local `cmd /C`, remote commands over the TLS peer session, and **SSH** through the system OpenSSH client (saved host/user/port)
@@ -56,7 +56,7 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 
 **Not yet ported (34 pages + cross-cutting features):** Android/iPhone bridges, calls & messages, photos, phone apps/mirroring, remote/mouse/keyboard sharing, camera/audio/gamepad, ReZume, Deck, TwinDesk Web, Mesh, AirPlay/SMB, Login & UAC, Phone unlock, plugins, local API/MCP, auto-update, i18n. Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
 
-> **Honest status:** the vault captures 100% of the upstream feature surface; the native binary is a working, measured low-RAM core — **not a complete 1:1 replacement yet**. Migration progress is 69% on the weighted scale in `Progress.md`.
+> **Honest status:** the vault captures 100% of the upstream feature surface; the native binary is a working, measured low-RAM core — **not a complete 1:1 replacement yet**. Migration progress is 70% on the weighted scale in `Progress.md`.
 
 ## Native protocol (prototype)
 

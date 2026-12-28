@@ -73,6 +73,7 @@ impl TwinDeskApp {
                     "POST /drop — a text area + Send Drop button. Text goes to the connected computer over TLS, or into this computer's Drop inbox as “Web”.",
                     "POST /clipboard — Send clipboard text: puts text on this computer's clipboard and syncs it to the connected peer (recent text shown on the page).",
                     "GET /api/status — JSON snapshot for scripts.",
+                    "GET /files + /file/<name> — lists files in the Received folder on the page and downloads them as attachments (path traversal rejected).",
                     "Off by default; returns 503 while Web access is off. No cookies, no login, no external assets.",
                 ] {
                     ui.horizontal(|ui| {
@@ -87,7 +88,7 @@ impl TwinDeskApp {
                 for line in [
                     "Browser pairing with QR code / 6-digit code and per-device permissions",
                     "Screen viewing and remote control from the browser",
-                    "File send/receive, Flick shelf and shared folders",
+                    "File upload from the browser, Flick shelf and shared folders (download from Received works)",
                     "Clipboard, notifications, Media and Remote touchpad",
                     "Deck tiles, plugins, PWA/service worker and 18 languages",
                     "TLS/HTTPS and authentication — the basic server is plain HTTP on the LAN",

@@ -163,7 +163,7 @@ impl TwinDeskApp {
             rezume_enabled: data.settings.rezume_enabled,
             data_dir: paths.dir.clone(),
         }, tx.clone(), ctx.clone()).expect("failed to start network services");
-        let web = web::start(data.settings.web_port, data.settings.web_enabled, tx.clone(), ctx.clone()).ok();
+        let web = web::start(data.settings.web_port, data.settings.web_enabled, paths.received_dir(&data), tx.clone(), ctx.clone()).ok();
         let clip = ClipService::spawn(tx.clone(), ctx.clone());
 
         // Screen sharing worker: sends a PNG preview frame roughly once per second while enabled and connected.
@@ -1018,6 +1018,20 @@ impl eframe::App for TwinDeskApp {
         if self.last_mem.elapsed() >= Duration::from_secs(1) {
             self.mem = platform::mem_info();
             self.last_mem = Instant::now();
+            if let Some(w) = &self.web {
+                let activity: Vec<String> = self.data.activity.iter().take(5).map(|a| a.text.clone()).collect();
+                let peer = self.net.active().map(|a| a.name).unwrap_or_default();
+                let done = self.data.transfers.iter().filter(|t| t.status == "done").count();
+                let clip_preview: Vec<String> = self.data.clipboard.iter().filter(|c| c.kind == "text").take(5).map(|c| c.text.replace(['\n', '\r'], " ").chars().take(80).collect()).collect();
+                let rdir = self.paths.received_dir(&self.data);
+                let mut rfiles: Vec<(String, u64)> = std::fs::read_dir(&rdir).ok().map(|rd| rd.filter_map(|e| e.ok()).filter_map(|e| {
+                    let md = e.metadata().ok()?;
+                    if md.is_file() { Some((e.file_name().to_string_lossy().to_string(), md.len())) } else { None }
+                }).collect()).unwrap_or_default();
+                rfiles.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()));
+                rfiles.truncate(50);
+                w.update(&self.data.settings.device_name, &peer, self.data.clipboard.len(), done, activity, clip_preview, rdir, rfiles);
+            }
         }
         ctx.request_repaint_after(Duration::from_secs(1));
     }
@@ -1043,7 +1057,14 @@ impl eframe::App for TwinDeskApp {
                     let s: String = c.text.replace(['\n', '\r'], " ").chars().take(80).collect();
                     s
                 }).collect();
-                w.update(&self.data.settings.device_name, &peer, self.data.clipboard.len(), done, activity, clip_preview);
+                let rdir = self.paths.received_dir(&self.data);
+                let mut rfiles: Vec<(String, u64)> = std::fs::read_dir(&rdir).ok().map(|rd| rd.filter_map(|e| e.ok()).filter_map(|e| {
+                    let md = e.metadata().ok()?;
+                    if md.is_file() { Some((e.file_name().to_string_lossy().to_string(), md.len())) } else { None }
+                }).collect()).unwrap_or_default();
+                rfiles.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()));
+                rfiles.truncate(50);
+                w.update(&self.data.settings.device_name, &peer, self.data.clipboard.len(), done, activity, clip_preview, rdir, rfiles);
             }
         }
         // Close-to-tray
