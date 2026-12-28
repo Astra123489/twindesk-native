@@ -1,0 +1,128 @@
+// TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
+// Phone page (v0.4.1): Android discovery over ADB. The full TwinDesk Android peer bridge is still planned.
+use crate::app::TwinDeskApp;
+use crate::services::adb;
+use crate::theme;
+use eframe::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Stroke, Ui};
+
+impl TwinDeskApp {
+    pub(crate) fn page_phone(&mut self, ui: &mut Ui) {
+        let p = self.p;
+        let path = self.adb_path.clone();
+        let mut scan = false;
+        let mut connect = false;
+
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    theme::section_title(ui, &p, "Android over ADB", Some("Groundwork for the phone bridge: find adb, list USB and wireless-debugging devices, and connect by ip:port. Calls, texts, files, mirroring and apps are not ported yet."));
+                });
+                ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                    if path.is_some() { theme::badge(ui, &p, "ADB FOUND", p.good); } else { theme::badge(ui, &p, "ADB MISSING", p.bad); }
+                });
+            });
+            ui.add_space(4.0);
+            match &path {
+                Some(pb) => {
+                    theme::kv(ui, &p, "ADB executable", &pb.display().to_string());
+                    theme::kv(ui, &p, "Version", &adb::version(pb));
+                }
+                None => {
+                    ui.label(RichText::new("No adb executable found. Install Android platform-tools and add adb to PATH, install TwinDesk (its bundle ships adb), or set the TDN_ADB environment variable to adb.exe.").size(13.0).color(p.warn));
+                }
+            }
+            ui.add_space(8.0);
+            ui.horizontal_wrapped(|ui| {
+                if ui.add_enabled(path.is_some(), egui::Button::new(RichText::new("Scan devices").size(13.0).color(if path.is_some() { p.on_accent } else { p.faint }).strong()).fill(if path.is_some() { p.accent } else { p.card_hi }).stroke(if path.is_some() { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 30.0))).clicked() {
+                    scan = true;
+                }
+                ui.add(egui::TextEdit::singleline(&mut self.phone_addr).hint_text("ip:port from Wireless debugging").desired_width(230.0).margin(Margin::symmetric(10, 6)));
+                if ui.add_enabled(path.is_some() && !self.phone_addr.trim().is_empty(), egui::Button::new(RichText::new("Connect").size(13.0).color(if path.is_some() && !self.phone_addr.trim().is_empty() { p.on_accent } else { p.faint }).strong()).fill(if path.is_some() && !self.phone_addr.trim().is_empty() { p.accent } else { p.card_hi }).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 30.0))).clicked() {
+                    connect = true;
+                }
+                if theme::button(ui, &p, "Refresh", false, false).clicked() {
+                    scan = true;
+                }
+            });
+            if let Some((ok, msg)) = &self.adb_msg {
+                ui.add_space(4.0);
+                ui.add(egui::Label::new(RichText::new(msg).size(12.0).color(if *ok { p.good } else { p.bad })).wrap());
+            }
+            ui.add_space(4.0);
+            ui.label(RichText::new("Wireless debugging: on the phone enable Developer options → Wireless debugging → Pair device with pairing code, then use adb pair once; after that Connect here with the ip:port shown on the phone.").size(11.5).color(p.faint));
+        });
+        ui.add_space(12.0);
+
+        let devices = self.adb_devices.clone();
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::section_title(ui, &p, "ADB devices", Some("Output of adb devices -l. An Android device shows here once USB debugging or wireless debugging is active."));
+            if devices.is_empty() {
+                ui.add_space(6.0);
+                ui.label(RichText::new("No ADB devices listed yet. Press Scan devices, or connect wirelessly above.").size(13.0).color(p.muted));
+                ui.add_space(6.0);
+            }
+            for d in &devices {
+                egui::Frame::new().fill(p.inset).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(10)).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new("▯").size(16.0).color(p.good));
+                        ui.vertical(|ui| {
+                            ui.spacing_mut().item_spacing.y = 1.0;
+                            ui.label(theme::strong(if d.model.is_empty() { d.serial.clone() } else { d.model.clone() }, 13.5, p.text));
+                            ui.label(RichText::new(d.serial.clone()).size(11.5).color(p.muted).monospace());
+                        });
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            let col = match d.state.as_str() { "device" => p.good, "unauthorized" | "authorizing" => p.warn, _ => p.faint };
+                            theme::badge(ui, &p, &d.state.to_uppercase(), col);
+                        });
+                    });
+                });
+                ui.add_space(6.0);
+            }
+        });
+        ui.add_space(12.0);
+
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::section_title(ui, &p, "Still to port for the Android bridge", None);
+            for line in [
+                "TwinDesk Android app pairing over TLS and the phone-hub protocol",
+                "Calls, SMS/chat apps, contacts and notification mirroring/actions",
+                "Photos, Phone Files, photo backup and shared folders",
+                "Screen mirroring, apps in windows, input injection and scrcpy",
+                "Phone camera/microphone, remote/Deck, sound and unlock",
+            ] {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("○").size(12.0).color(p.faint));
+                    ui.add(egui::Label::new(RichText::new(line).size(12.5).color(p.muted)).wrap());
+                });
+            }
+        });
+
+        if connect {
+            if let Some(pb) = &path {
+                let addr = self.phone_addr.trim().to_string();
+                match adb::connect(pb, &addr) {
+                    Ok(msg) => { self.adb_msg = Some((true, msg)); scan = true; }
+                    Err(e) => self.adb_msg = Some((false, e)),
+                }
+            }
+        }
+        if scan {
+            if let Some(pb) = &path {
+                match adb::list_devices(pb) {
+                    Ok(list) => {
+                        let n = list.len();
+                        self.adb_devices = list;
+                        if self.adb_msg.as_ref().map(|m| m.0).unwrap_or(true) {
+                            self.adb_msg = Some((true, format!("{n} ADB device(s) listed")));
+                        }
+                    }
+                    Err(e) => self.adb_msg = Some((false, e)),
+                }
+            }
+        }
+    }
+}

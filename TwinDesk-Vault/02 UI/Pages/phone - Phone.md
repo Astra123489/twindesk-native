@@ -4,13 +4,13 @@ id: "phone"
 title: "Phone"
 group: "Devices"
 source: "upstream/windows/ui-phone.js#L7"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "devices"]
 ---
 
 # Phone (`phone`)
 
-> **Group:** Devices · **Source:** `upstream/windows/ui-phone.js` line 7 · **Native status:** `planned`
+> **Group:** Devices · **Source:** `upstream/windows/ui-phone.js` line 7 · **Native status:** `partial`
 
 ## What it is
 
@@ -26,7 +26,7 @@ tags: ["twindesk", "page", "devices"]
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native Phone page: Android ADB groundwork — locates adb, lists USB/wireless-debugging devices, connects by ip:port and shows state/model. TwinDesk Android app pairing, calls, texts, notifications, files, mirroring, apps, camera and unlock are not yet ported.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

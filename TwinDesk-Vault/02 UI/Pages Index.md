@@ -22,7 +22,7 @@ All 46 canonical page registrations found in the Windows renderer, grouped as in
 | Page | ID | Native | Controls captured | Source |
 |---|---|---|---|---|
 | [[02 UI/Pages/mount - Mount\|Mount]] | `mount` | `planned` | 16 | `windows/ui-mount.js:7` |
-| [[02 UI/Pages/phone - Phone\|Phone]] | `phone` | `planned` | 89 | `windows/ui-phone.js:7` |
+| [[02 UI/Pages/phone - Phone\|Phone]] | `phone` | `partial` | 89 | `windows/ui-phone.js:7` |
 | [[02 UI/Pages/ancs-home - Home\|Home]] | `ancs-home` | `planned` | 25 | `shared/ui-ancs-home.js:13` |
 | [[02 UI/Pages/ios-papps - Apps\|Apps]] | `ios-papps` | `planned` | 22 | `shared/ui-apps-share.js:96` |
 | [[02 UI/Pages/calls - Calls\|Calls]] | `calls` | `planned` | 162 | `shared/ui-calls.js:205` |

@@ -25,6 +25,7 @@ fn parse_page(s: &str) -> Option<Page> {
         "connection" | "connect" => Some(Page::Connection),
         "explore" | "catalog" => Some(Page::Explore),
         "devices" | "device" => Some(Page::Devices),
+        "phone" | "android" => Some(Page::Phone),
         "drop" => Some(Page::Drop),
         "screen" | "mac-pc" | "pc-mac" => Some(Page::Screen),
         "clipboard" | "clip" => Some(Page::Clipboard),

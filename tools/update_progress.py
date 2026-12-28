@@ -14,7 +14,7 @@ DATA = os.path.join(ROOT, "tools", "progress_data.json")
 
 # Keep in sync with tools/build_vault.py STATUS.
 WORKING = {"explore", "about"}
-PARTIAL = {"home", "connection", "clipboard", "files", "drop", "notifications", "terminal", "general", "mac-pc", "pc-mac", "debug", "rezume", "web"}
+PARTIAL = {"home", "connection", "clipboard", "files", "drop", "notifications", "terminal", "general", "mac-pc", "pc-mac", "debug", "rezume", "web", "phone"}
 
 
 def bar(pct: float, width: int = 20) -> str:

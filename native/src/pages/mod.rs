@@ -10,6 +10,7 @@ pub mod explore;
 pub mod files;
 pub mod home;
 pub mod notifications;
+pub mod phone;
 pub mod rezume;
 pub mod roadmap;
 pub mod screen;
@@ -25,6 +26,7 @@ pub enum Page {
     Connection,
     Explore,
     Devices,
+    Phone,
     Drop,
     Screen,
     Clipboard,
@@ -41,7 +43,7 @@ pub enum Page {
 
 pub const NAV_GROUPS: &[(&str, &[Page])] = &[
     ("Start", &[Page::Home, Page::Connection, Page::Explore]),
-    ("Devices", &[Page::Devices, Page::Drop]),
+    ("Devices", &[Page::Devices, Page::Phone, Page::Drop]),
     ("Screen & Input", &[Page::Screen]),
     ("Share", &[Page::Clipboard, Page::Files, Page::Notifications, Page::Rezume, Page::Terminal]),
     ("Web & Mesh", &[Page::Web, Page::Roadmap]),
@@ -55,7 +57,7 @@ impl Page {
     pub fn id(self) -> &'static str {
         match self {
             Page::Home => "home", Page::Connection => "connection", Page::Explore => "explore",
-            Page::Devices => "devices", Page::Drop => "drop", Page::Screen => "screen",
+            Page::Devices => "devices", Page::Phone => "phone", Page::Drop => "drop", Page::Screen => "screen",
             Page::Clipboard => "clipboard", Page::Files => "files", Page::Notifications => "notifications", Page::Rezume => "rezume", Page::Web => "web",
             Page::Terminal => "terminal", Page::Roadmap => "roadmap", Page::Debug => "debug", Page::Settings => "general", Page::About => "about",
         }
@@ -63,7 +65,7 @@ impl Page {
     pub fn title(self) -> &'static str {
         match self {
             Page::Home => "Home", Page::Connection => "Connection", Page::Explore => "Explore",
-            Page::Devices => "Devices", Page::Drop => "Drop", Page::Screen => "Screen",
+            Page::Devices => "Devices", Page::Phone => "Phone", Page::Drop => "Drop", Page::Screen => "Screen",
             Page::Clipboard => "Clipboard", Page::Files => "File Sharing", Page::Notifications => "Notifications", Page::Rezume => "ReZume", Page::Web => "TwinDesk Web",
             Page::Terminal => "Terminal", Page::Roadmap => "Roadmap", Page::Debug => "Diagnostics", Page::Settings => "Settings", Page::About => "About",
         }
@@ -74,6 +76,7 @@ impl Page {
             Page::Connection => "Pair with another computer on your network.",
             Page::Explore => "Every TwinDesk feature, and how far the native port has got.",
             Page::Devices => "The computer you are connected to.",
+            Page::Phone => "Android over ADB — groundwork for the full phone bridge.",
             Page::Drop => "Messages and links with your connected device.",
             Page::Screen => "This computer's screen, captured locally.",
             Page::Clipboard => "Copy on one computer, paste on the other.",
@@ -90,7 +93,7 @@ impl Page {
     }
     pub fn glyph(self) -> &'static str {
         match self {
-            Page::Home => "⌂", Page::Connection => "⇄", Page::Explore => "✦", Page::Devices => "▣",
+            Page::Home => "⌂", Page::Connection => "⇄", Page::Explore => "✦", Page::Devices => "▣", Page::Phone => "▯",
             Page::Drop => "✉", Page::Screen => "▤", Page::Clipboard => "❐", Page::Files => "⇧",
             Page::Notifications => "●", Page::Rezume => "↪", Page::Web => "◍", Page::Terminal => ">_", Page::Roadmap => "◎",
             Page::Debug => "✚", Page::Settings => "⚙", Page::About => "ⓘ",
@@ -102,6 +105,7 @@ impl Page {
             Page::Connection => Color32::from_rgb(0x0a, 0x84, 0xff),
             Page::Explore => Color32::from_rgb(0xff, 0x37, 0x5f),
             Page::Devices => Color32::from_rgb(0x5e, 0x5c, 0xe6),
+            Page::Phone => Color32::from_rgb(0x30, 0xd1, 0x58),
             Page::Drop => Color32::from_rgb(0xff, 0x9f, 0x0a),
             Page::Screen => Color32::from_rgb(0x32, 0xad, 0xe6),
             Page::Clipboard => Color32::from_rgb(0x30, 0xb0, 0xc7),

@@ -18,7 +18,7 @@ Complete inventory of the **46 canonical page registrations** found in the Windo
 | 2 | [[02 UI/Pages/explore - Explore\|Explore]] | `explore` | Start | Explore (Mac, Windows, Linux; one-to-one and Multi-device): what TwinDesk does with each kind of device, | 10 | `working` |
 | 3 | [[02 UI/Pages/home - Home\|Home]] | `home` | Start | Pick a device nearby, or pair a new one. | 64 | `partial` |
 | 4 | [[02 UI/Pages/mount - Mount\|Mount]] | `mount` | Devices | The phone’s storage as a drive in Explorer, through ADB: the cable (USB debugging) or wireless debugging. | 16 | `planned` |
-| 5 | [[02 UI/Pages/phone - Phone\|Phone]] | `phone` | Devices | Phone page (opened from the phone tile above Overview): the connected phone, its screen in a | 89 | `planned` |
+| 5 | [[02 UI/Pages/phone - Phone\|Phone]] | `phone` | Devices | Phone page (opened from the phone tile above Overview): the connected phone, its screen in a | 89 | `partial` |
 | 6 | [[02 UI/Pages/ancs-home - Home\|Home]] | `ancs-home` | Devices | The iPhone's Home while only its Bluetooth is used (ANCS mode, Windows and Linux): its battery, how it's | 25 | `planned` |
 | 7 | [[02 UI/Pages/ios-papps - Apps\|Apps]] | `ios-papps` | Devices | Open this computer’s apps on the iPhone or iPad. | 22 | `planned` |
 | 8 | [[02 UI/Pages/calls - Calls\|Calls]] | `calls` | Devices | Answer and make your phone’s calls here. | 162 | `planned` |
@@ -64,8 +64,8 @@ Complete inventory of the **46 canonical page registrations** found in the Windo
 ## Native coverage at a glance
 
 - **Working native equivalents:** 2 / 46
-- **Partial native equivalents:** 13 / 46
-- **Planned (catalogued, not yet ported):** 31 / 46
+- **Partial native equivalents:** 14 / 46
+- **Planned (catalogued, not yet ported):** 30 / 46
 
 > [!warning] Honest parity statement
 > The native app is a working low-RAM core, **not a complete 1:1 replacement** for TwinDesk 3.6.3. Everything is catalogued, but phone bridges, remote screen/input transport, audio, camera, Mesh, plugins and OS integrations still need to be ported. See [[04 Migration/Parity Matrix]].
