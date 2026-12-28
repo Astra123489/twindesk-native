@@ -14,6 +14,7 @@ impl TwinDeskApp {
         let mut clear = false;
         let mut clear_read = false;
         let mut mark_one: Option<String> = None;
+        let mut copy_n: Option<String> = None;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -78,6 +79,7 @@ impl TwinDeskApp {
                         });
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             ui.label(RichText::new(fmt_ago(n.ts)).size(11.0).color(p.faint));
+                            if theme::small_button(ui, &p, "Copy").clicked() { copy_n = Some(format!("{}\n{}", n.title, n.body)); }
                             if !n.read {
                                 if theme::small_button(ui, &p, "Mark read").clicked() { mark_one = Some(n.id.clone()); }
                             }
@@ -111,6 +113,10 @@ impl TwinDeskApp {
             }
         });
 
+        if let Some(text) = copy_n {
+            self.copy_text(&text, false);
+            self.toast("Notification copied");
+        }
         if mark_all {
             for n in self.data.notifications.iter_mut() { n.read = true; }
             self.save();

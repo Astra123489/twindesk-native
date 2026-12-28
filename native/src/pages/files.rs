@@ -24,6 +24,7 @@ impl TwinDeskApp {
         let mut clear_done = false;
         let mut open_path: Option<String> = None;
         let mut show_path: Option<String> = None;
+        let mut copy_path: Option<String> = None;
         let mut open_received = false;
         let mut change_received = false;
         let mut choose_drive = false;
@@ -174,6 +175,9 @@ impl TwinDeskApp {
                                 }
                                 if theme::small_button(ui, &p, "Folder").on_hover_text("Show this file in its folder").clicked() {
                                     show_path = Some(t.path.clone());
+                                }
+                                if theme::small_button(ui, &p, "Path").on_hover_text("Copy the file path").clicked() {
+                                    copy_path = Some(t.path.clone());
                                 }
                             }
                         });
@@ -438,6 +442,10 @@ impl TwinDeskApp {
             if let Some(dir) = self.data.settings.shared_folders.get(i) {
                 crate::store::open_folder(&std::path::PathBuf::from(dir));
             }
+        }
+        if let Some(path) = copy_path {
+            self.copy_text(&path, false);
+            self.toast("Path copied");
         }
         if let Some(path) = show_path {
             crate::platform::show_in_folder(&path);

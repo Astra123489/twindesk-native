@@ -10,12 +10,12 @@ impl TwinDeskApp {
     pub(crate) fn page_mesh(&mut self, ui: &mut Ui) {
         let p = self.p;
         let active = self.net.active();
+        let actives = self.net.actives();
         let paired = self.net.paired();
         let discovered = self.net.discovered();
         let own_port = self.net.own_port();
         let mut connect_to: Option<String> = None;
         let mut pair_addr: Option<String> = None;
-        let mut disconnect = false;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -58,15 +58,40 @@ impl TwinDeskApp {
                     ui.set_width(ui.available_width());
                     ui.label(RichText::new("ON THIS DESK").size(10.5).color(p.faint).strong());
                     ui.label(theme::strong(format!("{} paired", paired.len()), 17.0, p.text));
-                    ui.label(RichText::new(format!("{} nearby · 1 active link", discovered.len())).size(11.5).color(p.muted));
+                    ui.label(RichText::new(format!("{} nearby · {} active link{}", discovered.len(), actives.len(), if actives.len() == 1 { "" } else { "s" })).size(11.5).color(p.muted));
                 });
             });
         });
         ui.add_space(12.0);
 
+        if !actives.is_empty() {
+            theme::card_frame(&p).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                theme::section_title(ui, &p, "Active links", Some("Simultaneous TLS sessions. Clipboard, images, Drop, screen frames and ReZume broadcast to all of them; files, remote terminal and input use the first (primary) link."));
+                for a in &actives {
+                    ui.horizontal(|ui| {
+                        let (r, _) = ui.allocate_exact_size(egui::vec2(10.0, 10.0), egui::Sense::hover());
+                        ui.painter().circle_filled(r.center(), 4.0, p.good);
+                        ui.vertical(|ui| {
+                            ui.spacing_mut().item_spacing.y = 0.0;
+                            ui.horizontal(|ui| {
+                                ui.label(theme::strong(a.name.clone(), 13.5, p.text));
+                                if active.as_ref().map(|x| x.id == a.id).unwrap_or(false) { theme::badge(ui, &p, "PRIMARY", p.accent); }
+                            });
+                            ui.label(RichText::new(format!("{} · connected {}s", a.address, a.since.elapsed().as_secs())).size(11.5).color(p.muted));
+                        });
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            if theme::button(ui, &p, "Disconnect", false, true).clicked() { self.net.disconnect_peer(&a.id); }
+                        });
+                    });
+                }
+            });
+            ui.add_space(12.0);
+        }
+
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Paired computers", Some("Click Connect to switch the active TLS peer. One session is active at a time in v0.4."));
+            theme::section_title(ui, &p, "Paired computers", Some("Connect any paired computer. Multiple simultaneous links are supported; clipboard/Drop broadcast to all, files/remote use the primary link."));
             if paired.is_empty() {
                 ui.label(RichText::new("No paired computers yet. Pair one from Connection first.").size(13.0).color(p.muted));
                 if theme::button(ui, &p, "Go to Connection", true, false).clicked() {
@@ -91,7 +116,7 @@ impl TwinDeskApp {
                         });
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             if is_active {
-                                if theme::button(ui, &p, "Disconnect", false, true).clicked() { disconnect = true; }
+                                if theme::button(ui, &p, "Disconnect", false, true).clicked() { self.net.disconnect_peer(&peer.id); }
                             } else if theme::button(ui, &p, "Connect", true, false).clicked() {
                                 connect_to = Some(peer.endpoint());
                             }
@@ -151,9 +176,6 @@ impl TwinDeskApp {
             self.connect_msg = Some((true, "Connecting…".into()));
             self.net.connect(&self.connect_addr.clone(), None);
             self.toast("Connecting to paired computer");
-        }
-        if disconnect {
-            self.net.disconnect();
         }
         if let Some(addr) = pair_addr {
             self.connect_addr = addr;

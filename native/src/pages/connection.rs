@@ -186,7 +186,7 @@ impl TwinDeskApp {
                         }
                         if is_active {
                             if theme::button(ui, &p, "Disconnect", false, false).clicked() {
-                                self.net.disconnect();
+                                self.net.disconnect_peer(&peer.id);
                             }
                         } else if theme::button(ui, &p, "Connect", true, false).clicked() {
                             acts.push(Act::Connect(peer.endpoint(), None));

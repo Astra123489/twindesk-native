@@ -25,7 +25,7 @@ Several computers and phones connected at once
 
 ## Native TwinDesk status
 
-**Partial** — Native Mesh page: multi-device topology overview (this computer, active peer, paired/nearby counts) with Connect/Disconnect switching between paired computers and the full Mesh feature catalogue. Simultaneous N-peer sessions, shared pointer map, one clipboard/notification pool and mesh managers are not yet ported.
+**Partial** — Native Mesh page: multi-device topology overview (this computer, active peer, paired/nearby counts) with multiple simultaneous TLS sessions (Mesh-lite), broadcast clipboard/images/Drop/screen frames/ReZume and per-peer Disconnect, plus the full Mesh feature catalogue. Shared pointer map, one notification pool across mesh and mesh managers are not yet ported.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

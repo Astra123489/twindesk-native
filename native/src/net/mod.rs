@@ -100,7 +100,7 @@ pub struct ActivePeer {
 pub struct NetShared {
     pub paired: Vec<Peer>,
     pub discovered: HashMap<String, DiscoveredPeer>,
-    pub active: Option<ActivePeer>,
+    pub actives: Vec<ActivePeer>,
     pub pairing_code: Option<String>,
     pub tcp_port: u16,
     pub udp_port: u16,
@@ -135,7 +135,7 @@ type Writer = Arc<Mutex<tls::ConnStream>>;
 
 struct Ctx {
     shared: Arc<Mutex<NetShared>>,
-    writer: Arc<Mutex<Option<(String, Writer)>>>,
+    writers: Arc<Mutex<HashMap<String, Writer>>>,
     events: Sender<AppEvent>,
     ctx: egui::Context,
     own_id: String,
@@ -152,7 +152,15 @@ impl Ctx {
     }
 
     fn send_wire(&self, msg: &Wire) -> Result<(), String> {
-        let w = { self.writer.lock().unwrap().as_ref().map(|(_, w)| w.clone()) };
+        let primary = { self.shared.lock().unwrap().actives.first().map(|a| a.id.clone()) };
+        match primary {
+            Some(id) => self.send_wire_to(&id, msg),
+            None => Err("Not connected".into()),
+        }
+    }
+
+    fn send_wire_to(&self, peer_id: &str, msg: &Wire) -> Result<(), String> {
+        let w = { self.writers.lock().unwrap().get(peer_id).cloned() };
         match w {
             Some(w) => {
                 let mut s = w.lock().unwrap();
@@ -162,32 +170,43 @@ impl Ctx {
         }
     }
 
+    /// Broadcast a message to every connected peer; returns Ok if at least one write succeeded.
+    fn send_wire_all(&self, msg: &Wire) -> Result<(), String> {
+        let writers: Vec<Writer> = { self.writers.lock().unwrap().values().cloned().collect() };
+        if writers.is_empty() { return Err("Not connected".into()); }
+        let mut ok = false;
+        let mut last = String::new();
+        for w in writers {
+            let mut s = w.lock().unwrap();
+            match send_line(&mut s, msg) {
+                Ok(_) => ok = true,
+                Err(e) => last = e,
+            }
+        }
+        if ok { Ok(()) } else { Err(last) }
+    }
+
     fn set_active(&self, peer: &Peer, address: &str, writer: &Writer) {
-        *self.writer.lock().unwrap() = Some((peer.id.clone(), writer.clone()));
+        self.writers.lock().unwrap().insert(peer.id.clone(), writer.clone());
         {
             let mut sh = self.shared.lock().unwrap();
-            sh.active = Some(ActivePeer { id: peer.id.clone(), name: peer.name.clone(), address: address.to_string(), since: Instant::now() });
+            let ap = ActivePeer { id: peer.id.clone(), name: peer.name.clone(), address: address.to_string(), since: Instant::now() };
+            if let Some(existing) = sh.actives.iter_mut().find(|a| a.id == peer.id) {
+                *existing = ap;
+            } else {
+                sh.actives.push(ap);
+            }
         }
         self.emit(NetEvent::Connected { peer_id: peer.id.clone(), name: peer.name.clone(), address: address.to_string() });
     }
 
     fn clear_active(&self, peer_id: &str, reason: &str) {
-        {
-            let mut w = self.writer.lock().unwrap();
-            if let Some((id, _)) = w.as_ref() {
-                if id == peer_id {
-                    *w = None;
-                }
-            }
-        }
+        self.writers.lock().unwrap().remove(peer_id);
         let was = {
             let mut sh = self.shared.lock().unwrap();
-            if sh.active.as_ref().map(|a| a.id.as_str()) == Some(peer_id) {
-                sh.active = None;
-                true
-            } else {
-                false
-            }
+            let before = sh.actives.len();
+            sh.actives.retain(|a| a.id != peer_id);
+            sh.actives.len() != before
         };
         if was {
             self.emit(NetEvent::Disconnected { peer_id: peer_id.to_string(), reason: reason.to_string() });
@@ -233,7 +252,7 @@ impl NetHandle {
         let shared = Arc::new(Mutex::new(NetShared {
             paired: cfg.paired,
             discovered: HashMap::new(),
-            active: None,
+            actives: Vec::new(),
             pairing_code: cfg.pairing_code,
             tcp_port: cfg_tcp_port,
             udp_port: cfg.udp_port,
@@ -250,7 +269,7 @@ impl NetHandle {
         let tls_identity = Arc::new(tls::Identity::load_or_create(&cfg.data_dir)?);
         let ctx_arc = Arc::new(Ctx {
             shared,
-            writer: Arc::new(Mutex::new(None)),
+            writers: Arc::new(Mutex::new(HashMap::new())),
             events,
             ctx,
             own_id: cfg.device_id,
@@ -300,7 +319,8 @@ impl NetHandle {
         v.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
         v
     }
-    pub fn active(&self) -> Option<ActivePeer> { self.ctx.shared.lock().unwrap().active.clone() }
+    pub fn active(&self) -> Option<ActivePeer> { self.ctx.shared.lock().unwrap().actives.first().cloned() }
+    pub fn actives(&self) -> Vec<ActivePeer> { self.ctx.shared.lock().unwrap().actives.clone() }
     pub fn pairing_code(&self) -> Option<String> { self.ctx.shared.lock().unwrap().pairing_code.clone() }
     pub fn discovery_error(&self) -> Option<String> { self.ctx.shared.lock().unwrap().discovery_error.clone() }
     pub fn bind_error(&self) -> Option<String> { self.ctx.shared.lock().unwrap().bind_error.clone() }
@@ -333,8 +353,8 @@ impl NetHandle {
             sh.paired.retain(|p| p.id != id);
             sh.paired.clone()
         };
-        if self.active().map(|a| a.id == id).unwrap_or(false) {
-            self.disconnect();
+        if self.actives().iter().any(|a| a.id == id) {
+            self.disconnect_peer(id);
         }
         list
     }
@@ -379,33 +399,36 @@ impl NetHandle {
     }
 
     pub fn disconnect(&self) {
-        let _ = self.ctx.send_wire(&Wire::Bye);
-        let active = self.active();
-        if let Some(a) = active {
-            self.ctx.clear_active(&a.id, "Disconnected");
+        if let Some(a) = self.active() {
+            self.disconnect_peer(&a.id);
         }
     }
 
+    pub fn disconnect_peer(&self, peer_id: &str) {
+        let _ = self.ctx.send_wire_to(peer_id, &Wire::Bye);
+        self.ctx.clear_active(peer_id, "Disconnected");
+    }
+
     pub fn send_clip(&self, text: &str) -> bool {
-        self.ctx.send_wire(&Wire::Clip { text: text.to_string() }).is_ok()
+        self.ctx.send_wire_all(&Wire::Clip { text: text.to_string() }).is_ok()
     }
 
     pub fn send_drop(&self, text: &str) -> bool {
-        self.ctx.send_wire(&Wire::Drop { text: text.to_string() }).is_ok()
+        self.ctx.send_wire_all(&Wire::Drop { text: text.to_string() }).is_ok()
     }
 
     pub fn send_clip_image(&self, width: usize, height: usize, png: &[u8]) -> bool {
-        self.ctx.send_wire(&Wire::ClipImage { width: width as u32, height: height as u32, png: hex_encode(png) }).is_ok()
+        self.ctx.send_wire_all(&Wire::ClipImage { width: width as u32, height: height as u32, png: hex_encode(png) }).is_ok()
     }
 
     /// Send one screen-preview frame (PNG) to the connected peer. Returns false when not connected.
     pub fn send_screen_frame(&self, width: usize, height: usize, png: &[u8]) -> bool {
-        self.ctx.send_wire(&Wire::ScreenFrame { width: width as u32, height: height as u32, png: hex_encode(png) }).is_ok()
+        self.ctx.send_wire_all(&Wire::ScreenFrame { width: width as u32, height: height as u32, png: hex_encode(png) }).is_ok()
     }
 
     /// Offer what this computer is doing (link, file or window title) to the connected peer via ReZume.
     pub fn send_rezume(&self, kind: &str, value: &str, title: &str) -> bool {
-        self.ctx.send_wire(&Wire::Rezume { kind: kind.to_string(), value: value.to_string(), title: title.to_string() }).is_ok()
+        self.ctx.send_wire_all(&Wire::Rezume { kind: kind.to_string(), value: value.to_string(), title: title.to_string() }).is_ok()
     }
 
     /// Send a remote mouse/text input event to the connected peer (only honoured if the peer allowed remote control).
@@ -769,13 +792,13 @@ fn read_loop(c: Arc<Ctx>, stream: Arc<Mutex<tls::ConnStream>>, peer_id: String) 
         };
         match msg {
             Wire::Clip { text } => {
-                let from = c.shared.lock().unwrap().active.as_ref().map(|a| a.name.clone()).unwrap_or_else(|| "peer".into());
+                let from = c.shared.lock().unwrap().actives.iter().find(|a| a.id == peer_id).map(|a| a.name.clone()).unwrap_or_else(|| "peer".into());
                 c.emit(NetEvent::ClipReceived { from, text });
             }
             Wire::ClipImage { width, height, png } => {
                 match hex_decode(&png) {
                     Ok(bytes) => {
-                        let from = c.shared.lock().unwrap().active.as_ref().map(|a| a.name.clone()).unwrap_or_else(|| "peer".into());
+                        let from = c.shared.lock().unwrap().actives.iter().find(|a| a.id == peer_id).map(|a| a.name.clone()).unwrap_or_else(|| "peer".into());
                         c.emit(NetEvent::ClipImageReceived { from, width: width as usize, height: height as usize, png: bytes });
                     }
                     Err(e) => c.emit(NetEvent::Error(format!("Bad clipboard image: {e}"))),
@@ -796,7 +819,7 @@ fn read_loop(c: Arc<Ctx>, stream: Arc<Mutex<tls::ConnStream>>, peer_id: String) 
             Wire::Rezume { kind, value, title } => {
                 let (enabled, from) = {
                     let sh = c.shared.lock().unwrap();
-                    (sh.rezume_enabled, sh.active.as_ref().map(|a| a.name.clone()).unwrap_or_else(|| "peer".into()))
+                    (sh.rezume_enabled, sh.actives.iter().find(|a| a.id == peer_id).map(|a| a.name.clone()).unwrap_or_else(|| "peer".into()))
                 };
                 if enabled {
                     c.emit(NetEvent::RezumeReceived { from, kind, value, title });
@@ -901,7 +924,7 @@ fn read_loop(c: Arc<Ctx>, stream: Arc<Mutex<tls::ConnStream>>, peer_id: String) 
                 }
             }
             Wire::Drop { text } => {
-                let from = c.shared.lock().unwrap().active.as_ref().map(|a| a.name.clone()).unwrap_or_else(|| "peer".into());
+                let from = c.shared.lock().unwrap().actives.iter().find(|a| a.id == peer_id).map(|a| a.name.clone()).unwrap_or_else(|| "peer".into());
                 c.emit(NetEvent::DropReceived { from, text });
             }
             Wire::TerminalReq { id, command } => {
@@ -1334,6 +1357,47 @@ mod tests {
             other => panic!("expected pinned cert rejection, got {other:?}"),
         }
         let _ = a;
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn three_peers_broadcast_clipboard() {
+        let ctx = egui::Context::default();
+        let (tx_a, rx_a) = std::sync::mpsc::channel::<AppEvent>();
+        let (tx_b, rx_b) = std::sync::mpsc::channel::<AppEvent>();
+        let (tx_c, rx_c) = std::sync::mpsc::channel::<AppEvent>();
+        let dir = std::env::temp_dir().join(format!("tdn-net-tri-{}", now_ms()));
+        fs::create_dir_all(&dir).unwrap();
+        let a = NetHandle::start(NetStart {
+            device_id: "tri-a".into(), device_name: "Tri A".into(), tcp_port: 47950, udp_port: 47952,
+            discovery_enabled: false, pairing_code: Some("111222".into()), paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false, allow_remote_control: false, rezume_enabled: false, drive_dir: dir.join("da"), data_dir: dir.join("a"),
+        }, tx_a, ctx.clone()).unwrap();
+        let b = NetHandle::start(NetStart {
+            device_id: "tri-b".into(), device_name: "Tri B".into(), tcp_port: 47951, udp_port: 47953,
+            discovery_enabled: false, pairing_code: None, paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false, allow_remote_control: false, rezume_enabled: false, drive_dir: dir.join("db"), data_dir: dir.join("b"),
+        }, tx_b, ctx.clone()).unwrap();
+        let c = NetHandle::start(NetStart {
+            device_id: "tri-c".into(), device_name: "Tri C".into(), tcp_port: 47954, udp_port: 47955,
+            discovery_enabled: false, pairing_code: None, paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false, allow_remote_control: false, rezume_enabled: false, drive_dir: dir.join("dc"), data_dir: dir.join("c"),
+        }, tx_c, ctx.clone()).unwrap();
+        b.connect("127.0.0.1:47950", Some("111222".into()));
+        assert!(wait_for(&rx_a, 8, |e| matches!(e, NetEvent::Connected { .. })).is_some());
+        assert!(wait_for(&rx_b, 8, |e| matches!(e, NetEvent::Connected { .. })).is_some());
+        a.set_pairing(Some("333444".into()));
+        c.connect("127.0.0.1:47950", Some("333444".into()));
+        assert!(wait_for(&rx_a, 8, |e| matches!(e, NetEvent::Connected { .. })).is_some());
+        assert!(wait_for(&rx_c, 8, |e| matches!(e, NetEvent::Connected { .. })).is_some());
+        assert_eq!(a.actives().len(), 2, "A should hold two simultaneous peers");
+        assert!(a.send_clip("mesh broadcast"));
+        for (label, rx) in [("B", &rx_b), ("C", &rx_c)] {
+            match wait_for(rx, 8, |e| matches!(e, NetEvent::ClipReceived { .. })) {
+                Some(NetEvent::ClipReceived { text, .. }) => assert_eq!(text, "mesh broadcast", "peer {label}"),
+                other => panic!("peer {label} did not get broadcast: {other:?}"),
+            }
+        }
+        a.disconnect_peer("tri-c");
+        assert_eq!(a.actives().len(), 1);
+        let _ = (b, c);
         let _ = fs::remove_dir_all(&dir);
     }
 

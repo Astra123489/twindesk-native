@@ -951,7 +951,10 @@ impl TwinDeskApp {
                 }
                 ui.add_space(6.0);
                 // Peer pill
-                let (text, dot) = if let Some(a) = self.net.active() {
+                let actives_now = self.net.actives();
+                let (text, dot) = if actives_now.len() > 1 {
+                    (format!("{} connected", actives_now.len()), p.good)
+                } else if let Some(a) = actives_now.first() {
                     (format!("Connected · {}", a.name), p.good)
                 } else if self.allow_pairing {
                     ("Pairing mode".to_string(), p.warn)

@@ -198,6 +198,7 @@ impl TwinDeskApp {
     fn home_card_stats(&mut self, ui: &mut Ui) {
         let p = self.p;
         let active = self.net.active();
+        let active_count = self.net.actives().len();
         let paired = self.net.paired();
         let clip_count = self.data.clipboard.len();
         let pinned = self.data.clipboard.iter().filter(|c| c.pinned).count();
@@ -211,7 +212,7 @@ impl TwinDeskApp {
                 ui.label(RichText::new("CONNECTED DEVICE").size(10.5).color(p.faint).strong());
                 ui.add_space(4.0);
                 ui.label(theme::strong(active.as_ref().map(|a| a.name.clone()).unwrap_or_else(|| "No device".into()), 20.0, p.text));
-                ui.label(RichText::new(if active.is_some() { format!("{} paired · native v1", paired.len()) } else if paired.is_empty() { "Pair a computer in Connection".into() } else { format!("{} paired, none connected", paired.len()) }).size(12.0).color(p.muted));
+                ui.label(RichText::new(if active_count > 1 { format!("{active_count} connected · {} paired · native v1", paired.len()) } else if active.is_some() { format!("{} paired · native v1", paired.len()) } else if paired.is_empty() { "Pair a computer in Connection".into() } else { format!("{} paired, none connected", paired.len()) }).size(12.0).color(p.muted));
                 ui.add_space(6.0);
                 if ui.add(egui::Button::new(RichText::new("Open Connection →").size(12.5).color(p.accent)).fill(Color32::TRANSPARENT).stroke(Stroke::NONE)).clicked() {
                     self.page = Page::Connection;
