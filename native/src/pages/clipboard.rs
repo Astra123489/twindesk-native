@@ -52,6 +52,7 @@ impl TwinDeskApp {
         let mut clear_all = false;
         let mut unpin_all = false;
         let mut export_clip = false;
+        let mut copy_all_text = false;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -69,6 +70,9 @@ impl TwinDeskApp {
                     }
                     if !items.is_empty() && theme::button(ui, &p, "Export…", false, false).clicked() {
                         export_clip = true;
+                    }
+                    if items.iter().any(|c| c.kind == "text") && theme::button(ui, &p, "Copy all text", false, false).clicked() {
+                        copy_all_text = true;
                     }
                 });
             });
@@ -228,6 +232,13 @@ impl TwinDeskApp {
             for c in &mut self.data.clipboard { c.pinned = false; }
             self.save();
             self.toast("All clipboard items unpinned");
+        }
+        if copy_all_text {
+            let joined = items.iter().filter(|c| c.kind == "text").map(|c| c.text.clone()).collect::<Vec<_>>().join("\n\n");
+            if !joined.is_empty() {
+                self.copy_text(&joined, false);
+                self.toast(format!("{} text item(s) copied", items.iter().filter(|c| c.kind == "text").count()));
+            }
         }
         if export_clip {
             if let Some(path) = rfd::FileDialog::new().set_title("Export clipboard history").set_file_name("twindesk-clipboard.txt").add_filter("Text", &["txt"]).save_file() {

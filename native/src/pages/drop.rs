@@ -14,6 +14,7 @@ impl TwinDeskApp {
         let mut clear_chat = false;
         let mut export_chat = false;
         let mut copy_msg: Option<String> = None;
+        let mut copy_last = false;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -26,6 +27,9 @@ impl TwinDeskApp {
                         theme::badge(ui, &p, &format!("WITH {}", a.name.to_uppercase()), p.good);
                     } else {
                         theme::badge(ui, &p, "NOT CONNECTED", p.warn);
+                    }
+                    if !msgs.is_empty() && theme::button(ui, &p, "Copy last", false, false).clicked() {
+                        copy_last = true;
                     }
                     if !msgs.is_empty() && theme::button(ui, &p, "Export…", false, false).clicked() {
                         export_chat = true;
@@ -102,6 +106,13 @@ impl TwinDeskApp {
             });
         });
 
+        if copy_last {
+            if let Some(m) = msgs.last() {
+                let t = m.text.clone();
+                self.copy_text(&t, false);
+                self.toast("Last message copied");
+            }
+        }
         if let Some(text) = copy_msg {
             self.copy_text(&text, false);
             self.toast("Message copied");

@@ -94,6 +94,11 @@ impl TwinDeskApp {
                             if theme::button(ui, &p, "New code", false, false).clicked() {
                                 self.allow_pairing_on();
                             }
+                            if theme::button(ui, &p, "Copy code", false, false).clicked() {
+                                let c = code.clone();
+                                self.copy_text(&c, false);
+                                self.toast("Pairing code copied");
+                            }
                         });
                     });
                 });

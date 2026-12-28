@@ -68,6 +68,11 @@ impl TwinDeskApp {
             theme::card_frame(&p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 theme::section_title(ui, &p, "Active links", Some("Simultaneous TLS sessions. Clipboard, images, Drop, screen frames and ReZume broadcast to all of them; files, remote terminal and input use the first (primary) link."));
+                if theme::button(ui, &p, "Copy active links", false, false).clicked() {
+                    let txt = actives.iter().map(|a| format!("{} — {}", a.name, a.address)).collect::<Vec<_>>().join("\n");
+                    self.copy_text(&txt, false);
+                    self.toast("Active links copied");
+                }
                 for a in &actives {
                     ui.horizontal(|ui| {
                         let (r, _) = ui.allocate_exact_size(egui::vec2(10.0, 10.0), egui::Sense::hover());

@@ -188,6 +188,11 @@ impl TwinDeskApp {
                     self.copy_text(&dir, false);
                     self.toast("Data path copied");
                 }
+                if theme::button(ui, &p, "Copy profile", false, false).clicked() {
+                    let prof = self.paths.profile.clone();
+                    self.copy_text(&prof, false);
+                    self.toast("Profile name copied");
+                }
                 if theme::button(ui, &p, "Reset settings", false, true).clicked() { reset = true; }
                 if theme::button(ui, &p, "Export settings…", false, false).clicked() { export_settings = true; }
                 if theme::button(ui, &p, "Import settings…", false, false).clicked() { import_settings = true; }

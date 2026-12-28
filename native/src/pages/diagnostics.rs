@@ -40,6 +40,11 @@ impl TwinDeskApp {
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
                 if theme::button(ui, &p, "Copy diagnostics", true, false).clicked() { copy = true; }
+                if theme::button(ui, &p, "Copy data path", false, false).clicked() {
+                    let d = self.paths.dir.to_string_lossy().to_string();
+                    self.copy_text(&d, false);
+                    self.toast("Data path copied");
+                }
                 if theme::button(ui, &p, "Test toast", false, false).clicked() { test_toast = true; }
                 if theme::button(ui, &p, "Open data folder", false, false).clicked() { open_data = true; }
                 if theme::button(ui, &p, "Open app folder", false, false).clicked() {

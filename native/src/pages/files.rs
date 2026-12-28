@@ -25,6 +25,7 @@ impl TwinDeskApp {
         let mut open_path: Option<String> = None;
         let mut show_path: Option<String> = None;
         let mut copy_path: Option<String> = None;
+        let mut copy_queue = false;
         let mut open_received = false;
         let mut change_received = false;
         let mut choose_drive = false;
@@ -106,6 +107,9 @@ impl TwinDeskApp {
                 }
                 if active.is_some() && theme::button(ui, &p, "Send folder…", false, false).on_hover_text("Pick a folder and send all its files recursively (max 200) to the connected computer").clicked() {
                     choose_folder = true;
+                }
+                if !pending.is_empty() && theme::button(ui, &p, "Copy paths", false, false).clicked() {
+                    copy_queue = true;
                 }
                 if !pending.is_empty() && theme::button(ui, &p, "Clear queue", false, false).clicked() {
                     clear_queue = true;
@@ -441,6 +445,13 @@ impl TwinDeskApp {
         if let Some(i) = open_shared {
             if let Some(dir) = self.data.settings.shared_folders.get(i) {
                 crate::store::open_folder(&std::path::PathBuf::from(dir));
+            }
+        }
+        if copy_queue {
+            let txt = pending.iter().map(|p| p.to_string_lossy().to_string()).collect::<Vec<_>>().join("\n");
+            if !txt.is_empty() {
+                self.copy_text(&txt, false);
+                self.toast(format!("{} queued path(s) copied", pending.len()));
             }
         }
         if let Some(path) = copy_path {
