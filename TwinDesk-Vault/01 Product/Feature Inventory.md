@@ -59,13 +59,13 @@ Complete inventory of the **46 canonical page registrations** found in the Windo
 | 43 | [[02 UI/Pages/debug - Debug\|Debug]] | `debug` | System | Status, logs, screenshots and diagnostics of any device | 74 | `partial` |
 | 44 | [[02 UI/Pages/fullkvm - Login & UAC\|Login & UAC]] | `fullkvm` | System | The mouse and keyboard on the lock screen, admin prompts and the login screen. | 94 | `planned` |
 | 45 | [[02 UI/Pages/biounlock - Phone unlock\|Phone unlock]] | `biounlock` | System | Unlock and sign in to this computer with the phone’s fingerprint or Face ID. | 94 | `planned` |
-| 46 | [[02 UI/Pages/iossign - TwinDesk iPhone\|TwinDesk iPhone]] | `iossign` | System | Install TwinDesk on an iPhone or iPad from {computer} and keep it from expiring, signed with your own Apple ID. | 160 | `planned` |
+| 46 | [[02 UI/Pages/iossign - TwinDesk iPhone\|TwinDesk iPhone]] | `iossign` | System | Install TwinDesk on an iPhone or iPad from {computer} and keep it from expiring, signed with your own Apple ID. | 160 | `partial` |
 
 ## Native coverage at a glance
 
 - **Working native equivalents:** 2 / 46
-- **Partial native equivalents:** 15 / 46
-- **Planned (catalogued, not yet ported):** 29 / 46
+- **Partial native equivalents:** 16 / 46
+- **Planned (catalogued, not yet ported):** 28 / 46
 
 > [!warning] Honest parity statement
 > The native app is a working low-RAM core, **not a complete 1:1 replacement** for TwinDesk 3.6.3. Everything is catalogued, but phone bridges, remote screen/input transport, audio, camera, Mesh, plugins and OS integrations still need to be ported. See [[04 Migration/Parity Matrix]].

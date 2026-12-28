@@ -4,13 +4,13 @@ id: "iossign"
 title: "TwinDesk iPhone"
 group: "System"
 source: "upstream/shared/ui-ios-sign.js#L86"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "system"]
 ---
 
 # TwinDesk iPhone (`iossign`)
 
-> **Group:** System · **Source:** `upstream/shared/ui-ios-sign.js` line 86 · **Native status:** `planned`
+> **Group:** System · **Source:** `upstream/shared/ui-ios-sign.js` line 86 · **Native status:** `partial`
 
 ## What it is
 
@@ -33,7 +33,7 @@ Install TwinDesk on an iPhone or iPad from {computer} and keep it from expiring,
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native TwinDesk iPhone page: QR code to open the built-in Web companion on iPhone/iPad, the three upstream iPhone paths with honest status, and the missing-feature list. ANCS, the iOS app bridge and Apple-ID signing/installing are not yet ported.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

@@ -34,6 +34,7 @@ fn parse_page(s: &str) -> Option<Page> {
         "rezume" => Some(Page::Rezume),
         "web" => Some(Page::Web),
         "mesh" | "multi" => Some(Page::Mesh),
+        "iphone" | "ios" | "iossign" => Some(Page::Iphone),
         "terminal" | "term" => Some(Page::Terminal),
         "roadmap" => Some(Page::Roadmap),
         "debug" | "diagnostics" => Some(Page::Debug),

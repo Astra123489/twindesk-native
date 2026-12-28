@@ -6,7 +6,7 @@ tags: ["twindesk", "migration", "parity"]
 # Parity Matrix
 
 > [!warning] The honest scoreboard
-> Native TwinDesk v0.1 has **2 working**, **15 partial** and **29 planned** page equivalents out of **46**. The vault catalogues everything; the binary does not yet implement everything. This table is the contract for closing the gap.
+> Native TwinDesk v0.1 has **2 working**, **16 partial** and **28 planned** page equivalents out of **46**. The vault catalogues everything; the binary does not yet implement everything. This table is the contract for closing the gap.
 
 ## Page parity
 
@@ -45,7 +45,7 @@ tags: ["twindesk", "migration", "parity"]
 | [[02 UI/Pages/biounlock - Phone unlock\|Phone unlock]] | `biounlock` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 6 |
 | [[02 UI/Pages/home - Home\|Home]] | `home` | `partial` | Native dashboard with a customizable card deck (reorder, hide/show; Ctrl+E), quick actions and live memory. Upstream add/resize cards and arbitrary embedded settings cards are not yet ported. | 3 |
 | [[02 UI/Pages/ios-mirror - Mirroring\|Mirroring]] | `ios-mirror` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
-| [[02 UI/Pages/iossign - TwinDesk iPhone\|TwinDesk iPhone]] | `iossign` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 6 |
+| [[02 UI/Pages/iossign - TwinDesk iPhone\|TwinDesk iPhone]] | `iossign` | `partial` | Native TwinDesk iPhone page: QR code to open the built-in Web companion on iPhone/iPad, the three upstream iPhone paths with honest status, and the missing-feature list. ANCS, the iOS app bridge and Apple-ID signing/installing are not yet ported. | 6 |
 | [[02 UI/Pages/media - Photos\|Photos]] | `media` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
 | [[02 UI/Pages/meshmgr - Mesh manager\|Mesh manager]] | `meshmgr` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 6 |
 | [[02 UI/Pages/messages - Messages\|Messages]] | `messages` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |

@@ -9,6 +9,7 @@ pub mod drop;
 pub mod explore;
 pub mod files;
 pub mod home;
+pub mod iphone;
 pub mod mesh;
 pub mod notifications;
 pub mod phone;
@@ -36,6 +37,7 @@ pub enum Page {
     Rezume,
     Web,
     Mesh,
+    Iphone,
     Terminal,
     Roadmap,
     Debug,
@@ -48,7 +50,7 @@ pub const NAV_GROUPS: &[(&str, &[Page])] = &[
     ("Devices", &[Page::Devices, Page::Phone, Page::Drop]),
     ("Screen & Input", &[Page::Screen]),
     ("Share", &[Page::Clipboard, Page::Files, Page::Notifications, Page::Rezume, Page::Terminal]),
-    ("Web & Mesh", &[Page::Web, Page::Mesh, Page::Roadmap]),
+    ("Web & Mesh", &[Page::Web, Page::Mesh, Page::Iphone, Page::Roadmap]),
     ("System", &[Page::Debug, Page::Settings, Page::About]),
 ];
 
@@ -60,7 +62,7 @@ impl Page {
         match self {
             Page::Home => "home", Page::Connection => "connection", Page::Explore => "explore",
             Page::Devices => "devices", Page::Phone => "phone", Page::Drop => "drop", Page::Screen => "screen",
-            Page::Clipboard => "clipboard", Page::Files => "files", Page::Notifications => "notifications", Page::Rezume => "rezume", Page::Web => "web", Page::Mesh => "multi",
+            Page::Clipboard => "clipboard", Page::Files => "files", Page::Notifications => "notifications", Page::Rezume => "rezume", Page::Web => "web", Page::Mesh => "multi", Page::Iphone => "iossign",
             Page::Terminal => "terminal", Page::Roadmap => "roadmap", Page::Debug => "debug", Page::Settings => "general", Page::About => "about",
         }
     }
@@ -68,7 +70,7 @@ impl Page {
         match self {
             Page::Home => "Home", Page::Connection => "Connection", Page::Explore => "Explore",
             Page::Devices => "Devices", Page::Phone => "Phone", Page::Drop => "Drop", Page::Screen => "Screen",
-            Page::Clipboard => "Clipboard", Page::Files => "File Sharing", Page::Notifications => "Notifications", Page::Rezume => "ReZume", Page::Web => "TwinDesk Web", Page::Mesh => "Mesh",
+            Page::Clipboard => "Clipboard", Page::Files => "File Sharing", Page::Notifications => "Notifications", Page::Rezume => "ReZume", Page::Web => "TwinDesk Web", Page::Mesh => "Mesh", Page::Iphone => "TwinDesk iPhone",
             Page::Terminal => "Terminal", Page::Roadmap => "Roadmap", Page::Debug => "Diagnostics", Page::Settings => "Settings", Page::About => "About",
         }
     }
@@ -87,6 +89,7 @@ impl Page {
             Page::Rezume => "Pick up where you left off on the other computer.",
             Page::Web => "Join from any browser on your network — basic status and Drop.",
             Page::Mesh => "Every device on one desk — topology now, simultaneous mesh later.",
+            Page::Iphone => "Join an iPhone or iPad — QR to TwinDesk Web now; ANCS and the app are planned.",
             Page::Terminal => "Run commands on this computer or the connected one.",
             Page::Roadmap => "TwinDesk Web, Mesh, phones and the road ahead.",
             Page::Debug => "Ports, paths, live memory and recent events for troubleshooting.",
@@ -98,7 +101,7 @@ impl Page {
         match self {
             Page::Home => "⌂", Page::Connection => "⇄", Page::Explore => "✦", Page::Devices => "▣", Page::Phone => "▯",
             Page::Drop => "✉", Page::Screen => "▤", Page::Clipboard => "❐", Page::Files => "⇧",
-            Page::Notifications => "●", Page::Rezume => "↪", Page::Web => "◍", Page::Mesh => "⁂", Page::Terminal => ">_", Page::Roadmap => "◎",
+            Page::Notifications => "●", Page::Rezume => "↪", Page::Web => "◍", Page::Mesh => "⁂", Page::Iphone => "◉", Page::Terminal => ">_", Page::Roadmap => "◎",
             Page::Debug => "✚", Page::Settings => "⚙", Page::About => "ⓘ",
         }
     }
@@ -117,6 +120,7 @@ impl Page {
             Page::Rezume => Color32::from_rgb(0xbf, 0x5a, 0xf2),
             Page::Web => Color32::from_rgb(0x30, 0xd5, 0xc8),
             Page::Mesh => Color32::from_rgb(0xbf, 0x5a, 0xf2),
+            Page::Iphone => Color32::from_rgb(0xff, 0x37, 0x5f),
             Page::Terminal => Color32::from_rgb(0x30, 0xd1, 0x58),
             Page::Roadmap => Color32::from_rgb(0xbf, 0x5a, 0xf2),
             Page::Debug => Color32::from_rgb(0x64, 0xd2, 0xff),
