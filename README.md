@@ -11,6 +11,7 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 | `screenshots/` | Screenshots of all 13 native pages (1200×800) |
 | `tools/` | Reproducible scripts: inventory extraction, vault build, catalog sync, progress refresh |
 | `vault_data/inventory.json` | Machine-readable inventory behind the vault and the native Explore page |
+| `VERSIONING.md` | Version policy: PATCH for fixes/small batches, MINOR for meaningful feature areas, 1.0.0 only at full parity |
 
 ## Quick start
 

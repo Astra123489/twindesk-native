@@ -1,0 +1,32 @@
+# Versioning policy
+
+TwinDesk Native uses `0.MINOR.PATCH` while it is pre-1.0 (parity incomplete). Versions are bumped **only for shipped releases that matter**, not for every small edit.
+
+## Bump rules
+
+| Bump | When | Examples |
+|---|---|---|
+| **MAJOR** (`1.0.0`, `2.0.0`) | Breaking compatibility or a product milestone | `1.0.0` only when the parity matrix has no `planned` pages and the core flows are verified against real peers |
+| **MINOR** (`0.8.0`, `0.9.0`) | A meaningful feature batch or new capability/protocol/page | TLS transport (`0.3.0`), Web companion (`0.4.0`), two-way Drive sync (`0.6.0`), simultaneous Mesh, scrcpy mirroring, ANCS |
+| **PATCH** (`0.7.3`) | Fixes, small UX improvements, maintenance, docs; several small items may be batched into one patch | search filters, extra buttons, quick actions, Web counters |
+
+## Current line
+
+- **0.7.2** — current release (Batch C: Web JSON APIs, settings export/import, Home reset layout, Drop search).
+- **Next expected minor:** `0.8.0` for the first substantive Batch D/E item (e.g., simultaneous multi-peer Mesh or real Android scrcpy/ANCS bridge). Small fixes accumulated before then can ship as `0.7.3` if a build is needed.
+- **1.0.0** — reserved for complete parity: no `planned` rows in `TwinDesk-Vault/04 Migration/Parity Matrix.md`, plus end-to-end verification against real devices.
+
+## Rules of thumb
+
+1. If the release only fixes or polishes existing features → **PATCH**.
+2. If it adds a capability a user would notice as a new feature area, or changes the protocol/storage in a compatible way → **MINOR**.
+3. If it breaks stored data or protocol compatibility, or reaches full parity → **MAJOR**.
+4. Don't bump the version for docs-only or vault-only commits; bump when a new binary is built and pushed.
+5. Batch small changes: one version per meaningful release, not one per change.
+
+## Where the version lives
+
+- `native/Cargo.toml` (`version`)
+- `native/src/pages/roadmap.rs` (`vX.Y.Z · NATIVE CORE` badge and phase notes)
+- `reports/*.md`, `README.md`, `TwinDesk-Vault/00 Start Here.md`, `Progress.md`
+- Keep them in sync with `tools/update_progress.py` and the build/push batch.
