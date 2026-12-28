@@ -17,6 +17,7 @@ impl TwinDeskApp {
         let mut remove_idx: Option<usize> = None;
         let mut flick_idx: Option<usize> = None;
         let mut choose_flick = false;
+        let mut choose_folder = false;
         let mut send_peer = false;
         let mut send_self = false;
         let mut cancel_id: Option<String> = None;
@@ -90,6 +91,9 @@ impl TwinDeskApp {
                 }
                 if theme::button(ui, &p, "Send to this PC (test)", false, false).on_hover_text("Copies the queued files into the Received folder — useful for trying the queue without a peer.").clicked() {
                     send_self = true;
+                }
+                if active.is_some() && theme::button(ui, &p, "Send folder…", false, false).on_hover_text("Pick a folder and send all its files recursively (max 200) to the connected computer").clicked() {
+                    choose_folder = true;
                 }
                 if !pending.is_empty() && theme::button(ui, &p, "Clear queue", false, false).clicked() {
                     clear_queue = true;
@@ -191,6 +195,11 @@ impl TwinDeskApp {
         if choose_flick {
             if let Some(paths) = rfd::FileDialog::new().set_title("Choose files to Flick").pick_files() {
                 self.flick_files(paths);
+            }
+        }
+        if choose_folder {
+            if let Some(dir) = rfd::FileDialog::new().set_title("Choose a folder to send").pick_folder() {
+                self.send_folder_to_peer(dir);
             }
         }
         if let Some(i) = remove_idx {

@@ -27,7 +27,7 @@ Send files and folders between your devices, or share a folder.
 
 ## Native TwinDesk status
 
-**Partial** — Native file picker, drag-and-drop queue, chunked transfer to native peers, local receive-folder test copy, pause/cancel and transfer list. Flick quick-send with a native fly-across animation and Choose & Flick exists; edge-throw gesture from OS drag, draggable shelf items, Drive, QR share, shared folders, Explorer integration and resume are not yet ported.
+**Partial** — Native file picker, drag-and-drop queue, chunked transfer to native peers, local receive-folder test copy, pause/cancel and transfer list. Flick quick-send with a native fly-across animation, Choose & Flick and Send folder (recursive, up to 200 files) exist; edge-throw gesture from OS drag, draggable shelf items, Drive sync, QR share, Explorer integration and resume are not yet ported.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

@@ -644,6 +644,42 @@ impl TwinDeskApp {
         self.toast(format!("Flicked {n} file(s) to {peer}"));
     }
 
+    /// Collect files under a folder recursively (deterministic order, capped).
+    pub(crate) fn collect_folder_files(dir: &std::path::Path, out: &mut Vec<PathBuf>, max: usize) {
+        if out.len() >= max { return; }
+        let rd = match std::fs::read_dir(dir) { Ok(r) => r, Err(_) => return };
+        let mut entries: Vec<_> = rd.flatten().collect();
+        entries.sort_by_key(|e| e.file_name());
+        for e in entries {
+            if out.len() >= max { break; }
+            let p = e.path();
+            match e.file_type() {
+                Ok(ft) if ft.is_dir() => Self::collect_folder_files(&p, out, max),
+                Ok(ft) if ft.is_file() => out.push(p),
+                _ => {}
+            }
+        }
+    }
+
+    /// Send every file in a folder (recursively, max 200) to the connected peer.
+    pub(crate) fn send_folder_to_peer(&mut self, dir: PathBuf) {
+        if !self.connected() {
+            self.toast("Connect a computer to send a folder");
+            return;
+        }
+        let mut files = Vec::new();
+        Self::collect_folder_files(&dir, &mut files, 200);
+        if files.is_empty() {
+            self.toast("That folder has no files");
+            return;
+        }
+        let n = self.send_files_to_peer(files);
+        let name = dir.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| dir.display().to_string());
+        self.data.push_activity("files", format!("Sending folder {name} ({n} files)"));
+        self.save();
+        self.toast(format!("Sending {n} file(s) from {name}"));
+    }
+
     /// Queue paths and send them to the connected peer right away (used by the Send button).
     pub(crate) fn send_files_to_peer(&mut self, paths: Vec<PathBuf>) -> usize {
         let mut count = 0usize;
@@ -1209,3 +1245,26 @@ fn make_tray() -> Result<tray_icon::TrayIcon, String> {
 // Allow dead code for helper kept for future pages.
 #[allow(dead_code)]
 fn _unused(p: &Palette) -> Color32 { p.card }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn collects_folder_files_recursively_with_cap() {
+        let dir = std::env::temp_dir().join(format!("tdn-folder-{}", now_ms()));
+        std::fs::create_dir_all(dir.join("sub")).unwrap();
+        std::fs::write(dir.join("b.txt"), b"b").unwrap();
+        std::fs::write(dir.join("a.txt"), b"a").unwrap();
+        std::fs::write(dir.join("sub").join("c.txt"), b"c").unwrap();
+        let mut out = Vec::new();
+        TwinDeskApp::collect_folder_files(&dir, &mut out, 200);
+        let names: Vec<String> = out.iter().map(|p| p.file_name().unwrap().to_string_lossy().to_string()).collect();
+        assert_eq!(names, vec!["a.txt", "b.txt", "c.txt"]);
+        let mut capped = Vec::new();
+        TwinDeskApp::collect_folder_files(&dir, &mut capped, 2);
+        assert_eq!(capped.len(), 2);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
