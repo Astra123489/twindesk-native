@@ -1,6 +1,6 @@
 # TwinDesk Native — parity & migration report
 
-**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.5.4
+**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.5.5
 
 ## 1. What was delivered
 
@@ -33,7 +33,7 @@
 **Working native functionality (tested):**
 - LAN UDP discovery, connect by address, 6-digit pairing, persistent paired peers, reconnect (native↔native).
 - Clipboard: live text and PNG image capture (500 ms poll), history (50) with replayable image entries (5 × 2 MB), pin, copy, delete, clear, text + image sync with echo guard, auto-apply received copies, excluded-app filter, 16/64/256 KB text limit.
-- Files: picker + window drag-and-drop, queue, 128 KB chunked transfer, progress, cancel, local copy test, Received folder, Flick quick-send with a native fly-across animation, Choose & Flick, auto-send on drop and Send folder (recursive, ≤ 200 files).
+- Files: picker + window drag-and-drop, queue, 128 KB chunked transfer, progress, cancel, local copy test, Received folder, Flick quick-send with a native fly-across animation, Choose & Flick, auto-send on drop and Send folder (recursive, ≤ 200 files) and basic one-way TwinDesk Drive push.
 - Drop chat persisted locally; in-app notification center + activity timeline; local GDI screen preview; local shell runner + remote command execution over the peer session; customizable Home card deck (reorder/hide, Ctrl+E); Diagnostics page; native Windows toast notifications; remote screen preview frames over TLS + opt-in remote mouse/text control; explicit ReZume handoff; SSH mode via system OpenSSH; basic TwinDesk Web (HTTPS + access token) status/Drop/clipboard text/Received downloads/upload; Android ADB groundwork; Mesh topology page; iPhone QR/join page; tray icon, close-to-tray, autostart; theme/accent.
 
 **Not yet ported (see parity matrix for per-page notes):** remote screen/input (H.264/H.265, tdv2, virtual display), remote terminal (SSH), ReZume, Android/iOS bridges, ANCS, calls/texts, mirroring, phone apps, photos/files/mount, remote/Deck, audio/mic, camera/webcam, gamepad, TwinDesk Web, Mesh, AirPlay/SMB, Login & UAC, Phone unlock, plugins, local API/MCP/CLI, auto-update, 18 languages, full Settings.

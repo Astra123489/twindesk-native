@@ -24,6 +24,9 @@ impl TwinDeskApp {
         let mut clear_done = false;
         let mut open_received = false;
         let mut change_received = false;
+        let mut choose_drive = false;
+        let mut sync_drive = false;
+        let mut open_drive = false;
 
         // Send card
         theme::card_frame(&p).show(ui, |ui| {
@@ -165,6 +168,35 @@ impl TwinDeskApp {
         });
         ui.add_space(12.0);
 
+        // TwinDesk Drive (basic, one-way push)
+        let drive_dir = self.data.settings.drive_dir.clone();
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    theme::section_title(ui, &p, "TwinDesk Drive (basic)", Some("One folder you keep in sync by hand. Sync now pushes every file in the folder (recursive, max 200) to the connected computer's Received folder."));
+                });
+                ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                    theme::badge(ui, &p, "ONE-WAY PUSH · NO MERGE YET", p.warn);
+                });
+            });
+            egui::Frame::new().fill(p.inset).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(8)).inner_margin(Margin::symmetric(10, 8)).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.label(RichText::new(if drive_dir.is_empty() { "No Drive folder chosen yet.".to_string() } else { drive_dir.clone() }).size(12.5).color(if drive_dir.is_empty() { p.muted } else { p.text }).monospace());
+            });
+            ui.add_space(8.0);
+            ui.horizontal_wrapped(|ui| {
+                if theme::button(ui, &p, "Choose folder…", false, false).clicked() { choose_drive = true; }
+                let can_sync = !drive_dir.is_empty() && active.is_some();
+                let btn = egui::Button::new(RichText::new(if active.is_some() { "Sync now" } else { "Connect to sync" }).size(13.0).color(if can_sync { p.on_accent } else { p.faint }).strong()).fill(if can_sync { p.accent } else { p.card_hi }).stroke(if can_sync { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 30.0));
+                if ui.add_enabled(can_sync, btn).clicked() { sync_drive = true; }
+                if !drive_dir.is_empty() && theme::button(ui, &p, "Open folder", false, false).clicked() { open_drive = true; }
+            });
+            ui.add_space(4.0);
+            ui.label(RichText::new("Still to port for full Drive: two-way diff/merge on connect, conflict copies, deletions to Trash/Recycle Bin, offline index, per-device shared folders, phone sync.").size(11.5).color(p.faint));
+        });
+        ui.add_space(12.0);
+
         // Received folder
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -250,6 +282,30 @@ impl TwinDeskApp {
             }
             self.data.transfers.truncate(50);
             self.save();
+        }
+        if choose_drive {
+            if let Some(dir) = rfd::FileDialog::new().set_title("Choose the TwinDesk Drive folder").pick_folder() {
+                self.data.settings.drive_dir = dir.to_string_lossy().to_string();
+                self.data.push_activity("files", format!("Drive folder set: {}", dir.display()));
+                self.save();
+                self.toast("Drive folder saved");
+            }
+        }
+        if sync_drive {
+            let dir = std::path::PathBuf::from(self.data.settings.drive_dir.clone());
+            if dir.is_dir() {
+                let before = self.data.activity.len();
+                self.send_folder_to_peer(dir);
+                if self.data.activity.len() > before {
+                    self.data.push_activity("files", "Drive sync (one-way push) finished queueing");
+                    self.save();
+                }
+            } else {
+                self.toast("Drive folder is missing — choose it again");
+            }
+        }
+        if open_drive {
+            crate::store::open_folder(&std::path::PathBuf::from(self.data.settings.drive_dir.clone()));
         }
         if open_received {
             crate::store::open_folder(&received_dir);

@@ -101,6 +101,8 @@ pub struct Settings {
     #[serde(default)]
     pub rezume_enabled: bool,
     #[serde(default)]
+    pub drive_dir: String,
+    #[serde(default)]
     pub web_enabled: bool,
     #[serde(default = "d_web_port")]
     pub web_port: u16,
@@ -158,6 +160,7 @@ impl Default for Settings {
             screen_share: false,
             allow_remote_control: false,
             rezume_enabled: false,
+            drive_dir: String::new(),
             web_enabled: false,
             web_port: d_web_port(),
             web_https: true,
