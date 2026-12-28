@@ -50,7 +50,7 @@ Complete inventory of the **46 canonical page registrations** found in the Windo
 | 34 | [[02 UI/Pages/notifications - Notifications\|Notifications]] | `notifications` | Share | See one computer’s notifications on the other. | 29 | `partial` |
 | 35 | [[02 UI/Pages/terminal - Terminal\|Terminal]] | `terminal` | Share | Open a terminal on the other computer. | 26 | `partial` |
 | 36 | [[02 UI/Pages/activity - Activity\|Activity]] | `activity` | Share | Clipboard, notifications, files and calls, newest first. | 15 | `planned` |
-| 37 | [[02 UI/Pages/multi - Multi-device\|Multi-device]] | `multi` | Multi-device | Several computers and phones connected at once | 9 | `planned` |
+| 37 | [[02 UI/Pages/multi - Multi-device\|Multi-device]] | `multi` | Multi-device | Several computers and phones connected at once | 9 | `partial` |
 | 38 | [[02 UI/Pages/meshmgr - Mesh manager\|Mesh manager]] | `meshmgr` | Multi-device | The computers that accepted this one as their manager | 78 | `planned` |
 | 39 | [[02 UI/Pages/web - TwinDesk Web\|TwinDesk Web]] | `web` | Multi-device | Use an iPhone, iPad or any device with a web browser with this computer: no app to install. Pair it once with the QR code. | 271 | `partial` |
 | 40 | [[02 UI/Pages/airplay - AirPlay & SMB\|AirPlay & SMB]] | `airplay` | Multi-device | This computer’s shared folder in the Files app on an iPhone or iPad, and AirPlay. | 271 | `planned` |
@@ -64,8 +64,8 @@ Complete inventory of the **46 canonical page registrations** found in the Windo
 ## Native coverage at a glance
 
 - **Working native equivalents:** 2 / 46
-- **Partial native equivalents:** 14 / 46
-- **Planned (catalogued, not yet ported):** 30 / 46
+- **Partial native equivalents:** 15 / 46
+- **Planned (catalogued, not yet ported):** 29 / 46
 
 > [!warning] Honest parity statement
 > The native app is a working low-RAM core, **not a complete 1:1 replacement** for TwinDesk 3.6.3. Everything is catalogued, but phone bridges, remote screen/input transport, audio, camera, Mesh, plugins and OS integrations still need to be ported. See [[04 Migration/Parity Matrix]].

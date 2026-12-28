@@ -33,6 +33,7 @@ fn parse_page(s: &str) -> Option<Page> {
         "notifications" | "notifs" => Some(Page::Notifications),
         "rezume" => Some(Page::Rezume),
         "web" => Some(Page::Web),
+        "mesh" | "multi" => Some(Page::Mesh),
         "terminal" | "term" => Some(Page::Terminal),
         "roadmap" => Some(Page::Roadmap),
         "debug" | "diagnostics" => Some(Page::Debug),

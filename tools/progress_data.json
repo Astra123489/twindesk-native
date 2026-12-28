@@ -17,7 +17,7 @@
       "weight": 25,
       "percent": 100,
       "status": "done",
-      "note": "Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.4.4) built, tested (14 tests) and benchmarked at 73.0 MB WS / 83.6 MB private / 1 process."
+      "note": "Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.4.5) built, tested (14 tests) and benchmarked at 73.0 MB WS / 83.6 MB private / 1 process."
     },
     {
       "id": "2",
@@ -47,9 +47,9 @@
       "id": "5",
       "name": "Phones, web, audio & camera",
       "weight": 12,
-      "percent": 52,
+      "percent": 58,
       "status": "planned",
-      "note": "Basic TwinDesk Web (status + Drop), Android ADB discovery/wireless connect, device info, screen snapshots, phone file browsing, pull, upload and guarded delete started. Android app bridge, live mirroring, iPhone/ANCS, full Web, Mesh, audio/camera, gamepad and Deck remain."
+      "note": "Basic TwinDesk Web (status + Drop), ADB discovery/wireless connect, device info, screen snapshots, phone files browse/pull/upload/delete and a Mesh topology/switching page started. Android app bridge, live mirroring, iPhone/ANCS, full Web, simultaneous Mesh, audio/camera, gamepad and Deck remain."
     },
     {
       "id": "6",

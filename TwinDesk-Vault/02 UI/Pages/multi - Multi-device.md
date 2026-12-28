@@ -4,13 +4,13 @@ id: "multi"
 title: "Multi-device"
 group: "Multi-device"
 source: "upstream/windows/ui-multi.js#L6"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "multi-device"]
 ---
 
 # Multi-device (`multi`)
 
-> **Group:** Multi-device · **Source:** `upstream/windows/ui-multi.js` line 6 · **Native status:** `planned`
+> **Group:** Multi-device · **Source:** `upstream/windows/ui-multi.js` line 6 · **Native status:** `partial`
 
 ## What it is
 
@@ -25,7 +25,7 @@ Several computers and phones connected at once
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native Mesh page: multi-device topology overview (this computer, active peer, paired/nearby counts) with Connect/Disconnect switching between paired computers and the full Mesh feature catalogue. Simultaneous N-peer sessions, shared pointer map, one clipboard/notification pool and mesh managers are not yet ported.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

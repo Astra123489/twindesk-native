@@ -835,6 +835,7 @@ impl TwinDeskApp {
             Page::Notifications => self.page_notifications(ui),
             Page::Rezume => self.page_rezume(ui),
             Page::Web => self.page_web(ui),
+            Page::Mesh => self.page_mesh(ui),
             Page::Terminal => self.page_terminal(ui),
             Page::Roadmap => self.page_roadmap(ui),
             Page::Debug => self.page_diagnostics(ui),
