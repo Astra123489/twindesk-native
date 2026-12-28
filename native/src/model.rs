@@ -100,6 +100,12 @@ pub struct Settings {
     pub allow_remote_control: bool,
     #[serde(default)]
     pub rezume_enabled: bool,
+    #[serde(default)]
+    pub ssh_host: String,
+    #[serde(default)]
+    pub ssh_user: String,
+    #[serde(default = "d_ssh_port")]
+    pub ssh_port: u16,
     #[serde(default = "d_home_cards")]
     pub home_cards: Vec<String>,
     #[serde(default)]
@@ -116,6 +122,7 @@ fn d_home_cards() -> Vec<String> { default_home_cards() }
 fn d_theme() -> String { "dark".into() }
 fn d_accent() -> String { "blue".into() }
 fn d_true() -> bool { true }
+fn d_ssh_port() -> u16 { 22 }
 fn d_tcp() -> u16 { 47801 }
 fn d_udp() -> u16 { 47800 }
 
@@ -142,6 +149,9 @@ impl Default for Settings {
             screen_share: false,
             allow_remote_control: false,
             rezume_enabled: false,
+            ssh_host: String::new(),
+            ssh_user: String::new(),
+            ssh_port: 22,
             home_cards: default_home_cards(),
             home_hidden: Vec::new(),
         }

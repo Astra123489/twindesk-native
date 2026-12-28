@@ -33,5 +33,5 @@ pub enum AppEvent {
     Net(NetEvent),
     ClipboardLocal(String),
     ClipboardLocalImage(ClipImage),
-    TerminalDone { command: String, output: String, code: i32, remote: bool },
+    TerminalDone { command: String, output: String, code: i32, remote: bool, ssh: bool },
 }

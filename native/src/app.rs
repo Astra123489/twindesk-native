@@ -46,6 +46,7 @@ pub struct TermLine {
     pub code: i32,
     pub ts: i64,
     pub remote: bool,
+    pub ssh: bool,
 }
 
 enum Action {
@@ -96,6 +97,7 @@ pub struct TwinDeskApp {
     pub(crate) show_licenses: bool,
     pub(crate) home_edit: bool,
     pub(crate) term_remote: bool,
+    pub(crate) term_ssh: bool,
     pub(crate) term_pending_remote: Option<String>,
     pub(crate) flick_anim: Option<(String, Instant)>,
     pub(crate) remote_control: bool,
@@ -187,7 +189,7 @@ impl TwinDeskApp {
             term_input: String::new(), term_log: Vec::new(), term_running: false, drop_input: String::new(),
             palette_open: false, palette_query: String::new(), palette_focus: false,
             explore_query: String::new(), explore_status: "all".into(), toast: None, show_licenses: false,
-            home_edit: false, term_remote: false, term_pending_remote: None, flick_anim: None,
+            home_edit: false, term_remote: false, term_ssh: false, term_pending_remote: None, flick_anim: None,
             remote_control: false, remote_text: String::new(),
             last_ip: platform::local_ip(), tray, icon_tex, opts: Options { hidden: opts.hidden, ..opts },
             frames: 0, screenshot_taken: false, quitting: false,
@@ -327,9 +329,9 @@ impl TwinDeskApp {
                     self.data.push_activity("clipboard", format!("Copied an image {}×{}", img.width, img.height));
                     self.save();
                 }
-                AppEvent::TerminalDone { command, output, code, remote } => {
+                AppEvent::TerminalDone { command, output, code, remote, ssh } => {
                     self.term_running = false;
-                    self.term_log.push(TermLine { command, output, code, ts: now_ms(), remote });
+                    self.term_log.push(TermLine { command, output, code, ts: now_ms(), remote, ssh });
                     if self.term_log.len() > 30 {
                         self.term_log.remove(0);
                     }
@@ -437,7 +439,7 @@ impl TwinDeskApp {
                 self.term_running = false;
                 self.term_pending_remote = None;
                 let out = if ok { output } else { format!("{output}") };
-                self.term_log.push(TermLine { command, output: out, code, ts: now_ms(), remote: true });
+                self.term_log.push(TermLine { command, output: out, code, ts: now_ms(), remote: true, ssh: false });
                 if self.term_log.len() > 30 {
                     self.term_log.remove(0);
                 }

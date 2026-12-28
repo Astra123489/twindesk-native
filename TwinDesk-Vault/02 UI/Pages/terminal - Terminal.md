@@ -30,7 +30,7 @@ Open a terminal on the other computer.
 
 ## Native TwinDesk status
 
-**Partial** — Local cmd /C runner and remote command execution over the native peer session (opt-in on the target). Upstream passwordless SSH terminal and interactive remote PTY remain.
+**Partial** — Three modes: local shell, remote commands over the TLS peer session (opt-in on target), and SSH through the system OpenSSH client with saved host/user/port. Automatic sshd/key setup, passwordless twindesk alias and an interactive PTY remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 
