@@ -29,7 +29,7 @@ Copy on one computer, paste on the other.
 
 ## Native TwinDesk status
 
-**Partial** — Live text and PNG image capture/sync, history with pin/copy/delete/clear, max text size and excluded-app filter. Image history is placeholder-only; encrypted history, per-app queueing and queue-while-away remain.
+**Partial** — Live text and PNG image capture/sync, history with pin/copy/delete/clear, max text size and excluded-app filter. Up to 5 recent images (PNG ≤ 2 MB each) are stored replayable; larger images are live-only. Encrypted history, per-app queueing and queue-while-away remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

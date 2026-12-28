@@ -85,7 +85,11 @@ impl TwinDeskApp {
                                 ui.horizontal(|ui| {
                                     ui.label(RichText::new(format!("{} · {}", item.source, fmt_ago(item.ts))).size(11.0).color(p.faint));
                                     if item.kind == "image" {
-                                        ui.label(RichText::new("· image (live only)").size(11.0).color(p.warn));
+                                        if item.image_png.is_some() {
+                                            ui.label(RichText::new("· image (replayable)").size(11.0).color(p.good));
+                                        } else {
+                                            ui.label(RichText::new("· image (live only)").size(11.0).color(p.warn));
+                                        }
                                     } else {
                                         ui.label(RichText::new(format!("· {} chars", item.text.chars().count())).size(11.0).color(p.faint));
                                     }
@@ -95,8 +99,8 @@ impl TwinDeskApp {
                                 if theme::button(ui, &p, "Delete", false, true).clicked() {
                                     del_idx = Some(i);
                                 }
-                                if item.kind == "image" {
-                                    theme::badge(ui, &p, "IMAGE", p.warn);
+                                if item.kind == "image" && item.image_png.is_none() {
+                                    theme::badge(ui, &p, "IMAGE · LIVE ONLY", p.warn);
                                 } else if theme::button(ui, &p, "Copy", true, false).clicked() {
                                     copy_idx = Some(i);
                                 }
@@ -111,7 +115,7 @@ impl TwinDeskApp {
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Settings", Some("Images cross live (PNG, up to 10 MB) and are applied to the clipboard, but image history entries are placeholders and cannot be re-copied. Encrypted persistent history and queue-while-away are still planned."));
+            theme::section_title(ui, &p, "Settings", Some("Images cross live (PNG, up to 10 MB) and are applied to the clipboard. The 5 most recent images up to 2 MB each are kept as PNG and can be copied back from the list; larger ones are live-only. Encrypted persistent history and queue-while-away are still planned."));
             ui.horizontal(|ui| {
                 let mut auto = self.data.settings.clipboard_auto_apply;
                 if theme::toggle(ui, &p, &mut auto, true) {
@@ -151,7 +155,25 @@ impl TwinDeskApp {
 
         if let Some(i) = copy_idx {
             if let Some(item) = items.get(i) {
-                if item.kind != "image" {
+                if item.kind == "image" {
+                    if let Some(hex) = &item.image_png {
+                        match crate::net::hex_decode(hex).ok().and_then(|bytes| image::load_from_memory(&bytes).ok()) {
+                            Some(dec) => {
+                                let rgba = dec.to_rgba8();
+                                let (w, h) = rgba.dimensions();
+                                match self.clip.set_image(w as usize, h as usize, rgba.as_raw()) {
+                                    Ok(_) => {
+                                        self.data.push_activity("clipboard", format!("Image {w}×{h} copied from history"));
+                                        self.save();
+                                        self.toast("Image copied to clipboard");
+                                    }
+                                    Err(e) => self.toast(format!("Could not set image: {e}")),
+                                }
+                            }
+                            None => self.toast("Stored image could not be decoded"),
+                        }
+                    }
+                } else {
                     let text = item.text.clone();
                     self.copy_text(&text, true);
                     self.toast("Copied to clipboard");

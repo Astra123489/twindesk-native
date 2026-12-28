@@ -207,6 +207,9 @@ pub struct ClipItem {
     pub source: String,
     #[serde(default = "d_text_kind")]
     pub kind: String,
+    /// PNG bytes as hex for replayable image history entries (None for text or oversized images).
+    #[serde(default)]
+    pub image_png: Option<String>,
 }
 
 fn d_local() -> String { "local".into() }
@@ -346,7 +349,7 @@ impl StoreData {
             self.clipboard.insert(0, item.clone());
             return Some(item);
         }
-        let item = ClipItem { id: new_id("c"), text: text.to_string(), ts: now_ms(), pinned: false, source: source.to_string(), kind: "text".into() };
+        let item = ClipItem { id: new_id("c"), text: text.to_string(), ts: now_ms(), pinned: false, source: source.to_string(), kind: "text".into(), image_png: None };
         self.clipboard.insert(0, item.clone());
         // keep pinned + newest `limit`
         let mut unpinned_seen = 0;
@@ -362,9 +365,9 @@ impl StoreData {
     }
 
     /// Record an image clipboard item as a non-replayable placeholder (images are not persisted in history in v0.2).
-    pub fn add_clip_image(&mut self, width: usize, height: usize, source: &str, limit: usize) -> ClipItem {
+    pub fn add_clip_image(&mut self, width: usize, height: usize, source: &str, limit: usize, png_hex: Option<String>) -> ClipItem {
         let label = format!("Image {width}×{height}");
-        let item = ClipItem { id: new_id("c"), text: label, ts: now_ms(), pinned: false, source: source.to_string(), kind: "image".into() };
+        let item = ClipItem { id: new_id("c"), text: label, ts: now_ms(), pinned: false, source: source.to_string(), kind: "image".into(), image_png: png_hex };
         self.clipboard.insert(0, item.clone());
         let mut unpinned_seen = 0;
         self.clipboard.retain(|c| {
@@ -373,6 +376,16 @@ impl StoreData {
             } else {
                 unpinned_seen += 1;
                 unpinned_seen <= limit
+            }
+        });
+        // Keep at most 5 unpinned replayable image entries so the JSON store stays small.
+        let mut images = 0;
+        self.clipboard.retain(|c| {
+            if c.kind == "image" && !c.pinned {
+                images += 1;
+                images <= 5
+            } else {
+                true
             }
         });
         item

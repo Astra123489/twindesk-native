@@ -17,7 +17,7 @@
       "weight": 25,
       "percent": 100,
       "status": "done",
-      "note": "Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.4.5) built, tested (14 tests) and benchmarked at 73.0 MB WS / 83.6 MB private / 1 process."
+      "note": "Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.4.6) built, tested (14 tests) and benchmarked at 73.0 MB WS / 83.6 MB private / 1 process."
     },
     {
       "id": "2",
@@ -31,9 +31,9 @@
       "id": "3",
       "name": "Desktop feature parity",
       "weight": 20,
-      "percent": 46,
+      "percent": 50,
       "status": "in progress",
-      "note": "Clipboard text + live images, filters, chunked files, Flick quick-send + animation, Windows toast notifications, Drop, customizable Home deck, Device Overview stats and Diagnostics work. Encrypted history, OS edge-throw, Drive/shared folders, phone notifications and full Overviews remain."
+      "note": "Clipboard text + live images with replayable image history (5 × 2 MB), excluded-app/size filters, chunked files, Flick quick-send + animation, Windows toasts, Drop, customizable Home deck, Device Overview stats and Diagnostics work. Encrypted history, OS edge-throw, Drive/shared folders, phone notifications and full Overviews remain."
     },
     {
       "id": "4",

@@ -340,7 +340,8 @@ impl TwinDeskApp {
                         self.save();
                         continue;
                     }
-                    self.data.add_clip_image(img.width, img.height, "This PC", 50);
+                    let png_hex = if img.png.len() <= 2 * 1024 * 1024 { Some(crate::net::hex_encode(&img.png)) } else { None };
+                    self.data.add_clip_image(img.width, img.height, "This PC", 50, png_hex);
                     if self.data.settings.clipboard_sync && self.connected() {
                         self.net.send_clip_image(img.width, img.height, &img.png);
                     }
@@ -468,7 +469,8 @@ impl TwinDeskApp {
                             }
                         }
                     }
-                    self.data.add_clip_image(width, height, &from, 50);
+                    let png_hex = if png.len() <= 2 * 1024 * 1024 { Some(crate::net::hex_encode(&png)) } else { None };
+                    self.data.add_clip_image(width, height, &from, 50, png_hex);
                     self.data.push_activity("clipboard", format!("Image {width}×{height} received from {from}{}", if applied { " and put on the clipboard" } else { "" }));
                     if self.data.settings.notifications_enabled {
                         self.data.notify("info", format!("Image clipboard from {from}"), format!("{width}×{height} picture"));
