@@ -164,6 +164,7 @@ impl TwinDeskApp {
             allow_remote_terminal: data.settings.allow_remote_terminal,
             allow_remote_control: data.settings.allow_remote_control,
             rezume_enabled: data.settings.rezume_enabled,
+            drive_dir: std::path::PathBuf::from(&data.settings.drive_dir),
             data_dir: paths.dir.clone(),
         }, tx.clone(), ctx.clone()).expect("failed to start network services");
         if data.settings.web_token.trim().is_empty() {
@@ -499,6 +500,18 @@ impl TwinDeskApp {
                         let _ = self.clip.set_text(&text);
                     }
                     self.data.push_activity("clipboard", format!("Clipboard received from {from}"));
+                    self.save();
+                }
+            }
+            NetEvent::DriveFileReceived { path, size, ok } => {
+                if ok {
+                    self.data.push_activity("files", format!("Drive synced {path} ({})", fmt_bytes(size)));
+                    if self.data.settings.notifications_enabled {
+                        self.data.notify("good", "Drive file synced", path.clone());
+                    }
+                    self.save();
+                } else {
+                    self.data.push_activity("warn", format!("Drive transfer incomplete: {path}"));
                     self.save();
                 }
             }

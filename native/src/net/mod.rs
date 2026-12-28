@@ -33,6 +33,13 @@ pub struct Announce {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct DriveEntry {
+    pub path: String,
+    pub size: u64,
+    pub mtime: u64,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "t", rename_all = "snake_case")]
 pub enum Wire {
     Hello { device_id: String, name: String, platform: String, version: String, tcp_port: u16 },
@@ -45,6 +52,11 @@ pub enum Wire {
     ScreenFrame { width: u32, height: u32, png: String },
     RemoteInput { kind: String, x: f32, y: f32, value: String },
     Rezume { kind: String, value: String, title: String },
+    DriveManifest { entries: Vec<DriveEntry>, reply: bool },
+    DriveRequest { path: String },
+    DriveFileStart { path: String, size: u64 },
+    DriveFileChunk { data: String },
+    DriveFileEnd,
     Drop { text: String },
     TerminalReq { id: String, command: String },
     TerminalRes { id: String, command: String, ok: bool, output: String, code: i32 },
@@ -88,6 +100,7 @@ pub struct NetShared {
     pub allow_remote_terminal: bool,
     pub allow_remote_control: bool,
     pub rezume_enabled: bool,
+    pub drive_dir: PathBuf,
     pub device_name: String,
     pub received_dir: PathBuf,
 }
@@ -104,6 +117,7 @@ pub struct NetStart {
     pub allow_remote_terminal: bool,
     pub allow_remote_control: bool,
     pub rezume_enabled: bool,
+    pub drive_dir: PathBuf,
     pub data_dir: PathBuf,
 }
 
@@ -219,6 +233,7 @@ impl NetHandle {
             allow_remote_terminal: cfg.allow_remote_terminal,
             allow_remote_control: cfg.allow_remote_control,
             rezume_enabled: cfg.rezume_enabled,
+            drive_dir: cfg.drive_dir,
             device_name: cfg.device_name.clone(),
             received_dir: cfg.received_dir,
         }));
@@ -285,6 +300,19 @@ impl NetHandle {
     pub fn set_allow_remote_terminal(&self, on: bool) { self.ctx.shared.lock().unwrap().allow_remote_terminal = on; }
     pub fn set_allow_remote_control(&self, on: bool) { self.ctx.shared.lock().unwrap().allow_remote_control = on; }
     pub fn set_rezume_enabled(&self, on: bool) { self.ctx.shared.lock().unwrap().rezume_enabled = on; }
+    pub fn set_drive_dir(&self, dir: PathBuf) { self.ctx.shared.lock().unwrap().drive_dir = dir; }
+
+    /// Start a two-way Drive sync: send our manifest; the peer replies with its own and requests missing/newer files.
+    pub fn start_drive_sync(&self) -> Result<(), String> {
+        let dir = self.ctx.shared.lock().unwrap().drive_dir.clone();
+        if dir.as_os_str().is_empty() || !dir.is_dir() {
+            return Err("Choose an existing Drive folder first".into());
+        }
+        let entries = scan_drive(&dir);
+        let n = entries.len();
+        self.ctx.send_wire(&Wire::DriveManifest { entries, reply: false })?;
+        Ok(())
+    }
     pub fn allow_remote_terminal(&self) -> bool { self.ctx.shared.lock().unwrap().allow_remote_terminal }
     pub fn set_received_dir(&self, dir: PathBuf) { self.ctx.shared.lock().unwrap().received_dir = dir; }
     pub fn is_paired(&self, id: &str) -> bool { self.ctx.shared.lock().unwrap().paired.iter().any(|p| p.id == id) }
@@ -721,6 +749,7 @@ fn handle_connection(c: Arc<Ctx>, tcp: TcpStream, outgoing: bool, code: Option<S
 
 fn read_loop(c: Arc<Ctx>, stream: Arc<Mutex<tls::ConnStream>>, peer_id: String) {
     let mut incoming: HashMap<String, (File, u64, u64, String)> = HashMap::new();
+    let mut drive_in: Option<(File, u64, u64, String)> = None;
     let mut buf: Vec<u8> = Vec::new();
     let reason;
     loop {
@@ -761,6 +790,72 @@ fn read_loop(c: Arc<Ctx>, stream: Arc<Mutex<tls::ConnStream>>, peer_id: String) 
                 };
                 if enabled {
                     c.emit(NetEvent::RezumeReceived { from, kind, value, title });
+                }
+            }
+            Wire::DriveManifest { entries, reply } => {
+                let dir = c.shared.lock().unwrap().drive_dir.clone();
+                if dir.as_os_str().is_empty() || !dir.is_dir() {
+                    // No Drive folder configured here: ignore the manifest.
+                } else {
+                    let local = scan_drive(&dir);
+                    for e in &entries {
+                        let need = match local.iter().find(|l| l.path == e.path) {
+                            None => true,
+                            Some(l) => e.mtime > l.mtime || (e.mtime == l.mtime && e.size != l.size && e.size > l.size),
+                        };
+                        if need {
+                            let _ = c.send_wire(&Wire::DriveRequest { path: e.path.clone() });
+                        }
+                    }
+                    if !reply {
+                        let _ = c.send_wire(&Wire::DriveManifest { entries: local, reply: true });
+                    }
+                }
+            }
+            Wire::DriveRequest { path } => {
+                let dir = c.shared.lock().unwrap().drive_dir.clone();
+                let target = match safe_drive_path(&dir, &path) { Some(t) if t.is_file() => t, _ => continue };
+                let size = fs::metadata(&target).map(|m| m.len()).unwrap_or(0);
+                let c2 = c.clone();
+                thread::spawn(move || {
+                    let mut f = match File::open(&target) { Ok(f) => f, Err(_) => return };
+                    if c2.send_wire(&Wire::DriveFileStart { path: path.clone(), size }).is_err() { return; }
+                    let mut buf = vec![0u8; CHUNK];
+                    loop {
+                        match f.read(&mut buf) {
+                            Ok(0) => break,
+                            Ok(n) => {
+                                if c2.send_wire(&Wire::DriveFileChunk { data: hex_encode(&buf[..n]) }).is_err() { return; }
+                            }
+                            Err(_) => return,
+                        }
+                    }
+                    let _ = c2.send_wire(&Wire::DriveFileEnd);
+                });
+            }
+            Wire::DriveFileStart { path, size } => {
+                let dir = c.shared.lock().unwrap().drive_dir.clone();
+                if let Some(target) = safe_drive_path(&dir, &path) {
+                    if let Some(parent) = target.parent() { let _ = fs::create_dir_all(parent); }
+                    match OpenOptions::new().create(true).write(true).truncate(true).open(&target) {
+                        Ok(f) => { drive_in = Some((f, 0, size, path)); }
+                        Err(e) => { drive_in = None; c.emit(NetEvent::Error(format!("Drive write failed: {e}"))); }
+                    }
+                } else {
+                    drive_in = None;
+                }
+            }
+            Wire::DriveFileChunk { data } => {
+                if let Some((f, received, _total, _path)) = drive_in.as_mut() {
+                    if let Ok(bytes) = hex_decode(&data) {
+                        if f.write_all(&bytes).is_ok() { *received += bytes.len() as u64; }
+                    }
+                }
+            }
+            Wire::DriveFileEnd => {
+                if let Some((mut f, received, total, path)) = drive_in.take() {
+                    let _ = f.flush();
+                    c.emit(NetEvent::DriveFileReceived { path, size: received, ok: received == total });
                 }
             }
             Wire::Drop { text } => {
@@ -835,6 +930,50 @@ fn read_loop(c: Arc<Ctx>, stream: Arc<Mutex<tls::ConnStream>>, peer_id: String) 
         let _ = fs::remove_file(&path);
     }
     c.clear_active(&peer_id, &reason);
+}
+
+/// Relative paths of files in a Drive folder (max 500), with size and mtime seconds.
+pub fn scan_drive(dir: &Path) -> Vec<DriveEntry> {
+    fn walk(base: &Path, dir: &Path, out: &mut Vec<DriveEntry>, max: usize) {
+        if out.len() >= max { return; }
+        let rd = match fs::read_dir(dir) { Ok(r) => r, Err(_) => return };
+        let mut items: Vec<_> = rd.flatten().collect();
+        items.sort_by_key(|e| e.file_name());
+        for e in items {
+            if out.len() >= max { break; }
+            let p = e.path();
+            match e.file_type() {
+                Ok(ft) if ft.is_dir() => {
+                    if e.file_name().to_string_lossy().starts_with('.') { continue; }
+                    walk(base, &p, out, max);
+                }
+                Ok(ft) if ft.is_file() => {
+                    if let Ok(md) = e.metadata() {
+                        let rel = p.strip_prefix(base).unwrap_or(&p).to_string_lossy().replace('\\', "/");
+                        let mtime = md.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0);
+                        out.push(DriveEntry { path: rel, size: md.len(), mtime });
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(dir, dir, &mut out, 500);
+    out
+}
+
+/// Resolve a relative Drive path safely under base (rejects absolute paths, drive letters and ..).
+pub fn safe_drive_path(base: &Path, rel: &str) -> Option<PathBuf> {
+    let r = rel.replace('\\', "/");
+    if r.is_empty() || r.starts_with('/') || r.contains(':') { return None; }
+    let mut out = base.to_path_buf();
+    for part in r.split('/') {
+        if part.is_empty() || part == "." { continue; }
+        if part == ".." { return None; }
+        out.push(part);
+    }
+    Some(out)
 }
 
 pub fn unique_path(dir: &Path, name: &str) -> PathBuf {
@@ -917,6 +1056,8 @@ mod tests {
             Wire::ScreenFrame { width: 4, height: 4, png: "89504e47".into() },
             Wire::RemoteInput { kind: "click_left".into(), x: 0.5, y: 0.5, value: String::new() },
             Wire::Rezume { kind: "link".into(), value: "https://example.com".into(), title: "Example".into() },
+            Wire::DriveManifest { entries: vec![DriveEntry { path: "a.txt".into(), size: 1, mtime: 2 }], reply: false },
+            Wire::DriveRequest { path: "a.txt".into() },
             Wire::TerminalReq { id: "t1".into(), command: "echo hi".into() },
             Wire::TerminalRes { id: "t1".into(), command: "echo hi".into(), ok: true, output: "hi\n".into(), code: 0 },
         ];
@@ -960,11 +1101,11 @@ mod tests {
         fs::create_dir_all(&dir_b).unwrap();
         let a = NetHandle::start(NetStart {
             device_id: "peer-a".into(), device_name: "Computer A".into(), tcp_port: 47920, udp_port: 47922,
-            discovery_enabled: false, pairing_code: Some("123456".into()), paired: vec![], received_dir: dir_a.clone(), allow_remote_terminal: true, allow_remote_control: false, rezume_enabled: true, data_dir: dir_a.clone(),
+            discovery_enabled: false, pairing_code: Some("123456".into()), paired: vec![], received_dir: dir_a.clone(), allow_remote_terminal: true, allow_remote_control: false, rezume_enabled: true, drive_dir: dir_a.join("drive_a"), data_dir: dir_a.clone(),
         }, tx_a, ctx.clone()).unwrap();
         let b = NetHandle::start(NetStart {
             device_id: "peer-b".into(), device_name: "Computer B".into(), tcp_port: 47921, udp_port: 47923,
-            discovery_enabled: false, pairing_code: None, paired: vec![], received_dir: dir_b.clone(), allow_remote_terminal: false, allow_remote_control: false, rezume_enabled: true, data_dir: dir_b.clone(),
+            discovery_enabled: false, pairing_code: None, paired: vec![], received_dir: dir_b.clone(), allow_remote_terminal: false, allow_remote_control: false, rezume_enabled: true, drive_dir: dir_b.join("drive_b"), data_dir: dir_b.clone(),
         }, tx_b, ctx.clone()).unwrap();
         b.connect("127.0.0.1:47920", Some("123456".into()));
         assert!(wait_for(&rx_a, 5, |e| matches!(e, NetEvent::Connected { .. })).is_some(), "A did not connect");
@@ -1049,6 +1190,21 @@ mod tests {
         assert_eq!(received, data);
         let _ = fs::remove_file(&src);
         let _ = fs::remove_file(&got_path);
+
+        // Two-way Drive sync: A has a file B lacks; B has a file A lacks.
+        let drive_a = dir_a.join("drive_a");
+        let drive_b = dir_b.join("drive_b");
+        fs::create_dir_all(drive_a.join("sub")).unwrap();
+        fs::create_dir_all(&drive_b).unwrap();
+        fs::write(drive_a.join("sub").join("from-a.txt"), b"hello from A drive").unwrap();
+        fs::write(drive_b.join("from-b.txt"), b"hello from B drive").unwrap();
+        assert!(a.start_drive_sync().is_ok());
+        assert!(wait_for(&rx_b, 10, |e| matches!(e, NetEvent::DriveFileReceived { path, ok: true, .. } if path == "sub/from-a.txt")).is_some(), "B did not receive A's drive file");
+        assert!(wait_for(&rx_a, 10, |e| matches!(e, NetEvent::DriveFileReceived { path, ok: true, .. } if path == "from-b.txt")).is_some(), "A did not receive B's drive file");
+        assert_eq!(fs::read(drive_b.join("sub").join("from-a.txt")).unwrap(), b"hello from A drive");
+        assert_eq!(fs::read(drive_a.join("from-b.txt")).unwrap(), b"hello from B drive");
+        assert!(safe_drive_path(&drive_a, "../evil").is_none());
+        assert!(safe_drive_path(&drive_a, "/abs").is_none());
         let _ = fs::remove_dir_all(&dir_a);
         let _ = fs::remove_dir_all(&dir_b);
     }
@@ -1062,11 +1218,11 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         let a = NetHandle::start(NetStart {
             device_id: "peer-a2".into(), device_name: "A2".into(), tcp_port: 47930, udp_port: 47932,
-            discovery_enabled: false, pairing_code: Some("654321".into()), paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false, allow_remote_control: false, rezume_enabled: true, data_dir: dir.clone(),
+            discovery_enabled: false, pairing_code: Some("654321".into()), paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false, allow_remote_control: false, rezume_enabled: true, drive_dir: dir.join("drive"), data_dir: dir.clone(),
         }, tx_a, ctx.clone()).unwrap();
         let _b = NetHandle::start(NetStart {
             device_id: "peer-b2".into(), device_name: "B2".into(), tcp_port: 47931, udp_port: 47933,
-            discovery_enabled: false, pairing_code: None, paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false, allow_remote_control: false, rezume_enabled: true, data_dir: dir.clone(),
+            discovery_enabled: false, pairing_code: None, paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false, allow_remote_control: false, rezume_enabled: true, drive_dir: dir.join("drive"), data_dir: dir.clone(),
         }, tx_b, ctx.clone()).unwrap();
         _b.connect("127.0.0.1:47930", Some("000000".into()));
         let res = wait_for(&rx_b, 5, |e| matches!(e, NetEvent::PairingResult { .. }));
@@ -1087,11 +1243,11 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         let a = NetHandle::start(NetStart {
             device_id: "peer-pin-a".into(), device_name: "Pin A".into(), tcp_port: 47940, udp_port: 47942,
-            discovery_enabled: false, pairing_code: Some("111222".into()), paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false, allow_remote_control: false, rezume_enabled: true, data_dir: dir.join("a"),
+            discovery_enabled: false, pairing_code: Some("111222".into()), paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false, allow_remote_control: false, rezume_enabled: true, drive_dir: dir.join("drive"), data_dir: dir.join("a"),
         }, tx_a, ctx.clone()).unwrap();
         let b = NetHandle::start(NetStart {
             device_id: "peer-pin-b".into(), device_name: "Pin B".into(), tcp_port: 47941, udp_port: 47943,
-            discovery_enabled: false, pairing_code: None, paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false, allow_remote_control: false, rezume_enabled: true, data_dir: dir.join("b"),
+            discovery_enabled: false, pairing_code: None, paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false, allow_remote_control: false, rezume_enabled: true, drive_dir: dir.join("drive"), data_dir: dir.join("b"),
         }, tx_b, ctx.clone()).unwrap();
         b.connect("127.0.0.1:47940", Some("111222".into()));
         assert!(wait_for(&rx_a, 8, |e| matches!(e, NetEvent::Connected { .. })).is_some());

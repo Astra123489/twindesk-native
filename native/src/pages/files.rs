@@ -174,10 +174,10 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    theme::section_title(ui, &p, "TwinDesk Drive (basic)", Some("One folder you keep in sync by hand. Sync now pushes every file in the folder (recursive, max 200) to the connected computer's Received folder."));
+                    theme::section_title(ui, &p, "TwinDesk Drive (basic)", Some("Two-way folder sync between paired computers. Sync now exchanges a file manifest over TLS and each side pulls the files it lacks or has older. The other computer must also choose its Drive folder."));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                    theme::badge(ui, &p, "ONE-WAY PUSH · NO MERGE YET", p.warn);
+                    theme::badge(ui, &p, "TWO-WAY MANIFEST SYNC · V0.6", p.warn);
                 });
             });
             egui::Frame::new().fill(p.inset).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(8)).inner_margin(Margin::symmetric(10, 8)).show(ui, |ui| {
@@ -193,7 +193,7 @@ impl TwinDeskApp {
                 if !drive_dir.is_empty() && theme::button(ui, &p, "Open folder", false, false).clicked() { open_drive = true; }
             });
             ui.add_space(4.0);
-            ui.label(RichText::new("Still to port for full Drive: two-way diff/merge on connect, conflict copies, deletions to Trash/Recycle Bin, offline index, per-device shared folders, phone sync.").size(11.5).color(p.faint));
+            ui.label(RichText::new("How it works: each side scans up to 500 files; newer mtime wins, missing files are requested, transfers write into the peer's Drive folder (path traversal rejected). Still to port: automatic sync on connect, conflict copies, deletions/Trash, per-device shared folders, phone sync.").size(11.5).color(p.faint));
         });
         ui.add_space(12.0);
 
@@ -286,6 +286,7 @@ impl TwinDeskApp {
         if choose_drive {
             if let Some(dir) = rfd::FileDialog::new().set_title("Choose the TwinDesk Drive folder").pick_folder() {
                 self.data.settings.drive_dir = dir.to_string_lossy().to_string();
+                self.net.set_drive_dir(dir.clone());
                 self.data.push_activity("files", format!("Drive folder set: {}", dir.display()));
                 self.save();
                 self.toast("Drive folder saved");
@@ -293,15 +294,20 @@ impl TwinDeskApp {
         }
         if sync_drive {
             let dir = std::path::PathBuf::from(self.data.settings.drive_dir.clone());
-            if dir.is_dir() {
-                let before = self.data.activity.len();
-                self.send_folder_to_peer(dir);
-                if self.data.activity.len() > before {
-                    self.data.push_activity("files", "Drive sync (one-way push) finished queueing");
-                    self.save();
-                }
-            } else {
+            if !dir.is_dir() {
                 self.toast("Drive folder is missing — choose it again");
+            } else if !self.connected() {
+                self.toast("Connect a computer to sync Drive");
+            } else {
+                self.net.set_drive_dir(dir);
+                match self.net.start_drive_sync() {
+                    Ok(_) => {
+                        self.data.push_activity("files", "Drive sync started (two-way manifest exchange)");
+                        self.save();
+                        self.toast("Drive sync started");
+                    }
+                    Err(e) => self.toast(e),
+                }
             }
         }
         if open_drive {
