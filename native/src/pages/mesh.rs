@@ -82,11 +82,16 @@ impl TwinDeskApp {
                             ui.horizontal(|ui| {
                                 ui.label(theme::strong(a.name.clone(), 13.5, p.text));
                                 if active.as_ref().map(|x| x.id == a.id).unwrap_or(false) { theme::badge(ui, &p, "PRIMARY", p.accent); }
+                                if self.target_peer().map(|t| t.id == a.id).unwrap_or(false) { theme::badge(ui, &p, "TARGET", p.good); }
                             });
                             ui.label(RichText::new(format!("{} · connected {}s", a.address, a.since.elapsed().as_secs())).size(11.5).color(p.muted));
                         });
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             if theme::button(ui, &p, "Disconnect", false, true).clicked() { self.net.disconnect_peer(&a.id); }
+                            if !self.target_peer().map(|t| t.id == a.id).unwrap_or(false) && theme::small_button(ui, &p, "Target").clicked() {
+                                self.target_peer = Some(a.id.clone());
+                                self.toast(format!("Target set to {}", a.name));
+                            }
                         });
                     });
                 }

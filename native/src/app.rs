@@ -117,6 +117,7 @@ pub struct TwinDeskApp {
     pub(crate) drive_trash_confirm: bool,
     pub(crate) notif_query: String,
     pub(crate) web_client_name: String,
+    pub(crate) target_peer: Option<String>,
     pub(crate) adb_selected: Option<String>,
     pub(crate) adb_info: Vec<(String, String)>,
     pub(crate) phone_tex: Option<egui::TextureHandle>,
@@ -250,7 +251,7 @@ impl TwinDeskApp {
             home_edit: false, term_remote: false, term_ssh: false, term_pending_remote: None, flick_anim: None,
             remote_control: false, remote_text: String::new(),
             adb_devices: Vec::new(), adb_msg: None, adb_path, phone_addr: String::new(),
-            phone_pair_addr: String::new(), phone_pair_code: String::new(), phone_type_text: String::new(), clip_query: String::new(), notif_unread_only: false, drop_query: String::new(), drive_trash_confirm: false, notif_query: String::new(), web_client_name: String::new(),
+            phone_pair_addr: String::new(), phone_pair_code: String::new(), phone_type_text: String::new(), clip_query: String::new(), notif_unread_only: false, drop_query: String::new(), drive_trash_confirm: false, notif_query: String::new(), web_client_name: String::new(), target_peer: None,
             adb_selected: None, adb_info: Vec::new(), phone_tex: None, phone_tex_info: None,
             phone_path: "/sdcard/".into(), phone_files: Vec::new(), phone_files_msg: None, phone_confirm_delete: None,
             phone_live, phone_live_serial, phone_frames: 0,
@@ -290,6 +291,14 @@ impl TwinDeskApp {
             let tokens: Vec<String> = self.data.settings.web_clients.iter().filter(|c| !c.token.is_empty()).map(|c| c.token.clone()).collect();
             w.set_valid_tokens(tokens);
         }
+    }
+
+    pub(crate) fn target_peer(&self) -> Option<crate::net::ActivePeer> {
+        let actives = self.net.actives();
+        if let Some(t) = &self.target_peer {
+            if let Some(a) = actives.iter().find(|a| &a.id == t) { return Some(a.clone()); }
+        }
+        actives.first().cloned()
     }
 
     pub(crate) fn toast(&mut self, msg: impl Into<String>) {
@@ -794,7 +803,8 @@ impl TwinDeskApp {
             let id = new_id("f");
             self.data.transfers.insert(0, TransferRecord { id: id.clone(), name: name.clone(), direction: "out".into(), bytes: 0, total, status: "sending".into(), path: path.to_string_lossy().to_string(), ts: now_ms(), error: String::new() });
             self.data.push_activity("files", format!("Sending {name} ({})", fmt_bytes(total)));
-            self.net.send_file(id, path);
+            let target = self.target_peer().map(|a| a.id);
+            self.net.send_file_to(target, id, path);
             count += 1;
         }
         self.data.transfers.truncate(50);
@@ -961,8 +971,9 @@ impl TwinDeskApp {
                 ui.add_space(6.0);
                 // Peer pill
                 let actives_now = self.net.actives();
+                let target_name = self.target_peer().map(|a| a.name).unwrap_or_default();
                 let (text, dot) = if actives_now.len() > 1 {
-                    (format!("{} connected", actives_now.len()), p.good)
+                    (format!("{} connected · → {}", actives_now.len(), target_name), p.good)
                 } else if let Some(a) = actives_now.first() {
                     (format!("Connected · {}", a.name), p.good)
                 } else if self.allow_pairing {

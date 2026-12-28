@@ -170,6 +170,13 @@ impl Ctx {
         }
     }
 
+    fn send_wire_target(&self, target: &Option<String>, msg: &Wire) -> Result<(), String> {
+        match target {
+            Some(id) => self.send_wire_to(id, msg),
+            None => self.send_wire(msg),
+        }
+    }
+
     /// Broadcast a message to every connected peer; returns Ok if at least one write succeeded.
     fn send_wire_all(&self, msg: &Wire) -> Result<(), String> {
         let writers: Vec<Writer> = { self.writers.lock().unwrap().values().cloned().collect() };
@@ -437,9 +444,17 @@ impl NetHandle {
         self.ctx.send_wire(&Wire::RemoteInput { kind: kind.to_string(), x, y, value: value.to_string() }).is_ok()
     }
 
+    pub fn send_remote_input_to(&self, peer_id: &str, kind: &str, x: f32, y: f32, value: &str) -> bool {
+        self.ctx.send_wire_to(peer_id, &Wire::RemoteInput { kind: kind.to_string(), x, y, value: value.to_string() }).is_ok()
+    }
+
     /// Ask the connected peer to run a shell command there. The reply arrives as NetEvent::TerminalResult.
     pub fn run_remote(&self, command: &str) -> bool {
         self.ctx.send_wire(&Wire::TerminalReq { id: new_id("t"), command: command.to_string() }).is_ok()
+    }
+
+    pub fn run_remote_to(&self, peer_id: &str, command: &str) -> bool {
+        self.ctx.send_wire_to(peer_id, &Wire::TerminalReq { id: new_id("t"), command: command.to_string() }).is_ok()
     }
 
     pub fn cancel_file(&self, id: &str) {
@@ -447,8 +462,12 @@ impl NetHandle {
     }
 
     pub fn send_file(&self, id: String, path: PathBuf) {
+        self.send_file_to(None, id, path);
+    }
+
+    pub fn send_file_to(&self, target: Option<String>, id: String, path: PathBuf) {
         let c = self.ctx.clone();
-        if self.active().is_none() {
+        if self.active().is_none() || target.as_ref().map(|t| !self.actives().iter().any(|a| &a.id == t)).unwrap_or(false) {
             c.emit(NetEvent::FileDone { id, name: file_name(&path), path: String::new(), outgoing: true, error: Some("No device connected".into()) });
             return;
         }
@@ -469,7 +488,7 @@ impl NetHandle {
                     return;
                 }
             };
-            if let Err(e) = c.send_wire(&Wire::FileStart { id: id.clone(), name: name.clone(), size: total }) {
+            if let Err(e) = c.send_wire_target(&target, &Wire::FileStart { id: id.clone(), name: name.clone(), size: total }) {
                 c.emit(NetEvent::FileDone { id, name, path: String::new(), outgoing: true, error: Some(e) });
                 return;
             }
@@ -478,7 +497,7 @@ impl NetHandle {
             let mut chunks = 0u32;
             loop {
                 if c.cancel.lock().unwrap().get(&id).copied().unwrap_or(false) {
-                    let _ = c.send_wire(&Wire::FileEnd { id: id.clone() });
+                    let _ = c.send_wire_target(&target, &Wire::FileEnd { id: id.clone() });
                     c.emit(NetEvent::FileDone { id, name, path: String::new(), outgoing: true, error: Some("Canceled".into()) });
                     return;
                 }
@@ -491,7 +510,7 @@ impl NetHandle {
                 };
                 if n == 0 { break; }
                 let data = hex_encode(&buf[..n]);
-                if let Err(e) = c.send_wire(&Wire::FileChunk { id: id.clone(), data }) {
+                if let Err(e) = c.send_wire_target(&target, &Wire::FileChunk { id: id.clone(), data }) {
                     c.emit(NetEvent::FileDone { id, name, path: String::new(), outgoing: true, error: Some(e) });
                     return;
                 }
@@ -501,7 +520,7 @@ impl NetHandle {
                     c.emit(NetEvent::FileProgress { id: id.clone(), received: sent, total, outgoing: true });
                 }
             }
-            let _ = c.send_wire(&Wire::FileEnd { id: id.clone() });
+            let _ = c.send_wire_target(&target, &Wire::FileEnd { id: id.clone() });
             c.cancel.lock().unwrap().remove(&id);
             c.emit(NetEvent::FileDone { id, name, path: String::new(), outgoing: true, error: None });
         });

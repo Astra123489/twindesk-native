@@ -144,10 +144,10 @@ impl TwinDeskApp {
                     });
                 });
                 if let Some((kind, nx, ny)) = click {
-                    self.net.send_remote_input(&kind, nx, ny, "");
+                    if let Some(t) = self.target_peer() { self.net.send_remote_input_to(&t.id, &kind, nx, ny, ""); }
                 }
                 if let Some(delta) = wheel {
-                    self.net.send_remote_input("wheel", 0.0, 0.0, &delta.to_string());
+                    if let Some(t) = self.target_peer() { self.net.send_remote_input_to(&t.id, "wheel", 0.0, 0.0, &delta.to_string()); }
                 }
                 if self.remote_control {
                     ui.add_space(6.0);
@@ -157,7 +157,7 @@ impl TwinDeskApp {
                         let clicked = theme::button(ui, &p, "Send text", true, false).clicked();
                         if (enter || clicked) && !self.remote_text.is_empty() {
                             let text = std::mem::take(&mut self.remote_text);
-                            self.net.send_remote_input("text", 0.0, 0.0, &text);
+                            if let Some(t) = self.target_peer() { self.net.send_remote_input_to(&t.id, "text", 0.0, 0.0, &text); }
                         }
                     });
                 }

@@ -241,7 +241,9 @@ impl TwinDeskApp {
                     terminal::run_ssh_async(host, self.data.settings.ssh_port, self.data.settings.ssh_user.clone(), cmd, self.events_tx.clone(), ui.ctx().clone());
                 }
             } else if self.term_remote {
-                if self.net.run_remote(&cmd) {
+                let target = self.target_peer().map(|a| a.id);
+                let sent = match &target { Some(id) => self.net.run_remote_to(id, &cmd), None => self.net.run_remote(&cmd) };
+                if sent {
                     self.term_running = true;
                     self.term_pending_remote = Some(cmd);
                 } else {
