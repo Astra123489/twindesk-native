@@ -235,6 +235,66 @@ pub fn inject_remote_input(kind: &str, nx: f32, ny: f32, value: &str) {
 #[cfg(not(windows))]
 pub fn inject_remote_input(_kind: &str, _nx: f32, _ny: f32, _value: &str) {}
 
+
+/// Title of the foreground window (for ReZume offers).
+#[cfg(windows)]
+pub fn foreground_window_title() -> Option<String> {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowTextLengthW, GetWindowTextW};
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd.is_null() {
+            return None;
+        }
+        let len = GetWindowTextLengthW(hwnd);
+        if len <= 0 {
+            return None;
+        }
+        let mut buf = vec![0u16; (len + 1) as usize];
+        let n = GetWindowTextW(hwnd, buf.as_mut_ptr(), buf.len() as i32);
+        if n <= 0 {
+            return None;
+        }
+        let title = String::from_utf16_lossy(&buf[..n as usize]).trim().to_string();
+        if title.is_empty() { None } else { Some(title) }
+    }
+}
+
+#[cfg(not(windows))]
+pub fn foreground_window_title() -> Option<String> {
+    None
+}
+
+/// Open an http/https URL or an existing local file/folder from a ReZume offer.
+pub fn open_external(value: &str) -> Result<(), String> {
+    let v = value.trim();
+    if v.starts_with("http://") || v.starts_with("https://") {
+        #[cfg(windows)]
+        {
+            std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", v]).spawn().map_err(|e| e.to_string())?;
+            return Ok(());
+        }
+        #[cfg(not(windows))]
+        {
+            std::process::Command::new("xdg-open").arg(v).spawn().map_err(|e| e.to_string())?;
+            return Ok(());
+        }
+    }
+    let path = std::path::Path::new(v);
+    if path.exists() {
+        #[cfg(windows)]
+        {
+            std::process::Command::new("explorer").arg(path).spawn().map_err(|e| e.to_string())?;
+            return Ok(());
+        }
+        #[cfg(not(windows))]
+        {
+            std::process::Command::new("xdg-open").arg(path).spawn().map_err(|e| e.to_string())?;
+            return Ok(());
+        }
+    }
+    Err("ReZume only opens http/https links or paths that exist on this computer".into())
+}
+
 pub fn uptime_text(started: Instant) -> String {
     let s = started.elapsed().as_secs();
     if s < 60 {

@@ -4,13 +4,13 @@ id: "rezume"
 title: "ReZume"
 group: "Devices"
 source: "upstream/shared/ui-rezume.js#L93"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "devices"]
 ---
 
 # ReZume (`rezume`)
 
-> **Group:** Devices · **Source:** `upstream/shared/ui-rezume.js` line 93 · **Native status:** `planned`
+> **Group:** Devices · **Source:** `upstream/shared/ui-rezume.js` line 93 · **Native status:** `partial`
 
 ## What it is
 
@@ -35,7 +35,7 @@ Pick up where you left off on your other device.
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native ReZume page: explicit handoff of a copied http/https link, an existing file path, or the foreground window title; last offer stored, Open here (links/files), Copy, Dismiss, opt-in. Automatic browser-tab/document detection via UI Automation and mesh partner selection remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

@@ -144,6 +144,7 @@ impl TwinDeskApp {
             received_dir,
             allow_remote_terminal: data.settings.allow_remote_terminal,
             allow_remote_control: data.settings.allow_remote_control,
+            rezume_enabled: data.settings.rezume_enabled,
             data_dir: paths.dir.clone(),
         }, tx.clone(), ctx.clone()).expect("failed to start network services");
         let clip = ClipService::spawn(tx.clone(), ctx.clone());
@@ -382,6 +383,17 @@ impl TwinDeskApp {
                         let _ = self.clip.set_text(&text);
                     }
                     self.data.push_activity("clipboard", format!("Clipboard received from {from}"));
+                    self.save();
+                }
+            }
+            NetEvent::RezumeReceived { from, kind, value, title } => {
+                if self.data.settings.rezume_enabled {
+                    self.data.rezume_offer = Some(RezumeOffer { kind: kind.clone(), value: value.clone(), title: title.clone(), from: from.clone(), ts: now_ms() });
+                    self.data.push_activity("rezume", format!("ReZume offer from {from}: {title}"));
+                    if self.data.settings.notifications_enabled {
+                        self.data.notify("info", format!("ReZume from {from}"), title.clone());
+                        self.notify_os(&format!("ReZume from {from}"), &title);
+                    }
                     self.save();
                 }
             }
@@ -776,6 +788,7 @@ impl TwinDeskApp {
             Page::Clipboard => self.page_clipboard(ui),
             Page::Files => self.page_files(ui),
             Page::Notifications => self.page_notifications(ui),
+            Page::Rezume => self.page_rezume(ui),
             Page::Terminal => self.page_terminal(ui),
             Page::Roadmap => self.page_roadmap(ui),
             Page::Debug => self.page_diagnostics(ui),

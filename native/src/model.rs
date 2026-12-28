@@ -98,6 +98,8 @@ pub struct Settings {
     pub screen_share: bool,
     #[serde(default)]
     pub allow_remote_control: bool,
+    #[serde(default)]
+    pub rezume_enabled: bool,
     #[serde(default = "d_home_cards")]
     pub home_cards: Vec<String>,
     #[serde(default)]
@@ -139,6 +141,7 @@ impl Default for Settings {
             os_toasts: true,
             screen_share: false,
             allow_remote_control: false,
+            rezume_enabled: false,
             home_cards: default_home_cards(),
             home_hidden: Vec::new(),
         }
@@ -240,6 +243,20 @@ pub struct DropMessage {
     pub peer: String,
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+pub struct RezumeOffer {
+    #[serde(default)]
+    pub kind: String,
+    #[serde(default)]
+    pub value: String,
+    #[serde(default)]
+    pub title: String,
+    #[serde(default)]
+    pub from: String,
+    #[serde(default)]
+    pub ts: i64,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct StoreData {
     #[serde(default)]
@@ -258,6 +275,8 @@ pub struct StoreData {
     pub transfers: Vec<TransferRecord>,
     #[serde(default)]
     pub drop_messages: Vec<DropMessage>,
+    #[serde(default)]
+    pub rezume_offer: Option<RezumeOffer>,
 }
 
 impl Default for StoreData {
@@ -271,6 +290,7 @@ impl Default for StoreData {
             activity: Vec::new(),
             transfers: Vec::new(),
             drop_messages: Vec::new(),
+            rezume_offer: None,
         }
     }
 }

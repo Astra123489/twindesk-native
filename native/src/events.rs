@@ -24,6 +24,7 @@ pub enum NetEvent {
     FileProgress { id: String, received: u64, total: u64, outgoing: bool },
     FileDone { id: String, name: String, path: String, outgoing: bool, error: Option<String> },
     TerminalResult { command: String, output: String, code: i32, ok: bool },
+    RezumeReceived { from: String, kind: String, value: String, title: String },
     Error(String),
 }
 
