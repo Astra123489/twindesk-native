@@ -35,7 +35,7 @@ Pick up where you left off on your other device.
 
 ## Native TwinDesk status
 
-**Partial** — Native ReZume page: explicit handoff of a copied http/https link, an existing file path, or the foreground window title; last offer stored, Open here (links/files), Copy, Dismiss, opt-in. Automatic browser-tab/document detection via UI Automation and mesh partner selection remain.
+**Partial** — Native ReZume page: explicit handoff of a copied http/https link, an existing file path, or the foreground window title; last offer stored, Open here (links/files), Copy, Dismiss, opt-in; Auto-offer copied links sends http/https links automatically when enabled and connected. Automatic browser-tab/document detection via UI Automation and mesh partner selection remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

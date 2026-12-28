@@ -364,6 +364,16 @@ impl TwinDeskApp {
                         if self.data.settings.clipboard_sync && self.connected() {
                             self.net.send_clip(&text);
                         }
+                        // ReZume auto-offer: copied http(s) links are offered automatically when enabled.
+                        let trimmed = text.trim();
+                        if self.data.settings.rezume_enabled && self.data.settings.rezume_auto && self.connected()
+                            && (trimmed.starts_with("http://") || trimmed.starts_with("https://"))
+                            && trimmed.len() <= 2000 && !trimmed.contains(char::is_whitespace)
+                        {
+                            if self.net.send_rezume("link", trimmed, "Copied link") {
+                                self.data.push_activity("rezume", "ReZume auto-offered a copied link");
+                            }
+                        }
                         self.save();
                     }
                 }
