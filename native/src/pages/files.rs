@@ -22,6 +22,7 @@ impl TwinDeskApp {
         let mut send_self = false;
         let mut cancel_id: Option<String> = None;
         let mut clear_done = false;
+        let mut open_path: Option<String> = None;
         let mut open_received = false;
         let mut change_received = false;
         let mut choose_drive = false;
@@ -158,6 +159,11 @@ impl TwinDeskApp {
                             if t.status == "sending" && t.direction == "out" {
                                 if theme::small_button(ui, &p, "Cancel").clicked() {
                                     cancel_id = Some(t.id.clone());
+                                }
+                            }
+                            if t.status == "done" && !t.path.is_empty() && std::path::Path::new(&t.path).exists() {
+                                if theme::small_button(ui, &p, "Open").on_hover_text("Open this file with the default app").clicked() {
+                                    open_path = Some(t.path.clone());
                                 }
                             }
                         });
@@ -327,6 +333,11 @@ impl TwinDeskApp {
         }
         if open_drive {
             crate::store::open_folder(&std::path::PathBuf::from(self.data.settings.drive_dir.clone()));
+        }
+        if let Some(path) = open_path {
+            if let Err(e) = crate::platform::open_external(&path) {
+                self.toast(format!("Could not open: {e}"));
+            }
         }
         if open_received {
             crate::store::open_folder(&received_dir);

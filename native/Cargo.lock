@@ -2919,7 +2919,7 @@ dependencies = [
 
 [[package]]
 name = "twindesk-native"
-version = "0.6.10"
+version = "0.6.11"
 dependencies = [
  "arboard",
  "chrono",
