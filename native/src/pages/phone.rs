@@ -22,6 +22,7 @@ impl TwinDeskApp {
         let mut type_text = false;
         let mut swipe: Option<(u32, u32, u32, u32)> = None;
         let mut select: Option<String> = None;
+        let mut disconnect_dev: Option<String> = None;
         let mut browse = false;
         let mut open_dir: Option<String> = None;
         let mut go_up = false;
@@ -108,6 +109,9 @@ impl TwinDeskApp {
                                 theme::badge(ui, &p, "SELECTED", p.accent);
                             } else if theme::button(ui, &p, "Select", false, false).clicked() {
                                 select = Some(d.serial.clone());
+                            }
+                            if d.serial.contains(':') && theme::small_button(ui, &p, "Disconnect").clicked() {
+                                disconnect_dev = Some(d.serial.clone());
                             }
                         });
                     });
@@ -284,6 +288,14 @@ impl TwinDeskApp {
             }
         });
 
+        if let Some(serial) = disconnect_dev {
+            if let Some(pb) = &path {
+                match adb::disconnect(pb, &serial) {
+                    Ok(msg) => { self.adb_msg = Some((true, msg)); scan = true; }
+                    Err(e) => self.adb_msg = Some((false, e)),
+                }
+            }
+        }
         if let Some(serial) = select {
             if self.phone_live.load(Ordering::Relaxed) { *self.phone_live_serial.lock().unwrap() = Some(serial.clone()); }
             self.adb_selected = Some(serial);

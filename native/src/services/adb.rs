@@ -331,6 +331,14 @@ pub fn input_swipe(adb: &Path, serial: &str, x1: u32, y1: u32, x2: u32, y2: u32,
     shell(adb, serial, &format!("input swipe {x1} {y1} {x2} {y2} {duration_ms}"))
 }
 
+
+/// Disconnect a wireless ADB device (`adb disconnect <ip:port>`).
+pub fn disconnect(adb: &Path, serial: &str) -> Result<String, String> {
+    let out = Command::new(adb).args(["disconnect", serial]).output().map_err(|e| format!("adb could not run: {e}"))?;
+    let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)).trim().to_string();
+    if out.status.success() { Ok(if text.is_empty() { "Disconnected".into() } else { text }) } else { Err(if text.is_empty() { "adb disconnect failed".into() } else { text }) }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
