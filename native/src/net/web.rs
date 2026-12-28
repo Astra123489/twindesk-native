@@ -147,6 +147,37 @@ fn handle_client<S: Read + Write>(shared: Arc<Mutex<WebShared>>, mut stream: S, 
     }
     body.truncate(content_length);
     let body_text = String::from_utf8_lossy(&body).to_string();
+    if method == "POST" && (path == "/api/drop" || path == "/api/clipboard") {
+        let json_resp = |ok: bool, msg: &str, code: &str| -> String {
+            let body = serde_json::json!({"ok": ok, "message": msg}).to_string();
+            format!("HTTP/1.1 {code}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\r\n{body}", body.len())
+        };
+        let resp = if !token_ok(&shared, &query) {
+            json_resp(false, "Access token missing or wrong", "401 Unauthorized")
+        } else if !shared.lock().unwrap().enabled {
+            json_resp(false, "Web access is off", "503 Service Unavailable")
+        } else {
+            let text = serde_json::from_slice::<serde_json::Value>(&body).ok()
+                .and_then(|v| v.get("text").and_then(|t| t.as_str()).map(|s| s.to_string()))
+                .map(|t| t.trim().to_string()).unwrap_or_default();
+            if text.is_empty() {
+                json_resp(false, "Expected JSON {\"text\": \"...\"}", "400 Bad Request")
+            } else if path == "/api/drop" {
+                { let mut st = shared.lock().unwrap(); st.drops = st.drops.wrapping_add(1); }
+                let _ = events.send(AppEvent::WebDrop(text.chars().take(2000).collect()));
+                ctx.request_repaint();
+                json_resp(true, "Drop queued", "200 OK")
+            } else {
+                { let mut st = shared.lock().unwrap(); st.clips = st.clips.wrapping_add(1); }
+                let _ = events.send(AppEvent::WebClip(text.chars().take(100_000).collect()));
+                ctx.request_repaint();
+                json_resp(true, "Clipboard set", "200 OK")
+            }
+        };
+        let _ = stream.write_all(resp.as_bytes());
+        let _ = stream.flush();
+        return;
+    }
     if method == "POST" && path == "/upload" {
         if !token_ok(&shared, &query) {
             let msg = "Access token missing or wrong";
@@ -390,6 +421,11 @@ pub fn build_response(shared: &Arc<Mutex<WebShared>>, method: &str, path: &str, 
                 "clipboard_items": snap.2,
                 "transfers_done": snap.3,
                 "activity": snap.4,
+                "requests": snap.8,
+                "drops": snap.9,
+                "clipboard_requests": snap.10,
+                "uploads": snap.11,
+                "downloads": snap.12,
             });
             ("200 OK", "application/json; charset=utf-8", json.to_string())
         }
@@ -458,6 +494,7 @@ mod tests {
         assert!(ct.starts_with("application/json"));
         let v: serde_json::Value = serde_json::from_str(&body).unwrap();
         assert_eq!(v["clipboard_items"], 3);
+        assert!(v.get("requests").is_some() && v.get("drops").is_some() && v.get("uploads").is_some());
         let (st, _, _) = build_response(&sh, "POST", "/drop", "k=tok", "body=hello+world%21");
         assert_eq!(st, "303 See Other");
         assert_eq!(form_text("body=hello+world%21"), "hello world!");

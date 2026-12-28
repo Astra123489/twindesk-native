@@ -15,6 +15,8 @@ impl TwinDeskApp {
         let mut change_received = false;
         let mut open_received = false;
         let mut open_data = false;
+        let mut export_settings = false;
+        let mut import_settings = false;
 
         // Appearance
         theme::card_frame(&p).show(ui, |ui| {
@@ -182,6 +184,8 @@ impl TwinDeskApp {
                 if theme::button(ui, &p, "Change Received folder…", false, false).clicked() { change_received = true; }
                 if theme::button(ui, &p, "Open data folder", false, false).clicked() { open_data = true; }
                 if theme::button(ui, &p, "Reset settings", false, true).clicked() { reset = true; }
+                if theme::button(ui, &p, "Export settings…", false, false).clicked() { export_settings = true; }
+                if theme::button(ui, &p, "Import settings…", false, false).clicked() { import_settings = true; }
             });
             ui.add_space(4.0);
             ui.label(RichText::new("Reset restores settings only. Pairings, clipboard history, transfers and messages are kept.").size(11.5).color(p.faint));
@@ -207,6 +211,37 @@ impl TwinDeskApp {
                     self.toast(if v { "TwinDesk Native will start with Windows" } else { "Removed from Windows startup" });
                 }
                 Err(e) => self.toast(format!("Could not update startup: {e}")),
+            }
+        }
+        if export_settings {
+            if let Some(path) = rfd::FileDialog::new().set_title("Export TwinDesk Native settings").set_file_name("twindesk-native-settings.json").add_filter("JSON", &["json"]).save_file() {
+                match serde_json::to_string_pretty(&self.data.settings) {
+                    Ok(js) => match std::fs::write(&path, js) {
+                        Ok(_) => self.toast(format!("Settings exported to {}", path.display())),
+                        Err(e) => self.toast(format!("Export failed: {e}")),
+                    },
+                    Err(e) => self.toast(format!("Export failed: {e}")),
+                }
+            }
+        }
+        if import_settings {
+            if let Some(path) = rfd::FileDialog::new().set_title("Import TwinDesk Native settings").add_filter("JSON", &["json"]).pick_file() {
+                match std::fs::read_to_string(&path).ok().and_then(|t| serde_json::from_str::<Settings>(&t).ok()) {
+                    Some(imported) => {
+                        self.data.settings = imported;
+                        self.data.settings.device_name = self.data.settings.device_name.trim().to_string();
+                        self.net.set_discovery(self.data.settings.discovery_enabled);
+                        self.net.set_allow_remote_control(self.data.settings.allow_remote_control);
+                        self.net.set_allow_remote_terminal(self.data.settings.allow_remote_terminal);
+                        self.net.set_rezume_enabled(self.data.settings.rezume_enabled);
+                        self.net.set_drive_dir(std::path::PathBuf::from(&self.data.settings.drive_dir));
+                        self.net.set_received_dir(self.paths.received_dir(&self.data));
+                        changed_theme = true;
+                        save = true;
+                        self.toast("Settings imported — restart for port/Web changes");
+                    }
+                    None => self.toast("That file is not a valid TwinDesk Native settings export"),
+                }
             }
         }
         if reset {

@@ -31,6 +31,16 @@ impl TwinDeskApp {
                 });
             });
             ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                ui.add(egui::TextEdit::singleline(&mut self.drop_query).hint_text("Search this conversation…").desired_width(300.0).margin(Margin::symmetric(10, 6)));
+                if !self.drop_query.trim().is_empty() {
+                    let q = self.drop_query.trim().to_lowercase();
+                    let n = msgs.iter().filter(|m| m.text.to_lowercase().contains(&q)).count();
+                    ui.label(RichText::new(format!("{n} of {} match", msgs.len())).size(11.5).color(p.muted));
+                    if theme::small_button(ui, &p, "Clear").clicked() { self.drop_query.clear(); }
+                }
+            });
+            ui.add_space(4.0);
             egui::Frame::new().fill(p.inset).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(12)).inner_margin(Margin::same(12)).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 egui::ScrollArea::vertical().id_salt("drop-scroll").max_height(360.0).stick_to_bottom(true).show(ui, |ui| {
@@ -46,7 +56,11 @@ impl TwinDeskApp {
                         });
                         ui.add_space(40.0);
                     }
+                    let query = self.drop_query.trim().to_lowercase();
+                    let mut shown = 0usize;
                     for m in &msgs {
+                        if !query.is_empty() && !m.text.to_lowercase().contains(&query) { continue; }
+                        shown += 1;
                         let (fill, tcol) = if m.outgoing {
                             (p.accent, p.on_accent)
                         } else {
@@ -62,6 +76,9 @@ impl TwinDeskApp {
                             ui.label(RichText::new(format!("{} · {}", if m.outgoing { "You" } else { m.peer.as_str() }, fmt_time(m.ts))).size(10.5).color(p.faint));
                         });
                         ui.add_space(4.0);
+                    }
+                    if shown == 0 && !msgs.is_empty() {
+                        ui.label(RichText::new("No messages match that search.").size(12.5).color(p.muted));
                     }
                 });
             });

@@ -42,6 +42,9 @@ impl TwinDeskApp {
                 if theme::button(ui, &p, label, self.home_edit, false).clicked() {
                     self.home_edit = !self.home_edit;
                 }
+                if self.home_edit && theme::button(ui, &p, "Reset layout", false, false).clicked() {
+                    act = Some(HomeAct::Reset);
+                }
                 theme::badge(ui, &p, "CTRL+E", p.faint);
             });
         });
