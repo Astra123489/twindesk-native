@@ -36,7 +36,8 @@ impl TwinDeskApp {
         let p = self.p;
         let port = self.web.as_ref().map(|w| w.port).unwrap_or(self.data.settings.web_port);
         let scheme = if self.data.settings.web_https { "https" } else { "http" };
-        let url = format!("{scheme}://{}:{}", self.last_ip, port);
+        let token = self.data.settings.web_token.clone();
+        let url = format!("{scheme}://{}:{}?k={}", self.last_ip, port, token);
         let web_on = self.data.settings.web_enabled;
         let mut copy_url = false;
 

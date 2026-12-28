@@ -107,6 +107,8 @@ pub struct Settings {
     #[serde(default = "d_true")]
     pub web_https: bool,
     #[serde(default)]
+    pub web_token: String,
+    #[serde(default)]
     pub ssh_host: String,
     #[serde(default)]
     pub ssh_user: String,
@@ -159,6 +161,7 @@ impl Default for Settings {
             web_enabled: false,
             web_port: d_web_port(),
             web_https: true,
+            web_token: String::new(),
             ssh_host: String::new(),
             ssh_user: String::new(),
             ssh_port: 22,

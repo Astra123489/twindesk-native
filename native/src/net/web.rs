@@ -12,6 +12,7 @@ use std::time::Duration;
 #[derive(Default)]
 pub struct WebShared {
     pub enabled: bool,
+    pub token: String,
     pub name: String,
     pub peer: String,
     pub clipboard: usize,
@@ -48,7 +49,7 @@ impl WebHandle {
     }
 }
 
-pub fn start(port: u16, enabled: bool, received_dir: std::path::PathBuf, https: bool, identity: Option<Arc<tls::Identity>>, events: Sender<AppEvent>, ctx: egui::Context) -> Result<WebHandle, String> {
+pub fn start(port: u16, enabled: bool, received_dir: std::path::PathBuf, https: bool, token: String, identity: Option<Arc<tls::Identity>>, events: Sender<AppEvent>, ctx: egui::Context) -> Result<WebHandle, String> {
     let mut listener = None;
     let mut last_err = String::new();
     for p in std::iter::once(port).chain((port + 1)..=port.saturating_add(10)) {
@@ -66,7 +67,7 @@ pub fn start(port: u16, enabled: bool, received_dir: std::path::PathBuf, https: 
         }
     };
     let identity_ok = identity.is_some();
-    let shared = Arc::new(Mutex::new(WebShared { enabled, port: actual_port, received_dir, ..Default::default() }));
+    let shared = Arc::new(Mutex::new(WebShared { enabled, token, port: actual_port, received_dir, ..Default::default() }));
     let sh = shared.clone();
     thread::Builder::new().name("td-web".into()).spawn(move || {
         for stream in listener.incoming() {
@@ -117,7 +118,11 @@ fn handle_client<S: Read + Write>(shared: Arc<Mutex<WebShared>>, mut stream: S, 
     let req_line = lines.next().unwrap_or("");
     let mut parts = req_line.split_whitespace();
     let method = parts.next().unwrap_or("").to_string();
-    let path = parts.next().unwrap_or("/").split('?').next().unwrap_or("/").to_string();
+    let target = parts.next().unwrap_or("/");
+    let (path, query) = match target.split_once('?') {
+        Some((p, q)) => (p.to_string(), q.to_string()),
+        None => (target.to_string(), String::new()),
+    };
     let content_type = head.lines().find_map(|l| {
         let (k, v) = l.split_once(':')?;
         if k.trim().eq_ignore_ascii_case("content-type") { Some(v.trim().to_string()) } else { None }
@@ -138,6 +143,13 @@ fn handle_client<S: Read + Write>(shared: Arc<Mutex<WebShared>>, mut stream: S, 
     body.truncate(content_length);
     let body_text = String::from_utf8_lossy(&body).to_string();
     if method == "POST" && path == "/upload" {
+        if !token_ok(&shared, &query) {
+            let msg = "Access token missing or wrong";
+            let resp = format!("HTTP/1.1 401 Unauthorized\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{msg}", msg.len());
+            let _ = stream.write_all(resp.as_bytes());
+            let _ = stream.flush();
+            return;
+        }
         if let Some((name, data)) = parse_multipart_file(&content_type, &body) {
             let dir = shared.lock().unwrap().received_dir.clone();
             let _ = std::fs::create_dir_all(&dir);
@@ -165,13 +177,13 @@ fn handle_client<S: Read + Write>(shared: Arc<Mutex<WebShared>>, mut stream: S, 
         }
     }
     if method == "GET" && path.starts_with("/file/") {
-        if let Some(bytes) = serve_file(&shared, &path) {
+        if let Some(bytes) = serve_file(&shared, &path, &query) {
             let _ = stream.write_all(&bytes);
             let _ = stream.flush();
             return;
         }
     }
-    let (status, ctype, resp) = build_response(&shared, &method, &path, &body_text);
+    let (status, ctype, resp) = build_response(&shared, &method, &path, &query, &body_text);
     if method == "POST" && path == "/drop" {
         let text = form_text(&body_text);
         if !text.is_empty() {
@@ -287,7 +299,8 @@ fn percent_decode(s: &str) -> String {
 }
 
 /// Serve a file from the Received folder as an attachment. Rejects traversal and missing files.
-fn serve_file(shared: &Arc<Mutex<WebShared>>, path: &str) -> Option<Vec<u8>> {
+fn serve_file(shared: &Arc<Mutex<WebShared>>, path: &str, query: &str) -> Option<Vec<u8>> {
+    if !token_ok(shared, query) { return None; }
     let (dir, enabled) = {
         let mut s = shared.lock().unwrap();
         if !s.enabled { return None; }
@@ -306,21 +319,35 @@ fn serve_file(shared: &Arc<Mutex<WebShared>>, path: &str) -> Option<Vec<u8>> {
     Some(head)
 }
 
+fn token_ok(shared: &Arc<Mutex<WebShared>>, query: &str) -> bool {
+    let s = shared.lock().unwrap();
+    if s.token.is_empty() { return true; }
+    query.split('&').any(|kv| kv.strip_prefix("k=").map(|v| v == s.token).unwrap_or(false))
+}
+
+fn page_login() -> String {
+    "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>TwinDesk Native Web</title></head><body style=\"font-family:Segoe UI,sans-serif;background:#0c1118;color:#e9eef6;padding:32px\"><div style=\"max-width:480px;margin:0 auto\"><h1>TwinDesk <span style=\"color:#0a84ff\">Web</span></h1><p style=\"color:#8d9aae\">This page is protected. Scan the QR code on the computer's TwinDesk iPhone page, or paste the full address with its token.</p><form method=\"get\" action=\"/\"><input name=\"k\" placeholder=\"Access token\" style=\"width:100%;box-sizing:border-box;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:10px;font:inherit\"><button type=\"submit\" style=\"margin-top:8px;background:#0a84ff;color:white;border:0;border-radius:9px;padding:9px 16px;font-weight:600\">Open</button></form></div></body></html>".to_string()
+}
+
 /// Pure request router so it can be unit-tested without sockets.
-pub fn build_response(shared: &Arc<Mutex<WebShared>>, method: &str, path: &str, body: &str) -> (&'static str, &'static str, String) {
+pub fn build_response(shared: &Arc<Mutex<WebShared>>, method: &str, path: &str, query: &str, body: &str) -> (&'static str, &'static str, String) {
+    let token_ok_now = token_ok(shared, query);
     {
         let mut s = shared.lock().unwrap();
         if !s.enabled && path != "/favicon.ico" {
             return ("503 Service Unavailable", "text/html; charset=utf-8", page_off());
         }
+        if !token_ok_now && path != "/favicon.ico" {
+            return ("401 Unauthorized", "text/html; charset=utf-8", page_login());
+        }
         s.requests = s.requests.wrapping_add(1);
     }
     let snap = {
         let s = shared.lock().unwrap();
-        (s.name.clone(), s.peer.clone(), s.clipboard, s.transfers_done, s.activity.clone(), s.clip_preview.clone(), s.received_files.clone())
+        (s.name.clone(), s.peer.clone(), s.clipboard, s.transfers_done, s.activity.clone(), s.clip_preview.clone(), s.received_files.clone(), s.token.clone())
     };
     match (method, path) {
-        ("GET", "/") | ("GET", "/index.html") => ("200 OK", "text/html; charset=utf-8", page_home(&snap.0, &snap.1, snap.2, snap.3, &snap.4, &snap.5, &snap.6)),
+        ("GET", "/") | ("GET", "/index.html") => ("200 OK", "text/html; charset=utf-8", page_home(&snap.0, &snap.1, snap.2, snap.3, &snap.4, &snap.5, &snap.6, &snap.7)),
         ("GET", "/api/status") => {
             let json = serde_json::json!({
                 "app": "TwinDesk Native",
@@ -358,12 +385,17 @@ fn page_off() -> String {
     "<!doctype html><html><head><meta charset=\"utf-8\"><title>TwinDesk Native Web</title></head><body style=\"font-family:Segoe UI,sans-serif;background:#0c1118;color:#e9eef6;padding:40px\"><h1>TwinDesk Web is off</h1><p>Turn on <b>Web access</b> in TwinDesk Native → TwinDesk Web on the computer.</p></body></html>".to_string()
 }
 
-fn page_home(name: &str, peer: &str, clipboard: usize, transfers: usize, activity: &[String], clips: &[String], files: &[(String, u64)]) -> String {
+fn page_home(name: &str, peer: &str, clipboard: usize, transfers: usize, activity: &[String], clips: &[String], files: &[(String, u64)], token: &str) -> String {
+    let html = page_home_inner(name, peer, clipboard, transfers, activity, clips, files, token);
+    html.replace("{K}", &esc(token))
+}
+
+fn page_home_inner(name: &str, peer: &str, clipboard: usize, transfers: usize, activity: &[String], clips: &[String], files: &[(String, u64)], token: &str) -> String {
     let peer_html = if peer.is_empty() { "<span style=\"color:#ff9f0a\">not connected</span>".to_string() } else { format!("<span style=\"color:#34c759\">{}</span>", esc(peer)) };
     let items: String = activity.iter().map(|a| format!("<li>{}</li>", esc(a))).collect();
     let clip_items: String = clips.iter().map(|c| format!("<li><code style=\"color:#b8c2d1\">{}</code></li>", esc(c))).collect();
-    let file_items: String = files.iter().map(|(n, sz)| format!("<li><a style=\"color:#64d2ff\" href=\"/file/{}\">{}</a> <span style=\"color:#5f6c80\">({} KB)</span></li>", url_encode(n), esc(n), (sz + 1023) / 1024)).collect();
-    format!("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta http-equiv=\"refresh\" content=\"4\"><title>TwinDesk Native Web</title></head><body style=\"font-family:Segoe UI,system-ui,sans-serif;background:#0c1118;color:#e9eef6;margin:0;padding:24px\"><div style=\"max-width:640px;margin:0 auto\"><h1 style=\"margin:0 0 4px\">TwinDesk <span style=\"color:#0a84ff\">Web</span></h1><p style=\"color:#8d9aae;margin-top:0\">Basic companion: live status and Drop. The full upstream web client (screen, files, clipboard, remote, Deck) is not ported yet.</p><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><div style=\"color:#5f6c80;font-size:12px\">COMPUTER</div><div style=\"font-size:22px;font-weight:600\">{}</div><div style=\"margin-top:8px\">Connected peer: {}</div><div style=\"margin-top:4px;color:#8d9aae\">Clipboard items: {} · Transfers done: {}</div></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Drop a message or link</h2><form method=\"post\" action=\"/drop\"><textarea name=\"x\" id=\"t\" rows=\"3\" style=\"width:100%;box-sizing:border-box;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:10px;font:inherit\" placeholder=\"Type here, then Send\"></textarea><button type=\"submit\" style=\"margin-top:8px;background:#0a84ff;color:white;border:0;border-radius:9px;padding:9px 16px;font-weight:600\">Send Drop</button></form></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Send clipboard text</h2><form method=\"post\" action=\"/clipboard\"><textarea name=\"body\" rows=\"2\" style=\"width:100%;box-sizing:border-box;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:10px;font:inherit\" placeholder=\"Text to put on the computer clipboard (and sync to its peer)\"></textarea><button type=\"submit\" style=\"margin-top:8px;background:#30b0c7;color:white;border:0;border-radius:9px;padding:9px 16px;font-weight:600\">Send clipboard</button></form><h3 style=\"margin:14px 0 6px;font-size:14px;color:#8d9aae\">Recent text</h3><ul style=\"margin:0;padding-left:18px\">{}</ul></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Received files</h2><ul style=\"margin:0 0 10px;padding-left:18px\">{}</ul><form method=\"post\" action=\"/upload\" enctype=\"multipart/form-data\"><input type=\"file\" name=\"file\" style=\"color:#b8c2d1\"><button type=\"submit\" style=\"margin-left:8px;background:#0a84ff;color:white;border:0;border-radius:9px;padding:8px 14px;font-weight:600\">Upload to PC</button></form><p style=\"color:#5f6c80;font-size:12px;margin-bottom:0\">Files in the computer's Received folder. Click to download to this device, or upload a file from this device to the computer (max 8 MB).</p></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Recent activity</h2><ul style=\"margin:0;padding-left:18px;color:#b8c2d1\">{}</ul></div><p style=\"color:#5f6c80;font-size:12px\">TwinDesk Native · GPL-3.0 · local network only</p></div></body></html>", esc(name), peer_html, clipboard, transfers, if clip_items.is_empty() { "<li style=\"color:#5f6c80\">No text clipboard items yet</li>".to_string() } else { clip_items }, if file_items.is_empty() { "<li style=\"color:#5f6c80\">No files in Received yet</li>".to_string() } else { file_items }, if items.is_empty() { "<li>No activity yet</li>".to_string() } else { items })
+    let file_items: String = files.iter().map(|(n, sz)| format!("<li><a style=\"color:#64d2ff\" href=\"/file/{}?k={}\">{}</a> <span style=\"color:#5f6c80\">({} KB)</span></li>", url_encode(n), esc(token), esc(n), (sz + 1023) / 1024)).collect();
+    format!("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta http-equiv=\"refresh\" content=\"4\"><title>TwinDesk Native Web</title></head><body style=\"font-family:Segoe UI,system-ui,sans-serif;background:#0c1118;color:#e9eef6;margin:0;padding:24px\"><div style=\"max-width:640px;margin:0 auto\"><h1 style=\"margin:0 0 4px\">TwinDesk <span style=\"color:#0a84ff\">Web</span></h1><p style=\"color:#8d9aae;margin-top:0\">Basic companion: live status and Drop. The full upstream web client (screen, files, clipboard, remote, Deck) is not ported yet.</p><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><div style=\"color:#5f6c80;font-size:12px\">COMPUTER</div><div style=\"font-size:22px;font-weight:600\">{}</div><div style=\"margin-top:8px\">Connected peer: {}</div><div style=\"margin-top:4px;color:#8d9aae\">Clipboard items: {} · Transfers done: {}</div></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Drop a message or link</h2><form method=\"post\" action=\"/drop?k={{K}}\"><textarea name=\"x\" id=\"t\" rows=\"3\" style=\"width:100%;box-sizing:border-box;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:10px;font:inherit\" placeholder=\"Type here, then Send\"></textarea><button type=\"submit\" style=\"margin-top:8px;background:#0a84ff;color:white;border:0;border-radius:9px;padding:9px 16px;font-weight:600\">Send Drop</button></form></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Send clipboard text</h2><form method=\"post\" action=\"/clipboard?k={{K}}\"><textarea name=\"body\" rows=\"2\" style=\"width:100%;box-sizing:border-box;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:10px;font:inherit\" placeholder=\"Text to put on the computer clipboard (and sync to its peer)\"></textarea><button type=\"submit\" style=\"margin-top:8px;background:#30b0c7;color:white;border:0;border-radius:9px;padding:9px 16px;font-weight:600\">Send clipboard</button></form><h3 style=\"margin:14px 0 6px;font-size:14px;color:#8d9aae\">Recent text</h3><ul style=\"margin:0;padding-left:18px\">{}</ul></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Received files</h2><ul style=\"margin:0 0 10px;padding-left:18px\">{}</ul><form method=\"post\" action=\"/upload?k={{K}}\" enctype=\"multipart/form-data\"><input type=\"file\" name=\"file\" style=\"color:#b8c2d1\"><button type=\"submit\" style=\"margin-left:8px;background:#0a84ff;color:white;border:0;border-radius:9px;padding:8px 14px;font-weight:600\">Upload to PC</button></form><p style=\"color:#5f6c80;font-size:12px;margin-bottom:0\">Files in the computer's Received folder. Click to download to this device, or upload a file from this device to the computer (max 8 MB).</p></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Recent activity</h2><ul style=\"margin:0;padding-left:18px;color:#b8c2d1\">{}</ul></div><p style=\"color:#5f6c80;font-size:12px\">TwinDesk Native · GPL-3.0 · local network only</p></div></body></html>", esc(name), peer_html, clipboard, transfers, if clip_items.is_empty() { "<li style=\"color:#5f6c80\">No text clipboard items yet</li>".to_string() } else { clip_items }, if file_items.is_empty() { "<li style=\"color:#5f6c80\">No files in Received yet</li>".to_string() } else { file_items }, if items.is_empty() { "<li>No activity yet</li>".to_string() } else { items })
 }
 
 #[cfg(test)]
@@ -374,43 +406,47 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("tdn-web-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let _ = std::fs::write(dir.join("hello file.txt"), b"hi from received");
-        Arc::new(Mutex::new(WebShared { enabled, name: "PC".into(), peer: "Laptop".into(), clipboard: 3, transfers_done: 2, clip_preview: vec!["hello".into()], received_dir: dir, received_files: vec![("hello file.txt".into(), 16)], activity: vec!["Connected".into()], requests: 0, port: 47810 }))
+        Arc::new(Mutex::new(WebShared { enabled, token: "tok".into(), name: "PC".into(), peer: "Laptop".into(), clipboard: 3, transfers_done: 2, clip_preview: vec!["hello".into()], received_dir: dir, received_files: vec![("hello file.txt".into(), 16)], activity: vec!["Connected".into()], requests: 0, port: 47810 }))
     }
 
     #[test]
     fn routes_status_and_drop() {
         let sh = snap(true);
-        let (st, ct, body) = build_response(&sh, "GET", "/", "");
+        let (st, ct, body) = build_response(&sh, "GET", "/", "k=tok", "");
         assert_eq!(st, "200 OK");
         assert!(ct.starts_with("text/html"));
         assert!(body.contains("PC") && body.contains("Laptop"));
-        let (st, ct, body) = build_response(&sh, "GET", "/api/status", "");
+        let (st, ct, body) = build_response(&sh, "GET", "/api/status", "k=tok", "");
         assert_eq!(st, "200 OK");
         assert!(ct.starts_with("application/json"));
         let v: serde_json::Value = serde_json::from_str(&body).unwrap();
         assert_eq!(v["clipboard_items"], 3);
-        let (st, _, _) = build_response(&sh, "POST", "/drop", "body=hello+world%21");
+        let (st, _, _) = build_response(&sh, "POST", "/drop", "k=tok", "body=hello+world%21");
         assert_eq!(st, "303 See Other");
         assert_eq!(form_text("body=hello+world%21"), "hello world!");
-        let (st, _, _) = build_response(&sh, "POST", "/drop", "   ");
+        let (st, _, _) = build_response(&sh, "POST", "/drop", "k=tok", "   ");
         assert_eq!(st, "400 Bad Request");
-        let (st, _, _) = build_response(&sh, "POST", "/clipboard", "body=copy+me%21");
+        let (st, _, _) = build_response(&sh, "POST", "/clipboard", "k=tok", "body=copy+me%21");
         assert_eq!(st, "303 See Other");
-        let (st, _, _) = build_response(&sh, "POST", "/clipboard", "body=");
+        let (st, _, _) = build_response(&sh, "POST", "/clipboard", "k=tok", "body=");
         assert_eq!(st, "400 Bad Request");
-        let (_, _, page) = build_response(&sh, "GET", "/", "");
+        let (_, _, page) = build_response(&sh, "GET", "/", "k=tok", "");
         assert!(page.contains("Send clipboard text") && page.contains("hello"));
         assert!(page.contains("Received files") && page.contains("/file/hello%20file.txt"));
         let sh2 = snap(true);
-        let dl = serve_file(&sh2, "/file/hello%20file.txt").expect("file download");
+        let dl = serve_file(&sh2, "/file/hello%20file.txt", "k=tok").expect("file download");
         let text = String::from_utf8_lossy(&dl);
         assert!(text.starts_with("HTTP/1.1 200 OK") && text.ends_with("hi from received"));
-        assert!(serve_file(&sh2, "/file/..%2Fsecret").is_none());
-        assert!(serve_file(&sh2, "/file/nope.txt").is_none());
-        let (st, _, _) = build_response(&sh, "GET", "/nope", "");
+        assert!(serve_file(&sh2, "/file/..%2Fsecret", "k=tok").is_none());
+        assert!(serve_file(&sh2, "/file/nope.txt", "k=tok").is_none());
+        let (st, _, _) = build_response(&sh, "GET", "/nope", "k=tok", "");
         assert_eq!(st, "404 Not Found");
+        let (st, _, login) = build_response(&sh, "GET", "/", "", "");
+        assert_eq!(st, "401 Unauthorized");
+        assert!(login.contains("Access token"));
+        assert!(serve_file(&sh, "/file/hello%20file.txt", "k=wrong").is_none());
         let off = snap(false);
-        let (st, _, _) = build_response(&off, "GET", "/", "");
+        let (st, _, _) = build_response(&off, "GET", "/", "k=tok", "");
         assert_eq!(st, "503 Service Unavailable");
         assert_eq!(off.lock().unwrap().requests, 0);
     }

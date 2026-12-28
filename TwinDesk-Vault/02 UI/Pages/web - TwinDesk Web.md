@@ -39,7 +39,7 @@ twindesk.local (TwinDesk Web)
 
 ## Native TwinDesk status
 
-**Partial** — Native TwinDesk Web (basic): opt-in local HTTP server with a live status page, /api/status JSON, a Drop form, a Send clipboard text form (sets this PC's clipboard + syncs to peer) and Received-files download + browser file upload (multipart, ≤ 8 MB) into Received. Served over HTTPS with the app's self-signed certificate by default (toggle web_https, restart). Pairing/login, screen, image clipboard, remote, Deck and plugins are not yet ported.
+**Partial** — Native TwinDesk Web (basic): opt-in local HTTP server with a live status page, /api/status JSON, a Drop form, a Send clipboard text form (sets this PC's clipboard + syncs to peer) and Received-files download + browser file upload (multipart, ≤ 8 MB) into Received. Served over HTTPS with the app's self-signed certificate by default (toggle web_https, restart) and protected by an auto-generated access token in the URL/QR (401 otherwise; small sign-in form). Full per-browser pairing, screen, image clipboard, remote, Deck and plugins are not yet ported.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

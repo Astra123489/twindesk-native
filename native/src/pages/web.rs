@@ -11,7 +11,8 @@ impl TwinDeskApp {
         let port = self.web.as_ref().map(|w| w.port).unwrap_or(self.data.settings.web_port);
         let https = self.web.as_ref().map(|w| w.https).unwrap_or(self.data.settings.web_https);
         let scheme = if https { "https" } else { "http" };
-        let url = format!("{scheme}://{}:{}", self.last_ip, port);
+        let token = self.data.settings.web_token.clone();
+        let url = format!("{scheme}://{}:{}?k={}", self.last_ip, port, token);
         let requests = self.web.as_ref().map(|w| w.requests()).unwrap_or(0);
         let active = self.net.active();
         let mut copy_url = false;
@@ -87,7 +88,7 @@ impl TwinDeskApp {
                     "POST /clipboard — Send clipboard text: puts text on this computer's clipboard and syncs it to the connected peer (recent text shown on the page).",
                     "GET /api/status — JSON snapshot for scripts.",
                     "GET /files + /file/<name> — lists files in the Received folder on the page and downloads them as attachments (path traversal rejected).",
-                    "Off by default; returns 503 while Web access is off. No cookies, no login, no external assets. HTTPS uses the app's self-signed certificate (restart after toggling).",
+                    "Off by default; returns 503 while Web access is off. HTTPS uses the app's self-signed certificate (restart after toggling). Every request needs the access token embedded in the QR/URL (401 otherwise); no cookies or accounts.",
                 ] {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("✓").size(12.0).color(p.good).strong());
@@ -104,7 +105,7 @@ impl TwinDeskApp {
                     "File upload from the browser, Flick shelf and shared folders (download from Received works)",
                     "Clipboard, notifications, Media and Remote touchpad",
                     "Deck tiles, plugins, PWA/service worker and 18 languages",
-                    "Login / pairing authentication (HTTPS uses a self-signed certificate; browsers warn once)",
+                    "Full pairing/login with per-browser permissions (a single access token protects the basic page today)",
                 ] {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("○").size(12.0).color(p.faint));

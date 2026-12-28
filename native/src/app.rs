@@ -163,8 +163,11 @@ impl TwinDeskApp {
             rezume_enabled: data.settings.rezume_enabled,
             data_dir: paths.dir.clone(),
         }, tx.clone(), ctx.clone()).expect("failed to start network services");
+        if data.settings.web_token.trim().is_empty() {
+            data.settings.web_token = format!("{}{}", crate::net::random_pairing_code(), crate::net::random_pairing_code());
+        }
         let web_identity = crate::net::tls::Identity::load_or_create(&paths.dir).ok().map(Arc::new);
-        let web = web::start(data.settings.web_port, data.settings.web_enabled, paths.received_dir(&data), data.settings.web_https, web_identity, tx.clone(), ctx.clone()).ok();
+        let web = web::start(data.settings.web_port, data.settings.web_enabled, paths.received_dir(&data), data.settings.web_https, data.settings.web_token.clone(), web_identity, tx.clone(), ctx.clone()).ok();
         let clip = ClipService::spawn(tx.clone(), ctx.clone());
 
         // Screen sharing worker: sends a PNG preview frame roughly once per second while enabled and connected.
