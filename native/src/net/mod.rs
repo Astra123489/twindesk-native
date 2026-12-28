@@ -37,6 +37,16 @@ pub struct DriveEntry {
     pub path: String,
     pub size: u64,
     pub mtime: u64,
+    #[serde(default)]
+    pub deleted: bool,
+}
+
+#[derive(Default, Serialize, Deserialize)]
+struct DriveIndex {
+    #[serde(default)]
+    files: HashMap<String, u64>,
+    #[serde(default)]
+    tombstones: Vec<DriveEntry>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -799,7 +809,26 @@ fn read_loop(c: Arc<Ctx>, stream: Arc<Mutex<tls::ConnStream>>, peer_id: String) 
                 } else {
                     let local = scan_drive(&dir);
                     for e in &entries {
-                        let need = match local.iter().find(|l| l.path == e.path) {
+                        if e.deleted {
+                            if let Some(target) = safe_drive_path(&dir, &e.path) {
+                                if target.is_file() {
+                                    let local_m = fs::metadata(&target).ok().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0);
+                                    if local_m <= e.mtime {
+                                        let trash = dir.join(".trash");
+                                        let _ = fs::create_dir_all(&trash);
+                                        let fname = target.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "file".into());
+                                        let dest = unique_path(&trash, &format!("{}_{}", e.mtime, fname));
+                                        if fs::rename(&target, &dest).is_err() {
+                                            if fs::copy(&target, &dest).is_ok() { let _ = fs::remove_file(&target); }
+                                        } else {
+                                            c.emit(NetEvent::DriveTrashed { path: e.path.clone() });
+                                        }
+                                    }
+                                }
+                            }
+                            continue;
+                        }
+                        let need = match local.iter().find(|l| l.path == e.path && !l.deleted) {
                             None => true,
                             Some(l) => e.mtime > l.mtime || (e.mtime == l.mtime && e.size != l.size && e.size > l.size),
                         };
@@ -964,7 +993,7 @@ pub fn scan_drive(dir: &Path) -> Vec<DriveEntry> {
                     if let Ok(md) = e.metadata() {
                         let rel = p.strip_prefix(base).unwrap_or(&p).to_string_lossy().replace('\\', "/");
                         let mtime = md.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0);
-                        out.push(DriveEntry { path: rel, size: md.len(), mtime });
+                        out.push(DriveEntry { path: rel, size: md.len(), mtime, deleted: false });
                     }
                 }
                 _ => {}
@@ -973,6 +1002,23 @@ pub fn scan_drive(dir: &Path) -> Vec<DriveEntry> {
     }
     let mut out = Vec::new();
     walk(dir, dir, &mut out, 500);
+    // Tombstones: compare against the last index so deletions propagate once as `.trash` moves.
+    let idx_path = dir.join(".tdn-drive-index.json");
+    let mut idx: DriveIndex = fs::read_to_string(&idx_path).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    let current: HashMap<String, u64> = out.iter().map(|e| (e.path.clone(), e.mtime)).collect();
+    let now = now_ms() as u64 / 1000;
+    for prev in idx.files.keys() {
+        if !current.contains_key(prev) && !idx.tombstones.iter().any(|t| &t.path == prev) {
+            idx.tombstones.push(DriveEntry { path: prev.clone(), size: 0, mtime: now, deleted: true });
+        }
+    }
+    // If a path exists again, drop its old tombstone.
+    idx.tombstones.retain(|t| !current.contains_key(&t.path));
+    idx.files = current;
+    if let Ok(js) = serde_json::to_string(&idx) { let _ = fs::write(&idx_path, js); }
+    for t in &idx.tombstones {
+        if !out.iter().any(|e| e.path == t.path) { out.push(t.clone()); }
+    }
     out
 }
 
@@ -1069,7 +1115,7 @@ mod tests {
             Wire::ScreenFrame { width: 4, height: 4, png: "89504e47".into() },
             Wire::RemoteInput { kind: "click_left".into(), x: 0.5, y: 0.5, value: String::new() },
             Wire::Rezume { kind: "link".into(), value: "https://example.com".into(), title: "Example".into() },
-            Wire::DriveManifest { entries: vec![DriveEntry { path: "a.txt".into(), size: 1, mtime: 2 }], reply: false },
+            Wire::DriveManifest { entries: vec![DriveEntry { path: "a.txt".into(), size: 1, mtime: 2, deleted: false }], reply: false },
             Wire::DriveRequest { path: "a.txt".into() },
             Wire::DriveFileStart { path: "a.txt".into(), size: 1, mtime: 2 },
             Wire::TerminalReq { id: "t1".into(), command: "echo hi".into() },
@@ -1219,6 +1265,12 @@ mod tests {
         assert_eq!(fs::read(drive_a.join("from-b.txt")).unwrap(), b"hello from B drive");
         assert!(safe_drive_path(&drive_a, "../evil").is_none());
         assert!(safe_drive_path(&drive_a, "/abs").is_none());
+        // Deletion tombstone: remove the file on A, sync again; B moves its copy to .trash.
+        let _ = fs::remove_file(drive_a.join("sub").join("from-a.txt"));
+        assert!(a.start_drive_sync().is_ok());
+        assert!(wait_for(&rx_b, 10, |e| matches!(e, NetEvent::DriveTrashed { path } if path == "sub/from-a.txt")).is_some(), "B did not trash A's deleted file");
+        assert!(!drive_b.join("sub").join("from-a.txt").exists());
+        assert!(fs::read_dir(drive_b.join(".trash")).map(|d| d.count() > 0).unwrap_or(false));
         let _ = fs::remove_dir_all(&dir_a);
         let _ = fs::remove_dir_all(&dir_b);
     }

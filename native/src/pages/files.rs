@@ -29,6 +29,10 @@ impl TwinDeskApp {
         let mut choose_drive = false;
         let mut sync_drive = false;
         let mut open_drive = false;
+        let mut add_shared = false;
+        let mut remove_shared: Option<usize> = None;
+        let mut send_shared: Option<usize> = None;
+        let mut open_shared: Option<usize> = None;
 
         // Send card
         theme::card_frame(&p).show(ui, |ui| {
@@ -216,6 +220,35 @@ impl TwinDeskApp {
         });
         ui.add_space(12.0);
 
+        // Shared folders (multiple, each sends to the connected peer)
+        let shared = self.data.settings.shared_folders.clone();
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    theme::section_title(ui, &p, "Shared folders", Some("Up to 10 folders you can send to the connected computer in one click. Each Send pushes that folder's files (recursive, max 200) to the peer's Received folder."));
+                });
+                ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                    if theme::button(ui, &p, "Add folder…", false, false).clicked() { add_shared = true; }
+                });
+            });
+            if shared.is_empty() {
+                ui.label(RichText::new("No shared folders yet.").size(12.5).color(p.muted));
+            }
+            for (i, dir) in shared.iter().enumerate() {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("▸").size(13.0).color(p.accent));
+                    ui.add(egui::Label::new(RichText::new(dir.clone()).size(12.0).color(p.text).monospace()).truncate());
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if theme::small_button(ui, &p, "Remove").clicked() { remove_shared = Some(i); }
+                        if active.is_some() && theme::small_button(ui, &p, "Send").clicked() { send_shared = Some(i); }
+                        if theme::small_button(ui, &p, "Open").clicked() { open_shared = Some(i); }
+                    });
+                });
+            }
+        });
+        ui.add_space(12.0);
+
         // Received folder
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -337,6 +370,41 @@ impl TwinDeskApp {
         }
         if open_drive {
             crate::store::open_folder(&std::path::PathBuf::from(self.data.settings.drive_dir.clone()));
+        }
+        if add_shared {
+            if self.data.settings.shared_folders.len() >= 10 {
+                self.toast("Up to 10 shared folders");
+            } else if let Some(dir) = rfd::FileDialog::new().set_title("Add a shared folder").pick_folder() {
+                let p = dir.to_string_lossy().to_string();
+                if !self.data.settings.shared_folders.contains(&p) {
+                    self.data.settings.shared_folders.push(p);
+                    self.save();
+                    self.toast("Shared folder added");
+                }
+            }
+        }
+        if let Some(i) = remove_shared {
+            if i < self.data.settings.shared_folders.len() {
+                self.data.settings.shared_folders.remove(i);
+                self.save();
+            }
+        }
+        if let Some(i) = send_shared {
+            if let Some(dir) = self.data.settings.shared_folders.get(i).cloned() {
+                let path = std::path::PathBuf::from(&dir);
+                if path.is_dir() {
+                    self.data.push_activity("files", format!("Shared folder send: {dir}"));
+                    self.save();
+                    self.send_folder_to_peer(path);
+                } else {
+                    self.toast("That shared folder is missing");
+                }
+            }
+        }
+        if let Some(i) = open_shared {
+            if let Some(dir) = self.data.settings.shared_folders.get(i) {
+                crate::store::open_folder(&std::path::PathBuf::from(dir));
+            }
         }
         if let Some(path) = show_path {
             crate::platform::show_in_folder(&path);

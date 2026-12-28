@@ -22,6 +22,10 @@ pub struct WebShared {
     pub received_files: Vec<(String, u64)>,
     pub activity: Vec<String>,
     pub requests: u64,
+    pub drops: u64,
+    pub clips: u64,
+    pub uploads: u64,
+    pub downloads: u64,
     pub port: u16,
 }
 
@@ -157,6 +161,7 @@ fn handle_client<S: Read + Write>(shared: Arc<Mutex<WebShared>>, mut stream: S, 
             let target = crate::net::unique_path(&dir, &name);
             let size = data.len() as u64;
             let saved = std::fs::write(&target, &data).is_ok();
+            if saved { let mut st = shared.lock().unwrap(); st.uploads = st.uploads.wrapping_add(1); }
             let safe_name = target.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or(name);
             let (status, body_msg) = if saved {
                 let _ = events.send(AppEvent::WebUpload { name: safe_name, size });
@@ -211,7 +216,7 @@ fn handle_client<S: Read + Write>(shared: Arc<Mutex<WebShared>>, mut stream: S, 
             ctx.request_repaint();
         }
     }
-    let response = format!("HTTP/1.1 {status}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n{resp}", resp.len());
+    let response = format!("HTTP/1.1 {status}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n\r\n{resp}", resp.len());
     let _ = stream.write_all(response.as_bytes());
     let _ = stream.flush();
 }
@@ -341,6 +346,7 @@ fn serve_file(shared: &Arc<Mutex<WebShared>>, path: &str, query: &str) -> Option
     }
     let file = dir.join(&name);
     let data = std::fs::read(&file).ok()?;
+    { let mut st = shared.lock().unwrap(); st.downloads = st.downloads.wrapping_add(1); }
     let mut head = format!("HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: {}\r\nContent-Disposition: attachment; filename=\"download\"; filename*=UTF-8''{}\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n", data.len(), url_encode(&name)).into_bytes();
     head.extend_from_slice(&data);
     Some(head)
@@ -371,10 +377,10 @@ pub fn build_response(shared: &Arc<Mutex<WebShared>>, method: &str, path: &str, 
     }
     let snap = {
         let s = shared.lock().unwrap();
-        (s.name.clone(), s.peer.clone(), s.clipboard, s.transfers_done, s.activity.clone(), s.clip_preview.clone(), s.received_files.clone(), s.token.clone())
+        (s.name.clone(), s.peer.clone(), s.clipboard, s.transfers_done, s.activity.clone(), s.clip_preview.clone(), s.received_files.clone(), s.token.clone(), s.requests, s.drops, s.clips, s.uploads, s.downloads)
     };
     match (method, path) {
-        ("GET", "/") | ("GET", "/index.html") => ("200 OK", "text/html; charset=utf-8", page_home(&snap.0, &snap.1, snap.2, snap.3, &snap.4, &snap.5, &snap.6, &snap.7)),
+        ("GET", "/") | ("GET", "/index.html") => ("200 OK", "text/html; charset=utf-8", page_home(&snap.0, &snap.1, snap.2, snap.3, &snap.4, &snap.5, &snap.6, &snap.7, snap.8, snap.9, snap.10, snap.11, snap.12)),
         ("GET", "/api/status") => {
             let json = serde_json::json!({
                 "app": "TwinDesk Native",
@@ -388,6 +394,7 @@ pub fn build_response(shared: &Arc<Mutex<WebShared>>, method: &str, path: &str, 
             ("200 OK", "application/json; charset=utf-8", json.to_string())
         }
         ("POST", "/drop") => {
+            { let mut st = shared.lock().unwrap(); st.drops = st.drops.wrapping_add(1); }
             let text = form_text(body);
             if text.is_empty() {
                 ("400 Bad Request", "text/plain; charset=utf-8", "Empty Drop message".into())
@@ -396,6 +403,7 @@ pub fn build_response(shared: &Arc<Mutex<WebShared>>, method: &str, path: &str, 
             }
         }
         ("POST", "/clipboard") => {
+            { let mut st = shared.lock().unwrap(); st.clips = st.clips.wrapping_add(1); }
             let text = form_text(body);
             if text.is_empty() {
                 ("400 Bad Request", "text/plain; charset=utf-8", "Empty clipboard text".into())
@@ -412,17 +420,19 @@ fn page_off() -> String {
     "<!doctype html><html><head><meta charset=\"utf-8\"><title>TwinDesk Native Web</title></head><body style=\"font-family:Segoe UI,sans-serif;background:#0c1118;color:#e9eef6;padding:40px\"><h1>TwinDesk Web is off</h1><p>Turn on <b>Web access</b> in TwinDesk Native → TwinDesk Web on the computer.</p></body></html>".to_string()
 }
 
-fn page_home(name: &str, peer: &str, clipboard: usize, transfers: usize, activity: &[String], clips: &[String], files: &[(String, u64)], token: &str) -> String {
-    let html = page_home_inner(name, peer, clipboard, transfers, activity, clips, files, token);
-    html.replace("{K}", &esc(token))
+#[allow(clippy::too_many_arguments)]
+fn page_home(name: &str, peer: &str, clipboard: usize, transfers: usize, activity: &[String], clips: &[String], files: &[(String, u64)], token: &str, requests: u64, drops: u64, clips_n: u64, uploads: u64, downloads: u64) -> String {
+    let html = page_home_inner(name, peer, clipboard, transfers, activity, clips, files, token, requests, drops, clips_n, uploads, downloads);
+    html.replace("{K}", &esc(token)).replace("{{REQ}}", &requests.to_string()).replace("{{DRP}}", &drops.to_string()).replace("{{CLP}}", &clips_n.to_string()).replace("{{UPL}}", &uploads.to_string()).replace("{{DLD}}", &downloads.to_string())
 }
 
-fn page_home_inner(name: &str, peer: &str, clipboard: usize, transfers: usize, activity: &[String], clips: &[String], files: &[(String, u64)], token: &str) -> String {
+#[allow(clippy::too_many_arguments)]
+fn page_home_inner(name: &str, peer: &str, clipboard: usize, transfers: usize, activity: &[String], clips: &[String], files: &[(String, u64)], token: &str, requests: u64, drops: u64, clips_n: u64, uploads: u64, downloads: u64) -> String {
     let peer_html = if peer.is_empty() { "<span style=\"color:#ff9f0a\">not connected</span>".to_string() } else { format!("<span style=\"color:#34c759\">{}</span>", esc(peer)) };
     let items: String = activity.iter().map(|a| format!("<li>{}</li>", esc(a))).collect();
     let clip_items: String = clips.iter().map(|c| format!("<li><code style=\"color:#b8c2d1\">{}</code></li>", esc(c))).collect();
     let file_items: String = files.iter().map(|(n, sz)| format!("<li><a style=\"color:#64d2ff\" href=\"/file/{}?k={}\">{}</a> <span style=\"color:#5f6c80\">({} KB)</span></li>", url_encode(n), esc(token), esc(n), (sz + 1023) / 1024)).collect();
-    format!("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta http-equiv=\"refresh\" content=\"4\"><title>TwinDesk Native Web</title></head><body style=\"font-family:Segoe UI,system-ui,sans-serif;background:#0c1118;color:#e9eef6;margin:0;padding:24px\"><div style=\"max-width:640px;margin:0 auto\"><h1 style=\"margin:0 0 4px\">TwinDesk <span style=\"color:#0a84ff\">Web</span></h1><p style=\"color:#8d9aae;margin-top:0\">Basic companion: live status and Drop. The full upstream web client (screen, files, clipboard, remote, Deck) is not ported yet.</p><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><div style=\"color:#5f6c80;font-size:12px\">COMPUTER</div><div style=\"font-size:22px;font-weight:600\">{}</div><div style=\"margin-top:8px\">Connected peer: {}</div><div style=\"margin-top:4px;color:#8d9aae\">Clipboard items: {} · Transfers done: {}</div></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Drop a message or link</h2><form method=\"post\" action=\"/drop?k={{K}}\"><textarea name=\"x\" id=\"t\" rows=\"3\" style=\"width:100%;box-sizing:border-box;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:10px;font:inherit\" placeholder=\"Type here, then Send\"></textarea><button type=\"submit\" style=\"margin-top:8px;background:#0a84ff;color:white;border:0;border-radius:9px;padding:9px 16px;font-weight:600\">Send Drop</button></form></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Send clipboard text</h2><form method=\"post\" action=\"/clipboard?k={{K}}\"><textarea name=\"body\" rows=\"2\" style=\"width:100%;box-sizing:border-box;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:10px;font:inherit\" placeholder=\"Text to put on the computer clipboard (and sync to its peer)\"></textarea><button type=\"submit\" style=\"margin-top:8px;background:#30b0c7;color:white;border:0;border-radius:9px;padding:9px 16px;font-weight:600\">Send clipboard</button></form><h3 style=\"margin:14px 0 6px;font-size:14px;color:#8d9aae\">Recent text</h3><ul style=\"margin:0;padding-left:18px\">{}</ul></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Computer screen</h2><img src=\"/screen.png?k={{K}}\" alt=\"Computer screen snapshot\" style=\"width:100%;border-radius:10px;border:1px solid #232d3d;display:block\"><p style=\"color:#5f6c80;font-size:12px;margin-bottom:0\">A snapshot of the computer's primary screen, captured when this page loads (refreshes every 4 s). Not a live video stream yet.</p></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Received files</h2><ul style=\"margin:0 0 10px;padding-left:18px\">{}</ul><form method=\"post\" action=\"/upload?k={{K}}\" enctype=\"multipart/form-data\"><input type=\"file\" name=\"file\" style=\"color:#b8c2d1\"><button type=\"submit\" style=\"margin-left:8px;background:#0a84ff;color:white;border:0;border-radius:9px;padding:8px 14px;font-weight:600\">Upload to PC</button></form><p style=\"color:#5f6c80;font-size:12px;margin-bottom:0\">Files in the computer's Received folder. Click to download to this device, or upload a file from this device to the computer (max 8 MB).</p></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Recent activity</h2><ul style=\"margin:0;padding-left:18px;color:#b8c2d1\">{}</ul></div><p style=\"color:#5f6c80;font-size:12px\">TwinDesk Native · GPL-3.0 · local network only</p></div></body></html>", esc(name), peer_html, clipboard, transfers, if clip_items.is_empty() { "<li style=\"color:#5f6c80\">No text clipboard items yet</li>".to_string() } else { clip_items }, if file_items.is_empty() { "<li style=\"color:#5f6c80\">No files in Received yet</li>".to_string() } else { file_items }, if items.is_empty() { "<li>No activity yet</li>".to_string() } else { items })
+    format!("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta http-equiv=\"refresh\" content=\"4\"><title>TwinDesk Native Web</title></head><body style=\"font-family:Segoe UI,system-ui,sans-serif;background:#0c1118;color:#e9eef6;margin:0;padding:24px\"><div style=\"max-width:640px;margin:0 auto\"><h1 style=\"margin:0 0 4px\">TwinDesk <span style=\"color:#0a84ff\">Web</span></h1><p style=\"color:#8d9aae;margin-top:0\">Basic companion: live status and Drop. The full upstream web client (screen, files, clipboard, remote, Deck) is not ported yet.</p><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><div style=\"color:#5f6c80;font-size:12px\">COMPUTER</div><div style=\"font-size:22px;font-weight:600\">{}</div><div style=\"margin-top:8px\">Connected peer: {}</div><div style=\"margin-top:4px;color:#8d9aae\">Clipboard items: {} · Transfers done: {}</div></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Drop a message or link</h2><form method=\"post\" action=\"/drop?k={{K}}\"><textarea name=\"x\" id=\"t\" rows=\"3\" style=\"width:100%;box-sizing:border-box;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:10px;font:inherit\" placeholder=\"Type here, then Send\"></textarea><button type=\"submit\" style=\"margin-top:8px;background:#0a84ff;color:white;border:0;border-radius:9px;padding:9px 16px;font-weight:600\">Send Drop</button></form></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Send clipboard text</h2><form method=\"post\" action=\"/clipboard?k={{K}}\"><textarea name=\"body\" rows=\"2\" style=\"width:100%;box-sizing:border-box;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:10px;font:inherit\" placeholder=\"Text to put on the computer clipboard (and sync to its peer)\"></textarea><button type=\"submit\" style=\"margin-top:8px;background:#30b0c7;color:white;border:0;border-radius:9px;padding:9px 16px;font-weight:600\">Send clipboard</button></form><h3 style=\"margin:14px 0 6px;font-size:14px;color:#8d9aae\">Recent text</h3><ul style=\"margin:0;padding-left:18px\">{}</ul></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Computer screen</h2><img src=\"/screen.png?k={{K}}\" alt=\"Computer screen snapshot\" style=\"width:100%;border-radius:10px;border:1px solid #232d3d;display:block\"><p style=\"color:#5f6c80;font-size:12px;margin-bottom:0\">A snapshot of the computer's primary screen, captured when this page loads (refreshes every 4 s). Not a live video stream yet.</p></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Received files</h2><ul style=\"margin:0 0 10px;padding-left:18px\">{}</ul><form method=\"post\" action=\"/upload?k={{K}}\" enctype=\"multipart/form-data\"><input type=\"file\" name=\"file\" style=\"color:#b8c2d1\"><button type=\"submit\" style=\"margin-left:8px;background:#0a84ff;color:white;border:0;border-radius:9px;padding:8px 14px;font-weight:600\">Upload to PC</button></form><p style=\"color:#5f6c80;font-size:12px;margin-bottom:0\">Files in the computer's Received folder. Click to download to this device, or upload a file from this device to the computer (max 8 MB).</p></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Recent activity</h2><ul style=\"margin:0;padding-left:18px;color:#b8c2d1\">{}</ul></div><p style=\"color:#5f6c80;font-size:12px\">TwinDesk Native · GPL-3.0 · local network only<br>Requests {{REQ}} · Drops {{DRP}} · Clipboard {{CLP}} · Uploads {{UPL}} · Downloads {{DLD}}</p></div></body></html>", esc(name), peer_html, clipboard, transfers, if clip_items.is_empty() { "<li style=\"color:#5f6c80\">No text clipboard items yet</li>".to_string() } else { clip_items }, if file_items.is_empty() { "<li style=\"color:#5f6c80\">No files in Received yet</li>".to_string() } else { file_items }, if items.is_empty() { "<li>No activity yet</li>".to_string() } else { items })
 }
 
 #[cfg(test)]
@@ -433,7 +443,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("tdn-web-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let _ = std::fs::write(dir.join("hello file.txt"), b"hi from received");
-        Arc::new(Mutex::new(WebShared { enabled, token: "tok".into(), name: "PC".into(), peer: "Laptop".into(), clipboard: 3, transfers_done: 2, clip_preview: vec!["hello".into()], received_dir: dir, received_files: vec![("hello file.txt".into(), 16)], activity: vec!["Connected".into()], requests: 0, port: 47810 }))
+        Arc::new(Mutex::new(WebShared { enabled, token: "tok".into(), name: "PC".into(), peer: "Laptop".into(), clipboard: 3, transfers_done: 2, clip_preview: vec!["hello".into()], received_dir: dir, received_files: vec![("hello file.txt".into(), 16)], activity: vec!["Connected".into()], requests: 0, drops: 0, clips: 0, uploads: 0, downloads: 0, port: 47810 }))
     }
 
     #[test]

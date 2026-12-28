@@ -339,6 +339,12 @@ pub fn disconnect(adb: &Path, serial: &str) -> Result<String, String> {
     if out.status.success() { Ok(if text.is_empty() { "Disconnected".into() } else { text }) } else { Err(if text.is_empty() { "adb disconnect failed".into() } else { text }) }
 }
 
+
+/// Open the phone's main Settings screen.
+pub fn open_settings(adb: &Path, serial: &str) -> Result<String, String> {
+    shell(adb, serial, "am start -a android.settings.SETTINGS")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

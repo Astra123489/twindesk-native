@@ -21,6 +21,8 @@ impl TwinDeskApp {
         let mut key_ev: Option<i32> = None;
         let mut type_text = false;
         let mut swipe: Option<(u32, u32, u32, u32)> = None;
+        let mut quick_wake = false;
+        let mut quick_settings = false;
         let mut select: Option<String> = None;
         let mut disconnect_dev: Option<String> = None;
         let mut browse = false;
@@ -210,6 +212,13 @@ impl TwinDeskApp {
                         if theme::button(ui, &p, "→", false, false).on_hover_text("Swipe right").clicked() { swipe = Some((cx.saturating_sub(dx), cy, cx + dx, cy)); }
                         ui.label(RichText::new(format!("from the {w}×{h} screen centre, 220 ms")).size(11.0).color(p.faint));
                     });
+                    ui.add_space(4.0);
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new("Quick actions:").size(12.0).color(p.muted));
+                        if theme::button(ui, &p, "Wake", false, false).clicked() { quick_wake = true; }
+                        if theme::button(ui, &p, "Screenshot", false, false).clicked() { want_shot = true; }
+                        if theme::button(ui, &p, "Open Settings", false, false).clicked() { quick_settings = true; }
+                    });
                 }
             });
             ui.add_space(12.0);
@@ -298,6 +307,8 @@ impl TwinDeskApp {
         }
         if let Some(serial) = select {
             if self.phone_live.load(Ordering::Relaxed) { *self.phone_live_serial.lock().unwrap() = Some(serial.clone()); }
+            self.data.settings.last_phone_serial = serial.clone();
+            self.save();
             self.adb_selected = Some(serial);
             self.adb_info.clear();
             self.phone_tex = None;
@@ -354,6 +365,22 @@ impl TwinDeskApp {
             if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
                 match adb::device_info(pb, serial) {
                     Ok(info) => { self.adb_info = info; self.adb_msg = Some((true, "Device info refreshed".into())); }
+                    Err(e) => self.adb_msg = Some((false, e)),
+                }
+            }
+        }
+        if quick_wake {
+            if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
+                match adb::keyevent(pb, serial, 224) {
+                    Ok(_) => self.adb_msg = Some((true, "Wake key sent".into())),
+                    Err(e) => self.adb_msg = Some((false, e)),
+                }
+            }
+        }
+        if quick_settings {
+            if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
+                match adb::open_settings(pb, serial) {
+                    Ok(_) => self.adb_msg = Some((true, "Opened Settings on phone".into())),
                     Err(e) => self.adb_msg = Some((false, e)),
                 }
             }
@@ -498,7 +525,9 @@ impl TwinDeskApp {
                     Ok(list) => {
                         let n = list.len();
                         if self.adb_selected.is_none() || !list.iter().any(|d| Some(&d.serial) == self.adb_selected.as_ref()) {
-                            self.adb_selected = list.iter().find(|d| d.state == "device").or_else(|| list.first()).map(|d| d.serial.clone());
+                            let last = self.data.settings.last_phone_serial.clone();
+                            self.adb_selected = list.iter().find(|d| !last.is_empty() && d.serial == last && d.state == "device")
+                                .or_else(|| list.iter().find(|d| d.state == "device")).or_else(|| list.first()).map(|d| d.serial.clone());
                             if let Some(s) = &self.adb_selected { *self.phone_live_serial.lock().unwrap() = Some(s.clone()); }
                             self.adb_info.clear();
                             self.phone_tex = None;

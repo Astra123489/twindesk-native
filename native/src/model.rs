@@ -107,6 +107,10 @@ pub struct Settings {
     #[serde(default)]
     pub drive_auto: bool,
     #[serde(default)]
+    pub shared_folders: Vec<String>,
+    #[serde(default)]
+    pub last_phone_serial: String,
+    #[serde(default)]
     pub web_enabled: bool,
     #[serde(default = "d_web_port")]
     pub web_port: u16,
@@ -167,6 +171,8 @@ impl Default for Settings {
             rezume_auto: false,
             drive_dir: String::new(),
             drive_auto: false,
+            shared_folders: Vec::new(),
+            last_phone_serial: String::new(),
             web_enabled: false,
             web_port: d_web_port(),
             web_https: true,

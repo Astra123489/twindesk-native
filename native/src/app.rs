@@ -527,6 +527,10 @@ impl TwinDeskApp {
                     self.save();
                 }
             }
+            NetEvent::DriveTrashed { path } => {
+                self.data.push_activity("files", format!("Drive moved {path} to .trash"));
+                self.save();
+            }
             NetEvent::DriveFileReceived { path, size, ok } => {
                 if ok {
                     self.data.push_activity("files", format!("Drive synced {path} ({})", fmt_bytes(size)));
