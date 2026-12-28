@@ -1,6 +1,6 @@
 # TwinDesk Native — parity & migration report
 
-**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.2.3
+**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.2.4
 
 ## 1. What was delivered
 
@@ -34,7 +34,7 @@
 - LAN UDP discovery, connect by address, 6-digit pairing, persistent paired peers, reconnect (native↔native).
 - Clipboard: live text and PNG image capture (500 ms poll), history (50), pin, copy, delete, clear, text + image sync with echo guard, auto-apply received copies, excluded-app filter, 16/64/256 KB text limit.
 - Files: picker + window drag-and-drop, queue, 128 KB chunked transfer, progress, cancel, local copy test, Received folder, Flick quick-send with a native fly-across animation, Choose & Flick and auto-send on drop.
-- Drop chat persisted locally; in-app notification center + activity timeline; local GDI screen preview; local shell runner + remote command execution over the peer session; customizable Home card deck (reorder/hide, Ctrl+E); Diagnostics page; tray icon, close-to-tray, autostart; theme/accent.
+- Drop chat persisted locally; in-app notification center + activity timeline; local GDI screen preview; local shell runner + remote command execution over the peer session; customizable Home card deck (reorder/hide, Ctrl+E); Diagnostics page; native Windows toast notifications; tray icon, close-to-tray, autostart; theme/accent.
 
 **Not yet ported (see parity matrix for per-page notes):** remote screen/input (H.264/H.265, tdv2, virtual display), remote terminal (SSH), ReZume, Android/iOS bridges, ANCS, calls/texts, mirroring, phone apps, photos/files/mount, remote/Deck, audio/mic, camera/webcam, gamepad, TwinDesk Web, Mesh, AirPlay/SMB, Login & UAC, Phone unlock, plugins, local API/MCP/CLI, auto-update, 18 languages, full Settings.
 

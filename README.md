@@ -31,7 +31,7 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 
 PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `reports/native_benchmark.md` and `TwinDesk-Vault/05 Benchmarks/RAM Reduction Estimate.md`.
 
-## What the native app does today (v0.2.3)
+## What the native app does today (v0.2.4)
 
 **Working / partial (12 of 46 catalogued pages):**
 - **Home** — dashboard with a customizable card deck (reorder / hide / show, Ctrl+E), quick actions, paired/nearby peers, live memory comparison
@@ -40,7 +40,7 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 - **File Sharing** — file picker + drag-and-drop queue, chunked transfer (128 KB) to a native peer, local copy test, progress/cancel, Received folder
 - **Drop** — persisted text chat with the connected peer
 - **Screen** — local GDI capture/preview of the primary monitor
-- **Notifications** — in-app notification center + activity timeline
+- **Notifications** — in-app inbox + native Windows toast notifications (toggle in Settings, test button in Diagnostics) + activity timeline
 - **Terminal** — local `cmd /C` runner plus remote commands over the native peer session (opt-in on the target; not upstream SSH yet)
 - **Settings** — theme, accent, tray, close-to-tray, start with Windows, ports, clipboard/notifications toggles
 - **Explore** — searchable catalogue of all 46 upstream pages with status
@@ -51,7 +51,7 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 
 **Not yet ported (34 pages + cross-cutting features):** Android/iPhone bridges, calls & messages, photos, phone apps/mirroring, remote/mouse/keyboard sharing, camera/audio/gamepad, ReZume, Deck, TwinDesk Web, Mesh, AirPlay/SMB, Login & UAC, Phone unlock, plugins, local API/MCP, auto-update, i18n. Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
 
-> **Honest status:** the vault captures 100% of the upstream feature surface; the native binary is a working, measured low-RAM core — **not a complete 1:1 replacement yet**. Migration progress is 49% on the weighted scale in `Progress.md`.
+> **Honest status:** the vault captures 100% of the upstream feature surface; the native binary is a working, measured low-RAM core — **not a complete 1:1 replacement yet**. Migration progress is 50% on the weighted scale in `Progress.md`.
 
 ## Native protocol (prototype)
 

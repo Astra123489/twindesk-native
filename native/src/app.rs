@@ -181,6 +181,13 @@ impl TwinDeskApp {
         self.toast = Some((msg.into(), Instant::now()));
     }
 
+    /// Deliver a native OS toast for an event (when enabled).
+    pub(crate) fn notify_os(&self, title: &str, body: &str) {
+        if self.data.settings.os_toasts && self.data.settings.notifications_enabled {
+            platform::show_toast(title, body);
+        }
+    }
+
     pub(crate) fn connected(&self) -> bool {
         self.net.active().is_some()
     }
@@ -305,6 +312,7 @@ impl TwinDeskApp {
                 self.data.push_activity("connection", format!("Connected to {name} at {address}"));
                 if self.data.settings.notifications_enabled {
                     self.data.notify("good", "Connected", format!("{name} is now connected at {address}"));
+                    self.notify_os("Connected", &format!("{name} is now connected at {address}"));
                 }
                 let _ = peer_id;
                 self.data.peers = self.net.paired();
@@ -314,6 +322,7 @@ impl TwinDeskApp {
                 self.data.push_activity("connection", format!("Disconnected: {reason}"));
                 if self.data.settings.notifications_enabled {
                     self.data.notify("warn", "Disconnected", reason.clone());
+                    self.notify_os("Disconnected", &reason);
                 }
                 self.connect_msg = Some((false, format!("Disconnected: {reason}")));
                 self.save();
@@ -358,6 +367,7 @@ impl TwinDeskApp {
                     self.data.push_activity("clipboard", format!("Image {width}×{height} received from {from}{}", if applied { " and put on the clipboard" } else { "" }));
                     if self.data.settings.notifications_enabled {
                         self.data.notify("info", format!("Image clipboard from {from}"), format!("{width}×{height} picture"));
+                    self.notify_os(&format!("Image clipboard from {from}"), &format!("{width}×{height} picture"));
                     }
                     self.save();
                 }
@@ -379,7 +389,8 @@ impl TwinDeskApp {
                 self.data.push_activity("drop", format!("Message from {from}"));
                 if self.data.settings.notifications_enabled {
                     let snippet: String = text.chars().take(120).collect();
-                    self.data.notify("info", format!("Drop from {from}"), snippet);
+                    self.data.notify("info", format!("Drop from {from}"), snippet.clone());
+                    self.notify_os(&format!("Drop from {from}"), &snippet);
                 }
                 self.save();
             }
@@ -419,7 +430,9 @@ impl TwinDeskApp {
                 } else {
                     self.data.push_activity("files", format!("{} {name}", if outgoing { "Sent" } else { "Received" }));
                     if self.data.settings.notifications_enabled {
-                        self.data.notify("good", if outgoing { "File sent" } else { "File received" }, if outgoing { name.clone() } else { format!("{name} → {}", self.paths.received_dir(&self.data).display()) });
+                        let nbody = if outgoing { name.clone() } else { format!("{name} → {}", self.paths.received_dir(&self.data).display()) };
+                        self.data.notify("good", if outgoing { "File sent" } else { "File received" }, nbody.clone());
+                        self.notify_os(if outgoing { "File sent" } else { "File received" }, &nbody);
                     }
                     self.toast(format!("{} {name}", if outgoing { "Sent" } else { "Received" }));
                 }

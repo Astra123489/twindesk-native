@@ -162,6 +162,21 @@ pub fn foreground_process_name() -> Option<String> {
     None
 }
 
+
+/// Show a native OS notification (Windows toast via notify-rust). Runs on a background thread.
+pub fn show_toast(title: &str, body: &str) {
+    let title = title.to_string();
+    let body = body.to_string();
+    let _ = std::thread::Builder::new().name("td-toast".into()).spawn(move || {
+        let _ = notify_rust::Notification::new()
+            .summary(&title)
+            .body(&body)
+            .appname("TwinDesk Native")
+            .timeout(notify_rust::Timeout::Milliseconds(5000))
+            .show();
+    });
+}
+
 pub fn uptime_text(started: Instant) -> String {
     let s = started.elapsed().as_secs();
     if s < 60 {

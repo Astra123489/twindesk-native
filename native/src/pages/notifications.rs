@@ -18,7 +18,7 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    theme::section_title(ui, &p, "Notifications", Some("In-app notification center for native events. Windows toast mirroring, phone notification mirroring and reply actions are not yet ported."));
+                    theme::section_title(ui, &p, "Notifications", Some("In-app inbox plus Windows toast notifications for native events (toggle in Settings). Phone notification mirroring, per-app rules and reply actions are not yet ported."));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                     let mut on = self.data.settings.notifications_enabled;
@@ -32,7 +32,7 @@ impl TwinDeskApp {
             ui.horizontal_wrapped(|ui| {
                 theme::badge(ui, &p, &format!("{} UNREAD", unread), if unread > 0 { p.accent } else { p.faint });
                 theme::badge(ui, &p, &format!("{} TOTAL", items.len()), p.faint);
-                theme::badge(ui, &p, "IN-APP ONLY · V0.1", p.warn);
+                theme::badge(ui, &p, "IN-APP + WINDOWS TOASTS · V0.2.4", p.good);
             });
             ui.add_space(8.0);
             ui.horizontal(|ui| {

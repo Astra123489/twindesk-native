@@ -22,6 +22,7 @@ impl TwinDeskApp {
         let partial = PAGES.iter().filter(|x| x.status == "partial").count();
         let planned = PAGES.iter().filter(|x| x.status == "planned").count();
         let mut copy = false;
+        let mut test_toast = false;
         let mut open_data = false;
         let mut open_recv = false;
         let mut disconnect = false;
@@ -39,6 +40,7 @@ impl TwinDeskApp {
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
                 if theme::button(ui, &p, "Copy diagnostics", true, false).clicked() { copy = true; }
+                if theme::button(ui, &p, "Test toast", false, false).clicked() { test_toast = true; }
                 if theme::button(ui, &p, "Open data folder", false, false).clicked() { open_data = true; }
                 if theme::button(ui, &p, "Open Received folder", false, false).clicked() { open_recv = true; }
                 if active.is_some() && theme::button(ui, &p, "Disconnect peer", false, true).clicked() { disconnect = true; }
@@ -124,6 +126,10 @@ impl TwinDeskApp {
             );
             self.copy_text(&report, false);
             self.toast("Diagnostics copied to clipboard");
+        }
+        if test_toast {
+            platform::show_toast("TwinDesk Native", "Test notification — OS toasts are working.");
+            self.toast("Toast sent (check the notification area)");
         }
         if open_data { crate::store::open_folder(&self.paths.dir); }
         if open_recv { crate::store::open_folder(&received); }

@@ -121,6 +121,18 @@ impl TwinDeskApp {
                 }
                 ui.label(RichText::new("In-app notifications").size(13.5).color(p.text));
             });
+            ui.horizontal(|ui| {
+                let mut v = self.data.settings.os_toasts;
+                if theme::toggle(ui, &p, &mut v, true) {
+                    self.data.settings.os_toasts = v;
+                    save = true;
+                }
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 1.0;
+                    ui.label(RichText::new("Windows toast notifications").size(13.5).color(p.text));
+                    ui.label(RichText::new("Native OS toasts for connected/disconnected, files, Drop and image clipboard events. Delivered through the built-in Windows notifier identity until a registered app identity is added.").size(12.0).color(p.muted));
+                });
+            });
         });
         ui.add_space(12.0);
 

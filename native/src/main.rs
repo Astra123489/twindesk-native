@@ -80,6 +80,12 @@ fn main() {
             }
             "--hidden" => opts.hidden = true,
             "--smoke" => opts.smoke = true,
+            "--test-toast" => {
+                platform::show_toast("TwinDesk Native", "Test notification — OS toasts are working.");
+                std::thread::sleep(std::time::Duration::from_millis(400));
+                println!("toast requested");
+                return;
+            }
             "--screenshot" => {
                 i += 1;
                 if let Some(v) = args.get(i) {

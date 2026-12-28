@@ -17,23 +17,23 @@
       "weight": 25,
       "percent": 100,
       "status": "done",
-      "note": "Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.2.3) built, tested (7 tests) and benchmarked at 72.6 MB WS / 83.7 MB private / 1 process."
+      "note": "Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.2.4) built, tested (7 tests) and benchmarked at 72.6 MB WS / 83.7 MB private / 1 process."
     },
     {
       "id": "2",
       "name": "Desktop polish & background service",
       "weight": 10,
-      "percent": 30,
+      "percent": 35,
       "status": "in progress",
-      "note": "Theme, accent, tray, close-to-tray, autostart, clipboard filters/limits, Home deck customization and settings persistence work. Full Settings, 18 languages, updater and installer remain."
+      "note": "Theme, accent, tray, close-to-tray, autostart, clipboard filters/limits, Home deck customization, OS toast toggle and settings persistence work. Full Settings, 18 languages, updater and installer remain."
     },
     {
       "id": "3",
       "name": "Desktop feature parity",
       "weight": 20,
-      "percent": 42,
+      "percent": 46,
       "status": "in progress",
-      "note": "Clipboard text + live images, excluded-app/size filters, chunked native file transfer, Flick quick-send + animation + Choose & Flick, in-app notifications, Drop, customizable Home deck, Device Overview stats and a Diagnostics page work. Encrypted history, OS edge-throw, Drive/shared folders, OS toasts and full Overviews remain."
+      "note": "Clipboard text + live images, filters, chunked files, Flick quick-send + animation, Windows toast notifications, Drop, customizable Home deck, Device Overview stats and Diagnostics work. Encrypted history, OS edge-throw, Drive/shared folders, phone notifications and full Overviews remain."
     },
     {
       "id": "4",
