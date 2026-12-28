@@ -312,6 +312,8 @@ pub struct StoreData {
     pub drop_messages: Vec<DropMessage>,
     #[serde(default)]
     pub rezume_offer: Option<RezumeOffer>,
+    #[serde(default)]
+    pub pending_files: Vec<String>,
 }
 
 impl Default for StoreData {
@@ -326,6 +328,7 @@ impl Default for StoreData {
             transfers: Vec::new(),
             drop_messages: Vec::new(),
             rezume_offer: None,
+            pending_files: Vec::new(),
         }
     }
 }

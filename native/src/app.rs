@@ -230,11 +230,12 @@ impl TwinDeskApp {
         });
         let tray = make_tray().ok();
 
+        let initial_pending: Vec<PathBuf> = data.pending_files.iter().filter(|p| std::path::Path::new(p).is_file()).map(PathBuf::from).collect();
         let mut app = Self {
             paths, data, net, web, clip, events_tx: tx, events_rx: rx,
             page: Page::Home, p, started: Instant::now(), mem: platform::mem_info(), last_mem: Instant::now(),
             allow_pairing: false, connect_addr: String::new(), connect_code: String::new(), connect_msg: None,
-            pending_files: Vec::new(), screen_tex: None, screen_info: None, screen_error: None,
+            pending_files: initial_pending, screen_tex: None, screen_info: None, screen_error: None,
             remote_tex: None, remote_info: None, remote_frames: 0, screen_share,
             term_input: String::new(), term_log: Vec::new(), term_running: false, drop_input: String::new(),
             palette_open: false, palette_query: String::new(), palette_focus: false,
@@ -267,6 +268,12 @@ impl TwinDeskApp {
         if let Err(e) = store::save(&self.paths, &self.data) {
             eprintln!("save failed: {e}");
         }
+    }
+
+    /// Persist the File Shelf queue (paths only; missing files are pruned on load).
+    pub(crate) fn save_pending(&mut self) {
+        self.data.pending_files = self.pending_files.iter().map(|p| p.to_string_lossy().to_string()).collect();
+        self.save();
     }
 
     pub(crate) fn toast(&mut self, msg: impl Into<String>) {
@@ -690,6 +697,7 @@ impl TwinDeskApp {
                     self.pending_files.push(path);
                 }
             }
+            self.save_pending();
             self.toast("Files added to the send queue");
         }
     }
@@ -705,6 +713,7 @@ impl TwinDeskApp {
                     self.pending_files.push(path);
                 }
             }
+            self.save_pending();
             self.toast("No computer connected — files wait on the File Shelf");
             return;
         }

@@ -64,7 +64,7 @@ impl TwinDeskApp {
             });
             ui.add_space(8.0);
             if pending.is_empty() {
-                ui.label(RichText::new("File Shelf is empty.").size(12.5).color(p.muted));
+                ui.label(RichText::new("File Shelf is empty — queued files survive restarts.").size(12.5).color(p.muted));
             } else {
                 for (i, path) in pending.iter().enumerate() {
                     let name = path.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| path.display().to_string());
@@ -231,6 +231,7 @@ impl TwinDeskApp {
                         self.pending_files.push(path);
                     }
                 }
+                self.save_pending();
             }
         }
         if choose_flick {
@@ -246,10 +247,12 @@ impl TwinDeskApp {
         if let Some(i) = remove_idx {
             if i < self.pending_files.len() {
                 self.pending_files.remove(i);
+                self.save_pending();
             }
         }
         if clear_queue {
             self.pending_files.clear();
+            self.save_pending();
         }
         if clear_done {
             self.data.transfers.retain(|t| t.status == "sending" || t.status == "queued");
@@ -261,17 +264,20 @@ impl TwinDeskApp {
         if let Some(i) = flick_idx {
             if i < self.pending_files.len() {
                 let path = self.pending_files.remove(i);
+                self.save_pending();
                 self.flick_files(vec![path]);
             }
         }
         if send_peer {
             let files: Vec<_> = self.pending_files.drain(..).collect();
+            self.save_pending();
             self.send_files_to_peer(files);
         }
         if send_self {
             let dir = self.paths.received_dir(&self.data);
             let _ = std::fs::create_dir_all(&dir);
             let files: Vec<_> = self.pending_files.drain(..).collect();
+            self.save_pending();
             for path in files {
                 let name = path.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "file".into());
                 let target = crate::net::unique_path(&dir, &name);
