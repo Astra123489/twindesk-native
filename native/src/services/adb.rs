@@ -310,6 +310,21 @@ pub fn keyevent(adb: &Path, serial: &str, key: i32) -> Result<String, String> {
     shell(adb, serial, &format!("input keyevent {key}"))
 }
 
+
+/// Escape text for `adb shell input text` (spaces become %s, shell-quoted).
+pub fn escape_input_text(text: &str) -> String {
+    text.replace(' ', "%s").replace('\n', "")
+}
+
+/// Type text into the focused field on the phone with `adb shell input text`.
+pub fn input_text(adb: &Path, serial: &str, text: &str) -> Result<String, String> {
+    let escaped = escape_input_text(text);
+    if escaped.is_empty() {
+        return Err("Nothing to type".into());
+    }
+    shell(adb, serial, &format!("input text {}", shell_quote(&escaped)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -360,5 +375,7 @@ mod tests {
         assert!(validate_pair_input("192.168.1.40", "123456").is_err());
         assert!(validate_pair_input("192.168.1.40:37123", "abc").is_err());
         assert!(validate_pair_input("192.168.1.40:37123", "12").is_err());
+        assert_eq!(escape_input_text("hello world"), "hello%sworld");
+        assert_eq!(escape_input_text("a\nb"), "ab");
     }
 }

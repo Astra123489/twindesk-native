@@ -19,6 +19,7 @@ impl TwinDeskApp {
         let mut want_install = false;
         let mut tap_at: Option<(u32, u32)> = None;
         let mut key_ev: Option<i32> = None;
+        let mut type_text = false;
         let mut select: Option<String> = None;
         let mut browse = false;
         let mut open_dir: Option<String> = None;
@@ -184,6 +185,13 @@ impl TwinDeskApp {
                         }
                         ui.label(RichText::new("Uses adb shell input; no scrcpy yet.").size(11.0).color(p.faint));
                     });
+                    ui.add_space(4.0);
+                    ui.horizontal(|ui| {
+                        let resp = ui.add(egui::TextEdit::singleline(&mut self.phone_type_text).hint_text("Text to type into the focused field on the phone…").desired_width(ui.available_width() - 110.0).margin(Margin::symmetric(10, 7)));
+                        let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                        let clicked = theme::button(ui, &p, "Type text", false, false).clicked();
+                        if (enter || clicked) && !self.phone_type_text.trim().is_empty() { type_text = true; }
+                    });
                 }
             });
             ui.add_space(12.0);
@@ -328,6 +336,15 @@ impl TwinDeskApp {
             if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
                 match adb::input_tap(pb, serial, x, y) {
                     Ok(_) => self.adb_msg = Some((true, format!("Tapped phone at {x},{y}"))),
+                    Err(e) => self.adb_msg = Some((false, e)),
+                }
+            }
+        }
+        if type_text {
+            if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
+                let text = self.phone_type_text.clone();
+                match adb::input_text(pb, serial, &text) {
+                    Ok(_) => { self.adb_msg = Some((true, "Typed text on phone".into())); self.phone_type_text.clear(); }
                     Err(e) => self.adb_msg = Some((false, e)),
                 }
             }

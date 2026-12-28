@@ -5,7 +5,7 @@ use eframe::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Stroke, 
 
 const PHASES: &[(&str, u32, f32, &str, &str)] = &[
     ("Phase 0 — Inventory & baseline", 10, 100.0, "done", "Repo cloned, 46 pages / 3,319 UI strings extracted, Electron baseline measured (895.6 MB WS / 452.3 MB private, 8 processes)."),
-    ("Phase 1 — Vault & native core", 25, 100.0, "done", "Vault complete (85 notes + canvas + Progress card). Native Rust/egui core v0.6.6 built, tested (7 tests) and benchmarked at 73.0 MB WS / 83.6 MB private, 1 process."),
+    ("Phase 1 — Vault & native core", 25, 100.0, "done", "Vault complete (85 notes + canvas + Progress card). Native Rust/egui core v0.6.7 built, tested (7 tests) and benchmarked at 73.0 MB WS / 83.6 MB private, 1 process."),
     ("Phase 2 — Desktop polish & background service", 10, 35.0, "in progress", "Theme, accent, tray, close-to-tray, autostart, clipboard filters/limits, Home deck customization, OS toast toggle and settings persistence. Full settings, 18 languages, updater and installer remain."),
     ("Phase 3 — Desktop feature parity", 20, 74.0, "in progress", "Clipboard text + live images with replayable history, filters, chunked files, Send folder, two-way Drive sync with auto-sync + conflict copies, Flick quick-send + animation, Windows toasts, Drop, Home deck, Device Overview stats, Diagnostics. Encrypted history, OS edge-throw, Drive deletions/shared folders, phone notifications and full Overviews remain."),
     ("Phase 4 — Screen, input & ReZume", 15, 82.0, "in progress", "TLS, remote screen preview (~1 fps PNG over TLS), remote mouse/text control, ReZume handoff + auto-offer copied links, peer remote commands and SSH via OpenSSH. Full keyboard shortcuts, H.264/H.265, tdv2 lane, virtual display, sshd setup, automatic ReZume detection and phone mirroring remain."),
@@ -24,7 +24,7 @@ impl TwinDeskApp {
             ui.horizontal(|ui| {
                 ui.label(RichText::new("MIGRATION PROGRESS").size(10.5).color(p.faint).strong());
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    theme::badge(ui, &p, "v0.6.6 · NATIVE CORE", p.accent);
+                    theme::badge(ui, &p, "v0.6.7 · NATIVE CORE", p.accent);
                 });
             });
             ui.label(theme::strong(format!("{overall:.0}% migrated"), 28.0, p.text));
