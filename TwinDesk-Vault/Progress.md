@@ -1,7 +1,7 @@
 ---
 type: dashboard
-last_refreshed: "2026-12-28T23:21:00+06:00"
-overall_percent: 47
+last_refreshed: "2026-12-28T23:24:06+06:00"
+overall_percent: 48
 current_phase: "Phase 2 — Desktop polish & background service"
 tags: ["twindesk", "migration", "progress", "dashboard"]
 ---
@@ -9,19 +9,19 @@ tags: ["twindesk", "migration", "progress", "dashboard"]
 # Migration Progress
 
 > [!abstract] Migration Progress Card
-> **Overall progress: 47%**
+> **Overall progress: 48%**
 >
-> `███████████░░░░░░░░░░░░░` **47%**
+> `████████████░░░░░░░░░░░░` **48%**
 >
 > **Current stage:** Phase 2 — Desktop polish & background service · **Status:** In progress
 >
-> **Last refreshed:** 2026-12-28 23:21 (UTC+06:00)
+> **Last refreshed:** 2026-12-28 23:24 (UTC+06:00)
 >
 > **Next milestone:** Phase 3 desktop parity: Flick/Drive/shared folders, Windows toast mirroring, device Overview/Debug; then Phase 4 TLS, tdv2 input and screen streaming
 >
 > **Page parity:** 2 working · 10 partial · 34 planned of 46 catalogued pages
 
-<progress value="47" max="100">47%</progress>
+<progress value="48" max="100">48%</progress>
 
 > [!tip] Refresh this card
 > Run `python tools/update_progress.py` from the project root after any milestone. It recomputes the bars, timestamps and page counts and rewrites this note. Obsidian does not execute scripts for security, so this is a refresh-on-command card, not live telemetry.
@@ -31,9 +31,9 @@ tags: ["twindesk", "migration", "progress", "dashboard"]
 | Stage | Weight | Progress | Bar | Status | What is done / what remains |
 |---|---:|---:|---|---|---|
 | Phase 0 — Inventory & baseline | 10% | **100%** | `████████████████████` | ✅ Done | Repo cloned, 46 pages / 3,319 UI strings extracted, Electron baseline measured (895.6 MB WS / 452.3 MB private / 8 processes). |
-| Phase 1 — Vault & native core | 25% | **100%** | `████████████████████` | ✅ Done | Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.2.1) built, tested (7 tests) and benchmarked at 72.6 MB WS / 83.7 MB private / 1 process. |
+| Phase 1 — Vault & native core | 25% | **100%** | `████████████████████` | ✅ Done | Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.2.2) built, tested (7 tests) and benchmarked at 72.6 MB WS / 83.7 MB private / 1 process. |
 | Phase 2 — Desktop polish & background service | 10% | **30%** | `██████░░░░░░░░░░░░░░` | 🟡 In progress | Theme, accent, tray, close-to-tray, autostart, clipboard filters/limits, Home deck customization and settings persistence work. Full Settings, 18 languages, updater and installer remain. |
-| Phase 3 — Desktop feature parity | 20% | **32%** | `██████░░░░░░░░░░░░░░` | 🟡 In progress | Clipboard text + live images, excluded-app/size filters, chunked native file transfer, Flick quick-send, in-app notifications, Drop, customizable Home deck and Device Overview stats work. Encrypted history, edge-throw Flick/Drive/shared folders, OS toasts and full device Overviews remain. |
+| Phase 3 — Desktop feature parity | 20% | **38%** | `████████░░░░░░░░░░░░` | 🟡 In progress | Clipboard text + live images, excluded-app/size filters, chunked native file transfer, Flick quick-send + fly-across animation + Choose & Flick, in-app notifications, Drop, customizable Home deck and Device Overview stats work. Encrypted history, OS edge-throw gesture, Drive/shared folders, OS toasts and full Overviews remain. |
 | Phase 4 — Screen, input & ReZume | 15% | **15%** | `███░░░░░░░░░░░░░░░░░` | 🟡 In progress | Local GDI screen preview and remote command execution over the peer session work. Remote screen streaming, tdv2 input, virtual display, SSH terminal and ReZume remain. |
 | Phase 5 — Phones, web, audio & camera | 12% | **0%** | `░░░░░░░░░░░░░░░░░░░░` | ⬜ Planned | Android bridge, iPhone/ANCS, TwinDesk Web, Mesh, audio/mic, camera/webcam, gamepad and remote/Deck are not yet ported. |
 | Phase 6 — Advanced & ecosystem | 8% | **0%** | `░░░░░░░░░░░░░░░░░░░░` | ⬜ Planned | AirPlay, SMB, Login & UAC, Phone unlock, plugins, Local API/MCP/CLI, auto-update and editions packaging remain. |
@@ -48,9 +48,9 @@ tags: ["twindesk", "migration", "progress", "dashboard"]
 ## Recently completed
 
 - Inventory & baseline: Repo cloned, 46 pages / 3,319 UI strings extracted, Electron baseline measured (895.6 MB WS / 452.3 MB private / 8 processes).
-- Vault & native core: Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.2.1) built, tested (7 tests) and benchmarked at 72.6 MB WS / 83.7 MB private / 1 process.
+- Vault & native core: Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.2.2) built, tested (7 tests) and benchmarked at 72.6 MB WS / 83.7 MB private / 1 process.
 - Desktop polish & background service: Theme, accent, tray, close-to-tray, autostart, clipboard filters/limits, Home deck customization and settings persistence work. Full Settings, 18 languages, updater and installer remain.
-- Desktop feature parity: Clipboard text + live images, excluded-app/size filters, chunked native file transfer, Flick quick-send, in-app notifications, Drop, customizable Home deck and Device Overview stats work. Encrypted history, edge-throw Flick/Drive/shared folders, OS toasts and full device Overviews remain.
+- Desktop feature parity: Clipboard text + live images, excluded-app/size filters, chunked native file transfer, Flick quick-send + fly-across animation + Choose & Flick, in-app notifications, Drop, customizable Home deck and Device Overview stats work. Encrypted history, OS edge-throw gesture, Drive/shared folders, OS toasts and full Overviews remain.
 - Screen, input & ReZume: Local GDI screen preview and remote command execution over the peer session work. Remote screen streaming, tdv2 input, virtual display, SSH terminal and ReZume remain.
 
 ## How progress is calculated

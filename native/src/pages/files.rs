@@ -16,6 +16,7 @@ impl TwinDeskApp {
         let mut clear_queue = false;
         let mut remove_idx: Option<usize> = None;
         let mut flick_idx: Option<usize> = None;
+        let mut choose_flick = false;
         let mut send_peer = false;
         let mut send_self = false;
         let mut cancel_id: Option<String> = None;
@@ -46,14 +47,20 @@ impl TwinDeskApp {
                     ui.label(RichText::new("Drop files here").size(14.0).color(p.text).strong());
                     ui.label(RichText::new("or choose them from disk").size(12.0).color(p.muted));
                     ui.add_space(6.0);
-                    if theme::button(ui, &p, "Choose files…", true, false).clicked() {
-                        pick_files = true;
-                    }
+                    ui.horizontal(|ui| {
+                        if theme::button(ui, &p, "Choose files…", true, false).clicked() {
+                            pick_files = true;
+                        }
+                        if theme::button(ui, &p, "Choose & Flick ⚡", false, false).on_hover_text("Pick files and send them straight to the connected computer with the Flick animation").clicked() {
+                            choose_flick = true;
+                        }
+                    });
+                    ui.label(RichText::new(if active.is_some() { "Flick sends straight to the connected computer; the queue below is your File Shelf." } else { "Connect a computer to Flick; files wait on the File Shelf below." }).size(11.5).color(p.faint));
                 });
             });
             ui.add_space(8.0);
             if pending.is_empty() {
-                ui.label(RichText::new("Queue is empty.").size(12.5).color(p.muted));
+                ui.label(RichText::new("File Shelf is empty.").size(12.5).color(p.muted));
             } else {
                 for (i, path) in pending.iter().enumerate() {
                     let name = path.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| path.display().to_string());
@@ -181,6 +188,11 @@ impl TwinDeskApp {
                 }
             }
         }
+        if choose_flick {
+            if let Some(paths) = rfd::FileDialog::new().set_title("Choose files to Flick").pick_files() {
+                self.flick_files(paths);
+            }
+        }
         if let Some(i) = remove_idx {
             if i < self.pending_files.len() {
                 self.pending_files.remove(i);
@@ -197,16 +209,9 @@ impl TwinDeskApp {
             self.net.cancel_file(&id);
         }
         if let Some(i) = flick_idx {
-            if i < self.pending_files.len() && active.is_some() {
+            if i < self.pending_files.len() {
                 let path = self.pending_files.remove(i);
-                let name = path.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "file".into());
-                let n = self.send_files_to_peer(vec![path]);
-                if n > 0 {
-                    let peer = active.as_ref().map(|a| a.name.clone()).unwrap_or_default();
-                    self.data.push_activity("files", format!("Flicked {name} to {peer}"));
-                    self.save();
-                    self.toast(format!("Flicked {name} to {peer}"));
-                }
+                self.flick_files(vec![path]);
             }
         }
         if send_peer {

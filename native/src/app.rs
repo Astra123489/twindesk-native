@@ -91,6 +91,7 @@ pub struct TwinDeskApp {
     pub(crate) home_edit: bool,
     pub(crate) term_remote: bool,
     pub(crate) term_pending_remote: Option<String>,
+    pub(crate) flick_anim: Option<(String, Instant)>,
     pub(crate) last_ip: String,
     tray: Option<tray_icon::TrayIcon>,
     icon_tex: Option<egui::TextureHandle>,
@@ -152,7 +153,7 @@ impl TwinDeskApp {
             term_input: String::new(), term_log: Vec::new(), term_running: false, drop_input: String::new(),
             palette_open: false, palette_query: String::new(), palette_focus: false,
             explore_query: String::new(), explore_status: "all".into(), toast: None, show_licenses: false,
-            home_edit: false, term_remote: false, term_pending_remote: None,
+            home_edit: false, term_remote: false, term_pending_remote: None, flick_anim: None,
             last_ip: platform::local_ip(), tray, icon_tex, opts: Options { hidden: opts.hidden, ..opts },
             frames: 0, screenshot_taken: false, quitting: false,
         };
@@ -464,11 +465,7 @@ impl TwinDeskApp {
         }
         self.page = Page::Files;
         if self.data.settings.flick_auto_send && self.connected() {
-            let peer = self.net.active().map(|a| a.name).unwrap_or_default();
-            let n = self.send_files_to_peer(ready);
-            self.data.push_activity("files", format!("Flicked {n} file(s) to {peer}"));
-            self.save();
-            self.toast(format!("Flicked {n} file(s) to {peer}"));
+            self.flick_files(ready);
         } else {
             for path in ready {
                 if !self.pending_files.contains(&path) {
@@ -479,7 +476,34 @@ impl TwinDeskApp {
         }
     }
 
-    /// Queue paths and send them to the connected peer right away (used by Flick quick-send and the Send button).
+    /// Flick files to the connected computer: send now, show the native fly-across animation, log it.
+    pub(crate) fn flick_files(&mut self, paths: Vec<PathBuf>) {
+        if paths.is_empty() {
+            return;
+        }
+        if !self.connected() {
+            for path in paths {
+                if !self.pending_files.contains(&path) {
+                    self.pending_files.push(path);
+                }
+            }
+            self.toast("No computer connected — files wait on the File Shelf");
+            return;
+        }
+        let peer = self.net.active().map(|a| a.name).unwrap_or_default();
+        let label = if paths.len() == 1 {
+            paths[0].file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "file".into())
+        } else {
+            format!("{} files", paths.len())
+        };
+        let n = self.send_files_to_peer(paths);
+        self.flick_anim = Some((label, Instant::now()));
+        self.data.push_activity("files", format!("Flicked {n} file(s) to {peer}"));
+        self.save();
+        self.toast(format!("Flicked {n} file(s) to {peer}"));
+    }
+
+    /// Queue paths and send them to the connected peer right away (used by the Send button).
     pub(crate) fn send_files_to_peer(&mut self, paths: Vec<PathBuf>) -> usize {
         let mut count = 0usize;
         for path in paths {
@@ -927,6 +951,35 @@ impl eframe::App for TwinDeskApp {
             });
 
         self.palette_ui(&ctx);
+
+        // Flick fly-across animation
+        if let Some((name, started)) = self.flick_anim.clone() {
+            let t = started.elapsed().as_secs_f32() / 0.95;
+            if t >= 1.0 {
+                self.flick_anim = None;
+            } else {
+                let screen = ctx.content_rect();
+                let ease = 1.0 - (1.0 - t).powi(3);
+                let x = screen.left() + 250.0 + (screen.right() - screen.left() - 430.0) * ease;
+                let y = screen.center().y - 70.0 - t * 36.0;
+                let alpha = if t > 0.72 { (((1.0 - t) / 0.28) * 255.0).clamp(0.0, 255.0) as u8 } else { 255 };
+                let bg = Color32::from_rgba_unmultiplied(p.accent.r(), p.accent.g(), p.accent.b(), alpha.saturating_sub(10));
+                let fg = Color32::from_rgba_unmultiplied(255, 255, 255, alpha);
+                egui::Area::new(egui::Id::new("flick-anim")).order(egui::Order::Tooltip).fixed_pos(egui::pos2(x, y)).show(&ctx, |ui| {
+                    egui::Frame::new().fill(bg).stroke(Stroke::new(1.0, Color32::from_rgba_unmultiplied(255, 255, 255, alpha / 2))).corner_radius(CornerRadius::same(14)).inner_margin(Margin::symmetric(16, 10)).show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.label(RichText::new("⇧").size(18.0).color(fg).strong());
+                            ui.vertical(|ui| {
+                                ui.spacing_mut().item_spacing.y = 1.0;
+                                ui.label(RichText::new(name.clone()).size(13.0).color(fg).strong());
+                                ui.label(RichText::new("Flicked to the other computer").size(11.0).color(Color32::from_rgba_unmultiplied(255, 255, 255, alpha.saturating_sub(50))));
+                            });
+                        });
+                    });
+                });
+                ctx.request_repaint();
+            }
+        }
 
         // Toast
         if let Some((msg, at)) = self.toast.clone() {
