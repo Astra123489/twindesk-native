@@ -299,6 +299,17 @@ pub fn install_apk(adb: &Path, serial: &str, apk: &Path) -> Result<String, Strin
     }
 }
 
+
+/// Tap at phone pixel coordinates with `adb shell input tap`.
+pub fn input_tap(adb: &Path, serial: &str, x: u32, y: u32) -> Result<String, String> {
+    shell(adb, serial, &format!("input tap {x} {y}"))
+}
+
+/// Send an Android key event (3=Home, 4=Back, 187=Recent, 26=Power).
+pub fn keyevent(adb: &Path, serial: &str, key: i32) -> Result<String, String> {
+    shell(adb, serial, &format!("input keyevent {key}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

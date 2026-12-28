@@ -17,6 +17,8 @@ impl TwinDeskApp {
         let mut want_info = false;
         let mut want_shot = false;
         let mut want_install = false;
+        let mut tap_at: Option<(u32, u32)> = None;
+        let mut key_ev: Option<i32> = None;
         let mut select: Option<String> = None;
         let mut browse = false;
         let mut open_dir: Option<String> = None;
@@ -120,7 +122,7 @@ impl TwinDeskApp {
                 ui.set_width(ui.available_width());
                 ui.horizontal(|ui| {
                     ui.vertical(|ui| {
-                        theme::section_title(ui, &p, "Selected phone", Some("Basic facts and a single-frame screen snapshot over ADB. Live mirroring, touch/keyboard control and apps in windows are still planned."));
+                        theme::section_title(ui, &p, "Selected phone", Some("Basic facts, screen snapshots/live preview, and simple control over ADB (tap the preview, Back/Home/Recent/Power keys). Full scrcpy mirroring, typing and apps in windows are still planned."));
                         ui.label(RichText::new(format!("Serial: {serial}")).size(12.0).color(p.muted).monospace());
                         ui.horizontal(|ui| {
                             let mut live = self.phone_live.load(Ordering::Relaxed);
@@ -163,8 +165,24 @@ impl TwinDeskApp {
                     ui.add_space(4.0);
                     ui.vertical_centered(|ui| {
                         egui::Frame::new().fill(Color32::BLACK).stroke(Stroke::new(1.0, p.border_hi)).corner_radius(CornerRadius::same(14)).inner_margin(Margin::same(4)).show(ui, |ui| {
-                            ui.add(egui::Image::new(egui::load::SizedTexture::new(tex.id(), size)).corner_radius(10));
+                            let resp = ui.add(egui::Image::new(egui::load::SizedTexture::new(tex.id(), size)).corner_radius(10).sense(egui::Sense::click()));
+                            if resp.clicked() {
+                                if let Some(pos) = resp.interact_pointer_pos() {
+                                    let r = resp.rect;
+                                    let nx = ((pos.x - r.left()) / r.width().max(1.0)).clamp(0.0, 1.0);
+                                    let ny = ((pos.y - r.top()) / r.height().max(1.0)).clamp(0.0, 1.0);
+                                    tap_at = Some(((nx * w as f32) as u32, (ny * h as f32) as u32));
+                                }
+                            }
                         });
+                    });
+                    ui.add_space(4.0);
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new("Tap the preview or send a key:").size(12.0).color(p.muted));
+                        for (label, key) in [("Back", 4), ("Home", 3), ("Recent", 187), ("Power", 26)] {
+                            if theme::button(ui, &p, label, false, false).clicked() { key_ev = Some(key); }
+                        }
+                        ui.label(RichText::new("Uses adb shell input; no scrcpy yet.").size(11.0).color(p.faint));
                     });
                 }
             });
@@ -302,6 +320,22 @@ impl TwinDeskApp {
             if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
                 match adb::device_info(pb, serial) {
                     Ok(info) => { self.adb_info = info; self.adb_msg = Some((true, "Device info refreshed".into())); }
+                    Err(e) => self.adb_msg = Some((false, e)),
+                }
+            }
+        }
+        if let Some((x, y)) = tap_at {
+            if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
+                match adb::input_tap(pb, serial, x, y) {
+                    Ok(_) => self.adb_msg = Some((true, format!("Tapped phone at {x},{y}"))),
+                    Err(e) => self.adb_msg = Some((false, e)),
+                }
+            }
+        }
+        if let Some(key) = key_ev {
+            if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
+                match adb::keyevent(pb, serial, key) {
+                    Ok(_) => self.adb_msg = Some((true, format!("Sent key event {key}"))),
                     Err(e) => self.adb_msg = Some((false, e)),
                 }
             }
