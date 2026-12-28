@@ -176,6 +176,18 @@ fn handle_client<S: Read + Write>(shared: Arc<Mutex<WebShared>>, mut stream: S, 
             return;
         }
     }
+    if method == "GET" && path == "/screen.png" {
+        if let Some(bytes) = serve_screen(&shared, &query) {
+            let _ = stream.write_all(&bytes);
+            let _ = stream.flush();
+            return;
+        }
+        let msg = "Screen snapshot unavailable (web off, bad token, or capture failed)";
+        let resp = format!("HTTP/1.1 503 Service Unavailable\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{msg}", msg.len());
+        let _ = stream.write_all(resp.as_bytes());
+        let _ = stream.flush();
+        return;
+    }
     if method == "GET" && path.starts_with("/file/") {
         if let Some(bytes) = serve_file(&shared, &path, &query) {
             let _ = stream.write_all(&bytes);
@@ -298,6 +310,20 @@ fn percent_decode(s: &str) -> String {
     String::from_utf8_lossy(&out).to_string()
 }
 
+/// Capture this computer's primary screen as a PNG for the web companion.
+fn serve_screen(shared: &Arc<Mutex<WebShared>>, query: &str) -> Option<Vec<u8>> {
+    if !token_ok(shared, query) { return None; }
+    {
+        let s = shared.lock().unwrap();
+        if !s.enabled { return None; }
+    }
+    let cap = crate::platform::capture_primary_monitor().ok()?;
+    let png = crate::services::clipboard::encode_rgb_png(cap.width as usize, cap.height as usize, &cap.rgb).ok()?;
+    let mut out = format!("HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n", png.len()).into_bytes();
+    out.extend_from_slice(&png);
+    Some(out)
+}
+
 /// Serve a file from the Received folder as an attachment. Rejects traversal and missing files.
 fn serve_file(shared: &Arc<Mutex<WebShared>>, path: &str, query: &str) -> Option<Vec<u8>> {
     if !token_ok(shared, query) { return None; }
@@ -395,7 +421,7 @@ fn page_home_inner(name: &str, peer: &str, clipboard: usize, transfers: usize, a
     let items: String = activity.iter().map(|a| format!("<li>{}</li>", esc(a))).collect();
     let clip_items: String = clips.iter().map(|c| format!("<li><code style=\"color:#b8c2d1\">{}</code></li>", esc(c))).collect();
     let file_items: String = files.iter().map(|(n, sz)| format!("<li><a style=\"color:#64d2ff\" href=\"/file/{}?k={}\">{}</a> <span style=\"color:#5f6c80\">({} KB)</span></li>", url_encode(n), esc(token), esc(n), (sz + 1023) / 1024)).collect();
-    format!("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta http-equiv=\"refresh\" content=\"4\"><title>TwinDesk Native Web</title></head><body style=\"font-family:Segoe UI,system-ui,sans-serif;background:#0c1118;color:#e9eef6;margin:0;padding:24px\"><div style=\"max-width:640px;margin:0 auto\"><h1 style=\"margin:0 0 4px\">TwinDesk <span style=\"color:#0a84ff\">Web</span></h1><p style=\"color:#8d9aae;margin-top:0\">Basic companion: live status and Drop. The full upstream web client (screen, files, clipboard, remote, Deck) is not ported yet.</p><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><div style=\"color:#5f6c80;font-size:12px\">COMPUTER</div><div style=\"font-size:22px;font-weight:600\">{}</div><div style=\"margin-top:8px\">Connected peer: {}</div><div style=\"margin-top:4px;color:#8d9aae\">Clipboard items: {} · Transfers done: {}</div></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Drop a message or link</h2><form method=\"post\" action=\"/drop?k={{K}}\"><textarea name=\"x\" id=\"t\" rows=\"3\" style=\"width:100%;box-sizing:border-box;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:10px;font:inherit\" placeholder=\"Type here, then Send\"></textarea><button type=\"submit\" style=\"margin-top:8px;background:#0a84ff;color:white;border:0;border-radius:9px;padding:9px 16px;font-weight:600\">Send Drop</button></form></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Send clipboard text</h2><form method=\"post\" action=\"/clipboard?k={{K}}\"><textarea name=\"body\" rows=\"2\" style=\"width:100%;box-sizing:border-box;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:10px;font:inherit\" placeholder=\"Text to put on the computer clipboard (and sync to its peer)\"></textarea><button type=\"submit\" style=\"margin-top:8px;background:#30b0c7;color:white;border:0;border-radius:9px;padding:9px 16px;font-weight:600\">Send clipboard</button></form><h3 style=\"margin:14px 0 6px;font-size:14px;color:#8d9aae\">Recent text</h3><ul style=\"margin:0;padding-left:18px\">{}</ul></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Received files</h2><ul style=\"margin:0 0 10px;padding-left:18px\">{}</ul><form method=\"post\" action=\"/upload?k={{K}}\" enctype=\"multipart/form-data\"><input type=\"file\" name=\"file\" style=\"color:#b8c2d1\"><button type=\"submit\" style=\"margin-left:8px;background:#0a84ff;color:white;border:0;border-radius:9px;padding:8px 14px;font-weight:600\">Upload to PC</button></form><p style=\"color:#5f6c80;font-size:12px;margin-bottom:0\">Files in the computer's Received folder. Click to download to this device, or upload a file from this device to the computer (max 8 MB).</p></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Recent activity</h2><ul style=\"margin:0;padding-left:18px;color:#b8c2d1\">{}</ul></div><p style=\"color:#5f6c80;font-size:12px\">TwinDesk Native · GPL-3.0 · local network only</p></div></body></html>", esc(name), peer_html, clipboard, transfers, if clip_items.is_empty() { "<li style=\"color:#5f6c80\">No text clipboard items yet</li>".to_string() } else { clip_items }, if file_items.is_empty() { "<li style=\"color:#5f6c80\">No files in Received yet</li>".to_string() } else { file_items }, if items.is_empty() { "<li>No activity yet</li>".to_string() } else { items })
+    format!("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta http-equiv=\"refresh\" content=\"4\"><title>TwinDesk Native Web</title></head><body style=\"font-family:Segoe UI,system-ui,sans-serif;background:#0c1118;color:#e9eef6;margin:0;padding:24px\"><div style=\"max-width:640px;margin:0 auto\"><h1 style=\"margin:0 0 4px\">TwinDesk <span style=\"color:#0a84ff\">Web</span></h1><p style=\"color:#8d9aae;margin-top:0\">Basic companion: live status and Drop. The full upstream web client (screen, files, clipboard, remote, Deck) is not ported yet.</p><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><div style=\"color:#5f6c80;font-size:12px\">COMPUTER</div><div style=\"font-size:22px;font-weight:600\">{}</div><div style=\"margin-top:8px\">Connected peer: {}</div><div style=\"margin-top:4px;color:#8d9aae\">Clipboard items: {} · Transfers done: {}</div></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Drop a message or link</h2><form method=\"post\" action=\"/drop?k={{K}}\"><textarea name=\"x\" id=\"t\" rows=\"3\" style=\"width:100%;box-sizing:border-box;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:10px;font:inherit\" placeholder=\"Type here, then Send\"></textarea><button type=\"submit\" style=\"margin-top:8px;background:#0a84ff;color:white;border:0;border-radius:9px;padding:9px 16px;font-weight:600\">Send Drop</button></form></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Send clipboard text</h2><form method=\"post\" action=\"/clipboard?k={{K}}\"><textarea name=\"body\" rows=\"2\" style=\"width:100%;box-sizing:border-box;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:10px;font:inherit\" placeholder=\"Text to put on the computer clipboard (and sync to its peer)\"></textarea><button type=\"submit\" style=\"margin-top:8px;background:#30b0c7;color:white;border:0;border-radius:9px;padding:9px 16px;font-weight:600\">Send clipboard</button></form><h3 style=\"margin:14px 0 6px;font-size:14px;color:#8d9aae\">Recent text</h3><ul style=\"margin:0;padding-left:18px\">{}</ul></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Computer screen</h2><img src=\"/screen.png?k={{K}}\" alt=\"Computer screen snapshot\" style=\"width:100%;border-radius:10px;border:1px solid #232d3d;display:block\"><p style=\"color:#5f6c80;font-size:12px;margin-bottom:0\">A snapshot of the computer's primary screen, captured when this page loads (refreshes every 4 s). Not a live video stream yet.</p></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Received files</h2><ul style=\"margin:0 0 10px;padding-left:18px\">{}</ul><form method=\"post\" action=\"/upload?k={{K}}\" enctype=\"multipart/form-data\"><input type=\"file\" name=\"file\" style=\"color:#b8c2d1\"><button type=\"submit\" style=\"margin-left:8px;background:#0a84ff;color:white;border:0;border-radius:9px;padding:8px 14px;font-weight:600\">Upload to PC</button></form><p style=\"color:#5f6c80;font-size:12px;margin-bottom:0\">Files in the computer's Received folder. Click to download to this device, or upload a file from this device to the computer (max 8 MB).</p></div><div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Recent activity</h2><ul style=\"margin:0;padding-left:18px;color:#b8c2d1\">{}</ul></div><p style=\"color:#5f6c80;font-size:12px\">TwinDesk Native · GPL-3.0 · local network only</p></div></body></html>", esc(name), peer_html, clipboard, transfers, if clip_items.is_empty() { "<li style=\"color:#5f6c80\">No text clipboard items yet</li>".to_string() } else { clip_items }, if file_items.is_empty() { "<li style=\"color:#5f6c80\">No files in Received yet</li>".to_string() } else { file_items }, if items.is_empty() { "<li>No activity yet</li>".to_string() } else { items })
 }
 
 #[cfg(test)]
@@ -433,6 +459,7 @@ mod tests {
         let (_, _, page) = build_response(&sh, "GET", "/", "k=tok", "");
         assert!(page.contains("Send clipboard text") && page.contains("hello"));
         assert!(page.contains("Received files") && page.contains("/file/hello%20file.txt"));
+        assert!(page.contains("Computer screen") && page.contains("/screen.png?k=tok"));
         let sh2 = snap(true);
         let dl = serve_file(&sh2, "/file/hello%20file.txt", "k=tok").expect("file download");
         let text = String::from_utf8_lossy(&dl);
