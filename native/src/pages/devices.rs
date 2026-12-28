@@ -144,6 +144,13 @@ impl TwinDeskApp {
                         self.copy_text(&txt, false);
                         self.toast("Paired names copied");
                     }
+                    if let Some(first) = self.net.actives().first() {
+                        if theme::button(ui, &p, "Copy primary", false, false).clicked() {
+                            let txt = format!("{} — {}", first.name, first.address);
+                            self.copy_text(&txt, false);
+                            self.toast("Primary link copied");
+                        }
+                    }
                 });
             });
             if paired.is_empty() {

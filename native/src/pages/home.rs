@@ -278,6 +278,12 @@ impl TwinDeskApp {
                 if theme::button(ui, &p, "Open Mesh", false, false).clicked() {
                     self.page = Page::Mesh;
                 }
+                if theme::button(ui, &p, "Open ReZume", false, false).clicked() {
+                    self.page = Page::Rezume;
+                }
+                if theme::button(ui, &p, "Open Files", false, false).clicked() {
+                    self.page = Page::Files;
+                }
             });
         });
     }

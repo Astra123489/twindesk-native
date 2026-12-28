@@ -147,6 +147,11 @@ impl TwinDeskApp {
                         if theme::button(ui, &p, "Capture screen", true, false).clicked() { want_shot = true; }
                         if theme::button(ui, &p, "Install APK…", false, false).clicked() { want_install = true; }
                         if theme::button(ui, &p, "Copy info", false, false).clicked() { copy_info = true; }
+                        if theme::button(ui, &p, "Copy serial", false, false).clicked() {
+                            let s0 = serial.clone();
+                            self.copy_text(&s0, false);
+                            self.toast("Serial copied");
+                        }
                         if theme::button(ui, &p, "Device info", false, false).clicked() { want_info = true; }
                     });
                 });

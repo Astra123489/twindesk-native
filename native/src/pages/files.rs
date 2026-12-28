@@ -27,6 +27,7 @@ impl TwinDeskApp {
         let mut copy_path: Option<String> = None;
         let mut copy_queue = false;
         let mut copy_queue_names = false;
+        let mut copy_queue_summary = false;
         let mut copy_received_paths = false;
         let mut copy_transfers = false;
         let mut copy_done_paths = false;
@@ -117,6 +118,9 @@ impl TwinDeskApp {
                 }
                 if !pending.is_empty() && theme::button(ui, &p, "Copy names", false, false).clicked() {
                     copy_queue_names = true;
+                }
+                if !pending.is_empty() && theme::button(ui, &p, "Copy summary", false, false).clicked() {
+                    copy_queue_summary = true;
                 }
                 if !pending.is_empty() && theme::button(ui, &p, "Clear queue", false, false).clicked() {
                     clear_queue = true;
@@ -479,6 +483,12 @@ impl TwinDeskApp {
                 self.copy_text(&txt, false);
                 self.toast(format!("{} received path(s) copied", paths.len()));
             }
+        }
+        if copy_queue_summary {
+            let total: u64 = pending.iter().map(|p| std::fs::metadata(p).map(|m| m.len()).unwrap_or(0)).sum();
+            let txt = format!("File Shelf: {} file(s), {} total", pending.len(), fmt_bytes(total));
+            self.copy_text(&txt, false);
+            self.toast("Queue summary copied");
         }
         if copy_queue_names {
             let txt = pending.iter().map(|p| p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()).collect::<Vec<_>>().join("\n");

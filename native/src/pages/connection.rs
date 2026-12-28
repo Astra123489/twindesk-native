@@ -66,6 +66,11 @@ impl TwinDeskApp {
                     self.copy_text(&txt, false);
                     self.toast("Network info copied");
                 }
+                if theme::button(ui, &p, "Copy discovery", false, false).clicked() {
+                    let txt = format!("UDP {} · discovery {} · pairing {}", self.data.settings.udp_port, if self.data.settings.discovery_enabled { "on" } else { "off" }, if self.allow_pairing { "on" } else { "off" });
+                    self.copy_text(&txt, false);
+                    self.toast("Discovery info copied");
+                }
                 let mut disc = self.data.settings.discovery_enabled;
                 if theme::toggle(ui, &p, &mut disc, true) {
                     self.data.settings.discovery_enabled = disc;

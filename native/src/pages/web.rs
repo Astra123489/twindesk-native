@@ -60,6 +60,11 @@ impl TwinDeskApp {
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if theme::button(ui, &p, "Open in browser", true, false).clicked() { open_browser = true; }
                         if theme::button(ui, &p, "Copy URL", false, false).clicked() { copy_url = true; }
+                        if theme::button(ui, &p, "Copy health URL", false, false).clicked() {
+                            let h = format!("{scheme}://{}:{}/api/health?k={}", self.last_ip, port, self.data.settings.web_token);
+                            self.copy_text(&h, false);
+                            self.toast("Health URL copied");
+                        }
                         if theme::button(ui, &p, "New token", false, false).on_hover_text("Regenerate the access token; old links and QR codes stop working immediately").clicked() { rotate_token = true; }
                     });
                 });

@@ -18,6 +18,7 @@ impl TwinDeskApp {
         let mut copy_unread = false;
         let mut copy_all_n = false;
         let mut copy_titles = false;
+        let mut copy_latest = false;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -45,6 +46,7 @@ impl TwinDeskApp {
                 if unread > 0 && theme::button(ui, &p, "Copy unread", false, false).clicked() { copy_unread = true; }
                 if !items.is_empty() && theme::button(ui, &p, "Copy all", false, false).clicked() { copy_all_n = true; }
                 if !items.is_empty() && theme::button(ui, &p, "Copy titles", false, false).clicked() { copy_titles = true; }
+                if !items.is_empty() && theme::button(ui, &p, "Copy latest", false, false).clicked() { copy_latest = true; }
                 if items.iter().any(|n| n.read) && theme::button(ui, &p, "Clear read", false, false).clicked() { clear_read = true; }
                 if theme::button(ui, &p, "Clear all", false, true).clicked() { clear = true; }
                 let mut unread_only = self.notif_unread_only;
@@ -119,6 +121,13 @@ impl TwinDeskApp {
             }
         });
 
+        if copy_latest {
+            if let Some(n) = items.first() {
+                let txt = format!("{}\n{}", n.title, n.body);
+                self.copy_text(&txt, false);
+                self.toast("Latest notification copied");
+            }
+        }
         if copy_titles {
             let txt = items.iter().map(|n| n.title.clone()).collect::<Vec<_>>().join("\n");
             self.copy_text(&txt, false);
