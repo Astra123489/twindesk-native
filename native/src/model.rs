@@ -90,6 +90,8 @@ pub struct Settings {
     pub clipboard_excluded: String,
     #[serde(default)]
     pub allow_remote_terminal: bool,
+    #[serde(default)]
+    pub flick_auto_send: bool,
     #[serde(default = "d_home_cards")]
     pub home_cards: Vec<String>,
     #[serde(default)]
@@ -127,6 +129,7 @@ impl Default for Settings {
             clipboard_max_kb: d_max_kb(),
             clipboard_excluded: d_excluded(),
             allow_remote_terminal: false,
+            flick_auto_send: false,
             home_cards: default_home_cards(),
             home_hidden: Vec::new(),
         }

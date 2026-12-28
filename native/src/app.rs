@@ -451,17 +451,49 @@ impl TwinDeskApp {
         if dropped.is_empty() {
             return;
         }
+        let mut ready: Vec<PathBuf> = Vec::new();
         for path in dropped {
             if path.is_dir() {
                 self.toast("Folders are not supported yet — pick files instead");
                 continue;
             }
-            if !self.pending_files.contains(&path) {
-                self.pending_files.push(path);
-            }
+            ready.push(path);
+        }
+        if ready.is_empty() {
+            return;
         }
         self.page = Page::Files;
-        self.toast("Files added to the send queue");
+        if self.data.settings.flick_auto_send && self.connected() {
+            let peer = self.net.active().map(|a| a.name).unwrap_or_default();
+            let n = self.send_files_to_peer(ready);
+            self.data.push_activity("files", format!("Flicked {n} file(s) to {peer}"));
+            self.save();
+            self.toast(format!("Flicked {n} file(s) to {peer}"));
+        } else {
+            for path in ready {
+                if !self.pending_files.contains(&path) {
+                    self.pending_files.push(path);
+                }
+            }
+            self.toast("Files added to the send queue");
+        }
+    }
+
+    /// Queue paths and send them to the connected peer right away (used by Flick quick-send and the Send button).
+    pub(crate) fn send_files_to_peer(&mut self, paths: Vec<PathBuf>) -> usize {
+        let mut count = 0usize;
+        for path in paths {
+            let name = path.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "file".into());
+            let total = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+            let id = new_id("f");
+            self.data.transfers.insert(0, TransferRecord { id: id.clone(), name: name.clone(), direction: "out".into(), bytes: 0, total, status: "sending".into(), path: path.to_string_lossy().to_string(), ts: now_ms(), error: String::new() });
+            self.data.push_activity("files", format!("Sending {name} ({})", fmt_bytes(total)));
+            self.net.send_file(id, path);
+            count += 1;
+        }
+        self.data.transfers.truncate(50);
+        self.save();
+        count
     }
 
     pub(crate) fn capture_screen(&mut self, ctx: &egui::Context) {

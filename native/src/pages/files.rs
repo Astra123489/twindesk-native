@@ -15,6 +15,7 @@ impl TwinDeskApp {
         let mut pick_files = false;
         let mut clear_queue = false;
         let mut remove_idx: Option<usize> = None;
+        let mut flick_idx: Option<usize> = None;
         let mut send_peer = false;
         let mut send_self = false;
         let mut cancel_id: Option<String> = None;
@@ -27,7 +28,7 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    theme::section_title(ui, &p, "Send files", Some("Pick files or drop them anywhere on this window. They are queued here, then sent in 128 KB chunks."));
+                    theme::section_title(ui, &p, "Send files", Some("Pick files, drop them anywhere on this window, or Flick them straight to the connected computer. Queued files are sent in 128 KB chunks."));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                     if let Some(a) = &active {
@@ -65,6 +66,9 @@ impl TwinDeskApp {
                             if theme::small_button(ui, &p, "Remove").clicked() {
                                 remove_idx = Some(i);
                             }
+                            if active.is_some() && theme::small_button(ui, &p, "Flick ⚡").on_hover_text("Send this file to the connected computer right now (native Flick quick-send; edge-throw animation is still planned)").clicked() {
+                                flick_idx = Some(i);
+                            }
                         });
                     });
                 }
@@ -83,6 +87,19 @@ impl TwinDeskApp {
                 if !pending.is_empty() && theme::button(ui, &p, "Clear queue", false, false).clicked() {
                     clear_queue = true;
                 }
+            });
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                let mut flick = self.data.settings.flick_auto_send;
+                if theme::toggle(ui, &p, &mut flick, true) {
+                    self.data.settings.flick_auto_send = flick;
+                    self.save();
+                }
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 1.0;
+                    ui.label(RichText::new("Flick: send dropped files immediately").size(13.0).color(p.text));
+                    ui.label(RichText::new("When on and a computer is connected, dropping files on the window sends them at once instead of queueing them. Edge-throw gestures, animations and the File Shelf are still planned.").size(11.5).color(p.muted));
+                });
             });
         });
         ui.add_space(12.0);
@@ -179,18 +196,22 @@ impl TwinDeskApp {
         if let Some(id) = cancel_id {
             self.net.cancel_file(&id);
         }
-        if send_peer {
-            for path in self.pending_files.drain(..) {
+        if let Some(i) = flick_idx {
+            if i < self.pending_files.len() && active.is_some() {
+                let path = self.pending_files.remove(i);
                 let name = path.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "file".into());
-                let total = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
-                let id = new_id("f");
-                let rec_name = name.clone();
-                self.data.transfers.insert(0, TransferRecord { id: id.clone(), name, direction: "out".into(), bytes: 0, total, status: "sending".into(), path: path.to_string_lossy().to_string(), ts: now_ms(), error: String::new() });
-                self.data.push_activity("files", format!("Sending {} ({})", rec_name, fmt_bytes(total)));
-                self.net.send_file(id, path);
+                let n = self.send_files_to_peer(vec![path]);
+                if n > 0 {
+                    let peer = active.as_ref().map(|a| a.name.clone()).unwrap_or_default();
+                    self.data.push_activity("files", format!("Flicked {name} to {peer}"));
+                    self.save();
+                    self.toast(format!("Flicked {name} to {peer}"));
+                }
             }
-            self.data.transfers.truncate(50);
-            self.save();
+        }
+        if send_peer {
+            let files: Vec<_> = self.pending_files.drain(..).collect();
+            self.send_files_to_peer(files);
         }
         if send_self {
             let dir = self.paths.received_dir(&self.data);

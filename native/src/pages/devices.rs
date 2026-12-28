@@ -88,6 +88,33 @@ impl TwinDeskApp {
         }
         ui.add_space(12.0);
 
+        if active.is_some() {
+            let clips_from_peer = self.data.clipboard.iter().filter(|c| c.source != "This PC").count();
+            let drops = self.data.drop_messages.len();
+            let sent = self.data.transfers.iter().filter(|t| t.direction == "out" && t.status == "done").count();
+            let recv = self.data.transfers.iter().filter(|t| t.direction == "in" && t.status == "done").count();
+            let notes = self.data.notifications.len();
+            theme::card_frame(&p).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                theme::section_title(ui, &p, "Overview at a glance", Some("What has moved between this computer and the connected one in this profile."));
+                ui.columns(5, |cols| {
+                    for (i, (label, value, col)) in [
+                        ("CLIPBOARD FROM PEER", clips_from_peer.to_string(), p.accent),
+                        ("DROP MESSAGES", drops.to_string(), p.warn),
+                        ("FILES SENT", sent.to_string(), p.good),
+                        ("FILES RECEIVED", recv.to_string(), p.good),
+                        ("NOTIFICATIONS", notes.to_string(), p.muted),
+                    ].iter().enumerate() {
+                        cols[i].vertical_centered(|c| {
+                            c.label(RichText::new(*label).size(9.5).color(p.faint).strong());
+                            c.label(RichText::new(value.clone()).size(24.0).color(*col).strong());
+                        });
+                    }
+                });
+            });
+            ui.add_space(12.0);
+        }
+
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
             theme::section_title(ui, &p, "All paired computers", None);
