@@ -1,12 +1,14 @@
 // TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
 // Native-to-native LAN protocol v1: UDP discovery + plain TCP newline-JSON session.
 // PROTOTYPE ONLY: no TLS, no certificate pinning. Use on trusted LANs for testing.
+pub mod tls;
+
 use crate::events::{AppEvent, NetEvent};
 use crate::model::{new_id, now_ms, Peer};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs::{self, File, OpenOptions};
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Sender;
@@ -94,9 +96,10 @@ pub struct NetStart {
     pub paired: Vec<Peer>,
     pub received_dir: PathBuf,
     pub allow_remote_terminal: bool,
+    pub data_dir: PathBuf,
 }
 
-type Writer = Arc<Mutex<TcpStream>>;
+type Writer = Arc<Mutex<tls::ConnStream>>;
 
 struct Ctx {
     shared: Arc<Mutex<NetShared>>,
@@ -106,6 +109,7 @@ struct Ctx {
     own_id: String,
     own_name: String,
     own_port: u16,
+    tls: Arc<tls::Identity>,
     cancel: Arc<Mutex<HashMap<String, bool>>>,
 }
 
@@ -126,10 +130,8 @@ impl Ctx {
         }
     }
 
-    fn set_active(&self, peer: &Peer, address: &str, stream: &TcpStream) {
-        if let Ok(clone) = stream.try_clone() {
-            *self.writer.lock().unwrap() = Some((peer.id.clone(), Arc::new(Mutex::new(clone))));
-        }
+    fn set_active(&self, peer: &Peer, address: &str, writer: &Writer) {
+        *self.writer.lock().unwrap() = Some((peer.id.clone(), writer.clone()));
         {
             let mut sh = self.shared.lock().unwrap();
             sh.active = Some(ActivePeer { id: peer.id.clone(), name: peer.name.clone(), address: address.to_string(), since: Instant::now() });
@@ -210,6 +212,7 @@ impl NetHandle {
             device_name: cfg.device_name.clone(),
             received_dir: cfg.received_dir,
         }));
+        let tls_identity = Arc::new(tls::Identity::load_or_create(&cfg.data_dir)?);
         let ctx_arc = Arc::new(Ctx {
             shared,
             writer: Arc::new(Mutex::new(None)),
@@ -218,6 +221,7 @@ impl NetHandle {
             own_id: cfg.device_id,
             own_name: cfg.device_name,
             own_port: cfg_tcp_port,
+            tls: tls_identity,
             cancel: Arc::new(Mutex::new(HashMap::new())),
         });
         let handle = Self { ctx: ctx_arc.clone() };
@@ -233,7 +237,7 @@ impl NetHandle {
                             thread::spawn(move || {
                                 let _ = s.set_nodelay(true);
                                 let _ = s.set_read_timeout(Some(Duration::from_secs(120)));
-                                handle_connection(c2, s, false, None);
+                                handle_connection(c2, s, false, None, None);
                             });
                         }
                         Err(e) => {
@@ -314,7 +318,13 @@ impl NetHandle {
             };
             let _ = stream.set_nodelay(true);
             let _ = stream.set_read_timeout(Some(Duration::from_secs(15)));
-            handle_connection(c, stream, true, code.filter(|s| !s.trim().is_empty()).map(|s| s.trim().to_string()));
+            let pinned = {
+                let sh = c.shared.lock().unwrap();
+                sh.paired.iter().find(|p| p.endpoint() == endpoint).and_then(|p| {
+                    if p.cert_fp.is_empty() { None } else { hex_decode(&p.cert_fp).ok() }
+                })
+            };
+            handle_connection(c, stream, true, code.filter(|s| !s.trim().is_empty()).map(|s| s.trim().to_string()), pinned);
         });
     }
 
@@ -423,20 +433,68 @@ fn normalize_endpoint(addr: &str, default_port: u16) -> String {
     }
 }
 
-fn send_line(stream: &mut TcpStream, msg: &Wire) -> Result<(), String> {
+fn send_line(stream: &mut tls::ConnStream, msg: &Wire) -> Result<(), String> {
     let mut s = serde_json::to_string(msg).map_err(|e| e.to_string())?;
     s.push('\n');
     stream.write_all(s.as_bytes()).map_err(|e| e.to_string())?;
     stream.flush().map_err(|e| e.to_string())
 }
 
-fn read_wire(reader: &mut BufReader<TcpStream>) -> Result<Wire, String> {
-    let mut line = String::new();
-    let n = reader.read_line(&mut line).map_err(|e| e.to_string())?;
-    if n == 0 {
-        return Err("Connection closed".into());
+/// Read one newline-delimited JSON message during the handshake (blocking socket timeout).
+fn read_wire_sync(stream: &mut tls::ConnStream) -> Result<Wire, String> {
+    let mut line: Vec<u8> = Vec::new();
+    let mut b = [0u8; 1];
+    loop {
+        match stream.read(&mut b) {
+            Ok(0) => return Err("Connection closed".into()),
+            Ok(_) => {
+                if b[0] == b'\n' {
+                    break;
+                }
+                line.push(b[0]);
+                if line.len() > 24 * 1024 * 1024 {
+                    return Err("Handshake message too large".into());
+                }
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e.to_string()),
+        }
     }
-    serde_json::from_str(line.trim()).map_err(|e| format!("Bad message: {e}"))
+    let text = String::from_utf8_lossy(&line);
+    serde_json::from_str(text.trim()).map_err(|e| format!("Bad message: {e}"))
+}
+
+/// Read the next newline-delimited JSON message from a TLS stream shared with the writer.
+/// Uses a short socket read timeout so the writer can interleave frames without blocking.
+fn read_wire_tls(stream: &Writer, buf: &mut Vec<u8>) -> Result<Wire, String> {
+    let mut chunk = [0u8; 8192];
+    loop {
+        if let Some(pos) = buf.iter().position(|&b| b == b'\n') {
+            let line: Vec<u8> = buf.drain(..=pos).collect();
+            let text = String::from_utf8_lossy(&line);
+            let t = text.trim();
+            if t.is_empty() {
+                continue;
+            }
+            return serde_json::from_str(t).map_err(|e| format!("Bad message: {e}"));
+        }
+        let res = {
+            let mut g = stream.lock().unwrap();
+            g.read(&mut chunk)
+        };
+        match res {
+            Ok(0) => return Err("Connection closed".into()),
+            Ok(n) => {
+                buf.extend_from_slice(&chunk[..n]);
+                if buf.len() > 32 * 1024 * 1024 {
+                    return Err("Message too large".into());
+                }
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock || e.kind() == std::io::ErrorKind::TimedOut => continue,
+            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e.to_string()),
+        }
+    }
 }
 
 fn discovery_loop(c: Arc<Ctx>, sock: UdpSocket) {
@@ -497,13 +555,20 @@ fn discovery_loop(c: Arc<Ctx>, sock: UdpSocket) {
     }
 }
 
-fn handle_connection(c: Arc<Ctx>, stream: TcpStream, outgoing: bool, code: Option<String>) {
-    let mut writer_stream = match stream.try_clone() {
-        Ok(s) => s,
-        Err(e) => { c.emit(NetEvent::Error(format!("Socket clone failed: {e}"))); return; }
+fn handle_connection(c: Arc<Ctx>, tcp: TcpStream, outgoing: bool, code: Option<String>, pinned: Option<Vec<u8>>) {
+    let remote_ip = tcp.peer_addr().map(|a| a.ip().to_string()).unwrap_or_else(|_| "?".into());
+    let (mut stream, seen_fp) = if outgoing {
+        match tls::connect(tcp, pinned) {
+            Ok((s, fp)) => (s, fp),
+            Err(e) => { c.emit(NetEvent::PairingResult { ok: false, message: e }); return; }
+        }
+    } else {
+        match tls::accept(&c.tls, tcp) {
+            Ok(s) => (s, Vec::new()),
+            Err(e) => { c.emit(NetEvent::Error(e)); return; }
+        }
     };
-    let mut reader = BufReader::new(stream);
-    let remote_ip = reader.get_ref().peer_addr().map(|a| a.ip().to_string()).unwrap_or_else(|_| "?".into());
+    let seen_fp_hex = tls::fp_hex(&seen_fp);
     let hello = Wire::Hello {
         device_id: c.own_id.clone(),
         name: c.own_name.clone(),
@@ -513,11 +578,11 @@ fn handle_connection(c: Arc<Ctx>, stream: TcpStream, outgoing: bool, code: Optio
     };
 
     if outgoing {
-        if let Err(e) = send_line(&mut writer_stream, &hello) {
+        if let Err(e) = send_line(&mut stream, &hello) {
             c.emit(NetEvent::PairingResult { ok: false, message: format!("Handshake failed: {e}") });
             return;
         }
-        let ack = match read_wire(&mut reader) {
+        let ack = match read_wire_sync(&mut stream) {
             Ok(w) => w,
             Err(e) => { c.emit(NetEvent::PairingResult { ok: false, message: format!("No answer from device: {e}") }); return; }
         };
@@ -528,31 +593,34 @@ fn handle_connection(c: Arc<Ctx>, stream: TcpStream, outgoing: bool, code: Optio
         };
         let known = c.shared.lock().unwrap().paired.iter().find(|p| p.id == rid).cloned();
         if rpaired || known.is_some() {
-            let mut p = known.unwrap_or(Peer { id: rid.clone(), name: rname.clone(), address: String::new(), tcp_port: rport, platform: String::new(), paired_at: now_ms(), last_seen: now_ms() });
+            let mut p = known.unwrap_or(Peer { id: rid.clone(), name: rname.clone(), address: String::new(), tcp_port: rport, platform: String::new(), paired_at: now_ms(), last_seen: now_ms(), cert_fp: seen_fp_hex.clone() });
             p.name = rname;
             p.address = remote_ip.clone();
             p.tcp_port = rport;
             p.last_seen = now_ms();
+            if !seen_fp_hex.is_empty() { p.cert_fp = seen_fp_hex.clone(); }
             c.upsert_paired(p.clone());
-            c.set_active(&p, &format!("{remote_ip}:{rport}"), &writer_stream);
+            let writer = Arc::new(Mutex::new(stream));
+            c.set_active(&p, &format!("{remote_ip}:{rport}"), &writer);
             c.emit(NetEvent::PairingResult { ok: true, message: format!("Connected to {}", p.name) });
-            read_loop(c, reader, p.id);
+            read_loop(c, writer, p.id);
         } else if rpairing {
             let code = match code {
                 Some(c0) => c0,
                 None => { c.emit(NetEvent::PairingResult { ok: false, message: "This device is in pairing mode. Enter its 6-digit code.".into() }); return; }
             };
-            if let Err(e) = send_line(&mut writer_stream, &Wire::PairReq { code, device_id: c.own_id.clone(), name: c.own_name.clone(), tcp_port: c.own_port }) {
+            if let Err(e) = send_line(&mut stream, &Wire::PairReq { code, device_id: c.own_id.clone(), name: c.own_name.clone(), tcp_port: c.own_port }) {
                 c.emit(NetEvent::PairingResult { ok: false, message: e });
                 return;
             }
-            match read_wire(&mut reader) {
+            match read_wire_sync(&mut stream) {
                 Ok(Wire::PairOk { device_id, name, tcp_port }) => {
-                    let p = Peer { id: device_id, name, address: remote_ip.clone(), tcp_port, platform: String::new(), paired_at: now_ms(), last_seen: now_ms() };
+                    let p = Peer { id: device_id, name, address: remote_ip.clone(), tcp_port, platform: String::new(), paired_at: now_ms(), last_seen: now_ms(), cert_fp: seen_fp_hex.clone() };
                     c.upsert_paired(p.clone());
-                    c.set_active(&p, &format!("{remote_ip}:{tcp_port}"), &writer_stream);
+                    let writer = Arc::new(Mutex::new(stream));
+                    c.set_active(&p, &format!("{remote_ip}:{tcp_port}"), &writer);
                     c.emit(NetEvent::PairingResult { ok: true, message: format!("Paired with {}", p.name) });
-                    read_loop(c, reader, p.id);
+                    read_loop(c, writer, p.id);
                 }
                 Ok(Wire::PairErr { reason }) => c.emit(NetEvent::PairingResult { ok: false, message: reason }),
                 Ok(_) => c.emit(NetEvent::PairingResult { ok: false, message: "Unexpected pairing reply".into() }),
@@ -563,13 +631,13 @@ fn handle_connection(c: Arc<Ctx>, stream: TcpStream, outgoing: bool, code: Optio
         }
     } else {
         // Incoming: expect Hello
-        let hello_msg = match read_wire(&mut reader) {
+        let hello_msg = match read_wire_sync(&mut stream) {
             Ok(w) => w,
             Err(_) => return,
         };
         let (did, dname, dport) = match hello_msg {
             Wire::Hello { device_id, name, tcp_port, .. } => (device_id, name, tcp_port),
-            _ => { let _ = send_line(&mut writer_stream, &Wire::PairErr { reason: "Expected hello".into() }); return; }
+            _ => { let _ = send_line(&mut stream, &Wire::PairErr { reason: "Expected hello".into() }); return; }
         };
         if did == c.own_id {
             return;
@@ -588,7 +656,7 @@ fn handle_connection(c: Arc<Ctx>, stream: TcpStream, outgoing: bool, code: Optio
             paired: known.is_some(),
             pairing: pairing_on,
         };
-        if send_line(&mut writer_stream, &ack).is_err() {
+        if send_line(&mut stream, &ack).is_err() {
             return;
         }
         if let Some(mut p) = known {
@@ -597,41 +665,48 @@ fn handle_connection(c: Arc<Ctx>, stream: TcpStream, outgoing: bool, code: Optio
             p.tcp_port = dport;
             p.last_seen = now_ms();
             c.upsert_paired(p.clone());
-            c.set_active(&p, &format!("{remote_ip}:{dport}"), &writer_stream);
-            read_loop(c, reader, p.id);
+            let writer = Arc::new(Mutex::new(stream));
+            c.set_active(&p, &format!("{remote_ip}:{dport}"), &writer);
+            read_loop(c, writer, p.id);
         } else if let Some(expected) = pairing_code {
-            match read_wire(&mut reader) {
+            match read_wire_sync(&mut stream) {
                 Ok(Wire::PairReq { code, device_id, name, tcp_port }) => {
                     if device_id != did || code.trim() != expected {
-                        let _ = send_line(&mut writer_stream, &Wire::PairErr { reason: "That code is not right. Check the 6 digits on the other computer.".into() });
+                        let _ = send_line(&mut stream, &Wire::PairErr { reason: "That code is not right. Check the 6 digits on the other computer.".into() });
                         c.emit(NetEvent::PairingResult { ok: false, message: format!("Pairing failed for {name}: wrong code") });
                         return;
                     }
-                    let p = Peer { id: did, name, address: remote_ip.clone(), tcp_port, platform: String::new(), paired_at: now_ms(), last_seen: now_ms() };
-                    let _ = send_line(&mut writer_stream, &Wire::PairOk { device_id: c.own_id.clone(), name: c.own_name.clone(), tcp_port: c.own_port });
+                    let p = Peer { id: did, name, address: remote_ip.clone(), tcp_port, platform: String::new(), paired_at: now_ms(), last_seen: now_ms(), cert_fp: String::new() };
+                    let _ = send_line(&mut stream, &Wire::PairOk { device_id: c.own_id.clone(), name: c.own_name.clone(), tcp_port: c.own_port });
                     c.upsert_paired(p.clone());
-                    c.set_active(&p, &format!("{remote_ip}:{tcp_port}"), &writer_stream);
+                    let writer = Arc::new(Mutex::new(stream));
+                    c.set_active(&p, &format!("{remote_ip}:{tcp_port}"), &writer);
                     c.emit(NetEvent::PairingResult { ok: true, message: format!("Paired with {}", p.name) });
-                    read_loop(c, reader, p.id);
+                    read_loop(c, writer, p.id);
                 }
-                _ => { let _ = send_line(&mut writer_stream, &Wire::PairErr { reason: "Pairing was canceled".into() }); }
+                _ => { let _ = send_line(&mut stream, &Wire::PairErr { reason: "Pairing was canceled".into() }); }
             }
         } else {
-            let _ = send_line(&mut writer_stream, &Wire::PairErr { reason: "Not paired. Turn on 'Allow pairing' on this computer and try again.".into() });
+            let _ = send_line(&mut stream, &Wire::PairErr { reason: "Not paired. Turn on 'Allow pairing' on this computer and try again.".into() });
         }
     }
 }
 
-fn read_loop(c: Arc<Ctx>, mut reader: BufReader<TcpStream>, peer_id: String) {
+fn read_loop(c: Arc<Ctx>, stream: Arc<Mutex<tls::ConnStream>>, peer_id: String) {
     let mut incoming: HashMap<String, (File, u64, u64, String)> = HashMap::new();
+    let mut buf: Vec<u8> = Vec::new();
     let reason;
     loop {
-        match read_wire(&mut reader) {
-            Ok(Wire::Clip { text }) => {
+        let msg = match read_wire_tls(&stream, &mut buf) {
+            Ok(m) => m,
+            Err(e) => { reason = e; break; }
+        };
+        match msg {
+            Wire::Clip { text } => {
                 let from = c.shared.lock().unwrap().active.as_ref().map(|a| a.name.clone()).unwrap_or_else(|| "peer".into());
                 c.emit(NetEvent::ClipReceived { from, text });
             }
-            Ok(Wire::ClipImage { width, height, png }) => {
+            Wire::ClipImage { width, height, png } => {
                 match hex_decode(&png) {
                     Ok(bytes) => {
                         let from = c.shared.lock().unwrap().active.as_ref().map(|a| a.name.clone()).unwrap_or_else(|| "peer".into());
@@ -640,11 +715,11 @@ fn read_loop(c: Arc<Ctx>, mut reader: BufReader<TcpStream>, peer_id: String) {
                     Err(e) => c.emit(NetEvent::Error(format!("Bad clipboard image: {e}"))),
                 }
             }
-            Ok(Wire::Drop { text }) => {
+            Wire::Drop { text } => {
                 let from = c.shared.lock().unwrap().active.as_ref().map(|a| a.name.clone()).unwrap_or_else(|| "peer".into());
                 c.emit(NetEvent::DropReceived { from, text });
             }
-            Ok(Wire::TerminalReq { id, command }) => {
+            Wire::TerminalReq { id, command } => {
                 let allowed = c.shared.lock().unwrap().allow_remote_terminal;
                 if !allowed {
                     let _ = c.send_wire(&Wire::TerminalRes { id, command, ok: false, output: "Remote terminal is turned off on this computer (Terminal → Allow remote commands).".into(), code: -1 });
@@ -656,12 +731,12 @@ fn read_loop(c: Arc<Ctx>, mut reader: BufReader<TcpStream>, peer_id: String) {
                     });
                 }
             }
-            Ok(Wire::TerminalRes { id: _, command, ok, output, code }) => {
+            Wire::TerminalRes { id: _, command, ok, output, code } => {
                 c.emit(NetEvent::TerminalResult { command, output, code, ok });
             }
-            Ok(Wire::Ping) => { let _ = c.send_wire(&Wire::Pong); }
-            Ok(Wire::Pong) => {}
-            Ok(Wire::FileStart { id, name, size }) => {
+            Wire::Ping => { let _ = c.send_wire(&Wire::Pong); }
+            Wire::Pong => {}
+            Wire::FileStart { id, name, size } => {
                 let dir = c.shared.lock().unwrap().received_dir.clone();
                 let _ = fs::create_dir_all(&dir);
                 let path = unique_path(&dir, &name);
@@ -676,7 +751,7 @@ fn read_loop(c: Arc<Ctx>, mut reader: BufReader<TcpStream>, peer_id: String) {
                     }
                 }
             }
-            Ok(Wire::FileChunk { id, data }) => {
+            Wire::FileChunk { id, data } => {
                 if let Some((f, received, total, path)) = incoming.get_mut(&id) {
                     let bytes = match hex_decode(&data) {
                         Ok(b) => b,
@@ -696,7 +771,7 @@ fn read_loop(c: Arc<Ctx>, mut reader: BufReader<TcpStream>, peer_id: String) {
                     c.emit(NetEvent::FileProgress { id: id.clone(), received: r, total: t, outgoing: false });
                 }
             }
-            Ok(Wire::FileEnd { id }) => {
+            Wire::FileEnd { id } => {
                 if let Some((mut f, received, total, path)) = incoming.remove(&id) {
                     let _ = f.flush();
                     let name = file_name(Path::new(&path));
@@ -704,9 +779,8 @@ fn read_loop(c: Arc<Ctx>, mut reader: BufReader<TcpStream>, peer_id: String) {
                     c.emit(NetEvent::FileDone { id, name, path, outgoing: false, error: err });
                 }
             }
-            Ok(Wire::Bye) => { reason = "The other device disconnected".into(); break; }
-            Ok(Wire::Hello { .. }) | Ok(Wire::HelloAck { .. }) | Ok(Wire::PairReq { .. }) | Ok(Wire::PairOk { .. }) | Ok(Wire::PairErr { .. }) => {}
-            Err(e) => { reason = if e.contains("closed") { "Connection closed".into() } else { e }; break; }
+            Wire::Bye => { reason = "The other device disconnected".into(); break; }
+            Wire::Hello { .. } | Wire::HelloAck { .. } | Wire::PairReq { .. } | Wire::PairOk { .. } | Wire::PairErr { .. } => {}
         }
     }
     for (_, (_, _, _, path)) in incoming {
@@ -835,11 +909,11 @@ mod tests {
         fs::create_dir_all(&dir_b).unwrap();
         let a = NetHandle::start(NetStart {
             device_id: "peer-a".into(), device_name: "Computer A".into(), tcp_port: 47920, udp_port: 47922,
-            discovery_enabled: false, pairing_code: Some("123456".into()), paired: vec![], received_dir: dir_a.clone(), allow_remote_terminal: true,
+            discovery_enabled: false, pairing_code: Some("123456".into()), paired: vec![], received_dir: dir_a.clone(), allow_remote_terminal: true, data_dir: dir_a.clone(),
         }, tx_a, ctx.clone()).unwrap();
         let b = NetHandle::start(NetStart {
             device_id: "peer-b".into(), device_name: "Computer B".into(), tcp_port: 47921, udp_port: 47923,
-            discovery_enabled: false, pairing_code: None, paired: vec![], received_dir: dir_b.clone(), allow_remote_terminal: false,
+            discovery_enabled: false, pairing_code: None, paired: vec![], received_dir: dir_b.clone(), allow_remote_terminal: false, data_dir: dir_b.clone(),
         }, tx_b, ctx.clone()).unwrap();
         b.connect("127.0.0.1:47920", Some("123456".into()));
         assert!(wait_for(&rx_a, 5, |e| matches!(e, NetEvent::Connected { .. })).is_some(), "A did not connect");
@@ -914,11 +988,11 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         let a = NetHandle::start(NetStart {
             device_id: "peer-a2".into(), device_name: "A2".into(), tcp_port: 47930, udp_port: 47932,
-            discovery_enabled: false, pairing_code: Some("654321".into()), paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false,
+            discovery_enabled: false, pairing_code: Some("654321".into()), paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false, data_dir: dir.clone(),
         }, tx_a, ctx.clone()).unwrap();
         let _b = NetHandle::start(NetStart {
             device_id: "peer-b2".into(), device_name: "B2".into(), tcp_port: 47931, udp_port: 47933,
-            discovery_enabled: false, pairing_code: None, paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false,
+            discovery_enabled: false, pairing_code: None, paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false, data_dir: dir.clone(),
         }, tx_b, ctx.clone()).unwrap();
         _b.connect("127.0.0.1:47930", Some("000000".into()));
         let res = wait_for(&rx_b, 5, |e| matches!(e, NetEvent::PairingResult { .. }));
@@ -927,6 +1001,43 @@ mod tests {
             other => panic!("expected pairing failure, got {other:?}"),
         }
         assert!(!a.is_paired("peer-b2"));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn pinned_certificate_mismatch_is_rejected() {
+        let ctx = egui::Context::default();
+        let (tx_a, rx_a) = std::sync::mpsc::channel::<AppEvent>();
+        let (tx_b, rx_b) = std::sync::mpsc::channel::<AppEvent>();
+        let dir = std::env::temp_dir().join(format!("tdn-net-pin-{}", now_ms()));
+        fs::create_dir_all(&dir).unwrap();
+        let a = NetHandle::start(NetStart {
+            device_id: "peer-pin-a".into(), device_name: "Pin A".into(), tcp_port: 47940, udp_port: 47942,
+            discovery_enabled: false, pairing_code: Some("111222".into()), paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false, data_dir: dir.join("a"),
+        }, tx_a, ctx.clone()).unwrap();
+        let b = NetHandle::start(NetStart {
+            device_id: "peer-pin-b".into(), device_name: "Pin B".into(), tcp_port: 47941, udp_port: 47943,
+            discovery_enabled: false, pairing_code: None, paired: vec![], received_dir: dir.clone(), allow_remote_terminal: false, data_dir: dir.join("b"),
+        }, tx_b, ctx.clone()).unwrap();
+        b.connect("127.0.0.1:47940", Some("111222".into()));
+        assert!(wait_for(&rx_a, 8, |e| matches!(e, NetEvent::Connected { .. })).is_some());
+        assert!(wait_for(&rx_b, 8, |e| matches!(e, NetEvent::Connected { .. })).is_some());
+        let fp = b.ctx.shared.lock().unwrap().paired.iter().find(|p| p.id == "peer-pin-a").map(|p| p.cert_fp.clone()).unwrap_or_default();
+        assert_eq!(fp.len(), 64, "expected a SHA-256 cert fingerprint");
+        b.disconnect();
+        thread::sleep(Duration::from_millis(150));
+        {
+            let mut sh = b.ctx.shared.lock().unwrap();
+            for p in sh.paired.iter_mut() {
+                if p.id == "peer-pin-a" { p.cert_fp = "00".repeat(32); }
+            }
+        }
+        b.connect("127.0.0.1:47940", None);
+        match wait_for(&rx_b, 8, |e| matches!(e, NetEvent::PairingResult { ok: false, .. })) {
+            Some(NetEvent::PairingResult { ok, .. }) => assert!(!ok),
+            other => panic!("expected pinned cert rejection, got {other:?}"),
+        }
+        let _ = a;
         let _ = fs::remove_dir_all(&dir);
     }
 

@@ -24,8 +24,8 @@ impl TwinDeskApp {
         // Compatibility warning
         egui::Frame::new().fill(Color32::from_rgba_unmultiplied(p.warn.r(), p.warn.g(), p.warn.b(), 22)).stroke(Stroke::new(1.0, Color32::from_rgba_unmultiplied(p.warn.r(), p.warn.g(), p.warn.b(), 90))).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(12)).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.label(RichText::new("Native protocol v1 — prototype").size(13.0).color(p.warn).strong());
-            ui.label(RichText::new("This works between TwinDesk Native instances only. It is not yet compatible with upstream Electron TwinDesk, its Android/iOS apps or TwinDesk Web, and it has no TLS yet. Use it on a trusted LAN.").size(12.5).color(p.text));
+            ui.label(RichText::new("Native protocol v1 — TLS, prototype compatibility").size(13.0).color(p.warn).strong());
+            ui.label(RichText::new("Sessions are now encrypted with TLS 1.2/1.3 (rustls, self-signed certificate per installation). A client pins the peer certificate on first connection and rejects a changed certificate. The host still identifies a peer by device ID + pairing code. This works between TwinDesk Native instances only — upstream Electron, phone apps and TwinDesk Web are not compatible yet.").size(12.5).color(p.text));
         });
         ui.add_space(12.0);
 

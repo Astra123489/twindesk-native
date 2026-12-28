@@ -135,6 +135,7 @@ impl TwinDeskApp {
             paired: data.peers.clone(),
             received_dir,
             allow_remote_terminal: data.settings.allow_remote_terminal,
+            data_dir: paths.dir.clone(),
         }, tx.clone(), ctx.clone()).expect("failed to start network services");
         let clip = ClipService::spawn(tx.clone(), ctx.clone());
 

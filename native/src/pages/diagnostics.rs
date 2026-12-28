@@ -74,7 +74,7 @@ impl TwinDeskApp {
                 theme::kv(ui, &p, "Nearby now", &discovered.to_string());
                 theme::kv(ui, &p, "Connected peer", &active.as_ref().map(|a| format!("{} ({})", a.name, a.address)).unwrap_or_else(|| "none".into()));
                 theme::kv(ui, &p, "Remote commands here", if self.data.settings.allow_remote_terminal { "allowed" } else { "off" });
-                theme::kv(ui, &p, "TLS", "not yet (phase 4)");
+                theme::kv(ui, &p, "TLS", "rustls 1.2/1.3 · self-signed · client pinning");
                 if let Some(e) = self.net.bind_error() { ui.label(RichText::new(format!("⚠ {e}")).size(11.5).color(p.warn)); }
                 if let Some(e) = self.net.discovery_error() { ui.label(RichText::new(format!("⚠ {e}")).size(11.5).color(p.warn)); }
             });

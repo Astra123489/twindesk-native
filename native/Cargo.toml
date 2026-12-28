@@ -1,6 +1,6 @@
 [package]
 name = "twindesk-native"
-version = "0.2.4"
+version = "0.3.0"
 edition = "2021"
 license = "GPL-3.0-only"
 description = "TwinDesk Native: a low-RAM Rust/egui reimplementation of TwinDesk's desktop core"
@@ -17,6 +17,9 @@ serde_json = "1.0.157"
 chrono = { version = "0.4.46", default-features = false, features = ["clock", "serde"] }
 tray-icon = "0.24.2"
 notify-rust = "4.11"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rcgen = "0.13"
+ring = "0.17"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.60.2", features = [

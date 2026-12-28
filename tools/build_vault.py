@@ -16,7 +16,7 @@ STATUS = {
     "explore": ("working", "Catalog page implemented natively; content is generated from the upstream inventory."),
     "about": ("working", "Native version, license, upstream commit, live RAM comparison and links."),
     "home": ("partial", "Native dashboard with a customizable card deck (reorder, hide/show; Ctrl+E), quick actions and live memory. Upstream add/resize cards and arbitrary embedded settings cards are not yet ported."),
-    "connection": ("partial", "LAN UDP discovery, connect-by-address, 6-digit pairing and paired devices work between native TwinDesk instances. Android/iOS, Bluetooth, Wi-Fi Direct, hotspot, QR and Tailscale are not yet ported."),
+    "connection": ("partial", "TLS-encrypted LAN sessions (rustls, self-signed cert, client-side pinning on reconnect), UDP discovery, connect-by-address, 6-digit pairing and paired devices work between native TwinDesk instances. Android/iOS, Bluetooth, Wi-Fi Direct, hotspot, QR and Tailscale are not yet ported."),
     "clipboard": ("partial", "Live text and PNG image capture/sync, history with pin/copy/delete/clear, max text size and excluded-app filter. Image history is placeholder-only; encrypted history, per-app queueing and queue-while-away remain."),
     "files": ("partial", "Native file picker, drag-and-drop queue, chunked transfer to native peers, local receive-folder test copy, pause/cancel and transfer list. Flick quick-send with a native fly-across animation and Choose & Flick exists; edge-throw gesture from OS drag, draggable shelf items, Drive, QR share, shared folders, Explorer integration and resume are not yet ported."),
     "drop": ("partial", "Text chat with connected native peers, persisted history. Phone/web Drop targets are not yet ported."),

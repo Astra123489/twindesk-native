@@ -17,25 +17,25 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 1. **Obsidian:** *Open folder as vault* → `G:\twindesk low ram\TwinDesk-Vault` → open **`Progress.md`** for the live status card, or **`00 Start Here.md`**.
 2. **Run the native app:** `native\target\release\twindesk-native.exe`
 3. **Build from source:** `cd native && cargo build --release` (Rust 1.98+, MSVC toolchain)
-4. **Tests:** `cd native && cargo test` → 7 passed
+4. **Tests:** `cd native && cargo test` → 8 passed
 5. **Refresh the Obsidian progress card:** `python tools\update_progress.py`
 
 ## RAM result (measured on this PC)
 
 | | Electron 3.5.1 (installed) | Native 0.2 | Change |
 |---|---:|---:|---:|
-| Working set, idle | 895.6 MB | **72.6 MB** | **−91.9% · 12.3× smaller** |
-| Private bytes, idle | 452.3 MB | **83.7 MB** | **−81.5% · 5.4× smaller** |
+| Working set, idle | 895.6 MB | **73.0 MB** | **−91.9% · 12.3× smaller** |
+| Private bytes, idle | 452.3 MB | **83.6 MB** | **−81.5% · 5.4× smaller** |
 | Processes | 8 | **1** | 8 → 1 |
 | Executable | 245.8 MB (+47 MB app) | **5.2 MB** | ~47× smaller |
 
 PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `reports/native_benchmark.md` and `TwinDesk-Vault/05 Benchmarks/RAM Reduction Estimate.md`.
 
-## What the native app does today (v0.2.4)
+## What the native app does today (v0.3.0)
 
 **Working / partial (12 of 46 catalogued pages):**
 - **Home** — dashboard with a customizable card deck (reorder / hide / show, Ctrl+E), quick actions, paired/nearby peers, live memory comparison
-- **Connection** — UDP LAN discovery, connect by address, 6-digit pairing, paired computers (native-to-native only)
+- **Connection** — TLS-encrypted sessions (rustls, self-signed cert, pinned on reconnect), UDP LAN discovery, connect by address, 6-digit pairing, paired computers (native-to-native only)
 - **Clipboard** — live text and PNG image capture/sync (≤10 MB), history, pin/copy/delete/clear, excluded-app filter, 16/64/256 KB text limit
 - **File Sharing** — file picker + drag-and-drop queue, chunked transfer (128 KB) to a native peer, local copy test, progress/cancel, Received folder
 - **Drop** — persisted text chat with the connected peer
@@ -51,11 +51,11 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 
 **Not yet ported (34 pages + cross-cutting features):** Android/iPhone bridges, calls & messages, photos, phone apps/mirroring, remote/mouse/keyboard sharing, camera/audio/gamepad, ReZume, Deck, TwinDesk Web, Mesh, AirPlay/SMB, Login & UAC, Phone unlock, plugins, local API/MCP, auto-update, i18n. Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
 
-> **Honest status:** the vault captures 100% of the upstream feature surface; the native binary is a working, measured low-RAM core — **not a complete 1:1 replacement yet**. Migration progress is 50% on the weighted scale in `Progress.md`.
+> **Honest status:** the vault captures 100% of the upstream feature surface; the native binary is a working, measured low-RAM core — **not a complete 1:1 replacement yet**. Migration progress is 53% on the weighted scale in `Progress.md`.
 
 ## Native protocol (prototype)
 
-Native peers use UDP broadcast discovery (`47800`) + plain TCP newline-JSON (`47801`): pairing, clipboard, Drop, and chunked files. **No TLS yet** — trusted LAN testing only. It is not compatible with upstream Electron/phone peers. See `TwinDesk-Vault/03 Features/Security Privacy & Protocol.md`.
+Native peers use UDP broadcast discovery (`47800`) + plain TCP newline-JSON (`47801`): pairing, clipboard, Drop, and chunked files. Sessions use TLS 1.2/1.3 (rustls) with a self-signed certificate per installation; clients pin the peer certificate on first connection and reject a changed one. The host identifies peers by device ID + pairing code. Still not compatible with upstream Electron/phone peers. See `TwinDesk-Vault/03 Features/Security Privacy & Protocol.md`.
 
 ## Useful flags
 

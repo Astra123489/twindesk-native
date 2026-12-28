@@ -40,8 +40,8 @@ This vault is the complete working brief for moving **TwinDesk** off Electron wi
 | Shared JS modules | 85,377 lines |
 | Web client JS | 4,846 lines |
 | Installed Electron build (idle, window open) | **895.6 MB** working set · 452.3 MB private · 8 processes |
-| Native Rust build (idle, window open) | **72.6 MB** working set · 83.7 MB private · 1 process (**−91.9%** WS, **12.3×** smaller) |
-| Migration progress | **46%** — see [[Progress]] (last refreshed in the card) |
+| Native Rust build (idle, window open) | **73.0 MB** working set · 83.6 MB private · 1 process (**−91.9%** WS, **12.3×** smaller) |
+| Migration progress | **53%** — see [[Progress]] (last refreshed in the card) |
 
 ## Map
 

@@ -42,18 +42,19 @@ tags: ["twindesk", "feature", "security", "protocol", "privacy"]
 - Helper installers are explicit PowerShell scripts (`windows/scripts/*.ps1`), many requiring elevation.
 - Unit tests cover identity, firewall, clipboard, files, KVM input, monitor, lifecycle and more (`windows/test/*.test.js`).
 
-## Native TwinDesk v0.1 protocol (new, not upstream-compatible)
+## Native TwinDesk protocol (v1 — TLS as of 0.3.0, not upstream-compatible)
 
-The native app deliberately defines a **new, simple, versioned protocol** for native↔native links so the prototype is testable end-to-end:
+The native app uses its own versioned protocol for native↔native links; it is **not** upstream's tdv1/tdv2/fx2 and cannot talk to Electron/phone peers yet.
 
-- **Discovery:** UDP broadcast on port `47800 + profile offset` (default 47800), JSON `TWINDESK_NATIVE_DISCOVER_V1`.
-- **Session:** TCP `47801` (default), newline-delimited JSON frames.
-- **Pairing:** peer enables pairing and gets a random 6-digit code; the other enters `address + code`; successful pair stores the peer id/name/address.
-- **Messages:** `HELLO`, `PAIR_REQ`/`PAIR_OK`/`PAIR_ERR`, `PING`/`PONG`, `CLIP`, `DROP`, `FILE_START`/`FILE_CHUNK`/`FILE_END` (base64 chunks).
-- **Limits:** text payload capped; file size capped in v0.1; no TLS yet — it is intended for **trusted LAN testing only**.
+- **TLS transport (v0.3.0):** every session runs over TLS 1.2/1.3 via `rustls` + `ring`. Each installation generates a self-signed certificate (`tls-cert.der`, `tls-key.der` in the profile folder). On first successful connection the client stores the SHA-256 fingerprint of the server certificate in the paired-peer record (`cert_fp`) and **rejects any later certificate mismatch** (covered by `pinned_certificate_mismatch_is_rejected`). The server still identifies peers by device ID + pairing code; client certificates are not required yet.
+- **Discovery:** UDP broadcast on port `47800` (JSON `TWINDESK_NATIVE_DISCOVER_V1`).
+- **Session:** TLS over TCP `47801`, newline-delimited JSON frames.
+- **Pairing:** peer enables pairing and gets a random 6-digit code; the other enters `address + code`; successful pairing stores peer id/name/address/cert fingerprint.
+- **Messages:** `HELLO`, `PAIR_REQ`/`PAIR_OK`/`PAIR_ERR`, `PING`/`PONG`, `CLIP`, `CLIP_IMAGE`, `DROP`, `FILE_START`/`FILE_CHUNK`/`FILE_END`, `TERMINAL_REQ`/`TERMINAL_RES`.
+- **Limits:** text capped by setting; images ≤ 10 MB; output 200 KB per command; terminal remote opt-in.
 
-> [!danger] Do not treat the native protocol as production-secure
-> It has no TLS, no certificate pinning and no authentication beyond the pairing code. It exists to prove the native architecture and measure RAM. Upstream's TLS/tdv2/fx2 design is the target for phase 4–5; see [[04 Migration/Native Architecture (To-Be)]] and [[04 Migration/Risks & Open Questions]].
+> [!warning] Still a prototype
+> TLS encrypts the link and pins the server certificate after first use, but there are no client certificates, no upstream-compatible handshake and no third-party security audit. Treat it as trusted-LAN software until phase 4/5 adds mutual authentication and upstream compatibility. See [[04 Migration/Risks & Open Questions]].
 
 ## Related
 

@@ -27,7 +27,7 @@ tags: ["twindesk", "page", "start"]
 
 ## Native TwinDesk status
 
-**Partial** — LAN UDP discovery, connect-by-address, 6-digit pairing and paired devices work between native TwinDesk instances. Android/iOS, Bluetooth, Wi-Fi Direct, hotspot, QR and Tailscale are not yet ported.
+**Partial** — TLS-encrypted LAN sessions (rustls, self-signed cert, client-side pinning on reconnect), UDP discovery, connect-by-address, 6-digit pairing and paired devices work between native TwinDesk instances. Android/iOS, Bluetooth, Wi-Fi Direct, hotspot, QR and Tailscale are not yet ported.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

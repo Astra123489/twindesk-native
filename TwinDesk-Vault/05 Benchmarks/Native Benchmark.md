@@ -5,7 +5,7 @@ tags: ["twindesk", "benchmark", "native", "ram"]
 
 # Native Benchmark
 
-**Date:** 2026-12-28 · **Version:** 0.2.4 · **Binary:** `native/target/release/twindesk-native.exe` (5.2 MB) · **Stack:** Rust 1.98.1 + eframe/egui 0.38.1 (glow), release `opt-level="s"`, `lto="thin"`, stripped.
+**Date:** 2026-12-28 · **Version:** 0.3.0 · **Binary:** `native/target/release/twindesk-native.exe` (5.2 MB) · **Stack:** Rust 1.98.1 + eframe/egui 0.38.1 (glow), release `opt-level="s"`, `lto="thin"`, stripped.
 
 **Machine:** same as [[05 Benchmarks/Electron Baseline]] (i5-10400, 16 GB, RTX 3050, Windows 10 Pro 19045).
 
@@ -13,13 +13,13 @@ tags: ["twindesk", "benchmark", "native", "ram"]
 
 | Time after launch | Working set (MB) | Private bytes (MB) | Peak WS (MB) | Processes |
 |---|---:|---:|---:|---:|
-| 5 s | 72.6 | 83.7 | 75.3 | 1 |
-| 11 s | 72.6 | 83.7 | 75.3 | 1 |
+| 5 s | 73.0 | 83.6 | 75.5 | 1 |
+| 11 s | 73.1 | 83.6 | 75.5 | 1 |
 
-**Settled idle: 72.6 MB working set · 83.7 MB private bytes · 1 process.** v0.1 measured 72.5 / 83.8, so the new clipboard filters, image pipeline and remote-terminal support added no measurable idle cost.
+**Settled idle: 73.0 MB working set · 83.6 MB private bytes · 1 process.** v0.1 measured 72.5 / 83.8, so the new clipboard filters, image pipeline and remote-terminal support added no measurable idle cost.
 
 > [!note] In-app number vs external number
-> The Home card showed 56 MB on its first frames, before OpenGL/NVIDIA driver buffers finished growing. External `Get-Process` sampling (72.6 MB) is authoritative. Working set includes GPU driver allocations; private bytes are the process's own committed memory.
+> The Home card showed 56 MB on its first frames, before OpenGL/NVIDIA driver buffers finished growing. External `Get-Process` sampling (73.0 MB) is authoritative. Working set includes GPU driver allocations; private bytes are the process's own committed memory.
 
 ## New in 0.2.0
 
@@ -29,7 +29,7 @@ tags: ["twindesk", "benchmark", "native", "ram"]
 
 ## Functional checks
 
-- `cargo test --offline`: **7 passed** — hex/wire/endpoint/unique-path units, PNG round-trip, real two-peer pairing + clipboard text + PNG + Drop + 300 KB file transfer (bytes verified) + remote terminal command, wrong-code rejection.
+- `cargo test --offline`: **8 passed** — hex/wire/endpoint/unique-path units, PNG round-trip, real two-peer pairing + clipboard text + PNG + Drop + 300 KB file transfer (bytes verified) + remote terminal command, wrong-code rejection.
 - `--smoke`: exits 0 after 4 rendered frames.
 - `--screenshot`: all 13 pages rendered to `screenshots/` (1200×800).
 - Live clipboard: text set with `Set-Clipboard` appeared in `data.json` within one poll interval (500 ms).

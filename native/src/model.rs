@@ -153,6 +153,9 @@ pub struct Peer {
     pub paired_at: i64,
     #[serde(default)]
     pub last_seen: i64,
+    /// Hex SHA-256 fingerprint of the peer's TLS certificate (pinned on first successful connection).
+    #[serde(default)]
+    pub cert_fp: String,
 }
 
 impl Peer {

@@ -1,6 +1,6 @@
 # TwinDesk Native — parity & migration report
 
-**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.2.4
+**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.3.0
 
 ## 1. What was delivered
 
@@ -11,7 +11,7 @@
 | Progress dashboard card | `TwinDesk-Vault/Progress.md` | Weighted bar, stage, **last refreshed**, page parity, refresh script |
 | Feature inventory | `vault_data/inventory.json` | 46 canonical pages, 3,319 UI labels, 51 tab registrations, 18 languages, 4,503 i18n keys |
 | Native Rust app | `native/` → `native/target/release/twindesk-native.exe` | 5.2 MB single process, builds & runs |
-| Tests | `native/src/net/mod.rs` (`cargo test`) | 7 passed (incl. real two-peer pairing, clipboard text + PNG, Drop, 300 KB file transfer and remote terminal) |
+| Tests | `native/src/net/mod.rs` (`cargo test`) | 8 passed (incl. TLS two-peer pairing, pinned-certificate mismatch rejection, clipboard text + PNG, Drop, 300 KB file transfer and remote terminal) |
 | Benchmarks | `reports/*.md`, `TwinDesk-Vault/05 Benchmarks/` | Measured |
 | Screenshots | `screenshots/*.png` | 13 pages, 1200×800 |
 
@@ -42,8 +42,8 @@
 
 | Metric | Electron 3.5.1 | Native 0.1 | Change |
 |---|---:|---:|---:|
-| Idle working set | 895.6 MB | 72.6 MB | −91.9% (12.3× smaller) |
-| Idle private bytes | 452.3 MB | 83.7 MB | −81.5% (5.4× smaller) |
+| Idle working set | 895.6 MB | 73.0 MB | −91.9% (12.3× smaller) |
+| Idle private bytes | 452.3 MB | 83.6 MB | −81.5% (5.4× smaller) |
 | Processes | 8 | 1 | 8 → 1 |
 | Executable | 245.8 MB | 5.2 MB | ~47× smaller |
 
@@ -51,7 +51,7 @@ Method: idle, window open, no device connected, same PC (Windows 10 Pro, i5-1040
 
 ## 5. Key architectural decisions
 
-1. **Rust + egui/eframe (glow)** — single process, no Chromium, no Node, no WebView2; 5 MB binary; 72.6 MB idle.
+1. **Rust + egui/eframe (glow)** — single process, no Chromium, no Node, no WebView2; 5 MB binary; 73.0 MB idle.
 2. **Clean-room UI** — sidebar, groups, cards, master switches, command palette and page structure mirror upstream; visual parity is close, not pixel-identical.
 3. **UI-agnostic core** — if pixel parity becomes mandatory, the Rust core can sit behind a Tauri/WebView2 front-end hosting the upstream HTML/CSS/JS (~100–160 MB estimate, still 5–9× lighter than Electron).
 4. **Prototype native protocol v1** — deliberately separate from upstream TLS/tdv2/fx2 so it can be tested end-to-end now; must be replaced by TLS 1.3 + pinned certs and an upstream compatibility adapter before release.
@@ -61,7 +61,7 @@ Method: idle, window open, no device connected, same PC (Windows 10 Pro, i5-1040
 
 1. **Phase 2:** finish Settings surface, i18n infrastructure (18 languages), updater/installer, accessibility pass.
 2. **Phase 3:** clipboard images/filters/encrypted history; Flick/File Shelf/Drive/shared folders; Windows toast mirroring; Home card deck; computer Overview/Activity/Debug pages.
-3. **Phase 4 (critical path):** TLS pinned sessions, reuse `native/tdfast` for tdv2 input, DXGI/WGC capture + hardware encode, virtual display, SSH terminal, ReZume.
+3. **Phase 4 (critical path):** TLS is done; next reuse `native/tdfast` for tdv2 input, DXGI/WGC capture + hardware encode, virtual display, SSH terminal, ReZume.
 4. **Phase 5–6:** phone bridges, Web, Mesh, audio/camera, AirPlay/SMB, Professional service, plugins.
 5. **Security review** before any build leaves trusted-LAN testing.
 
