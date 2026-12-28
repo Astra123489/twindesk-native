@@ -20,6 +20,7 @@ impl TwinDeskApp {
         let mut clear = false;
         let mut copy_out: Option<String> = None;
         let mut copy_last_out = false;
+        let mut copy_all_out = false;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -119,6 +120,7 @@ impl TwinDeskApp {
             ui.horizontal(|ui| {
                 theme::section_title(ui, &p, "Output", None);
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if !log.is_empty() && theme::button(ui, &p, "Copy all", false, false).clicked() { copy_all_out = true; }
                     if !log.is_empty() && theme::button(ui, &p, "Copy last", false, false).clicked() { copy_last_out = true; }
                     if !log.is_empty() && theme::button(ui, &p, "Clear", false, false).clicked() { clear = true; }
                 });
@@ -162,6 +164,11 @@ impl TwinDeskApp {
             });
         });
 
+        if copy_all_out {
+            let txt = log.iter().map(|e| format!("> {}\n{}", e.command, e.output)).collect::<Vec<_>>().join("\n");
+            self.copy_text(&txt, false);
+            self.toast("All output copied");
+        }
         if copy_last_out {
             if let Some(last) = log.last() {
                 let out = last.output.clone();

@@ -26,6 +26,7 @@ impl TwinDeskApp {
         let mut show_path: Option<String> = None;
         let mut copy_path: Option<String> = None;
         let mut copy_queue = false;
+        let mut copy_received_paths = false;
         let mut open_received = false;
         let mut change_received = false;
         let mut choose_drive = false;
@@ -276,6 +277,7 @@ impl TwinDeskApp {
             ui.add_space(8.0);
             ui.horizontal_wrapped(|ui| {
                 if theme::button(ui, &p, "Open folder", false, false).clicked() { open_received = true; }
+                if theme::button(ui, &p, "Copy paths", false, false).clicked() { copy_received_paths = true; }
                 if theme::button(ui, &p, "Change folder…", false, false).clicked() { change_received = true; }
             });
             ui.add_space(4.0);
@@ -445,6 +447,15 @@ impl TwinDeskApp {
         if let Some(i) = open_shared {
             if let Some(dir) = self.data.settings.shared_folders.get(i) {
                 crate::store::open_folder(&std::path::PathBuf::from(dir));
+            }
+        }
+        if copy_received_paths {
+            let mut paths: Vec<String> = std::fs::read_dir(&received_dir).map(|rd| rd.flatten().filter(|e| e.path().is_file()).map(|e| e.path().to_string_lossy().to_string()).collect()).unwrap_or_default();
+            paths.sort();
+            if paths.is_empty() { self.toast("Received folder is empty"); } else {
+                let txt = paths.join("\n");
+                self.copy_text(&txt, false);
+                self.toast(format!("{} received path(s) copied", paths.len()));
             }
         }
         if copy_queue {

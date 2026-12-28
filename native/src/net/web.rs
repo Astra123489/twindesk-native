@@ -13,6 +13,7 @@ use std::time::Duration;
 pub struct WebShared {
     pub enabled: bool,
     pub token: String,
+    pub valid_tokens: Vec<String>,
     pub name: String,
     pub peer: String,
     pub clipboard: usize,
@@ -39,6 +40,7 @@ pub struct WebHandle {
 impl WebHandle {
     pub fn set_enabled(&self, on: bool) { self.shared.lock().unwrap().enabled = on; }
     pub fn set_token(&self, token: &str) { self.shared.lock().unwrap().token = token.to_string(); }
+    pub fn set_valid_tokens(&self, tokens: Vec<String>) { self.shared.lock().unwrap().valid_tokens = tokens; }
     pub fn enabled(&self) -> bool { self.shared.lock().unwrap().enabled }
     pub fn requests(&self) -> u64 { self.shared.lock().unwrap().requests }
     pub fn update(&self, name: &str, peer: &str, clipboard: usize, transfers_done: usize, activity: Vec<String>, clip_preview: Vec<String>, received_dir: std::path::PathBuf, received_files: Vec<(String, u64)>) {
@@ -386,7 +388,7 @@ fn serve_file(shared: &Arc<Mutex<WebShared>>, path: &str, query: &str) -> Option
 fn token_ok(shared: &Arc<Mutex<WebShared>>, query: &str) -> bool {
     let s = shared.lock().unwrap();
     if s.token.is_empty() { return true; }
-    query.split('&').any(|kv| kv.strip_prefix("k=").map(|v| v == s.token).unwrap_or(false))
+    query.split('&').any(|kv| kv.strip_prefix("k=").map(|v| v == s.token || s.valid_tokens.iter().any(|t| t == v)).unwrap_or(false))
 }
 
 fn page_login() -> String {
@@ -448,7 +450,8 @@ pub fn build_response(shared: &Arc<Mutex<WebShared>>, method: &str, path: &str, 
             }
         }
         ("GET", "/api/health") => {
-            let v = serde_json::json!({"ok": true, "app": "TwinDesk Native", "version": crate::app::VERSION, "requests": snap.8});
+            let clients = shared.lock().unwrap().valid_tokens.len();
+            let v = serde_json::json!({"ok": true, "app": "TwinDesk Native", "version": crate::app::VERSION, "requests": snap.8, "web_clients": clients});
             ("200 OK", "application/json; charset=utf-8", v.to_string())
         }
         ("GET", "/api/files") => {

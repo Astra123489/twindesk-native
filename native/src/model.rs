@@ -119,6 +119,8 @@ pub struct Settings {
     #[serde(default)]
     pub web_token: String,
     #[serde(default)]
+    pub web_clients: Vec<WebClient>,
+    #[serde(default)]
     pub ssh_host: String,
     #[serde(default)]
     pub ssh_user: String,
@@ -177,6 +179,7 @@ impl Default for Settings {
             web_port: d_web_port(),
             web_https: true,
             web_token: String::new(),
+            web_clients: Vec::new(),
             ssh_host: String::new(),
             ssh_user: String::new(),
             ssh_port: 22,
@@ -215,6 +218,16 @@ impl Peer {
             format!("{}:{}", self.address, self.tcp_port)
         }
     }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct WebClient {
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub token: String,
+    #[serde(default)]
+    pub created_at: i64,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

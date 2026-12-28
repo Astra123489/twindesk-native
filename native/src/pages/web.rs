@@ -1,6 +1,7 @@
 // TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
 // TwinDesk Web (basic): local HTTP companion with live status + Drop. Off by default.
 use crate::app::TwinDeskApp;
+use crate::model::*;
 use crate::platform;
 use crate::theme;
 use eframe::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Stroke, Ui};
@@ -18,6 +19,9 @@ impl TwinDeskApp {
         let mut copy_url = false;
         let mut open_browser = false;
         let mut rotate_token = false;
+        let mut add_client = false;
+        let mut revoke_client: Option<usize> = None;
+        let mut copy_client_url: Option<String> = None;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -81,6 +85,28 @@ impl TwinDeskApp {
                 ui.label(RichText::new(if https { "Active: browsers will show a certificate warning — choose Advanced → Continue." } else { "Currently serving plain HTTP. Toggle and restart to encrypt." }).size(11.5).color(if https { p.good } else { p.warn }));
             });
             ui.add_space(4.0);
+            ui.add_space(6.0);
+            ui.label(RichText::new("Named browser tokens").size(12.5).color(p.text).strong());
+            ui.label(RichText::new("Give each browser/device its own token so you can revoke one without breaking the others. Open its URL with ?k=<token>.").size(11.5).color(p.muted));
+            let clients = self.data.settings.web_clients.clone();
+            for (i, c) in clients.iter().enumerate() {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("◍").size(13.0).color(p.accent));
+                    ui.label(theme::strong(c.name.clone(), 12.5, p.text));
+                    ui.label(RichText::new(format!("{}… · {}", &c.token.chars().take(4).collect::<String>(), fmt_ago(c.created_at))).size(11.0).color(p.faint).monospace());
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if theme::small_button(ui, &p, "Revoke").clicked() { revoke_client = Some(i); }
+                        if theme::small_button(ui, &p, "Copy URL").clicked() {
+                            copy_client_url = Some(format!("{scheme}://{}:{}?k={}", self.last_ip, port, c.token));
+                        }
+                    });
+                });
+            }
+            ui.horizontal(|ui| {
+                ui.add(egui::TextEdit::singleline(&mut self.web_client_name).hint_text("Browser name (e.g. iPhone Safari)").desired_width(260.0).margin(Margin::symmetric(10, 6)));
+                if theme::button(ui, &p, "Add browser", false, false).clicked() { add_client = true; }
+            });
+            ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
                 theme::badge(ui, &p, if self.data.settings.web_enabled { "WEB ON" } else { "WEB OFF" }, if self.data.settings.web_enabled { p.good } else { p.faint });
                 theme::badge(ui, &p, &format!("{requests} REQUESTS"), p.accent);
@@ -130,6 +156,30 @@ impl TwinDeskApp {
         ui.add_space(8.0);
         ui.label(RichText::new("Try it: turn Web access on, open the address on another device on the same Wi-Fi, type a message and press Send Drop. Plain HTTP means anyone on that network who knows the address can read the status page and post to Drop — use it on trusted networks only.").size(11.5).color(p.faint));
 
+        if add_client {
+            let name = self.web_client_name.trim().to_string();
+            let name = if name.is_empty() { format!("Browser {}", self.data.settings.web_clients.len() + 1) } else { name };
+            let token = format!("{}{}", crate::net::random_pairing_code(), crate::net::random_pairing_code());
+            self.data.settings.web_clients.push(WebClient { name: name.clone(), token, created_at: now_ms() });
+            self.web_client_name.clear();
+            self.sync_web_tokens();
+            self.data.push_activity("web", format!("Web browser token added: {name}"));
+            self.save();
+            self.toast(format!("Browser '{name}' added — use its Copy URL"));
+        }
+        if let Some(i) = revoke_client {
+            if i < self.data.settings.web_clients.len() {
+                let c = self.data.settings.web_clients.remove(i);
+                self.sync_web_tokens();
+                self.data.push_activity("web", format!("Web browser token revoked: {}", c.name));
+                self.save();
+                self.toast(format!("Revoked '{}' — its URL stops working now", c.name));
+            }
+        }
+        if let Some(u) = copy_client_url {
+            self.copy_text(&u, false);
+            self.toast("Browser URL copied");
+        }
         if rotate_token {
             let token = format!("{}{}", crate::net::random_pairing_code(), crate::net::random_pairing_code());
             self.data.settings.web_token = token.clone();

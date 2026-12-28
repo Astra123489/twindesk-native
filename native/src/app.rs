@@ -116,6 +116,7 @@ pub struct TwinDeskApp {
     pub(crate) drop_query: String,
     pub(crate) drive_trash_confirm: bool,
     pub(crate) notif_query: String,
+    pub(crate) web_client_name: String,
     pub(crate) adb_selected: Option<String>,
     pub(crate) adb_info: Vec<(String, String)>,
     pub(crate) phone_tex: Option<egui::TextureHandle>,
@@ -249,7 +250,7 @@ impl TwinDeskApp {
             home_edit: false, term_remote: false, term_ssh: false, term_pending_remote: None, flick_anim: None,
             remote_control: false, remote_text: String::new(),
             adb_devices: Vec::new(), adb_msg: None, adb_path, phone_addr: String::new(),
-            phone_pair_addr: String::new(), phone_pair_code: String::new(), phone_type_text: String::new(), clip_query: String::new(), notif_unread_only: false, drop_query: String::new(), drive_trash_confirm: false, notif_query: String::new(),
+            phone_pair_addr: String::new(), phone_pair_code: String::new(), phone_type_text: String::new(), clip_query: String::new(), notif_unread_only: false, drop_query: String::new(), drive_trash_confirm: false, notif_query: String::new(), web_client_name: String::new(),
             adb_selected: None, adb_info: Vec::new(), phone_tex: None, phone_tex_info: None,
             phone_path: "/sdcard/".into(), phone_files: Vec::new(), phone_files_msg: None, phone_confirm_delete: None,
             phone_live, phone_live_serial, phone_frames: 0,
@@ -257,6 +258,7 @@ impl TwinDeskApp {
             frames: 0, screenshot_taken: false, quitting: false,
         };
         app.data.settings.device_name = app.data.settings.device_name.trim().to_string();
+        app.sync_web_tokens();
         if let Some(page) = app.opts.start_page {
             app.page = page;
         }
@@ -280,6 +282,14 @@ impl TwinDeskApp {
     pub(crate) fn save_pending(&mut self) {
         self.data.pending_files = self.pending_files.iter().map(|p| p.to_string_lossy().to_string()).collect();
         self.save();
+    }
+
+    /// Push the current list of named browser tokens to the running Web server.
+    pub(crate) fn sync_web_tokens(&self) {
+        if let Some(w) = &self.web {
+            let tokens: Vec<String> = self.data.settings.web_clients.iter().filter(|c| !c.token.is_empty()).map(|c| c.token.clone()).collect();
+            w.set_valid_tokens(tokens);
+        }
     }
 
     pub(crate) fn toast(&mut self, msg: impl Into<String>) {
