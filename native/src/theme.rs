@@ -156,6 +156,7 @@ pub fn apply_style(ctx: &egui::Context, p: &Palette) {
     });
 }
 
+#[allow(dead_code)]
 pub fn text(size: f32, color: Color32) -> RichText {
     RichText::new("").size(size).color(color)
 }
@@ -172,6 +173,7 @@ pub fn card_frame(p: &Palette) -> Frame {
         .inner_margin(Margin::same(18))
 }
 
+#[allow(dead_code)]
 pub fn inset_frame(p: &Palette) -> Frame {
     Frame::new()
         .fill(p.inset)

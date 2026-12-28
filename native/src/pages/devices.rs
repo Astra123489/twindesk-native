@@ -3,7 +3,7 @@ use crate::app::TwinDeskApp;
 use crate::model::*;
 use crate::pages::Page;
 use crate::theme;
-use eframe::egui::{self, Align, Layout, RichText, Ui};
+use eframe::egui::{Align, Layout, RichText, Ui};
 
 impl TwinDeskApp {
     pub(crate) fn page_devices(&mut self, ui: &mut Ui) {

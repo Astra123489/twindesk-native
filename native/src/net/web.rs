@@ -3,7 +3,7 @@
 use crate::events::AppEvent;
 use crate::net::tls;
 use std::io::{Read, Write};
-use std::net::{TcpListener, TcpStream};
+use std::net::TcpListener;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -41,6 +41,7 @@ impl WebHandle {
     pub fn set_enabled(&self, on: bool) { self.shared.lock().unwrap().enabled = on; }
     pub fn set_token(&self, token: &str) { self.shared.lock().unwrap().token = token.to_string(); }
     pub fn set_valid_tokens(&self, tokens: Vec<String>) { self.shared.lock().unwrap().valid_tokens = tokens; }
+    #[allow(dead_code)]
     pub fn enabled(&self) -> bool { self.shared.lock().unwrap().enabled }
     pub fn requests(&self) -> u64 { self.shared.lock().unwrap().requests }
     pub fn update(&self, name: &str, peer: &str, clipboard: usize, transfers_done: usize, activity: Vec<String>, clip_preview: Vec<String>, received_dir: std::path::PathBuf, received_files: Vec<(String, u64)>) {
@@ -484,7 +485,7 @@ fn page_home(name: &str, peer: &str, clipboard: usize, transfers: usize, activit
 }
 
 #[allow(clippy::too_many_arguments)]
-fn page_home_inner(name: &str, peer: &str, clipboard: usize, transfers: usize, activity: &[String], clips: &[String], files: &[(String, u64)], token: &str, requests: u64, drops: u64, clips_n: u64, uploads: u64, downloads: u64) -> String {
+fn page_home_inner(name: &str, peer: &str, clipboard: usize, transfers: usize, activity: &[String], clips: &[String], files: &[(String, u64)], token: &str, _requests: u64, _drops: u64, _clips_n: u64, _uploads: u64, _downloads: u64) -> String {
     let peer_html = if peer.is_empty() { "<span style=\"color:#ff9f0a\">not connected</span>".to_string() } else { format!("<span style=\"color:#34c759\">{}</span>", esc(peer)) };
     let items: String = activity.iter().map(|a| format!("<li>{}</li>", esc(a))).collect();
     let clip_items: String = clips.iter().map(|c| format!("<li><code style=\"color:#b8c2d1\">{}</code></li>", esc(c))).collect();

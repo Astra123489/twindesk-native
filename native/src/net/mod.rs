@@ -339,12 +339,13 @@ impl NetHandle {
             return Err("Choose an existing Drive folder first".into());
         }
         let entries = scan_drive(&dir);
-        let n = entries.len();
         self.ctx.send_wire(&Wire::DriveManifest { entries, reply: false })?;
         Ok(())
     }
+    #[allow(dead_code)]
     pub fn allow_remote_terminal(&self) -> bool { self.ctx.shared.lock().unwrap().allow_remote_terminal }
     pub fn set_received_dir(&self, dir: PathBuf) { self.ctx.shared.lock().unwrap().received_dir = dir; }
+    #[allow(dead_code)]
     pub fn is_paired(&self, id: &str) -> bool { self.ctx.shared.lock().unwrap().paired.iter().any(|p| p.id == id) }
 
     pub fn forget(&self, id: &str) -> Vec<Peer> {

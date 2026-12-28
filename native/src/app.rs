@@ -1,6 +1,6 @@
 // TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
 // Application state, background event handling, sidebar, top bar, page dispatch, command palette.
-use crate::events::{AppEvent, ClipImage, NetEvent};
+use crate::events::{AppEvent, NetEvent};
 use crate::model::*;
 use crate::net::web::{self, WebHandle};
 use crate::net::{NetHandle, NetStart};
@@ -641,7 +641,6 @@ impl TwinDeskApp {
                 }
             }
             NetEvent::FileDone { id, name, path, outgoing, error } => {
-                let ok = error.is_none();
                 if let Some(t) = self.data.transfers.iter_mut().find(|t| t.id == id) {
                     if let Some(e) = &error {
                         t.error = e.clone();
