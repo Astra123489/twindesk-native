@@ -24,6 +24,7 @@ STATUS = {
     "terminal": ("partial", "Local cmd /C runner and remote command execution over the native peer session (opt-in on the target). Upstream passwordless SSH terminal and interactive remote PTY remain."),
     "general": ("partial", "Theme, accent, start-with-Windows, received folder, discovery port, clipboard sync, notifications, reset, open data folder. Many upstream settings (permissions, firewall, Bluetooth roles, helper/VDD installers, Tailscale, encoder) are not yet ported."),
     "mac-pc": ("partial", "Native page captures and shows this computer's own monitor (GDI). Receiving/controlling another computer's screen is not yet ported."),
+    "debug": ("partial", "Native Diagnostics page: version, ports, data paths, live memory, recent events and one-click copy of a diagnostics report. Remote device logs/screenshots remain."),
     "pc-mac": ("partial", "Native page captures and shows this computer's own monitor (GDI). Sharing/encoding (H.264/H.265, virtual display) to another device is not yet ported."),
 }
 DEFAULT_STATUS = ("planned", "Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.")

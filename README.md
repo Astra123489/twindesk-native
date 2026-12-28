@@ -31,7 +31,7 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 
 PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `reports/native_benchmark.md` and `TwinDesk-Vault/05 Benchmarks/RAM Reduction Estimate.md`.
 
-## What the native app does today (v0.2.2)
+## What the native app does today (v0.2.3)
 
 **Working / partial (12 of 46 catalogued pages):**
 - **Home** — dashboard with a customizable card deck (reorder / hide / show, Ctrl+E), quick actions, paired/nearby peers, live memory comparison
@@ -45,12 +45,13 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 - **Settings** — theme, accent, tray, close-to-tray, start with Windows, ports, clipboard/notifications toggles
 - **Explore** — searchable catalogue of all 46 upstream pages with status
 - **Devices** — connected peer overview with permissions and activity stats
+- **Diagnostics** — ports, paths, live memory, recent events, one-click diagnostics copy
 - **Roadmap** — weighted migration progress, same score as `Progress.md`
 - **About** — licence, credits, live RAM comparison
 
 **Not yet ported (34 pages + cross-cutting features):** Android/iPhone bridges, calls & messages, photos, phone apps/mirroring, remote/mouse/keyboard sharing, camera/audio/gamepad, ReZume, Deck, TwinDesk Web, Mesh, AirPlay/SMB, Login & UAC, Phone unlock, plugins, local API/MCP, auto-update, i18n. Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
 
-> **Honest status:** the vault captures 100% of the upstream feature surface; the native binary is a working, measured low-RAM core — **not a complete 1:1 replacement yet**. Migration progress is 48% on the weighted scale in `Progress.md`.
+> **Honest status:** the vault captures 100% of the upstream feature surface; the native binary is a working, measured low-RAM core — **not a complete 1:1 replacement yet**. Migration progress is 49% on the weighted scale in `Progress.md`.
 
 ## Native protocol (prototype)
 

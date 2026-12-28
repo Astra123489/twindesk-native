@@ -716,6 +716,7 @@ impl TwinDeskApp {
             Page::Notifications => self.page_notifications(ui),
             Page::Terminal => self.page_terminal(ui),
             Page::Roadmap => self.page_roadmap(ui),
+            Page::Debug => self.page_diagnostics(ui),
             Page::Settings => self.page_settings(ui),
             Page::About => self.page_about(ui),
         }

@@ -6,7 +6,7 @@ tags: ["twindesk", "migration", "parity"]
 # Parity Matrix
 
 > [!warning] The honest scoreboard
-> Native TwinDesk v0.1 has **2 working**, **10 partial** and **34 planned** page equivalents out of **46**. The vault catalogues everything; the binary does not yet implement everything. This table is the contract for closing the gap.
+> Native TwinDesk v0.1 has **2 working**, **11 partial** and **33 planned** page equivalents out of **46**. The vault catalogues everything; the binary does not yet implement everything. This table is the contract for closing the gap.
 
 ## Page parity
 
@@ -33,7 +33,7 @@ tags: ["twindesk", "migration", "parity"]
 | [[02 UI/Pages/calls - Calls\|Calls]] | `calls` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
 | [[02 UI/Pages/ios-calls - Calls\|Calls]] | `ios-calls` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
 | [[02 UI/Pages/camera - Camera & Controller\|Camera & Controller]] | `camera` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
-| [[02 UI/Pages/debug - Debug\|Debug]] | `debug` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 3 |
+| [[02 UI/Pages/debug - Debug\|Debug]] | `debug` | `partial` | Native Diagnostics page: version, ports, data paths, live memory, recent events and one-click copy of a diagnostics report. Remote device logs/screenshots remain. | 3 |
 | [[02 UI/Pages/deck - Deck\|Deck]] | `deck` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
 | [[02 UI/Pages/android-overview - Overview\|Overview]] | `android-overview` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
 | [[02 UI/Pages/ios-overview - Overview\|Overview]] | `ios-overview` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |

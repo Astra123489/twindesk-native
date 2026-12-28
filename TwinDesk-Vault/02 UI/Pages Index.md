@@ -80,7 +80,7 @@ All 46 canonical page registrations found in the Windows renderer, grouped as in
 |---|---|---|---|---|
 | [[02 UI/Pages/about - About\|About]] | `about` | `working` | 51 | `windows/ui-about.js:6` |
 | [[02 UI/Pages/general - General\|General]] | `general` | `partial` | 141 | `windows/ui-general.js:8` |
-| [[02 UI/Pages/debug - Debug\|Debug]] | `debug` | `planned` | 74 | `shared/ui-debug.js:13` |
+| [[02 UI/Pages/debug - Debug\|Debug]] | `debug` | `partial` | 74 | `shared/ui-debug.js:13` |
 | [[02 UI/Pages/fullkvm - Login & UAC\|Login & UAC]] | `fullkvm` | `planned` | 94 | `shared/ui-fullkvm.js:158` |
 | [[02 UI/Pages/biounlock - Phone unlock\|Phone unlock]] | `biounlock` | `planned` | 94 | `shared/ui-fullkvm.js:324` |
 | [[02 UI/Pages/iossign - TwinDesk iPhone\|TwinDesk iPhone]] | `iossign` | `planned` | 160 | `shared/ui-ios-sign.js:86` |

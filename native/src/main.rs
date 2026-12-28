@@ -32,6 +32,7 @@ fn parse_page(s: &str) -> Option<Page> {
         "notifications" | "notifs" => Some(Page::Notifications),
         "terminal" | "term" => Some(Page::Terminal),
         "roadmap" => Some(Page::Roadmap),
+        "debug" | "diagnostics" => Some(Page::Debug),
         "settings" | "general" => Some(Page::Settings),
         "about" => Some(Page::About),
         _ => None,
@@ -46,7 +47,7 @@ fn usage() {
          Options:\n\
            --profile <name>     Data profile under %APPDATA%\\TwinDeskNative (default: default)\n\
            --page <id>          Start on a page: home, connection, explore, devices, drop, screen,\n\
-                                clipboard, files, notifications, terminal, roadmap, settings, about\n\
+                                clipboard, files, notifications, terminal, roadmap, debug, settings, about\n\
            --hidden             Start hidden in the tray (used by Windows autostart)\n\
            --smoke              Open the window for a few frames, then exit 0 (CI smoke test)\n\
            --screenshot <path>  Save a PNG of the first rendered frame, then exit\n\

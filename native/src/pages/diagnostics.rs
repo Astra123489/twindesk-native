@@ -1,0 +1,133 @@
+// TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
+// Diagnostics: ports, paths, live memory and recent events, with one-click copy for bug reports.
+use crate::app::{TwinDeskApp, ELECTRON_BASELINE_WS_MB, VERSION};
+use crate::catalog::PAGES;
+use crate::model::*;
+use crate::platform;
+use crate::theme;
+use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText, Stroke, Ui};
+
+impl TwinDeskApp {
+    pub(crate) fn page_diagnostics(&mut self, ui: &mut Ui) {
+        let p = self.p;
+        let ws_mb = self.mem.working_set as f64 / 1_048_576.0;
+        let priv_mb = self.mem.private_bytes as f64 / 1_048_576.0;
+        let data_size = std::fs::metadata(&self.paths.data_file).map(|m| m.len()).unwrap_or(0);
+        let received = self.paths.received_dir(&self.data);
+        let active = self.net.active();
+        let paired = self.net.paired().len();
+        let discovered = self.net.discovered().len();
+        let activity: Vec<ActivityItem> = self.data.activity.iter().take(25).cloned().collect();
+        let working = PAGES.iter().filter(|x| x.status == "working").count();
+        let partial = PAGES.iter().filter(|x| x.status == "partial").count();
+        let planned = PAGES.iter().filter(|x| x.status == "planned").count();
+        let mut copy = false;
+        let mut open_data = false;
+        let mut open_recv = false;
+        let mut disconnect = false;
+
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    theme::section_title(ui, &p, "Diagnostics", Some("Everything needed to troubleshoot a native TwinDesk session: ports, data paths, live memory and recent events."));
+                });
+                ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                    theme::badge(ui, &p, &format!("v{VERSION} · UPTIME {}", platform::uptime_text(self.started)), p.accent);
+                });
+            });
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                if theme::button(ui, &p, "Copy diagnostics", true, false).clicked() { copy = true; }
+                if theme::button(ui, &p, "Open data folder", false, false).clicked() { open_data = true; }
+                if theme::button(ui, &p, "Open Received folder", false, false).clicked() { open_recv = true; }
+                if active.is_some() && theme::button(ui, &p, "Disconnect peer", false, true).clicked() { disconnect = true; }
+            });
+        });
+        ui.add_space(12.0);
+
+        ui.columns(2, |cols| {
+            theme::card_frame(&p).show(&mut cols[0], |ui| {
+                ui.set_width(ui.available_width());
+                theme::section_title(ui, &p, "System", None);
+                theme::kv(ui, &p, "Version", &format!("TwinDesk Native {VERSION}"));
+                theme::kv(ui, &p, "OS", &format!("{} {}", std::env::consts::OS, std::env::consts::ARCH));
+                theme::kv(ui, &p, "Profile", &self.paths.profile);
+                theme::kv(ui, &p, "Computer name", &self.data.settings.device_name);
+                theme::kv(ui, &p, "Device ID", &self.data.device_id);
+                theme::kv(ui, &p, "Data file", &format!("data.json ({})", fmt_bytes(data_size)));
+                ui.add(egui::Label::new(RichText::new(self.paths.data_file.display().to_string()).size(10.5).color(p.faint).monospace()).wrap());
+                let recv_name = received.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "received".into());
+                theme::kv(ui, &p, "Received folder", &recv_name);
+                ui.add(egui::Label::new(RichText::new(received.display().to_string()).size(10.5).color(p.faint).monospace()).wrap());
+                theme::kv(ui, &p, "Catalogue", &format!("{working} working · {partial} partial · {planned} planned"));
+            });
+            theme::card_frame(&p).show(&mut cols[1], |ui| {
+                ui.set_width(ui.available_width());
+                theme::section_title(ui, &p, "Network", None);
+                theme::kv(ui, &p, "Protocol", "twindesk-native/1 (plain TCP prototype)");
+                theme::kv(ui, &p, "TCP listening", &format!("0.0.0.0:{}", self.net.own_port()));
+                theme::kv(ui, &p, "UDP discovery", &format!("{} ({})", self.data.settings.udp_port, if self.data.settings.discovery_enabled { "on" } else { "off" }));
+                theme::kv(ui, &p, "Paired computers", &paired.to_string());
+                theme::kv(ui, &p, "Nearby now", &discovered.to_string());
+                theme::kv(ui, &p, "Connected peer", &active.as_ref().map(|a| format!("{} ({})", a.name, a.address)).unwrap_or_else(|| "none".into()));
+                theme::kv(ui, &p, "Remote commands here", if self.data.settings.allow_remote_terminal { "allowed" } else { "off" });
+                theme::kv(ui, &p, "TLS", "not yet (phase 4)");
+                if let Some(e) = self.net.bind_error() { ui.label(RichText::new(format!("⚠ {e}")).size(11.5).color(p.warn)); }
+                if let Some(e) = self.net.discovery_error() { ui.label(RichText::new(format!("⚠ {e}")).size(11.5).color(p.warn)); }
+            });
+        });
+        ui.add_space(12.0);
+
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::section_title(ui, &p, "Live memory", Some("Sampled once per second from Windows process counters."));
+            ui.horizontal(|ui| {
+                ui.label(theme::strong(format!("{ws_mb:.1} MB working set"), 16.0, p.text));
+                ui.label(RichText::new(format!("· {priv_mb:.1} MB private · {:.0} MB Electron baseline", ELECTRON_BASELINE_WS_MB)).size(12.5).color(p.muted));
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    let cut = (1.0 - ws_mb / ELECTRON_BASELINE_WS_MB).clamp(0.0, 1.0) * 100.0;
+                    ui.label(theme::strong(format!("−{cut:.0}%"), 15.0, p.good));
+                });
+            });
+            theme::progress_bar(ui, &p, (ws_mb / ELECTRON_BASELINE_WS_MB) as f32, ui.available_width(), p.good);
+        });
+        ui.add_space(12.0);
+
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::section_title(ui, &p, "Recent events", Some("Newest first; the same timeline as Notifications → Activity."));
+            if activity.is_empty() {
+                ui.label(RichText::new("No events recorded yet.").size(13.0).color(p.muted));
+            }
+            egui::ScrollArea::vertical().id_salt("diag-scroll").max_height(260.0).show(ui, |ui| {
+                for a in &activity {
+                    let col = match a.kind.as_str() { "connection" => p.accent, "clipboard" => Color32::from_rgb(0x30, 0xb0, 0xc7), "files" => Color32::from_rgb(0x64, 0xd2, 0xff), "warn" => p.warn, _ => p.muted };
+                    ui.horizontal(|ui| {
+                        let (r, _) = ui.allocate_exact_size(egui::vec2(8.0, 8.0), egui::Sense::hover());
+                        ui.painter().circle_filled(r.center(), 3.0, col);
+                        ui.label(RichText::new(format!("{} · {}", fmt_time(a.ts), a.kind)).size(11.0).color(p.faint).monospace());
+                        ui.label(RichText::new(a.text.clone()).size(12.5).color(p.text));
+                    });
+                }
+            });
+        });
+
+        if copy {
+            let report = format!(
+                "TwinDesk Native diagnostics\nversion: {VERSION}\nos: {} {}\nprofile: {}\ncomputer: {}\ndevice_id: {}\ntcp_port: {}\nudp_port: {} (discovery {})\npaired: {paired}\nnearby: {discovered}\nconnected: {}\nremote_terminal_allowed: {}\nworking_set_mb: {ws_mb:.1}\nprivate_mb: {priv_mb:.1}\nelectron_baseline_ws_mb: {ELECTRON_BASELINE_WS_MB}\ndata_file: {data_file}\ndata_bytes: {data_size}\nreceived: {received_path}\ncatalogue: {working} working / {partial} partial / {planned} planned\n",
+                std::env::consts::OS, std::env::consts::ARCH, self.paths.profile, self.data.settings.device_name, self.data.device_id,
+                self.net.own_port(), self.data.settings.udp_port, self.data.settings.discovery_enabled,
+                active.as_ref().map(|a| format!("{} @ {}", a.name, a.address)).unwrap_or_else(|| "none".into()),
+                self.data.settings.allow_remote_terminal,
+                data_file = self.paths.data_file.display(), received_path = received.display()
+            );
+            self.copy_text(&report, false);
+            self.toast("Diagnostics copied to clipboard");
+        }
+        if open_data { crate::store::open_folder(&self.paths.dir); }
+        if open_recv { crate::store::open_folder(&received); }
+        if disconnect { self.net.disconnect(); }
+        let _ = (CornerRadius::same(0), Margin::same(0), Stroke::NONE);
+    }
+}

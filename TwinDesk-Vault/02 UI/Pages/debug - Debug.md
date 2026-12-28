@@ -4,13 +4,13 @@ id: "debug"
 title: "Debug"
 group: "System"
 source: "upstream/shared/ui-debug.js#L13"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "system"]
 ---
 
 # Debug (`debug`)
 
-> **Group:** System · **Source:** `upstream/shared/ui-debug.js` line 13 · **Native status:** `planned`
+> **Group:** System · **Source:** `upstream/shared/ui-debug.js` line 13 · **Native status:** `partial`
 
 ## What it is
 
@@ -32,7 +32,7 @@ Status, logs, screenshots and diagnostics of any device
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native Diagnostics page: version, ports, data paths, live memory, recent events and one-click copy of a diagnostics report. Remote device logs/screenshots remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

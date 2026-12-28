@@ -4,6 +4,7 @@ pub mod about;
 pub mod clipboard;
 pub mod connection;
 pub mod devices;
+pub mod diagnostics;
 pub mod drop;
 pub mod explore;
 pub mod files;
@@ -29,6 +30,7 @@ pub enum Page {
     Notifications,
     Terminal,
     Roadmap,
+    Debug,
     Settings,
     About,
 }
@@ -39,7 +41,7 @@ pub const NAV_GROUPS: &[(&str, &[Page])] = &[
     ("Screen & Input", &[Page::Screen]),
     ("Share", &[Page::Clipboard, Page::Files, Page::Notifications, Page::Terminal]),
     ("More", &[Page::Roadmap]),
-    ("System", &[Page::Settings, Page::About]),
+    ("System", &[Page::Debug, Page::Settings, Page::About]),
 ];
 
 impl Page {
@@ -51,7 +53,7 @@ impl Page {
             Page::Home => "home", Page::Connection => "connection", Page::Explore => "explore",
             Page::Devices => "devices", Page::Drop => "drop", Page::Screen => "screen",
             Page::Clipboard => "clipboard", Page::Files => "files", Page::Notifications => "notifications",
-            Page::Terminal => "terminal", Page::Roadmap => "roadmap", Page::Settings => "general", Page::About => "about",
+            Page::Terminal => "terminal", Page::Roadmap => "roadmap", Page::Debug => "debug", Page::Settings => "general", Page::About => "about",
         }
     }
     pub fn title(self) -> &'static str {
@@ -59,7 +61,7 @@ impl Page {
             Page::Home => "Home", Page::Connection => "Connection", Page::Explore => "Explore",
             Page::Devices => "Devices", Page::Drop => "Drop", Page::Screen => "Screen",
             Page::Clipboard => "Clipboard", Page::Files => "File Sharing", Page::Notifications => "Notifications",
-            Page::Terminal => "Terminal", Page::Roadmap => "Roadmap", Page::Settings => "Settings", Page::About => "About",
+            Page::Terminal => "Terminal", Page::Roadmap => "Roadmap", Page::Debug => "Diagnostics", Page::Settings => "Settings", Page::About => "About",
         }
     }
     pub fn subtitle(self) -> &'static str {
@@ -73,8 +75,9 @@ impl Page {
             Page::Clipboard => "Copy on one computer, paste on the other.",
             Page::Files => "Send files between computers.",
             Page::Notifications => "What happened on your desk.",
-            Page::Terminal => "Run commands on this computer.",
+            Page::Terminal => "Run commands on this computer or the connected one.",
             Page::Roadmap => "TwinDesk Web, Mesh, phones and the road ahead.",
+            Page::Debug => "Ports, paths, live memory and recent events for troubleshooting.",
             Page::Settings => "Make TwinDesk Native yours.",
             Page::About => "Low-RAM native TwinDesk.",
         }
@@ -84,7 +87,7 @@ impl Page {
             Page::Home => "⌂", Page::Connection => "⇄", Page::Explore => "✦", Page::Devices => "▣",
             Page::Drop => "✉", Page::Screen => "▤", Page::Clipboard => "❐", Page::Files => "⇧",
             Page::Notifications => "●", Page::Terminal => ">_", Page::Roadmap => "◎",
-            Page::Settings => "⚙", Page::About => "ⓘ",
+            Page::Debug => "✚", Page::Settings => "⚙", Page::About => "ⓘ",
         }
     }
     pub fn color(self) -> Color32 {
@@ -100,6 +103,7 @@ impl Page {
             Page::Notifications => Color32::from_rgb(0xff, 0x45, 0x3a),
             Page::Terminal => Color32::from_rgb(0x30, 0xd1, 0x58),
             Page::Roadmap => Color32::from_rgb(0xbf, 0x5a, 0xf2),
+            Page::Debug => Color32::from_rgb(0x64, 0xd2, 0xff),
             Page::Settings => Color32::from_rgb(0x8e, 0x8e, 0x93),
             Page::About => Color32::from_rgb(0x64, 0xd2, 0xff),
         }
