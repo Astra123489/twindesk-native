@@ -447,6 +447,15 @@ pub fn build_response(shared: &Arc<Mutex<WebShared>>, method: &str, path: &str, 
                 ("303 See Other", "text/html; charset=utf-8", "<html><body>Sent. <a href=\"/\">Back</a></body></html>".into())
             }
         }
+        ("GET", "/api/health") => {
+            let v = serde_json::json!({"ok": true, "app": "TwinDesk Native", "version": crate::app::VERSION, "requests": snap.8});
+            ("200 OK", "application/json; charset=utf-8", v.to_string())
+        }
+        ("GET", "/api/files") => {
+            let files: Vec<serde_json::Value> = snap.6.iter().map(|(n, sz)| serde_json::json!({"name": n, "size": sz, "url": format!("/file/{}?k={}", url_encode(n), url_encode(&snap.7))})).collect();
+            let v = serde_json::json!({"files": files});
+            ("200 OK", "application/json; charset=utf-8", v.to_string())
+        }
         ("GET", "/favicon.ico") => ("204 No Content", "image/x-icon", String::new()),
         _ => ("404 Not Found", "text/plain; charset=utf-8", "Not found".into()),
     }
@@ -495,6 +504,13 @@ mod tests {
         let v: serde_json::Value = serde_json::from_str(&body).unwrap();
         assert_eq!(v["clipboard_items"], 3);
         assert!(v.get("requests").is_some() && v.get("drops").is_some() && v.get("uploads").is_some());
+        let (st, _, health) = build_response(&sh, "GET", "/api/health", "k=tok", "");
+        assert_eq!(st, "200 OK");
+        assert_eq!(serde_json::from_str::<serde_json::Value>(&health).unwrap()["ok"], true);
+        let (st, _, files) = build_response(&sh, "GET", "/api/files", "k=tok", "");
+        assert_eq!(st, "200 OK");
+        let fv: serde_json::Value = serde_json::from_str(&files).unwrap();
+        assert_eq!(fv["files"][0]["name"], "hello file.txt");
         let (st, _, _) = build_response(&sh, "POST", "/drop", "k=tok", "body=hello+world%21");
         assert_eq!(st, "303 See Other");
         assert_eq!(form_text("body=hello+world%21"), "hello world!");

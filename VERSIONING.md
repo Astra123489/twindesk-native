@@ -12,8 +12,8 @@ TwinDesk Native uses `0.MINOR.PATCH` while it is pre-1.0 (parity incomplete). Ve
 
 ## Current line
 
-- **0.7.2** — current release (Batch C: Web JSON APIs, settings export/import, Home reset layout, Drop search).
-- **Next expected minor:** `0.8.0` for the first substantive Batch D/E item (e.g., simultaneous multi-peer Mesh or real Android scrcpy/ANCS bridge). Small fixes accumulated before then can ship as `0.7.3` if a build is needed.
+- **0.7.3** — current patch release (Batch D: Web /api/health + /api/files, Drive .trash cleanup, Drop export, Phone copy info).
+- **Next expected minor:** `0.8.0` for the first substantive Batch D/E item (e.g., simultaneous multi-peer Mesh or real Android scrcpy/ANCS bridge). Small fixes ship as patch releases (e.g. `0.7.3`) only when batched.
 - **1.0.0** — reserved for complete parity: no `planned` rows in `TwinDesk-Vault/04 Migration/Parity Matrix.md`, plus end-to-end verification against real devices.
 
 ## Rules of thumb

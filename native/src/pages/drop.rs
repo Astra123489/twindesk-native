@@ -12,6 +12,7 @@ impl TwinDeskApp {
         let msgs: Vec<DropMessage> = self.data.drop_messages.clone();
         let mut send = false;
         let mut clear_chat = false;
+        let mut export_chat = false;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -24,6 +25,9 @@ impl TwinDeskApp {
                         theme::badge(ui, &p, &format!("WITH {}", a.name.to_uppercase()), p.good);
                     } else {
                         theme::badge(ui, &p, "NOT CONNECTED", p.warn);
+                    }
+                    if !msgs.is_empty() && theme::button(ui, &p, "Export…", false, false).clicked() {
+                        export_chat = true;
                     }
                     if !msgs.is_empty() && theme::button(ui, &p, "Clear chat", false, true).clicked() {
                         clear_chat = true;
@@ -94,6 +98,18 @@ impl TwinDeskApp {
             });
         });
 
+        if export_chat {
+            if let Some(path) = rfd::FileDialog::new().set_title("Export Drop conversation").set_file_name("twindesk-drop.txt").add_filter("Text", &["txt"]).save_file() {
+                let mut out = String::from("TwinDesk Native — Drop export\n\n");
+                for m in &msgs {
+                    out.push_str(&format!("[{}] {}: {}\n", fmt_datetime(m.ts), if m.outgoing { "You" } else { m.peer.as_str() }, m.text));
+                }
+                match std::fs::write(&path, out) {
+                    Ok(_) => self.toast(format!("Conversation exported to {}", path.display())),
+                    Err(e) => self.toast(format!("Export failed: {e}")),
+                }
+            }
+        }
         if clear_chat {
             self.data.drop_messages.clear();
             self.data.push_activity("drop", "Drop conversation cleared locally");

@@ -29,6 +29,8 @@ impl TwinDeskApp {
         let mut choose_drive = false;
         let mut sync_drive = false;
         let mut open_drive = false;
+        let mut open_trash = false;
+        let mut empty_trash = false;
         let mut add_shared = false;
         let mut remove_shared: Option<usize> = None;
         let mut send_shared: Option<usize> = None;
@@ -205,6 +207,11 @@ impl TwinDeskApp {
                 let btn = egui::Button::new(RichText::new(if active.is_some() { "Sync now" } else { "Connect to sync" }).size(13.0).color(if can_sync { p.on_accent } else { p.faint }).strong()).fill(if can_sync { p.accent } else { p.card_hi }).stroke(if can_sync { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 30.0));
                 if ui.add_enabled(can_sync, btn).clicked() { sync_drive = true; }
                 if !drive_dir.is_empty() && theme::button(ui, &p, "Open folder", false, false).clicked() { open_drive = true; }
+                if !drive_dir.is_empty() && theme::button(ui, &p, "Open .trash", false, false).clicked() { open_trash = true; }
+                if !drive_dir.is_empty() {
+                    let label = if self.drive_trash_confirm { "Confirm empty .trash" } else { "Empty .trash" };
+                    if theme::button(ui, &p, label, false, true).clicked() { empty_trash = true; }
+                }
             });
             ui.add_space(6.0);
             ui.horizontal(|ui| {
@@ -370,6 +377,31 @@ impl TwinDeskApp {
         }
         if open_drive {
             crate::store::open_folder(&std::path::PathBuf::from(self.data.settings.drive_dir.clone()));
+        }
+        if open_trash {
+            let trash = std::path::PathBuf::from(&self.data.settings.drive_dir).join(".trash");
+            let _ = std::fs::create_dir_all(&trash);
+            crate::store::open_folder(&trash);
+        }
+        if empty_trash {
+            if !self.drive_trash_confirm {
+                self.drive_trash_confirm = true;
+                self.toast("Press Confirm empty .trash to permanently delete trashed Drive files");
+            } else {
+                let trash = std::path::PathBuf::from(&self.data.settings.drive_dir).join(".trash");
+                let mut removed = 0usize;
+                if let Ok(rd) = std::fs::read_dir(&trash) {
+                    for e in rd.flatten() {
+                        let p = e.path();
+                        let ok = if p.is_dir() { std::fs::remove_dir_all(&p).is_ok() } else { std::fs::remove_file(&p).is_ok() };
+                        if ok { removed += 1; }
+                    }
+                }
+                self.drive_trash_confirm = false;
+                self.data.push_activity("files", format!("Emptied Drive .trash ({removed} item(s))"));
+                self.save();
+                self.toast(format!("Emptied .trash ({removed} item(s))"));
+            }
         }
         if add_shared {
             if self.data.settings.shared_folders.len() >= 10 {

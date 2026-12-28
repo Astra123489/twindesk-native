@@ -23,6 +23,7 @@ impl TwinDeskApp {
         let mut swipe: Option<(u32, u32, u32, u32)> = None;
         let mut quick_wake = false;
         let mut quick_settings = false;
+        let mut copy_info = false;
         let mut select: Option<String> = None;
         let mut disconnect_dev: Option<String> = None;
         let mut browse = false;
@@ -145,6 +146,7 @@ impl TwinDeskApp {
                     ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                         if theme::button(ui, &p, "Capture screen", true, false).clicked() { want_shot = true; }
                         if theme::button(ui, &p, "Install APK…", false, false).clicked() { want_install = true; }
+                        if theme::button(ui, &p, "Copy info", false, false).clicked() { copy_info = true; }
                         if theme::button(ui, &p, "Device info", false, false).clicked() { want_info = true; }
                     });
                 });
@@ -367,6 +369,14 @@ impl TwinDeskApp {
                     Ok(info) => { self.adb_info = info; self.adb_msg = Some((true, "Device info refreshed".into())); }
                     Err(e) => self.adb_msg = Some((false, e)),
                 }
+            }
+        }
+        if copy_info {
+            if let Some(serial) = &self.adb_selected {
+                let mut report = format!("TwinDesk Native — phone info\nSerial: {serial}\n");
+                for (k, v) in &self.adb_info { report.push_str(&format!("{k}: {v}\n")); }
+                self.copy_text(&report, false);
+                self.toast("Phone info copied to clipboard");
             }
         }
         if quick_wake {
