@@ -2,6 +2,7 @@
 // A low-RAM, single-process Rust + egui reimplementation of TwinDesk's desktop core.
 // Upstream TwinDesk (C) 2026 inukaasith, GPL-3.0. See upstream/LICENSE.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#![allow(deprecated, unused_assignments, unused_mut, dead_code)]
 
 mod app;
 mod catalog;
