@@ -12,6 +12,7 @@ impl TwinDeskApp {
         let unread = items.iter().filter(|n| !n.read).count();
         let mut mark_all = false;
         let mut clear = false;
+        let mut clear_read = false;
         let mut mark_one: Option<String> = None;
 
         theme::card_frame(&p).show(ui, |ui| {
@@ -37,6 +38,7 @@ impl TwinDeskApp {
             ui.add_space(8.0);
             ui.horizontal(|ui| {
                 if theme::button(ui, &p, "Mark all read", false, false).clicked() { mark_all = true; }
+                if items.iter().any(|n| n.read) && theme::button(ui, &p, "Clear read", false, false).clicked() { clear_read = true; }
                 if theme::button(ui, &p, "Clear all", false, true).clicked() { clear = true; }
                 let mut unread_only = self.notif_unread_only;
                 if theme::toggle(ui, &p, &mut unread_only, true) {
@@ -108,6 +110,11 @@ impl TwinDeskApp {
         if mark_all {
             for n in self.data.notifications.iter_mut() { n.read = true; }
             self.save();
+        }
+        if clear_read {
+            self.data.notifications.retain(|n| !n.read);
+            self.save();
+            self.toast("Read notifications cleared");
         }
         if clear {
             self.data.notifications.clear();
