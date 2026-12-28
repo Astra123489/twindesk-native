@@ -1,6 +1,7 @@
 // TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
 // Basic TwinDesk Web companion: status page + Drop form on a local HTTP port (off by default).
 use crate::events::AppEvent;
+use crate::net::tls;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::mpsc::Sender;
@@ -27,6 +28,7 @@ pub struct WebShared {
 pub struct WebHandle {
     shared: Arc<Mutex<WebShared>>,
     pub port: u16,
+    pub https: bool,
 }
 
 impl WebHandle {
@@ -46,7 +48,7 @@ impl WebHandle {
     }
 }
 
-pub fn start(port: u16, enabled: bool, received_dir: std::path::PathBuf, events: Sender<AppEvent>, ctx: egui::Context) -> Result<WebHandle, String> {
+pub fn start(port: u16, enabled: bool, received_dir: std::path::PathBuf, https: bool, identity: Option<Arc<tls::Identity>>, events: Sender<AppEvent>, ctx: egui::Context) -> Result<WebHandle, String> {
     let mut listener = None;
     let mut last_err = String::new();
     for p in std::iter::once(port).chain((port + 1)..=port.saturating_add(10)) {
@@ -63,6 +65,7 @@ pub fn start(port: u16, enabled: bool, received_dir: std::path::PathBuf, events:
             (l, p)
         }
     };
+    let identity_ok = identity.is_some();
     let shared = Arc::new(Mutex::new(WebShared { enabled, port: actual_port, received_dir, ..Default::default() }));
     let sh = shared.clone();
     thread::Builder::new().name("td-web".into()).spawn(move || {
@@ -71,15 +74,30 @@ pub fn start(port: u16, enabled: bool, received_dir: std::path::PathBuf, events:
                 let sh2 = sh.clone();
                 let ev = events.clone();
                 let cx = ctx.clone();
-                thread::spawn(move || handle_client(sh2, s, ev, cx));
+                let id2 = identity.clone();
+                let use_tls = https && id2.is_some();
+                thread::spawn(move || {
+                    let _ = s.set_read_timeout(Some(Duration::from_secs(5)));
+                    if use_tls {
+                        let id = id2.unwrap();
+                        match tls::accept(&id, s) {
+                            Ok(mut cs) => {
+                                cs.set_read_timeout(Some(Duration::from_secs(5)));
+                                handle_client(sh2, cs, ev, cx);
+                            }
+                            Err(_) => {}
+                        }
+                    } else {
+                        handle_client(sh2, s, ev, cx);
+                    }
+                });
             }
         }
     }).map_err(|e| e.to_string())?;
-    Ok(WebHandle { shared, port: actual_port })
+    Ok(WebHandle { shared, port: actual_port, https: https && identity_ok })
 }
 
-fn handle_client(shared: Arc<Mutex<WebShared>>, mut stream: TcpStream, events: Sender<AppEvent>, ctx: egui::Context) {
-    let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
+fn handle_client<S: Read + Write>(shared: Arc<Mutex<WebShared>>, mut stream: S, events: Sender<AppEvent>, ctx: egui::Context) {
     let mut buf: Vec<u8> = Vec::new();
     let mut chunk = [0u8; 4096];
     let header_end;

@@ -104,6 +104,8 @@ pub struct Settings {
     pub web_enabled: bool,
     #[serde(default = "d_web_port")]
     pub web_port: u16,
+    #[serde(default = "d_true")]
+    pub web_https: bool,
     #[serde(default)]
     pub ssh_host: String,
     #[serde(default)]
@@ -156,6 +158,7 @@ impl Default for Settings {
             rezume_enabled: false,
             web_enabled: false,
             web_port: d_web_port(),
+            web_https: true,
             ssh_host: String::new(),
             ssh_user: String::new(),
             ssh_port: 22,

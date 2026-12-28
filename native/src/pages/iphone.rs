@@ -35,7 +35,8 @@ impl TwinDeskApp {
     pub(crate) fn page_iphone(&mut self, ui: &mut Ui) {
         let p = self.p;
         let port = self.web.as_ref().map(|w| w.port).unwrap_or(self.data.settings.web_port);
-        let url = format!("http://{}:{}", self.last_ip, port);
+        let scheme = if self.data.settings.web_https { "https" } else { "http" };
+        let url = format!("{scheme}://{}:{}", self.last_ip, port);
         let web_on = self.data.settings.web_enabled;
         let mut copy_url = false;
 
@@ -73,7 +74,7 @@ impl TwinDeskApp {
                     } else {
                         ui.label(RichText::new("Web access is OFF — turn it on in TwinDesk Web first, or Safari shows a 503 page.").size(12.0).color(p.warn));
                     }
-                    ui.label(RichText::new("Plain HTTP on the local network: no login yet. Use trusted Wi-Fi only.").size(11.5).color(p.faint));
+                    ui.label(RichText::new("HTTPS with a self-signed certificate (Safari warns once — tap Show Details → Visit). No login yet; use trusted Wi-Fi only.").size(11.5).color(p.faint));
                 });
             });
         });

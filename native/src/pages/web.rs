@@ -9,7 +9,9 @@ impl TwinDeskApp {
     pub(crate) fn page_web(&mut self, ui: &mut Ui) {
         let p = self.p;
         let port = self.web.as_ref().map(|w| w.port).unwrap_or(self.data.settings.web_port);
-        let url = format!("http://{}:{}", self.last_ip, port);
+        let https = self.web.as_ref().map(|w| w.https).unwrap_or(self.data.settings.web_https);
+        let scheme = if https { "https" } else { "http" };
+        let url = format!("{scheme}://{}:{}", self.last_ip, port);
         let requests = self.web.as_ref().map(|w| w.requests()).unwrap_or(0);
         let active = self.net.active();
         let mut copy_url = false;
@@ -55,11 +57,22 @@ impl TwinDeskApp {
                 });
             });
             ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                let mut tls = self.data.settings.web_https;
+                if theme::toggle(ui, &p, &mut tls, true) {
+                    self.data.settings.web_https = tls;
+                    self.save();
+                    self.toast("HTTPS setting saved — restart TwinDesk Native to apply");
+                }
+                ui.label(RichText::new("HTTPS (self-signed certificate)").size(12.5).color(p.text));
+                ui.label(RichText::new(if https { "Active: browsers will show a certificate warning — choose Advanced → Continue." } else { "Currently serving plain HTTP. Toggle and restart to encrypt." }).size(11.5).color(if https { p.good } else { p.warn }));
+            });
+            ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
                 theme::badge(ui, &p, if self.data.settings.web_enabled { "WEB ON" } else { "WEB OFF" }, if self.data.settings.web_enabled { p.good } else { p.faint });
                 theme::badge(ui, &p, &format!("{requests} REQUESTS"), p.accent);
                 theme::badge(ui, &p, &format!("PORT {port}"), p.faint);
-                theme::badge(ui, &p, "HTTP · LAN ONLY · NO LOGIN YET", p.warn);
+                theme::badge(ui, &p, if https { "HTTPS · SELF-SIGNED · LAN ONLY · NO LOGIN" } else { "HTTP · LAN ONLY · NO LOGIN" }, p.warn);
             });
         });
         ui.add_space(12.0);
@@ -74,7 +87,7 @@ impl TwinDeskApp {
                     "POST /clipboard — Send clipboard text: puts text on this computer's clipboard and syncs it to the connected peer (recent text shown on the page).",
                     "GET /api/status — JSON snapshot for scripts.",
                     "GET /files + /file/<name> — lists files in the Received folder on the page and downloads them as attachments (path traversal rejected).",
-                    "Off by default; returns 503 while Web access is off. No cookies, no login, no external assets.",
+                    "Off by default; returns 503 while Web access is off. No cookies, no login, no external assets. HTTPS uses the app's self-signed certificate (restart after toggling).",
                 ] {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("✓").size(12.0).color(p.good).strong());
@@ -91,7 +104,7 @@ impl TwinDeskApp {
                     "File upload from the browser, Flick shelf and shared folders (download from Received works)",
                     "Clipboard, notifications, Media and Remote touchpad",
                     "Deck tiles, plugins, PWA/service worker and 18 languages",
-                    "TLS/HTTPS and authentication — the basic server is plain HTTP on the LAN",
+                    "Login / pairing authentication (HTTPS uses a self-signed certificate; browsers warn once)",
                 ] {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("○").size(12.0).color(p.faint));
