@@ -60,6 +60,10 @@ pub enum AppEvent {
     ApiNotify { kind: String, title: String, body: String },
     /// POST /v1/files/send: local paths to queue on the File Shelf (or Flick straight away).
     ApiSendFiles { paths: Vec<String>, flick: bool },
+    /// POST /v1/connect: connect to host:port (optionally with the host's 6-digit pairing code).
+    ApiConnect { addr: String, code: Option<String> },
+    /// POST /v1/pairing: turn this computer's pairing mode (host code) on or off.
+    ApiPairing { on: bool },
     PhoneFrame(Vec<u8>),
     /// One decoded RGBA frame from the in-app H.264 phone stream.
     PhoneStreamFrame { width: usize, height: usize, rgba: Vec<u8> },

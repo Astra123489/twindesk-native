@@ -162,6 +162,21 @@ fn api_client(profile: &str, args: &[String]) -> i32 {
             }
             ("POST", "/v1/files/send".into(), Some(serde_json::json!({"paths": paths, "flick": flick}).to_string()))
         }
+        Some("connect") => {
+            let addr = args.get(1).cloned().unwrap_or_default();
+            if addr.trim().is_empty() {
+                eprintln!("connect needs an address: connect <host:port> [6-digit pairing code]");
+                return 2;
+            }
+            let code = args.get(2).map(|c| c.trim().to_string()).filter(|c| !c.is_empty());
+            let mut body = serde_json::json!({"addr": addr.trim()});
+            if let Some(c) = code { body["code"] = serde_json::Value::String(c); }
+            ("POST", "/v1/connect".into(), Some(body.to_string()))
+        }
+        Some("pairing") => {
+            let on = matches!(args.get(1).map(|s| s.as_str()), Some("on") | Some("true") | Some("1"));
+            ("POST", "/v1/pairing".into(), Some(serde_json::json!({"on": on}).to_string()))
+        }
         Some("drop") => ("POST", "/v1/drop".into(), Some(serde_json::json!({"text": args[1..].join(" ")}).to_string())),
         Some("clipboard") => ("POST", "/v1/clipboard".into(), Some(serde_json::json!({"text": args[1..].join(" ")}).to_string())),
         Some("notify") => match net::api::cli_notify_json(&args[1..]) {
@@ -176,6 +191,7 @@ fn api_client(profile: &str, args: &[String]) -> i32 {
             eprintln!("Unknown --api command: {}", other.unwrap_or("(none)"));
             eprintln!("Use one of: status, peers, files, activity [--kind=<kind>] [text], send <path…> [--flick], drop <text>, clipboard <text>, notify <title> <body…>,");
             eprintln!("  input key <combo> | text <text…> | click <x> <y> | rclick <x> <y> | move <x> <y> | drag <x1> <y1> <x2> <y2> | wheel <delta>");
+            eprintln!("  connect <host:port> [code], pairing on|off");
             return 2;
         }
     };

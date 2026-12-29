@@ -47,6 +47,8 @@ pub struct ApiSnapshot {
     pub lane_port: u16,
     pub lane_received: u64,
     pub lane_rejected: u64,
+    /// Host pairing code while pairing mode is on (empty otherwise), so scripts can pair two instances.
+    pub pairing_code: String,
 }
 
 #[derive(Default)]
@@ -69,6 +71,7 @@ pub struct ApiShared {
     pub lane_port: u16,
     pub lane_received: u64,
     pub lane_rejected: u64,
+    pub pairing_code: String,
     pub requests: u64,
     pub drops: u64,
     pub clips: u64,
@@ -107,6 +110,7 @@ impl ApiHandle {
         s.lane_port = snap.lane_port;
         s.lane_received = snap.lane_received;
         s.lane_rejected = snap.lane_rejected;
+        s.pairing_code = snap.pairing_code;
     }
 }
 
@@ -205,6 +209,16 @@ fn handle_client(shared: Arc<Mutex<ApiShared>>, mut stream: std::net::TcpStream,
                 let _ = events.send(AppEvent::WebInput { kind, x, y, value });
                 ctx.request_repaint();
             }
+        } else if path == "/v1/connect" {
+            if let Ok((addr, code)) = parse_connect_json(&body_text) {
+                let _ = events.send(AppEvent::ApiConnect { addr, code });
+                ctx.request_repaint();
+            }
+        } else if path == "/v1/pairing" {
+            if let Ok(on) = parse_pairing_json(&body_text) {
+                let _ = events.send(AppEvent::ApiPairing { on });
+                ctx.request_repaint();
+            }
         } else if path == "/v1/files/send" {
             if let Ok((paths, flick)) = parse_send_files_json(&body_text) {
                 let _ = events.send(AppEvent::ApiSendFiles { paths, flick });
@@ -262,6 +276,28 @@ pub fn parse_notify_json(body: &str) -> Result<(String, String, String), String>
 }
 
 /// Build a /v1/input JSON body from CLI arguments: input <key|text|click|rclick|move|drag|wheel> [args…].
+/// Validate a POST /v1/connect body: {"addr": "host:port", "code": "123456" (optional)}.
+pub fn parse_connect_json(body: &str) -> Result<(String, Option<String>), String> {
+    let v: serde_json::Value = serde_json::from_str(body).map_err(|_| "Expected a JSON body".to_string())?;
+    let addr = v.get("addr").and_then(|a| a.as_str()).unwrap_or("").trim().to_string();
+    if addr.is_empty() || !addr.contains(':') {
+        return Err("addr must look like host:port".to_string());
+    }
+    let code = v.get("code").and_then(|c| c.as_str()).map(|c| c.trim().to_string()).filter(|c| !c.is_empty());
+    if let Some(c) = &code {
+        if c.len() != 6 || !c.chars().all(|ch| ch.is_ascii_digit()) {
+            return Err("code must be 6 digits".to_string());
+        }
+    }
+    Ok((addr, code))
+}
+
+/// Validate a POST /v1/pairing body: {"on": true|false}.
+pub fn parse_pairing_json(body: &str) -> Result<bool, String> {
+    let v: serde_json::Value = serde_json::from_str(body).map_err(|_| "Expected a JSON body".to_string())?;
+    v.get("on").and_then(|b| b.as_bool()).ok_or_else(|| "Expected JSON {\"on\": true|false}".to_string())
+}
+
 pub fn cli_input_json(args: &[String]) -> Result<String, String> {
     let cmd = args.first().map(|s| s.to_lowercase()).unwrap_or_default();
     let rest = &args[1.min(args.len())..];
@@ -399,6 +435,7 @@ pub fn build_api_response(
             "encryption_at_rest": st.encrypt,
             "plugins": st.plugins.len(),
             "udp_lane": {"enabled": st.lane_enabled, "port": st.lane_port, "received": st.lane_received, "rejected": st.lane_rejected},
+            "pairing_code": st.pairing_code,
         })),
         ("GET", "/v1/plugins") => {
             let plugins: Vec<serde_json::Value> = st.plugins.iter().map(|m| {
@@ -466,6 +503,14 @@ pub fn build_api_response(
                 Err(e) => j("400 Bad Request", serde_json::json!({"ok": false, "error": e})),
             }
         }
+        ("POST", "/v1/connect") => match parse_connect_json(body) {
+            Ok((addr, code)) => j("200 OK", serde_json::json!({"ok": true, "message": format!("Connecting to {addr}{}", if code.is_some() { " with pairing code" } else { "" })})),
+            Err(e) => j("400 Bad Request", serde_json::json!({"ok": false, "error": e})),
+        },
+        ("POST", "/v1/pairing") => match parse_pairing_json(body) {
+            Ok(on) => j("200 OK", serde_json::json!({"ok": true, "message": if on { "Pairing mode on" } else { "Pairing mode off" }})),
+            Err(e) => j("400 Bad Request", serde_json::json!({"ok": false, "error": e})),
+        },
         ("POST", "/v1/notify") => {
             match parse_notify_json(body) {
                 Ok(_) => {
@@ -475,7 +520,7 @@ pub fn build_api_response(
                 Err(e) => j("400 Bad Request", serde_json::json!({"ok": false, "error": e})),
             }
         }
-        (_, "/v1/status") | (_, "/v1/peers") | (_, "/v1/files") | (_, "/v1/files/send") | (_, "/v1/activity") | (_, "/v1/drop") | (_, "/v1/clipboard") | (_, "/v1/plugins") | (_, "/v1/routes") | (_, "/v1/notify") | (_, "/v1/input") => {
+        (_, "/v1/connect") | (_, "/v1/pairing") | (_, "/v1/status") | (_, "/v1/peers") | (_, "/v1/files") | (_, "/v1/files/send") | (_, "/v1/activity") | (_, "/v1/drop") | (_, "/v1/clipboard") | (_, "/v1/plugins") | (_, "/v1/routes") | (_, "/v1/notify") | (_, "/v1/input") => {
             j("405 Method Not Allowed", serde_json::json!({"ok": false, "error": "Method not allowed for this endpoint"}))
         }
         _ => j("404 Not Found", serde_json::json!({"ok": false, "error": "Unknown endpoint"})),
@@ -505,6 +550,22 @@ mod tests {
             port: 47811,
             ..Default::default()
         }))
+    }
+
+    #[test]
+    fn api_connect_and_pairing_validation() {
+        let (addr, code) = parse_connect_json("{\"addr\":\"127.0.0.1:47853\",\"code\":\"123456\"}").unwrap();
+        assert_eq!(addr, "127.0.0.1:47853");
+        assert_eq!(code.as_deref(), Some("123456"));
+        let (addr2, code2) = parse_connect_json("{\"addr\":\"127.0.0.1:47853\"}").unwrap();
+        assert_eq!(addr2, "127.0.0.1:47853");
+        assert!(code2.is_none());
+        assert!(parse_connect_json("{\"addr\":\"nohost\"}").is_err());
+        assert!(parse_connect_json("{\"addr\":\"h:1\",\"code\":\"12ab\"}").is_err());
+        assert!(parse_connect_json("not json").is_err());
+        assert_eq!(parse_pairing_json("{\"on\":true}"), Ok(true));
+        assert_eq!(parse_pairing_json("{\"on\":false}"), Ok(false));
+        assert!(parse_pairing_json("{\"on\":\"yes\"}").is_err());
     }
 
     #[test]

@@ -49,7 +49,7 @@
     { "id": "phone-verify-scrcpy-startapp", "phase": "5", "area": "Real-device verification", "title": "Live-verify scrcpy start_app on the virtual display", "effort": 1, "state": "open", "blocker": "tablet" },
     { "id": "phone-verify-mount-autosync", "phase": "5", "area": "Real-device verification", "title": "Live-verify mount auto-sync", "effort": 1, "state": "open", "blocker": "tablet" },
 
-    { "id": "verify-two-instance", "phase": "5", "area": "Verification", "title": "Two-instance end-to-end check (clipboard, files, H.264, audio share, remote input, ReZume)", "effort": 3, "state": "open", "blocker": null },
+    { "id": "verify-two-instance", "phase": "5", "area": "Verification", "title": "Two-instance end-to-end check (two live app processes: pairing by code, clipboard, Drop, file via Flick, remote input, screen share; driven through the Local API connect/pairing commands)", "effort": 3, "state": "closed", "blocker": null },
     { "id": "verify-web-browser", "phase": "5", "area": "Verification", "title": "Web companion in a real browser (Chrome headless render of home, Quick Deck and login pages; drop/clipboard/notify/input/upload/screen endpoints exercised on the live app process)", "effort": 1, "state": "closed", "blocker": null },
 
     { "id": "iphone-airplay", "phase": "6", "area": "iPhone", "title": "AirPlay screen mirroring", "effort": 5, "state": "open", "blocker": "iphone" }

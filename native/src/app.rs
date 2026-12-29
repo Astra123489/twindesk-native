@@ -691,6 +691,7 @@ impl TwinDeskApp {
             lane_port: self.udp_lane.as_ref().map(|l| l.port()).unwrap_or(self.data.settings.udp_lane_port),
             lane_received: self.udp_lane.as_ref().map(|l| l.stats().received).unwrap_or(0),
             lane_rejected: self.udp_lane.as_ref().map(|l| l.stats().rejected).unwrap_or(0),
+            pairing_code: self.net.pairing_code().unwrap_or_default(),
         }
     }
 
@@ -1075,6 +1076,15 @@ impl TwinDeskApp {
                     self.data.push_activity("files", format!("Uploaded {name} from Web ({})", fmt_bytes(size)));
                     self.save();
                     self.toast(format!("Uploaded {name} to Received"));
+                }
+                AppEvent::ApiConnect { addr, code } => {
+                    self.connect_addr = addr.clone();
+                    self.data.push_activity("connection", format!("Connect requested via Local API: {addr}"));
+                    self.save();
+                    self.net.connect(&addr, code);
+                }
+                AppEvent::ApiPairing { on } => {
+                    if on { self.allow_pairing_on(); } else { self.allow_pairing_off(); }
                 }
                 AppEvent::ApiSendFiles { paths, flick } => {
                     let mut added = 0usize;

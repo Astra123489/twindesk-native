@@ -1,6 +1,6 @@
 # TwinDesk Native — parity & migration report
 
-**Date:** 2026-12-29 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.98.1
+**Date:** 2026-12-29 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.99.0
 
 ## 1. What was delivered
 
@@ -11,7 +11,7 @@
 | Progress dashboard card | `TwinDesk-Vault/Progress.md` | Honest bar from the effort-weighted punch list (`tools/remaining.json`), stage, **last refreshed**, open punch list with effort and blocker, page parity, refresh script |
 | Feature inventory | `vault_data/inventory.json` | 46 canonical pages, 3,319 UI labels, 51 tab registrations, 18 languages, 4,503 i18n keys |
 | Native Rust app | `native/` → `native/target/release/twindesk-native.exe` | 16.5 MB single process, builds & runs |
-| Tests | `native/src/` (`cargo test`) | 175 passed + 7 live-device tests (TLS two-peer pairing, pinned-certificate rejection, clipboard text + PNG, Drop, file transfer, remote terminal, ADB parsing/guards, mesh power protocol, i18n coverage in 18 languages, API/MCP helpers) |
+| Tests | `native/src/` (`cargo test`) | 176 passed + 7 live-device tests (TLS two-peer pairing, pinned-certificate rejection, clipboard text + PNG, Drop, file transfer, remote terminal, ADB parsing/guards, mesh power protocol, i18n coverage in 18 languages, API/MCP helpers) |
 | Benchmarks | `reports/*.md`, `TwinDesk-Vault/05 Benchmarks/` | Measured |
 | Screenshots | `screenshots/*.png` | 89 images, 1200×800 |
 
@@ -36,7 +36,7 @@
 - Files: picker + window drag-and-drop, queue, 128 KB chunked transfer, progress, cancel, local copy test, Received folder, Flick quick-send with a native fly-across animation, Choose & Flick, auto-send on drop and Send folder (recursive, ≤ 200 files) and two-way TwinDesk Drive manifest sync with auto-sync on connect + conflict copies.
 - Drop chat persisted locally; in-app notification center + activity timeline; local GDI screen preview; local shell runner + remote command execution over the peer session; customizable Home card deck (reorder/hide, Ctrl+E); Diagnostics page; native Windows toast notifications; remote screen preview frames over TLS + opt-in remote mouse/text control; explicit ReZume handoff + auto-offer copied links; SSH mode via system OpenSSH; basic TwinDesk Web (HTTPS + access token) status/Drop/clipboard text/Received downloads/upload/screen snapshot; Android ADB groundwork; Mesh topology page; iPhone QR/join page; tray icon, close-to-tray, autostart; theme/accent.
 
-**Not yet ported (the punch list in `tools/remaining.json`: 9 of 28 items closed, 19 open, 71 of 90 effort points left):** Android companion app and in-app SMS sending without the phone's app; ANCS over Bluetooth, iMessage, iOS app/signing and AirPlay; Bluetooth calling (HFP); a driver-based live mount (WinFsp/Dokan); phone camera as a PC webcam (virtual-camera driver); H.265 for the PC-to-PC stream and DXGI Desktop Duplication/WGC capture with hardware encode; remote login/UAC screens (full KVM, system service); QR share and resumable transfers; older inline status lines and activity-log lines (English only); live re-verification on a connected tablet (remaining ADB surface, scrcpy start-app, mount auto-sync); the two-instance end-to-end check. 13 items carry a blocker. Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
+**Not yet ported (the punch list in `tools/remaining.json`: 10 of 28 items closed, 18 open, 68 of 90 effort points left):** Android companion app and in-app SMS sending without the phone's app; ANCS over Bluetooth, iMessage, iOS app/signing and AirPlay; Bluetooth calling (HFP); a driver-based live mount (WinFsp/Dokan); phone camera as a PC webcam (virtual-camera driver); H.265 for the PC-to-PC stream and DXGI Desktop Duplication/WGC capture with hardware encode; remote login/UAC screens (full KVM, system service); QR share and resumable transfers; older inline status lines and activity-log lines (English only); live re-verification on a connected tablet (remaining ADB surface, scrcpy start-app, mount auto-sync). 13 items carry a blocker. Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
 
 ## 4. RAM
 
@@ -91,12 +91,13 @@ Method: idle, window open, no device connected, same PC (Windows 10 Pro, i5-1040
 - **0.97.0** — Files and Settings page toasts localised (27 + 25 new `ui.toast.*` keys, 1446 in-page keys), draggable File Shelf reordering (⠿ handle, egui drag-and-drop, persisted order), per-device shared folders (a folder added while connected belongs to that computer, global ones read "Any computer", Send only when that computer is connected), TwinDesk Web Quick Deck page (`/deck`: Drop, clipboard, notification, upload) and web image clipboard (`GET /clipboard.png`, `POST /api/clipboard-image` → Windows clipboard + peer sync); 173 tests.
 - **0.98.0** — TwinDesk Web per-browser pairing codes (one-time 6-digit code created on the computer, 2-minute expiry, cancelled after 5 wrong tries, typed on the browser login page → browser receives its own full-permission token) and computer sound on the phone (`GET /audio.opus` streams the Opus packets of sound/microphone sharing as `[u32 seq][u16 len][packet]` chunks; the *Computer sound* card decodes them with WebCodecs `AudioDecoder` + Web Audio; a browser listener keeps the capture running without a peer); 7 new `ui.web.pair_*` keys × 18 languages (1446 in-page keys); 175 tests.
 - **0.98.1** — real-browser verification pass: the TwinDesk Web home page, Quick Deck page and login page (with the pairing form) were rendered in headless Chrome against the live app process (`screenshots/web-*-browser.png`), and drop, clipboard text, notify, remote input, upload (file landed in Received), screen snapshot, /deck, /api/clipboard and a wrong pairing code (403) were exercised over HTTP on that same process; punch list 9 of 28 closed.
+- **0.99.0** — Local API **connect** and **pairing** commands (`POST /v1/connect {"addr","code"}`, `POST /v1/pairing {"on"}`, `pairing_code` in `GET /v1/status`, `--api connect <host:port> [code]` / `--api pairing on|off`) so two instances can be paired and driven by script; two-instance end-to-end check on two live app processes: pairing by code (both sides paired, code cleared), clipboard A→B, Drop A→B, file A→B via Flick (126 B landed in Received), remote input B→A routed and injected, screen sharing logged on both sides; 176 tests.
 
 ## 6. Recommended next steps
 
-Work the punch list (`tools/remaining.json`) one item at a time and flip its `state` to `closed` as each ships; `python tools/update_progress.py` then moves the bar (now 82%, 9 of 28 closed).
+Work the punch list (`tools/remaining.json`) one item at a time and flip its `state` to `closed` as each ships; `python tools/update_progress.py` then moves the bar (now 83%, 10 of 28 closed).
 
-1. **Unblocked, in-app (6 open):** older inline status lines, activity-log lines; QR share + resumable transfers; H.265 PC stream; DXGI/WGC capture; two-instance end-to-end check.
+1. **Unblocked, in-app (5 open):** older inline status lines, activity-log lines; QR share + resumable transfers; H.265 PC stream; DXGI/WGC capture.
 2. **Blocked on hardware / other software (13 open):** tablet live checks (remaining ADB surface, scrcpy start-app, mount auto-sync) need the tablet plugged in; camera-as-webcam and live mount need a driver; remote login/UAC needs a system service; Android companion app + in-app SMS need an Android app; Bluetooth calling, ANCS, iMessage, iOS app/signing and AirPlay need a phone/Apple toolchain.
 3. **1.0.0** only when the punch list is empty and real-device verification is done.
 4. **Security review** before any build leaves trusted-LAN testing.
