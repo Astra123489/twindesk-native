@@ -31,7 +31,7 @@ Type on whichever computer the pointer is on.
 
 ## Native TwinDesk status
 
-**Partial** — Native Keyboard page: virtual keyboard sending named keys (Esc, Tab, Enter, Backspace, Del, Ins, Home/End, PgUp/PgDn, arrows, Space, Win, PrtSc), F1–F12, a letter/digit grid with Ctrl/Shift/Alt modifiers building combos, and typed text to the routed input computer. Held-key shortcuts, IME/emoji input and tdv2 UDP input lane remain.
+**Partial** — Native Keyboard page: virtual keyboard sending named keys (Esc, Tab, Enter, Backspace, Del, Ins, Home/End, PgUp/PgDn, arrows, Space, Win, PrtSc), F1–F12, a letter/digit grid with Ctrl/Shift/Alt modifiers building combos, and typed text to the routed input computer. Held-key shortcuts and IME/emoji input remain; keys and text can also travel over the opt-in tdv2 UDP input lane (Cursor & Input page).
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

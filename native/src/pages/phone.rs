@@ -254,7 +254,7 @@ impl TwinDeskApp {
         }
 
         // Phone apps over ADB
-        if let Some(serial) = self.adb_selected.clone() {
+        if self.adb_selected.is_some() {
             if self.adb_path.is_some() || !self.phone_apps.is_empty() {
                 theme::card_frame(&p).show(ui, |ui| {
                     ui.set_width(ui.available_width());

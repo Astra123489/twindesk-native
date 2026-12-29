@@ -32,7 +32,7 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 
 PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `reports/native_benchmark.md` and `TwinDesk-Vault/05 Benchmarks/RAM Reduction Estimate.md`.
 
-## What the native app does today (v0.54.1)
+## What the native app does today (v0.55.0)
 
 **Working / partial (12 of 46 catalogued pages):**
 - **Home** — dashboard with a customizable card deck (reorder / hide / show, Ctrl+E), quick actions, paired/nearby peers, live memory comparison
@@ -43,8 +43,9 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 - **Screen** — local GDI capture + opt-in **Share my screen** preview frames (PNG over TLS, ~1 fps), live **Remote screen** viewer, and opt-in remote **mouse click / wheel / text** control
 - **Phone (ADB groundwork)** — finds adb, lists USB/wireless Android devices, pairs with a code, connects by `ip:port`, reads model/Android/battery, captures snapshots + an opt-in live ~1 fps preview, browses phone files, pulls/upload files, deletes with confirmation, sends taps, swipes, Back/Home/Recent/Power keys and typed text, installs APK files
 - **TwinDesk iPhone** — QR code to open the Web companion on iPhone/iPad, plus the three upstream iPhone paths and honest status
-- **Mesh** — topology overview of this computer, active peer and paired/nearby devices, with Connect/Disconnect switching (simultaneous N-peer mesh not yet)
-- **TwinDesk Web (basic)** — opt-in local **HTTPS** (self-signed) + **access-token** protected status page + Drop form + Send clipboard text form + Received-files download + browser upload + screen snapshot + `/api/status` JSON
+- **Mesh** — topology overview, simultaneous multi-peer TLS sessions with per-channel routing (files, terminal, input, Drive), shared pointer map, experimental edge handoff and an opt-in **tdv2 UDP input lane** (token-authenticated JSON datagrams, `--udp-input`, `--set-lane on|off`)
+- **Cursor & Input / Keyboard / Quick Deck** — live pointer map, remote-control consent, input routing target, virtual keyboard with Ctrl/Shift/Alt combos, touch-friendly deck tiles
+- **TwinDesk Web (basic)** — opt-in local **HTTPS** (self-signed) + **access-token** protected status page + Drop form + Send clipboard text form + Received-files download + browser upload + screen snapshot with ~1 fps refresh + remote control (`/api/input`) + named full/read-only browser tokens + JSON APIs (`/api/status`, `/api/health`, `/api/files`, `/api/activity`, `/api/clipboard`, `/api/peers`, `/api/routes`)
 - **ReZume** — explicit handoff of a copied link, existing file path or foreground window title, auto-offer copied links option, Open here / Copy / Dismiss
 - **Notifications** — in-app inbox + native Windows toast notifications (toggle in Settings, test button in Diagnostics) + activity timeline
 - **Terminal** — local `cmd /C`, remote commands over the TLS peer session, and **SSH** through the system OpenSSH client (saved host/user/port)
@@ -55,9 +56,9 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 - **Roadmap** — weighted migration progress, same score as `Progress.md`
 - **About** — licence, credits, live RAM comparison
 
-**Not yet ported (34 pages + cross-cutting features):** Android/iPhone bridges, calls & messages, photos, phone apps/mirroring, remote/mouse/keyboard sharing, camera/audio/gamepad, ReZume, Deck, TwinDesk Web, Mesh, AirPlay/SMB, Login & UAC, Phone unlock, plugins, local API/MCP, auto-update, i18n. Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
+**Not yet ported:** Android/iPhone app bridges, calls & messages, photos, in-app phone mirroring, H.264/H.265 screen streaming and virtual display, camera/audio/gamepad, AirPlay/SMB UI, Login & UAC, script plugins, full 18-language in-page UI. Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
 
-> **Honest status:** the vault captures 100% of the upstream feature surface; the native binary is a working, measured low-RAM core — **not a complete 1:1 replacement yet**. Migration progress is 77% on the weighted scale in `Progress.md`.
+> **Honest status:** the vault captures 100% of the upstream feature surface; the native binary is a working, measured low-RAM core — **not a complete 1:1 replacement yet**. Migration progress is 98% on the weighted scale in `Progress.md`.
 
 ## Native protocol (prototype)
 
@@ -68,6 +69,8 @@ Native peers use UDP broadcast discovery (`47800`) + plain TCP newline-JSON (`47
 ```
 twindesk-native.exe [--profile <name>] [--page <id>] [--hidden]
                     [--smoke] [--screenshot <png>] [--exit-after <secs>]
+                    [--lang <code>] [--api <cmd>] [--mcp] [--web-url]
+                    [--set-lane <on|off>] [--udp-input <host:port> <json>]
 ```
 
 Environment overrides for local two-instance testing: `TDN_TCP_PORT`, `TDN_UDP_PORT`.

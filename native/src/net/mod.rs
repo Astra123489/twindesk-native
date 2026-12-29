@@ -3,6 +3,7 @@
 // PROTOTYPE ONLY: no TLS, no certificate pinning. Use on trusted LANs for testing.
 pub mod api;
 pub mod tls;
+pub mod udp_lane;
 pub mod web;
 
 use crate::events::{AppEvent, NetEvent};
@@ -1392,7 +1393,7 @@ mod tests {
     #[test]
     fn wrong_pairing_code_is_rejected() {
         let ctx = egui::Context::default();
-        let (tx_a, rx_a) = std::sync::mpsc::channel::<AppEvent>();
+        let (tx_a, _rx_a) = std::sync::mpsc::channel::<AppEvent>();
         let (tx_b, rx_b) = std::sync::mpsc::channel::<AppEvent>();
         let dir = std::env::temp_dir().join(format!("tdn-net-c-{}", now_ms()));
         fs::create_dir_all(&dir).unwrap();

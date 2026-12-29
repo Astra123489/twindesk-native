@@ -42,6 +42,11 @@ pub struct ApiSnapshot {
     pub routes: [String; 4],
     /// Resolved target peer names for the same four channels.
     pub resolved_routes: [String; 4],
+    /// tdv2 UDP input lane state.
+    pub lane_enabled: bool,
+    pub lane_port: u16,
+    pub lane_received: u64,
+    pub lane_rejected: u64,
 }
 
 #[derive(Default)]
@@ -60,6 +65,10 @@ pub struct ApiShared {
     pub plugins: Vec<ApiPlugin>,
     pub routes: [String; 4],
     pub resolved_routes: [String; 4],
+    pub lane_enabled: bool,
+    pub lane_port: u16,
+    pub lane_received: u64,
+    pub lane_rejected: u64,
     pub requests: u64,
     pub drops: u64,
     pub clips: u64,
@@ -93,6 +102,10 @@ impl ApiHandle {
         s.plugins = snap.plugins;
         s.routes = snap.routes;
         s.resolved_routes = snap.resolved_routes;
+        s.lane_enabled = snap.lane_enabled;
+        s.lane_port = snap.lane_port;
+        s.lane_received = snap.lane_received;
+        s.lane_rejected = snap.lane_rejected;
     }
 }
 
@@ -332,6 +345,7 @@ pub fn build_api_response(
             "language": st.language,
             "encryption_at_rest": st.encrypt,
             "plugins": st.plugins.len(),
+            "udp_lane": {"enabled": st.lane_enabled, "port": st.lane_port, "received": st.lane_received, "rejected": st.lane_rejected},
         })),
         ("GET", "/v1/plugins") => {
             let plugins: Vec<serde_json::Value> = st.plugins.iter().map(|m| {

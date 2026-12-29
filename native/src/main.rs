@@ -67,8 +67,10 @@ fn usage() {
                                 drop <text>, clipboard <text>, notify <title> <body…>,\n\
                                 input key|text|click|rclick|move|drag|wheel … (Local API must be on)\n\
            --mcp                Run the MCP stdio server (JSON-RPC) exposing the local API as tools\n\
+           --udp-input <addr> <json>  Send one tdv2 UDP input lane datagram ({{\"token\":\"…\",\"kind\":\"move\",\"x\":0.5,\"y\":0.5}}) and exit\n\
            --check-update <t>   Check an update manifest (http://, file:// or local path); exit 0 up to date, 3 newer, 1 error\n\
            --set-encryption <on|off>  Re-encrypt or decrypt the profile's data.json (DPAPI) and exit\n\
+           --set-lane <on|off>  Turn the tdv2 UDP input lane on or off in the profile and exit\n\
            --ssh-setup          Report SSH client/server/key state, create an ed25519 key if missing and print sshd setup commands\n\
            --download-update <t>  Check a manifest and download the newer payload into <profile>/updates/<version>/, verifying sha256\n\
            --gen-update-key     Generate an Ed25519 update-signing key pair (seed + public key, hex)\n\
@@ -164,6 +166,7 @@ fn main() {
     let mut mcp_mode = false;
     let mut update_target: Option<String> = None;
     let mut set_encryption: Option<String> = None;
+    let mut set_lane: Option<String> = None;
     let mut ssh_setup = false;
     let mut download_target: Option<String> = None;
     let mut sign_manifest_args: Option<Vec<String>> = None;
@@ -172,6 +175,7 @@ fn main() {
     let mut print_web_url = false;
     let mut dry_run = false;
     let mut api_args: Option<Vec<String>> = None;
+    let mut udp_input: Option<(String, String)> = None;
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -196,6 +200,15 @@ fn main() {
             "--hidden" => opts.hidden = true,
             "--smoke" => opts.smoke = true,
             "--mcp" => mcp_mode = true,
+            "--udp-input" => {
+                if i + 2 < args.len() {
+                    udp_input = Some((args[i + 1].clone(), args[i + 2].clone()));
+                    i += 2;
+                } else {
+                    eprintln!("--udp-input expects <host:port> <json>");
+                    std::process::exit(2);
+                }
+            }
             "--ssh-setup" => ssh_setup = true,
             "--gen-update-key" => gen_update_key = true,
             "--dry-run" => dry_run = true,
@@ -217,6 +230,12 @@ fn main() {
                 i += 1;
                 if let Some(v) = args.get(i) {
                     download_target = Some(v.clone());
+                }
+            }
+            "--set-lane" => {
+                i += 1;
+                if let Some(v) = args.get(i) {
+                    set_lane = Some(v.clone());
                 }
             }
             "--set-encryption" => {
@@ -431,6 +450,32 @@ fn main() {
         }
         std::process::exit(0);
     }
+    if let Some(mode) = set_lane {
+        let m = mode.trim().to_lowercase();
+        let on = matches!(m.as_str(), "on" | "true" | "1" | "yes" | "enable");
+        let off = matches!(m.as_str(), "off" | "false" | "0" | "no" | "disable");
+        if !on && !off {
+            eprintln!("--set-lane expects on or off");
+            std::process::exit(2);
+        }
+        let paths = store::Paths::new(&opts.profile);
+        let mut data = store::load(&paths);
+        data.settings.udp_lane_enabled = on;
+        if data.settings.udp_lane_token.trim().is_empty() {
+            data.settings.udp_lane_token = format!("{}{}", net::random_pairing_code(), net::random_pairing_code());
+        }
+        match store::save(&paths, &data) {
+            Ok(_) => println!(
+                "tdv2 UDP input lane {} for profile '{}' (UDP {}, token {})",
+                if on { "ON" } else { "OFF" }, opts.profile, data.settings.udp_lane_port, data.settings.udp_lane_token
+            ),
+            Err(e) => {
+                eprintln!("Could not save: {e}");
+                std::process::exit(1);
+            }
+        }
+        std::process::exit(0);
+    }
     if let Some(target) = update_target {
         let paths = store::Paths::new(&opts.profile);
         let data = store::load(&paths);
@@ -455,6 +500,18 @@ fn main() {
     }
     if let Some(rest) = api_args {
         std::process::exit(api_client(&opts.profile, &rest));
+    }
+    if let Some((addr, json)) = udp_input {
+        match net::udp_lane::send_raw(&addr, &json) {
+            Ok(n) => {
+                println!("Sent {n} byte(s) to {addr} over the tdv2 UDP input lane");
+                std::process::exit(0);
+            }
+            Err(e) => {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
+        }
     }
 
     let mut viewport = eframe::egui::ViewportBuilder::default()

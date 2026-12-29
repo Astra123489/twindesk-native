@@ -1,11 +1,11 @@
 // TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
 // Cursor & Input: consolidates pointer sharing (live pointer map, position broadcast, edge handoff),
-// remote-control consent and the input routing target. tdv2 UDP lane, drag and hardware cursor
-// sharing remain planned.
+// the opt-in tdv2 UDP input lane, remote-control consent and the input routing target. Drag
+// gestures and full hardware cursor sharing remain planned.
 use crate::app::TwinDeskApp;
 use crate::pages::Page;
 use crate::theme;
-use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText, Stroke, Ui};
+use eframe::egui::{self, Color32, CornerRadius, Margin, RichText, Stroke, Ui};
 
 impl TwinDeskApp {
     pub(crate) fn page_cursor(&mut self, ui: &mut Ui) {
@@ -95,6 +95,105 @@ impl TwinDeskApp {
         });
         ui.add_space(12.0);
 
+        // tdv2 UDP input lane
+        let lane_stats = self.udp_lane.as_ref().map(|l| l.stats());
+        let mut lane_rotate = false;
+        let mut lane_copy = false;
+        let mut lane_test = false;
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal_wrapped(|ui| {
+                match &lane_stats {
+                    Some(st) if st.enabled => { theme::badge(ui, &p, &format!("LISTENING · UDP {}", st.port), p.good); }
+                    Some(st) => { theme::badge(ui, &p, &format!("OFF · UDP {}", st.port), p.faint); }
+                    None => { theme::badge(ui, &p, "LANE UNAVAILABLE", p.bad); }
+                }
+                if let Some(st) = &lane_stats {
+                    theme::badge(ui, &p, &format!("{} ACCEPTED · {} REJECTED", st.accepted, st.rejected), if st.accepted > 0 { p.accent } else { p.faint });
+                }
+                theme::badge(ui, &p, "TDV2 UDP INPUT LANE", p.accent);
+            });
+            ui.add_space(4.0);
+            theme::section_title(ui, &p, "tdv2 UDP input lane", Some("Opt-in low-latency lane for pointer and key events: token-authenticated JSON datagrams over UDP that skip the TCP/TLS session round trip. Off by default. Accepted events are routed to the input channel target and still need remote-control consent on the receiving computer."));
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                let mut on = self.data.settings.udp_lane_enabled;
+                if theme::toggle(ui, &p, &mut on, true) {
+                    self.data.settings.udp_lane_enabled = on;
+                    if let Some(l) = &self.udp_lane { l.set_enabled(on); }
+                    self.data.push_activity("input", if on { "tdv2 UDP input lane on" } else { "tdv2 UDP input lane off" });
+                    self.save();
+                }
+                ui.label(RichText::new("Enable tdv2 UDP input lane").size(12.5).color(p.text));
+                ui.add_space(10.0);
+                ui.label(RichText::new("Port").size(12.5).color(p.muted));
+                let mut port_edit = self.data.settings.udp_lane_port as u32;
+                if ui.add(egui::DragValue::new(&mut port_edit).range(1024..=65535).speed(1)).changed() {
+                    self.data.settings.udp_lane_port = port_edit as u16;
+                    self.save();
+                }
+                let running_port = lane_stats.as_ref().map(|s| s.port).unwrap_or(self.data.settings.udp_lane_port);
+                ui.label(RichText::new(format!("(listening on {running_port}; restart to apply a change)")).size(11.5).color(p.faint));
+            });
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new("Lane token").size(12.5).color(p.muted));
+                ui.label(RichText::new(self.data.settings.udp_lane_token.clone()).size(13.0).color(p.text).monospace());
+                if theme::button(ui, &p, "Copy token", false, false).clicked() { lane_copy = true; }
+                if theme::button(ui, &p, "New token", false, false).on_hover_text("Regenerate the lane token; senders that still use the old token are rejected immediately").clicked() { lane_rotate = true; }
+            });
+            if let Some(st) = &lane_stats {
+                if let Some(err) = &st.error {
+                    ui.label(RichText::new(err.clone()).size(11.5).color(p.warn));
+                }
+                let last = if st.last_from.is_empty() { "no datagrams yet".to_string() } else { format!("last sender {}", st.last_from) };
+                ui.label(RichText::new(format!("{} received · {} accepted · {} rejected · {}", st.received, st.accepted, st.rejected, last)).size(11.5).color(p.faint));
+            }
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                let target = self.route_peer("input");
+                let can_send = self.udp_lane.is_some() && self.data.settings.udp_lane_enabled && target.is_some();
+                ui.add_enabled_ui(can_send, |ui| {
+                    if theme::button(ui, &p, "Send test move", false, false).on_hover_text("Sends a move to the centre of the routed input computer using its IP address and this lane port (both computers should use the same lane port and token)").clicked() { lane_test = true; }
+                });
+                match &target {
+                    Some(t) => { ui.label(RichText::new(format!("Test target {} · datagram {{\"token\":\"…\",\"kind\":\"move\",\"x\":0.5,\"y\":0.5}}", t.address)).size(11.5).color(p.faint)); }
+                    None => { ui.label(RichText::new("Connect a computer to send a test datagram.").size(11.5).color(p.faint)); }
+                }
+            });
+            ui.add_space(4.0);
+            ui.label(RichText::new("From a script: twindesk-native --udp-input <host:port> '{\"token\":\"…\",\"kind\":\"move\",\"x\":0.5,\"y\":0.5}' — kinds: move, click_left, click_right, drag (value \"x2,y2\"), wheel (value 120 or -120), text, key (value \"ctrl+a\").").size(11.5).color(p.faint));
+        });
+        if lane_copy {
+            let tok = self.data.settings.udp_lane_token.clone();
+            self.copy_text(&tok, false);
+            self.toast("Lane token copied");
+        }
+        if lane_rotate {
+            let tok = format!("{}{}", crate::net::random_pairing_code(), crate::net::random_pairing_code());
+            self.data.settings.udp_lane_token = tok.clone();
+            if let Some(l) = &self.udp_lane { l.set_token(&tok); }
+            self.data.push_activity("input", "tdv2 UDP lane token regenerated");
+            self.save();
+            self.toast("Lane token regenerated — old senders are rejected");
+        }
+        if lane_test {
+            if let Some(t) = self.route_peer("input") {
+                let ip = t.address.rsplit_once(':').map(|(h, _)| h.to_string()).unwrap_or_else(|| t.address.clone());
+                let dest = format!("{ip}:{}", lane_stats.as_ref().map(|s| s.port).unwrap_or(self.data.settings.udp_lane_port));
+                let res = self.udp_lane.as_ref().ok_or_else(|| "lane is not running".to_string()).and_then(|l| l.send_test(&dest, "move", 0.5, 0.5, ""));
+                match res {
+                    Ok(n) => {
+                        self.data.push_activity("input", format!("tdv2 UDP lane test datagram ({n} bytes) sent to {dest}"));
+                        self.toast(format!("Test move sent to {dest}"));
+                        self.save();
+                    }
+                    Err(e) => { self.toast(format!("Lane test failed: {e}")); }
+                }
+            }
+        }
+        ui.add_space(12.0);
+
         ui.columns(2, |cols| {
             // Consent on this computer
             theme::card_frame(&p).show(&mut cols[0], |ui| {
@@ -130,7 +229,7 @@ impl TwinDeskApp {
                         ui.label(RichText::new(format!("{} active link(s)", actives.len())).size(11.5).color(p.faint));
                     }
                 });
-                ui.label(RichText::new("Per-channel routing (files, terminal, input, Drive) is on the Mesh page. The tdv2 UDP lane, drag gestures and full multi-device cursor sharing remain planned.").size(11.5).color(p.faint));
+                ui.label(RichText::new("Per-channel routing (files, terminal, input, Drive) is on the Mesh page. Drag gestures and full multi-device cursor sharing remain planned.").size(11.5).color(p.faint));
             });
         });
     }

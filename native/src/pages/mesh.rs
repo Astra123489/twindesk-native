@@ -25,6 +25,10 @@ impl TwinDeskApp {
                 });
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                     theme::badge(ui, &p, "SIMULTANEOUS LINKS · ROUTING", p.good);
+                    match self.udp_lane.as_ref().map(|l| l.stats()) {
+                        Some(st) if st.enabled => { theme::badge(ui, &p, &format!("TDV2 UDP LANE · UDP {}", st.port), p.accent); }
+                        _ => { theme::badge(ui, &p, "TDV2 UDP LANE OFF", p.faint); }
+                    }
                     if theme::button(ui, &p, "Copy desk summary", false, false).clicked() {
                         let txt = format!("TwinDesk Native — Mesh desk\nThis computer: {} ({}:{})\nConnected peer: {}\nPaired: {}\nNearby: {}", self.data.settings.device_name, self.last_ip, own_port, active.as_ref().map(|a| format!("{} ({})", a.name, a.address)).unwrap_or_else(|| "none".into()), paired.len(), discovered.len());
                         self.copy_text(&txt, false);

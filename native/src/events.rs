@@ -39,6 +39,8 @@ pub enum AppEvent {
     ClipboardLocalImage(ClipImage),
     WebDrop(String),
     WebInput { kind: String, x: f32, y: f32, value: String },
+    /// Input received over the opt-in tdv2 UDP lane (already token-checked by the lane).
+    LaneInput { kind: String, x: f32, y: f32, value: String },
     WebClip(String),
     WebUpload { name: String, size: u64 },
     UpdateChecked(Result<crate::services::updater::UpdateCheck, String>),

@@ -29,7 +29,6 @@ fn card_label(id: &str) -> &'static str {
 impl TwinDeskApp {
     pub(crate) fn page_home(&mut self, ui: &mut Ui) {
         let p = self.p;
-        let ui_lang = self.data.settings.language.clone();
         let cards = if self.data.settings.home_cards.is_empty() { default_home_cards() } else { self.data.settings.home_cards.clone() };
         let hidden = self.data.settings.home_hidden.clone();
         let mut act: Option<HomeAct> = None;

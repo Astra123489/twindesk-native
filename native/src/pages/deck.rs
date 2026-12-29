@@ -6,7 +6,7 @@ use crate::app::TwinDeskApp;
 use crate::model::*;
 use crate::platform;
 use crate::theme;
-use eframe::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Stroke, Ui};
+use eframe::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Ui};
 
 impl TwinDeskApp {
     pub(crate) fn page_deck(&mut self, ui: &mut Ui) {

@@ -70,6 +70,7 @@ pub struct TwinDeskApp {
     pub(crate) net: NetHandle,
     pub(crate) web: Option<WebHandle>,
     pub(crate) api: Option<ApiHandle>,
+    pub(crate) udp_lane: Option<crate::net::udp_lane::UdpLane>,
     pub(crate) plugins: Vec<crate::services::plugins::PluginManifest>,
     pub(crate) clip: ClipService,
     pub(crate) events_tx: Sender<AppEvent>,
@@ -224,6 +225,10 @@ impl TwinDeskApp {
             data.settings.local_api_token = format!("{}{}", crate::net::random_pairing_code(), crate::net::random_pairing_code());
         }
         let api = api::start(data.settings.local_api_port, data.settings.local_api_enabled, data.settings.local_api_token.clone(), tx.clone(), ctx.clone()).ok();
+        if data.settings.udp_lane_token.trim().is_empty() {
+            data.settings.udp_lane_token = format!("{}{}", crate::net::random_pairing_code(), crate::net::random_pairing_code());
+        }
+        let udp_lane = crate::net::udp_lane::UdpLane::start(data.settings.udp_lane_port, data.settings.udp_lane_enabled, data.settings.udp_lane_token.clone(), tx.clone(), ctx.clone()).ok();
         let plugins = crate::services::plugins::scan(&paths.dir);
         // Pointer handoff worker: when enabled, pushing the cursor against the left/right screen edge
         // warps the remote pointer to the opposite side of the routed input peer and recentres locally.
@@ -318,7 +323,7 @@ impl TwinDeskApp {
 
         let initial_pending: Vec<PathBuf> = data.pending_files.iter().filter(|p| std::path::Path::new(p).is_file()).map(PathBuf::from).collect();
         let mut app = Self {
-            paths, data, net, web, api, plugins, clip, events_tx: tx, events_rx: rx,
+            paths, data, net, web, api, udp_lane, plugins, clip, events_tx: tx, events_rx: rx,
             page: Page::Home, p, started: Instant::now(), mem: platform::mem_info(), last_mem: Instant::now(),
             allow_pairing: false, connect_addr: String::new(), connect_code: String::new(), connect_msg: None,
             pending_files: initial_pending, screen_tex: None, screen_info: None, screen_error: None,
@@ -342,6 +347,9 @@ impl TwinDeskApp {
             app.page = page;
         }
         if let Some(err) = app.net.bind_error() {
+            app.data.push_activity("warn", err);
+        }
+        if let Some(err) = app.udp_lane.as_ref().and_then(|l| l.stats().error) {
             app.data.push_activity("warn", err);
         }
         app.save();
@@ -413,6 +421,10 @@ impl TwinDeskApp {
             plugins,
             routes,
             resolved_routes: [resolved.first().cloned().unwrap_or_default(), resolved.get(1).cloned().unwrap_or_default(), resolved.get(2).cloned().unwrap_or_default(), resolved.get(3).cloned().unwrap_or_default()],
+            lane_enabled: self.udp_lane.as_ref().map(|l| l.stats().enabled).unwrap_or(false),
+            lane_port: self.udp_lane.as_ref().map(|l| l.port()).unwrap_or(self.data.settings.udp_lane_port),
+            lane_received: self.udp_lane.as_ref().map(|l| l.stats().received).unwrap_or(0),
+            lane_rejected: self.udp_lane.as_ref().map(|l| l.stats().rejected).unwrap_or(0),
         }
     }
 
@@ -725,6 +737,18 @@ impl TwinDeskApp {
                         }
                     } else {
                         self.data.push_activity("web", format!("Remote input from TwinDesk Web / Local API ({kind}) ignored — no computer connected"));
+                        self.save();
+                        self.toast("No computer connected for remote input");
+                    }
+                }
+                AppEvent::LaneInput { kind, x, y, value } => {
+                    if let Some(t) = self.route_peer("input") {
+                        if self.net.send_remote_input_to(&t.id, &kind, x, y, &value) {
+                            self.data.push_activity("input", format!("Remote input over tdv2 UDP lane ({kind}) → {}", t.name));
+                            self.save();
+                        }
+                    } else {
+                        self.data.push_activity("input", format!("Remote input over tdv2 UDP lane ({kind}) ignored — no computer connected"));
                         self.save();
                         self.toast("No computer connected for remote input");
                     }
@@ -1522,6 +1546,9 @@ impl eframe::App for TwinDeskApp {
                 rfiles.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()));
                 rfiles.truncate(50);
                 w.update(&self.data.settings.device_name, &peer, self.data.clipboard.len(), done, activity, clip_preview, rdir.clone(), rfiles.clone());
+                let primary_id = self.net.active().map(|a| a.id).unwrap_or_default();
+                let wpeers: Vec<(String, String, bool)> = self.net.actives().into_iter().map(|a| { let pr = a.id == primary_id; (a.name, a.address, pr) }).collect();
+                w.set_topology(wpeers, vec![self.data.settings.route_files.clone(), self.data.settings.route_terminal.clone(), self.data.settings.route_input.clone(), self.data.settings.route_drive.clone()], ["files", "terminal", "input", "drive"].iter().map(|ch| self.route_peer(ch).map(|a| a.name).unwrap_or_default()).collect());
             }
             if let Some(a) = &self.api {
                 a.update(self.build_api_snapshot());
@@ -1569,6 +1596,9 @@ impl eframe::App for TwinDeskApp {
                 rfiles.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()));
                 rfiles.truncate(50);
                 w.update(&self.data.settings.device_name, &peer, self.data.clipboard.len(), done, activity, clip_preview, rdir.clone(), rfiles.clone());
+                let primary_id = self.net.active().map(|a| a.id).unwrap_or_default();
+                let wpeers: Vec<(String, String, bool)> = self.net.actives().into_iter().map(|a| { let pr = a.id == primary_id; (a.name, a.address, pr) }).collect();
+                w.set_topology(wpeers, vec![self.data.settings.route_files.clone(), self.data.settings.route_terminal.clone(), self.data.settings.route_input.clone(), self.data.settings.route_drive.clone()], ["files", "terminal", "input", "drive"].iter().map(|ch| self.route_peer(ch).map(|a| a.name).unwrap_or_default()).collect());
             }
             if let Some(a) = &self.api {
                 a.update(self.build_api_snapshot());

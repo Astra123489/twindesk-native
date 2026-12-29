@@ -159,6 +159,13 @@ pub struct Settings {
     pub plugin_store_url: String,
     #[serde(default)]
     pub update_auto_check: bool,
+    /// tdv2 UDP input lane: opt-in token-authenticated UDP datagrams carrying remote input events.
+    #[serde(default)]
+    pub udp_lane_enabled: bool,
+    #[serde(default = "d_lane_port")]
+    pub udp_lane_port: u16,
+    #[serde(default)]
+    pub udp_lane_token: String,
     #[serde(default)]
     pub local_api_enabled: bool,
     #[serde(default = "d_api_port")]
@@ -191,6 +198,7 @@ fn d_true() -> bool { true }
 fn d_ssh_port() -> u16 { 22 }
 fn d_web_port() -> u16 { 47810 }
 fn d_api_port() -> u16 { 47811 }
+fn d_lane_port() -> u16 { 47802 }
 fn d_lang() -> String { "en".into() }
 fn d_tcp() -> u16 { 47801 }
 fn d_udp() -> u16 { 47800 }
@@ -245,6 +253,9 @@ impl Default for Settings {
             update_pubkey: String::new(),
             plugin_store_url: String::new(),
             update_auto_check: false,
+            udp_lane_enabled: false,
+            udp_lane_port: d_lane_port(),
+            udp_lane_token: String::new(),
             local_api_enabled: false,
             local_api_port: d_api_port(),
             local_api_token: String::new(),

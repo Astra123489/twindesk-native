@@ -31,7 +31,7 @@ Move the pointer off the edge of the screen to go to the other computer.
 
 ## Native TwinDesk status
 
-**Partial** — Native Cursor & Input page: live pointer map (this PC + peers), Share pointer position, experimental handoff at screen edges, remote-control consent, input routing target and Control remote toggle. tdv2 UDP lane, drag gestures and full multi-device cursor sharing remain.
+**Partial** — Native Cursor & Input page: live pointer map (this PC + peers), Share pointer position, experimental handoff at screen edges, remote-control consent, input routing target and Control remote toggle. Opt-in tdv2 UDP input lane: token-authenticated JSON datagrams over UDP (default 47802) carrying move/click/drag/wheel/text/key events, with enable toggle, port, copy/rotate token, live received/accepted/rejected counters, test send to the routed peer, `--udp-input` and `--set-lane on|off` CLI and Local API `udp_lane` status; accepted events follow the input channel route and the receiving computer's remote-control consent. Drag gestures and full multi-device cursor sharing remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

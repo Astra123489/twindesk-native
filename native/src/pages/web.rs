@@ -133,13 +133,15 @@ impl TwinDeskApp {
                 ui.set_width(ui.available_width());
                 theme::section_title(ui, &p, "Works today", None);
                 for line in [
-                    "GET / — live status page (computer, connected peer, clipboard count, transfers, recent activity), auto-refresh every 4 s.",
+                    "GET / — live status page (computer, connected peer, clipboard count, transfers, recent activity, remote-control card), auto-refresh every 4 s.",
                     "POST /drop — a text area + Send Drop button. Text goes to the connected computer over TLS, or into this computer's Drop inbox as “Web”.",
-                    "POST /clipboard — Send clipboard text: puts text on this computer's clipboard and syncs it to the connected peer (recent text shown on the page).",
-                    "GET /api/status — JSON snapshot for scripts.",
+                    "POST /clipboard — Send clipboard text: puts text on this computer's clipboard and syncs it to the connected peer (recent text with copy-to-device buttons shown on the page).",
+                    "POST /upload (multipart) — send a file from the browser into this computer's Received folder.",
                     "GET /files + /file/<name> — lists files in the Received folder on the page and downloads them as attachments (path traversal rejected).",
-                    "GET /screen.png — a snapshot of this computer's primary screen on the page (refreshed with the page, not live video).",
+                    "GET /screen.png — snapshot of this computer's primary screen, with a ~1 fps live refresh while the Live box is ticked.",
                     "POST /api/input — remote control from the page: click the snapshot, use the touchpad (drag to move, tap to click, right-click), send keys (Enter, Esc, Tab, Ctrl+A/C/V…) and typed text to the routed input computer (that computer must allow remote control).",
+                    "JSON APIs: /api/status, /api/health, /api/files, /api/activity, /api/clipboard, /api/peers, /api/routes.",
+                    "Named browser tokens: one token per browser/device, full or read-only (read-only tokens get 403 on POST), last-used time shown above; the primary token can be rotated.",
                     "Off by default; returns 503 while Web access is off. HTTPS uses the app's self-signed certificate (restart after toggling). Every request needs the access token embedded in the QR/URL (401 otherwise); no cookies or accounts.",
                 ] {
                     ui.horizontal(|ui| {
@@ -152,12 +154,12 @@ impl TwinDeskApp {
                 ui.set_width(ui.available_width());
                 theme::section_title(ui, &p, "Not yet ported from upstream Web", None);
                 for line in [
-                    "Browser pairing with QR code / 6-digit code and per-device permissions",
-                    "Live screen streaming (a page-refresh snapshot plus a touchpad, key buttons and text input work via /api/input today)",
-                    "File upload from the browser, Flick shelf and shared folders (download from Received works)",
-                    "Clipboard, notifications, Media and Remote touchpad",
+                    "Browser pairing with QR code / 6-digit code (the access-token URL and named tokens work today)",
+                    "Live H.264 screen streaming (a ~1 fps snapshot refresh plus touchpad, key buttons and text input work via /api/input today)",
+                    "Flick shelf and shared-folder browsing from the browser (Received download and upload work)",
+                    "Notifications, Media and audio from the browser",
                     "Deck tiles, plugins, PWA/service worker and 18 languages",
-                    "Full pairing/login with per-browser permissions (a single access token protects the basic page today)",
+                    "Full login with accounts (access tokens, full or read-only, protect the page today)",
                 ] {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("○").size(12.0).color(p.faint));

@@ -31,6 +31,12 @@ pub struct WebShared {
     pub port: u16,
     /// Last request time (ms) per accepted token (primary token or a named browser token).
     pub last_used: std::collections::HashMap<String, i64>,
+    /// Active peers as (name, address, is_primary).
+    pub peers: Vec<(String, String, bool)>,
+    /// Configured per-channel route peer ids (files, terminal, input, drive).
+    pub routes: Vec<String>,
+    /// Resolved target peer name per channel.
+    pub resolved_routes: Vec<String>,
 }
 
 #[derive(Clone)]
@@ -49,6 +55,12 @@ impl WebHandle {
     pub fn enabled(&self) -> bool { self.shared.lock().unwrap().enabled }
     pub fn requests(&self) -> u64 { self.shared.lock().unwrap().requests }
     pub fn last_used(&self) -> std::collections::HashMap<String, i64> { self.shared.lock().unwrap().last_used.clone() }
+    pub fn set_topology(&self, peers: Vec<(String, String, bool)>, routes: Vec<String>, resolved_routes: Vec<String>) {
+        let mut s = self.shared.lock().unwrap();
+        s.peers = peers;
+        s.routes = routes;
+        s.resolved_routes = resolved_routes;
+    }
     pub fn update(&self, name: &str, peer: &str, clipboard: usize, transfers_done: usize, activity: Vec<String>, clip_preview: Vec<String>, received_dir: std::path::PathBuf, received_files: Vec<(String, u64)>) {
         let mut s = self.shared.lock().unwrap();
         s.name = name.to_string();
@@ -513,7 +525,11 @@ pub fn build_response(shared: &Arc<Mutex<WebShared>>, method: &str, path: &str, 
         (s.name.clone(), s.peer.clone(), s.clipboard, s.transfers_done, s.activity.clone(), s.clip_preview.clone(), s.received_files.clone(), s.token.clone(), s.requests, s.drops, s.clips, s.uploads, s.downloads)
     };
     match (method, path) {
-        ("GET", "/") | ("GET", "/index.html") => ("200 OK", "text/html; charset=utf-8", page_home(&snap.0, &snap.1, snap.2, snap.3, &snap.4, &snap.5, &snap.6, &snap.7, snap.8, snap.9, snap.10, snap.11, snap.12)),
+        ("GET", "/") | ("GET", "/index.html") => {
+            let html = page_home(&snap.0, &snap.1, snap.2, snap.3, &snap.4, &snap.5, &snap.6, &snap.7, snap.8, snap.9, snap.10, snap.11, snap.12);
+            let peers = shared.lock().unwrap().peers.clone();
+            ("200 OK", "text/html; charset=utf-8", inject_peers(html, &peers))
+        }
         ("GET", "/api/status") => {
             let json = serde_json::json!({
                 "app": "TwinDesk Native",
@@ -567,6 +583,26 @@ pub fn build_response(shared: &Arc<Mutex<WebShared>>, method: &str, path: &str, 
             let v = serde_json::json!({"items": snap.5});
             ("200 OK", "application/json; charset=utf-8", v.to_string())
         }
+        ("GET", "/api/peers") => {
+            let peers = shared.lock().unwrap().peers.clone();
+            let pj: Vec<serde_json::Value> = peers.iter().map(|(n, a, primary)| serde_json::json!({"name": n, "address": a, "primary": primary})).collect();
+            let v = serde_json::json!({"peers": pj});
+            ("200 OK", "application/json; charset=utf-8", v.to_string())
+        }
+        ("GET", "/api/routes") => {
+            let (routes, resolved) = {
+                let s = shared.lock().unwrap();
+                (s.routes.clone(), s.resolved_routes.clone())
+            };
+            let channels = ["files", "terminal", "input", "drive"];
+            let rj: Vec<serde_json::Value> = channels.iter().enumerate().map(|(i, ch)| serde_json::json!({
+                "channel": ch,
+                "peer_id": routes.get(i).cloned().unwrap_or_default(),
+                "target": resolved.get(i).cloned().unwrap_or_default(),
+            })).collect();
+            let v = serde_json::json!({"routes": rj});
+            ("200 OK", "application/json; charset=utf-8", v.to_string())
+        }
         ("POST", "/api/input") => match parse_input_json(body) {
             Ok(_) => ("200 OK", "application/json; charset=utf-8", "{\"ok\":true,\"message\":\"Input queued\"}".to_string()),
             Err(e) => ("400 Bad Request", "application/json; charset=utf-8", serde_json::json!({"ok": false, "message": e}).to_string()),
@@ -596,6 +632,33 @@ fn page_home(name: &str, peer: &str, clipboard: usize, transfers: usize, activit
     out
 }
 
+/// "Connected computers" card injected into the home page above Recent activity.
+fn peers_html(peers: &[(String, String, bool)]) -> String {
+    let mut rows = String::new();
+    if peers.is_empty() {
+        rows.push_str("<p style=\"color:#5f6c80;font-size:13px;margin:0\">No computer connected right now.</p>");
+    } else {
+        for (name, addr, primary) in peers {
+            rows.push_str(&format!(
+                "<div style=\"display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #1c2533\"><span style=\"color:#e9eef6;font-weight:600\">{}{}</span><span style=\"color:#8d9aae;font-size:12px;font-family:Consolas,monospace\">{}</span></div>",
+                esc(name),
+                if *primary { " <span style=\"color:#30d158;font-size:11px;font-weight:600\">PRIMARY</span>" } else { "" },
+                esc(addr)
+            ));
+        }
+    }
+    format!("<div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0\"><h2 style=\"margin:0 0 8px;font-size:17px\">Connected computers</h2>{rows}</div>")
+}
+
+fn inject_peers(html: String, peers: &[(String, String, bool)]) -> String {
+    let marker = "<h2 style=\"margin:0 0 8px;font-size:17px\">Recent activity</h2>";
+    if html.contains(marker) {
+        html.replace(marker, &format!("{}{}", peers_html(peers), marker))
+    } else {
+        html
+    }
+}
+
 /// Remote control card for the web page: click the snapshot, send keys and text via POST /api/input.
 fn remote_control_html(token: &str) -> String {
     let tpl = r#"<div style="background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0"><h2 style="margin:0 0 8px;font-size:17px">Remote control</h2><img id="rc" src="/screen.png?k=__TOKEN__" alt="Click to control" style="width:100%;border-radius:10px;border:1px solid #232d3d;display:block;cursor:crosshair" onclick="rcClick(event)"><p style="color:#5f6c80;font-size:12px">Click the snapshot to left-click on the computer. Keys and typed text go to the routed input computer; that computer must allow remote control (Screen page). The page refreshes every 4 s, which clears the text box.</p><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"><button type="button" onclick="rcKey('enter')" style="background:#232d3d;color:#e9eef6;border:0;border-radius:8px;padding:7px 11px">Enter</button><button type="button" onclick="rcKey('esc')" style="background:#232d3d;color:#e9eef6;border:0;border-radius:8px;padding:7px 11px">Esc</button><button type="button" onclick="rcKey('tab')" style="background:#232d3d;color:#e9eef6;border:0;border-radius:8px;padding:7px 11px">Tab</button><button type="button" onclick="rcKey('backspace')" style="background:#232d3d;color:#e9eef6;border:0;border-radius:8px;padding:7px 11px">Backspace</button><button type="button" onclick="rcKey('ctrl+a')" style="background:#232d3d;color:#e9eef6;border:0;border-radius:8px;padding:7px 11px">Ctrl+A</button><button type="button" onclick="rcKey('ctrl+c')" style="background:#232d3d;color:#e9eef6;border:0;border-radius:8px;padding:7px 11px">Ctrl+C</button><button type="button" onclick="rcKey('ctrl+v')" style="background:#232d3d;color:#e9eef6;border:0;border-radius:8px;padding:7px 11px">Ctrl+V</button></div><div style="display:flex;gap:6px"><input id="rct" placeholder="Text to type on the computer" style="flex:1;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:9px;font:inherit"><button type="button" onclick="rcText()" style="background:#30b0c7;color:white;border:0;border-radius:9px;padding:9px 14px;font-weight:600">Type</button></div><div id="pad" style="margin-top:8px;height:150px;border:1px dashed #3a4759;border-radius:10px;background:#0f151e;cursor:crosshair;display:flex;align-items:center;justify-content:center;color:#5f6c80;font-size:12px">Touchpad — slide to move, tap to click, press-and-drag to drag, right-click for right click</div><div id="rcs" style="color:#8d9aae;font-size:12px;margin-top:6px"></div></div><script>function rcSend(o){fetch('/api/input?k=__TOKEN__',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}).then(function(r){return r.text()}).then(function(t){document.getElementById('rcs').textContent=t}).catch(function(){document.getElementById('rcs').textContent='request failed'})}function rcClick(ev){var i=ev.target,r=i.getBoundingClientRect();rcSend({kind:'click_left',x:(ev.clientX-r.left)/r.width,y:(ev.clientY-r.top)/r.height})}function rcKey(k){rcSend({kind:'key',value:k})}function rcText(){var v=document.getElementById('rct').value;if(v){rcSend({kind:'text',value:v})}}var pad=document.getElementById('pad'),padT=0,padDown=0,padStart=null;function padPos(ev){var r=pad.getBoundingClientRect();return {x:Math.min(1,Math.max(0,(ev.clientX-r.left)/r.width)),y:Math.min(1,Math.max(0,(ev.clientY-r.top)/r.height))}}if(pad){pad.addEventListener('pointerdown',function(ev){padDown=Date.now();padStart=padPos(ev);try{pad.setPointerCapture(ev.pointerId)}catch(e){}});pad.addEventListener('pointermove',function(ev){if(ev.buttons!==1)return;var n=Date.now();if(n-padT<45)return;padT=n;var p=padPos(ev);rcSend({kind:'move',x:p.x,y:p.y})});pad.addEventListener('pointerup',function(ev){var p=padPos(ev);var dx=p.x-(padStart?padStart.x:p.x),dy=p.y-(padStart?padStart.y:p.y);if(Date.now()-padDown<250&&Math.abs(dx)<0.03&&Math.abs(dy)<0.03){rcSend({kind:'click_left',x:p.x,y:p.y})}else if(padStart){rcSend({kind:'drag',x:padStart.x,y:padStart.y,value:p.x.toFixed(4)+','+p.y.toFixed(4)})}padStart=null});pad.addEventListener('contextmenu',function(ev){ev.preventDefault();var p=padPos(ev);rcSend({kind:'click_right',x:p.x,y:p.y})})}</script>"#;
@@ -619,7 +682,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("tdn-web-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let _ = std::fs::write(dir.join("hello file.txt"), b"hi from received");
-        Arc::new(Mutex::new(WebShared { enabled, token: "tok".into(), valid_tokens: Vec::new(), read_only_tokens: Vec::new(), name: "PC".into(), peer: "Laptop".into(), clipboard: 3, transfers_done: 2, clip_preview: vec!["hello".into()], received_dir: dir, received_files: vec![("hello file.txt".into(), 16)], activity: vec!["Connected".into()], requests: 0, drops: 0, clips: 0, uploads: 0, downloads: 0, port: 47810, last_used: std::collections::HashMap::new() }))
+        Arc::new(Mutex::new(WebShared { enabled, token: "tok".into(), valid_tokens: Vec::new(), read_only_tokens: Vec::new(), name: "PC".into(), peer: "Laptop".into(), clipboard: 3, transfers_done: 2, clip_preview: vec!["hello".into()], received_dir: dir, received_files: vec![("hello file.txt".into(), 16)], activity: vec!["Connected".into()], requests: 0, drops: 0, clips: 0, uploads: 0, downloads: 0, port: 47810, last_used: std::collections::HashMap::new(), peers: Vec::new(), routes: Vec::new(), resolved_routes: Vec::new() }))
     }
 
     #[test]
@@ -785,4 +848,58 @@ mod tests {
     fn escapes_html() {
         assert_eq!(esc("<b>&\"x\"</b>"), "&lt;b&gt;&amp;&quot;x&quot;&lt;/b&gt;");
     }
+
+    #[test]
+    fn peers_and_routes_json_endpoints() {
+        let sh = snap(true);
+        {
+            let mut g = sh.lock().unwrap();
+            g.peers = vec![("PC".into(), "192.168.1.10:47801".into(), true), ("Laptop".into(), "192.168.1.20:47801".into(), false)];
+            g.routes = vec!["".into(), "laptop-id".into(), "".into(), "".into()];
+            g.resolved_routes = vec!["PC".into(), "Laptop".into(), "PC".into(), "PC".into()];
+            g.valid_tokens = vec!["ro".into()];
+            g.read_only_tokens = vec!["ro".into()];
+        }
+        let (st, _, peers) = build_response(&sh, "GET", "/api/peers", "k=tok", "");
+        assert_eq!(st, "200 OK");
+        let pv: serde_json::Value = serde_json::from_str(&peers).unwrap();
+        assert_eq!(pv["peers"][0]["name"], "PC");
+        assert_eq!(pv["peers"][0]["primary"], true);
+        assert_eq!(pv["peers"][1]["address"], "192.168.1.20:47801");
+        // Read-only browser tokens may read the topology.
+        let (st, _, _) = build_response(&sh, "GET", "/api/peers", "k=ro", "");
+        assert_eq!(st, "200 OK");
+        let (st, _, routes) = build_response(&sh, "GET", "/api/routes", "k=tok", "");
+        assert_eq!(st, "200 OK");
+        let rv: serde_json::Value = serde_json::from_str(&routes).unwrap();
+        assert_eq!(rv["routes"][1]["channel"], "terminal");
+        assert_eq!(rv["routes"][1]["peer_id"], "laptop-id");
+        assert_eq!(rv["routes"][1]["target"], "Laptop");
+        assert_eq!(rv["routes"][2]["target"], "PC");
+        // Without a token the endpoints are protected like every other page.
+        let (st, _, _) = build_response(&sh, "GET", "/api/peers", "", "");
+        assert_eq!(st, "401 Unauthorized");
+        let (st, _, _) = build_response(&sh, "GET", "/api/routes", "k=wrong", "");
+        assert_eq!(st, "401 Unauthorized");
+    }
+
+
+    #[test]
+    fn home_page_lists_connected_computers() {
+        let sh = snap(true);
+        {
+            let mut g = sh.lock().unwrap();
+            g.peers = vec![("PC".into(), "192.168.1.10:47801".into(), true), ("Laptop <b>".into(), "192.168.1.20:47801".into(), false)];
+        }
+        let (st, _, body) = build_response(&sh, "GET", "/", "k=tok", "");
+        assert_eq!(st, "200 OK");
+        assert!(body.contains("Connected computers"), "peers card missing");
+        assert!(body.contains("192.168.1.10:47801") && body.contains("PRIMARY"));
+        assert!(body.contains("Laptop &lt;b&gt;"), "peer names must be HTML-escaped");
+        // With no peers the card says so instead of disappearing.
+        sh.lock().unwrap().peers.clear();
+        let (_, _, body) = build_response(&sh, "GET", "/", "k=tok", "");
+        assert!(body.contains("Connected computers") && body.contains("No computer connected right now."));
+    }
+
 }
