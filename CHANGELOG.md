@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.80.0 — 2026-12-29
+
+batch CM - Remote page (QR to TwinDesk Web touchpad/keyboard on a phone, works-today and not-ported lists)
+
 ## v0.79.0 — 2026-12-29
 
 batch CL - Mesh manager page (opt-in lock/sleep/restart/shutdown of paired computers over the peer session)
+
+- `aa91320` docs: refresh CHANGELOG.md (through v0.79.0)
 
 ## v0.78.1 — 2026-12-29
 
