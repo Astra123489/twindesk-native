@@ -64,6 +64,8 @@ pub enum Wire {
     ScreenFrame { width: u32, height: u32, png: String },
     /// One H.264 access unit (Annex-B, hex) of the shared screen stream.
     VideoFrame { width: u32, height: u32, key: bool, pts_ms: u64, data: String },
+    /// One Opus packet (48 kHz stereo, 20 ms, hex) of the shared computer sound.
+    AudioFrame { data: String },
     RemoteInput { kind: String, x: f32, y: f32, value: String },
     Rezume { kind: String, value: String, title: String },
     Notify { kind: String, title: String, body: String },
@@ -489,6 +491,11 @@ impl NetHandle {
         self.ctx.send_wire_all(&Wire::VideoFrame { width: width as u32, height: height as u32, key, pts_ms, data: hex_encode(data) }).is_ok()
     }
 
+    /// Send one Opus packet of this computer's shared sound. Returns false when not connected.
+    pub fn send_audio_frame(&self, packet: &[u8]) -> bool {
+        self.ctx.send_wire_all(&Wire::AudioFrame { data: hex_encode(packet) }).is_ok()
+    }
+
     /// Offer what this computer is doing (link, file or window title) to the connected peer via ReZume.
     pub fn send_rezume(&self, kind: &str, value: &str, title: &str) -> bool {
         self.ctx.send_wire_all(&Wire::Rezume { kind: kind.to_string(), value: value.to_string(), title: title.to_string() }).is_ok()
@@ -889,6 +896,12 @@ fn read_loop(c: Arc<Ctx>, stream: Arc<Mutex<tls::ConnStream>>, peer_id: String) 
                 match hex_decode(&data) {
                     Ok(bytes) => c.emit(NetEvent::VideoFrameReceived { width: width as usize, height: height as usize, key, pts_ms, data: bytes }),
                     Err(e) => c.emit(NetEvent::Error(format!("Bad video frame: {e}"))),
+                }
+            }
+            Wire::AudioFrame { data } => {
+                match hex_decode(&data) {
+                    Ok(bytes) => c.emit(NetEvent::AudioFrameReceived { data: bytes }),
+                    Err(e) => c.emit(NetEvent::Error(format!("Bad audio frame: {e}"))),
                 }
             }
             Wire::RemoteInput { kind, x, y, value } => {
@@ -1365,6 +1378,23 @@ mod tests {
                 assert_eq!(frame.rgba.len(), vw * vh * 4);
             }
             other => panic!("no video frame: {other:?}"),
+        }
+
+        // Sound sharing: an Opus packet of B's system sound arrives at A byte-for-byte and decodes.
+        let mut aenc = crate::services::audio_share::new_encoder().expect("opus encoder");
+        let pcm: Vec<i16> = (0..crate::services::audio_share::FRAME_INTERLEAVED).map(|i| ((i as f32 * 0.2).sin() * 8000.0) as i16).collect();
+        let mut abuf = Vec::new();
+        let an = crate::services::audio_share::encode_frame(&mut aenc, &pcm, &mut abuf).expect("encode");
+        assert!(b.send_audio_frame(&abuf[..an]));
+        match wait_for(&rx_a, 5, |e| matches!(e, NetEvent::AudioFrameReceived { .. })) {
+            Some(NetEvent::AudioFrameReceived { data }) => {
+                assert_eq!(data, &abuf[..an]);
+                let mut adec = crate::services::phone_audio::OpusStreamDecoder::new().expect("opus decoder");
+                let mut pcm_out = Vec::new();
+                assert_eq!(adec.decode_into(&data, &mut pcm_out).expect("decode"), crate::services::audio_share::FRAME_SAMPLES);
+                assert_eq!(pcm_out.len(), crate::services::audio_share::FRAME_INTERLEAVED);
+            }
+            other => panic!("no audio frame: {other:?}"),
         }
 
         // ReZume offer: B sends a link to A (A has ReZume enabled).

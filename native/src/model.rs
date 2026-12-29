@@ -125,6 +125,12 @@ pub struct Settings {
     /// Ask the phone for H.265 (HEVC) video in scrcpy mirroring instead of H.264.
     #[serde(default)]
     pub mirror_h265: bool,
+    /// Share this computer's sound (WASAPI loopback -> Opus) with connected computers.
+    #[serde(default)]
+    pub audio_share: bool,
+    /// Play the sound shared by the other computer on this computer's default output.
+    #[serde(default = "d_true")]
+    pub audio_receive: bool,
     #[serde(default)]
     pub allow_remote_control: bool,
     /// Let paired mesh managers lock, sleep, restart or shut down this computer (off by default).
@@ -259,6 +265,8 @@ impl Default for Settings {
             screen_h264: false,
             mirror_audio: true,
             mirror_h265: false,
+            audio_share: false,
+            audio_receive: true,
             allow_remote_control: false,
             allow_mesh_manager: false,
             rezume_enabled: false,

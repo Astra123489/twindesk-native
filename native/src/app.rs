@@ -94,6 +94,14 @@ pub struct TwinDeskApp {
     pub(crate) remote_frames: u32,
     pub(crate) screen_share: Arc<AtomicBool>,
     pub(crate) screen_h264: Arc<AtomicBool>,
+    /// Share this computer's sound with connected peers (WASAPI loopback -> Opus).
+    pub(crate) audio_share: Arc<AtomicBool>,
+    /// Opus packets sent / received so far on the sound-sharing channel.
+    pub(crate) audio_sent: Arc<std::sync::atomic::AtomicU32>,
+    pub(crate) audio_recv_packets: u32,
+    /// Playback of the other computer's sound (started on the first incoming packet).
+    pub(crate) audio_player: Option<crate::services::audio_share::AudioPlayer>,
+    pub(crate) audio_share_err: Option<String>,
     pub(crate) video_dec: Option<crate::services::video::H264Decoder>,
     pub(crate) remote_codec: &'static str,
     pub(crate) term_input: String,
@@ -436,6 +444,41 @@ impl TwinDeskApp {
             });
         }
 
+        // Sound-sharing worker: while enabled and a peer is connected, capture this computer's
+        // sound (WASAPI loopback) as 20 ms Opus frames and stream them over the peer session.
+        let audio_share = Arc::new(AtomicBool::new(data.settings.audio_share));
+        let audio_sent = Arc::new(std::sync::atomic::AtomicU32::new(0));
+        {
+            let flag = audio_share.clone();
+            let sent = audio_sent.clone();
+            let net2 = net.clone();
+            let _ = std::thread::Builder::new().name("td-audio-share-ctl".into()).spawn(move || {
+                let mut capture: Option<crate::services::audio_share::SystemAudio> = None;
+                loop {
+                    std::thread::sleep(Duration::from_millis(300));
+                    let want = flag.load(Ordering::Relaxed) && net2.active().is_some();
+                    if !want {
+                        if let Some(mut c) = capture.take() {
+                            c.stop();
+                        }
+                        continue;
+                    }
+                    if capture.is_none() {
+                        let net3 = net2.clone();
+                        let sent3 = sent.clone();
+                        match crate::services::audio_share::start_capture(move |pkt| {
+                            if net3.send_audio_frame(&pkt) {
+                                sent3.fetch_add(1, Ordering::Relaxed);
+                            }
+                        }) {
+                            Ok(c) => capture = Some(c),
+                            Err(_) => std::thread::sleep(Duration::from_secs(2)),
+                        }
+                    }
+                }
+            });
+        }
+
         // Live phone preview worker: captures a PNG frame roughly every 800 ms while enabled and a device is selected.
         let phone_live = Arc::new(AtomicBool::new(false));
         let phone_live_serial: Arc<std::sync::Mutex<Option<String>>> = Arc::new(std::sync::Mutex::new(None));
@@ -473,7 +516,7 @@ impl TwinDeskApp {
             page: Page::Home, p, started: Instant::now(), mem: platform::mem_info(), last_mem: Instant::now(),
             allow_pairing: false, connect_addr: String::new(), connect_code: String::new(), connect_msg: None,
             pending_files: initial_pending, screen_tex: None, screen_info: None, screen_error: None,
-            remote_tex: None, remote_info: None, remote_frames: 0, screen_share, screen_h264, video_dec: None, remote_codec: "",
+            remote_tex: None, remote_info: None, remote_frames: 0, screen_share, screen_h264, audio_share, audio_sent, audio_recv_packets: 0, audio_player: None, audio_share_err: None, video_dec: None, remote_codec: "",
             term_input: String::new(), term_log: Vec::new(), term_running: false, drop_input: String::new(),
             palette_open: false, palette_query: String::new(), palette_focus: false,
             locked, lock_input: String::new(), lock_error: None, lock_focus: locked, lock_fails: 0, lock_wait_until: None, last_activity: Instant::now(), lock_cur: String::new(), lock_new: String::new(), lock_new2: String::new(), lock_msg: None,
@@ -1219,6 +1262,23 @@ impl TwinDeskApp {
                     if self.remote_frames == 1 {
                         self.data.push_activity("screen", format!("Receiving remote screen ({w}×{h} preview)"));
                         self.save();
+                    }
+                }
+            }
+            NetEvent::AudioFrameReceived { data } => {
+                if self.data.settings.audio_receive {
+                    if self.audio_player.is_none() {
+                        match crate::services::audio_share::AudioPlayer::start() {
+                            Ok(p) => {
+                                self.audio_player = Some(p);
+                                self.audio_share_err = None;
+                            }
+                            Err(e) => self.audio_share_err = Some(e),
+                        }
+                    }
+                    if let Some(p) = &self.audio_player {
+                        p.play(data);
+                        self.audio_recv_packets = self.audio_recv_packets.wrapping_add(1);
                     }
                 }
             }

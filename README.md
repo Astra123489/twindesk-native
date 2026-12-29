@@ -6,7 +6,7 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 |---|---|
 | `upstream/` | Clone of [InukaAsith/TwinDesk](https://github.com/InukaAsith/TwinDesk) (Windows package 3.6.3, GPL-3.0) — the reference source |
 | `TwinDesk-Vault/` | **Open this folder in Obsidian.** Complete feature vault: 46 page notes, 3,319 extracted UI strings, 16 feature deep-dives, architecture, parity matrix, roadmap, benchmarks, canvas, and `Progress.md` |
-| `native/` | Rust + `egui` single-process rewrite (`twindesk-native.exe`, 11.8 MB) |
+| `native/` | Rust + `egui` single-process rewrite (`twindesk-native.exe`, 12.1 MB) |
 | `reports/` | Measured RAM baselines, native benchmark, parity report |
 | `screenshots/` | Screenshots of all 13 native pages (1200×800) |
 | `tools/` | Reproducible scripts: inventory extraction, vault build, catalog sync, progress refresh |
@@ -28,11 +28,11 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 | Working set, idle | 895.6 MB | **74.4 MB** | **−91.7% · 12.0× smaller** |
 | Private bytes, idle | 452.3 MB | **84.2 MB** | **−81.4% · 5.4× smaller** |
 | Processes | 8 | **1** | 8 → 1 |
-| Executable | 245.8 MB (+47 MB app) | **11.8 MB** | ~26× smaller |
+| Executable | 245.8 MB (+47 MB app) | **12.1 MB** | ~26× smaller |
 
 PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `reports/native_benchmark.md` and `TwinDesk-Vault/05 Benchmarks/RAM Reduction Estimate.md`.
 
-## What the native app does today (v0.90.0)
+## What the native app does today (v0.91.0)
 
 **Working / partial (44 feature areas of 46 catalogued pages — every catalogued page now has a native page):**
 - **Home** — dashboard with a customizable card deck (reorder / hide / show, Ctrl+E), quick actions, paired/nearby peers, live memory comparison
@@ -63,7 +63,7 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 - **Notifications** — in-app inbox + native Windows toast notifications (toggle in Settings, test button in Diagnostics) + activity timeline; page labels in all 18 languages
 - **Activity** — one timeline of everything TwinDesk did on this profile with 9 kind filters, live search, Copy list / Copy shown, CSV export and a two-step Clear; page labels in all 18 languages
 - **Terminal** — local `cmd /C`, remote commands over the TLS peer session, and **SSH** through the system OpenSSH client (saved host/user/port, key helper); page labels in all 18 languages
-- **Audio** — play a short test tone through this computer's default output to check the speakers, and **phone audio** while scrcpy mirroring runs (Opus over the scrcpy audio socket → libopus → `cpal` on the default output device; toggle on the Mirroring page); page labels in all 18 languages
+- **Audio** — play a short test tone through this computer's default output to check the speakers, **phone audio** while scrcpy mirroring runs (Opus over the scrcpy audio socket → libopus → `cpal` on the default output device; toggle on the Mirroring page), and **sound sharing between computers**: this computer's sound is captured with WASAPI loopback, encoded as Opus (48 kHz stereo, 20 ms frames, 96 kb/s) and streamed over the encrypted peer session; the other computer decodes it and plays it on its default output device (toggles, live packet counters and error line on the Audio page); page labels in all 18 languages
 - **Login & UAC** — see whether this session runs as administrator, lock this computer and restart as administrator through UAC; page labels in all 18 languages
 - **Android overview** — phone info over ADB, auto-rotate toggle, brightness setter, screen off/lock and shortcuts to Wi-Fi, Bluetooth and mobile-data settings; page labels in all 18 languages
 - **Companion pages (iPhone / TV)** — iPhone overview and TV overview with a TwinDesk Web QR code, copy/open URL and links to the native pages that work today, plus honest pages for iPhone home (ANCS), calls, share apps, mirroring and messages that link to the Android-over-ADB equivalents; page labels in all 18 languages
@@ -75,7 +75,7 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 - **Roadmap** — weighted migration progress, same score as `Progress.md`; page labels in all 18 languages (phase status notes stay English)
 - **About** — licence, credits, live RAM comparison; page labels in all 18 languages (the GPL notice itself stays English)
 
-**Not yet ported (depth inside partial pages):** Android/iPhone companion apps, ANCS over Bluetooth, in-app SMS sending without the phone's app, iMessage, Bluetooth calling, a live filesystem mount of the phone, sound sharing, camera sharing (phone camera as a PC webcam), remote login/UAC, AirPlay, a full JS plugin sandbox. Page labels, the status lines and toasts of the newest pages and of the Phone, Phone Files, Settings lock, Local API store, Mesh and connection flows are translated into all 18 languages (1255 in-page keys); deeper diagnostics, activity-log lines and the developer roadmap notes stay English. Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
+**Not yet ported (depth inside partial pages):** Android/iPhone companion apps, ANCS over Bluetooth, in-app SMS sending without the phone's app, iMessage, Bluetooth calling, a live filesystem mount of the phone, per-computer mute/volume for shared sound, microphone sharing, sending computer sound to the phone, camera sharing (phone camera as a PC webcam), remote login/UAC, AirPlay, a full JS plugin sandbox. Page labels, the status lines and toasts of the newest pages and of the Phone, Phone Files, Settings lock, Local API store, Mesh and connection flows are translated into all 18 languages (1255 in-page keys); deeper diagnostics, activity-log lines and the developer roadmap notes stay English. Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
 
 > **Honest status:** the vault captures 100% of the upstream feature surface and every one of the 46 catalogued pages now has a native page (5 working, 41 partial, 0 planned). Many pages are honest partial implementations — the remaining depth items are listed on each page and in `TwinDesk-Vault/04 Migration/Parity Matrix.md` — so the native binary is **not a complete 1:1 replacement yet**.
 

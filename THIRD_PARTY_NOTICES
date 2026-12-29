@@ -205,3 +205,10 @@ rusty_h265 (1.0.0, with rusty_h265-accel 1.0.0)
 Source:  https://github.com/Remade-With-Rust/rusty_h265
 Used in: native/ (services/h265.rs): pure-Rust H.265/HEVC decoder for scrcpy video_codec=h265 mirroring
 License: Apache-2.0 — Copyright (c) Mata Network / rusty_h265 contributors (https://www.apache.org/licenses/LICENSE-2.0)
+
+
+wasapi (0.29.0)
+---------------
+Source:  https://github.com/HEnquist/wasapi-rs
+Used in: native/ (services/audio_share.rs): WASAPI loopback capture of the default output device for sound sharing
+License: MIT — Copyright (c) HEnquist / wasapi-rs contributors

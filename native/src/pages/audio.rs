@@ -54,6 +54,52 @@ impl TwinDeskApp {
         });
         ui.add_space(12.0);
 
+        let mut share_changed = false;
+        let mut recv_changed = false;
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::section_title(ui, &p, tr("ui.audio.share_title"), Some(tr("ui.audio.share_sub")));
+            ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| {
+                let mut share = self.data.settings.audio_share;
+                if theme::toggle(ui, &p, &mut share, true) {
+                    self.data.settings.audio_share = share;
+                    self.audio_share.store(share, std::sync::atomic::Ordering::Relaxed);
+                    if !share { self.audio_share_err = None; }
+                    share_changed = true;
+                }
+                ui.label(RichText::new(tr("ui.audio.share_toggle")).size(12.5).color(p.text)).on_hover_text(tr("ui.audio.share_hint"));
+            });
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                let mut recv = self.data.settings.audio_receive;
+                if theme::toggle(ui, &p, &mut recv, true) {
+                    self.data.settings.audio_receive = recv;
+                    if !recv { self.audio_player = None; }
+                    recv_changed = true;
+                }
+                ui.label(RichText::new(tr("ui.audio.recv_toggle")).size(12.5).color(p.text)).on_hover_text(tr("ui.audio.recv_hint"));
+            });
+            ui.add_space(6.0);
+            let sent = self.audio_sent.load(std::sync::atomic::Ordering::Relaxed);
+            let recv = self.audio_recv_packets;
+            let line = if self.data.settings.audio_share || self.data.settings.audio_receive {
+                tr("ui.audio.share_status").replacen("{}", &sent.to_string(), 1).replacen("{}", &recv.to_string(), 1)
+            } else {
+                tr("ui.audio.share_off").to_string()
+            };
+            ui.label(RichText::new(line).size(12.0).color(p.muted));
+            let err = self.audio_share_err.clone().or_else(|| self.audio_player.as_ref().and_then(|pl| pl.last_error()));
+            if let Some(e) = err {
+                ui.add(egui::Label::new(RichText::new(tr("ui.audio.share_err").replacen("{}", &e, 1)).size(11.5).color(p.bad)).wrap());
+            }
+        });
+        if share_changed || recv_changed {
+            self.data.push_activity("general", if share_changed { if self.data.settings.audio_share { "Sound sharing enabled" } else { "Sound sharing disabled" } } else if self.data.settings.audio_receive { "Receiving shared sound enabled" } else { "Receiving shared sound disabled" });
+            self.save();
+        }
+        ui.add_space(12.0);
+
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
             theme::section_title(ui, &p, tr("ui.apps.notyet_title"), None);

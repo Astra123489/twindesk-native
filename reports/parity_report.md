@@ -1,6 +1,6 @@
 # TwinDesk Native — parity & migration report
 
-**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.90.0
+**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.91.0
 
 ## 1. What was delivered
 
@@ -10,8 +10,8 @@
 | Obsidian vault | `TwinDesk-Vault/` | 85 Markdown notes + canvas + `.obsidian` config |
 | Progress dashboard card | `TwinDesk-Vault/Progress.md` | Weighted bar, stage, **last refreshed**, page parity, refresh script |
 | Feature inventory | `vault_data/inventory.json` | 46 canonical pages, 3,319 UI labels, 51 tab registrations, 18 languages, 4,503 i18n keys |
-| Native Rust app | `native/` → `native/target/release/twindesk-native.exe` | 11.8 MB single process, builds & runs |
-| Tests | `native/src/` (`cargo test`) | 155 passed + 7 live-device tests (TLS two-peer pairing, pinned-certificate rejection, clipboard text + PNG, Drop, file transfer, remote terminal, ADB parsing/guards, mesh power protocol, i18n coverage in 18 languages, API/MCP helpers) |
+| Native Rust app | `native/` → `native/target/release/twindesk-native.exe` | 12.1 MB single process, builds & runs |
+| Tests | `native/src/` (`cargo test`) | 158 passed + 7 live-device tests (TLS two-peer pairing, pinned-certificate rejection, clipboard text + PNG, Drop, file transfer, remote terminal, ADB parsing/guards, mesh power protocol, i18n coverage in 18 languages, API/MCP helpers) |
 | Benchmarks | `reports/*.md`, `TwinDesk-Vault/05 Benchmarks/` | Measured |
 | Screenshots | `screenshots/*.png` | 89 images, 1200×800 |
 
@@ -78,6 +78,7 @@ Method: idle, window open, no device connected, same PC (Windows 10 Pro, i5-1040
 - **0.89.1** — ADB live-verification pass on the Xiaomi Pad 6 (Android 14): fixed the symlinked `/sdcard` listing (trailing slash + hidden-entry skip), dropped the `--limit` option Android 14's `content query` rejects (cap applied when parsing) and made an empty SMS/call-log inbox read as empty rather than access denied; new ignored live test `adb_live_device_pass`.
 - **0.89.2** — localisation sweep: 60 new `ui.st.*` keys × 18 languages for the Phone, Phone Files, Settings app-lock, Local API plugin-store, Mesh / Mesh manager and connect/disconnect status lines and toasts, plus a `trf()` placeholder helper and `t()` / `tf()` on the app (1255 in-page keys).
 - **0.90.0** — scrcpy server upgraded to v5.2 with the v5.x protocol (codec id header + session metadata, new frame-header flag bits), H.265/HEVC mirroring decoded by the pure-Rust `rusty_h265` decoder, phone camera streaming and a 1280×720 virtual display — all live-verified on a Xiaomi Pad 6 (Android 14).
+- **0.91.0** — sound sharing between computers: WASAPI loopback capture → Opus (48 kHz stereo, 20 ms frames, 96 kb/s) → `Wire::AudioFrame` over the encrypted peer session → cpal playback; Sound sharing card with toggles and packet counters on the Audio page.
 
 ## 6. Recommended next steps
 

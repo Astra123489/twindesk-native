@@ -1,4 +1,5 @@
 pub mod adb;
+pub mod audio_share;
 pub mod applock;
 pub mod plugins;
 pub mod clipboard;
