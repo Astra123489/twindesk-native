@@ -289,6 +289,10 @@ pub fn parse_input_json(body: &str) -> Result<(String, f32, f32, String), String
     let value = v.get("value").and_then(|s| s.as_str()).unwrap_or("").to_string();
     match kind.as_str() {
         "click_left" | "click_right" | "move" => Ok((kind, x, y, String::new())),
+        "drag" => match crate::services::pointer::parse_drag_end(&value) {
+            Some((x2, y2)) => Ok((kind, x, y, format!("{x2:.4},{y2:.4}"))),
+            None => Err("drag needs a \"value\" like \"0.7,0.4\" (end x,y between 0 and 1)".into()),
+        },
         "wheel" => {
             let d: i32 = value.trim().parse().map_err(|_| "wheel needs a numeric \"value\" (for example 120 or -120)".to_string())?;
             if d.abs() > 2400 {
@@ -687,6 +691,9 @@ mod tests {
         assert_eq!(parse_input_json("{\"kind\":\"key\",\"value\":\"ctrl+a\"}").unwrap().3, "ctrl+a");
         assert_eq!(parse_input_json("{\"kind\":\"text\",\"value\":\"hello\"}").unwrap().3, "hello");
         assert_eq!(parse_input_json("{\"kind\":\"wheel\",\"value\":\"-120\"}").unwrap().3, "-120");
+        assert_eq!(parse_input_json("{\"kind\":\"drag\",\"x\":0.2,\"y\":0.3,\"value\":\"0.7,0.4\"}").unwrap(), ("drag".into(), 0.2, 0.3, "0.7000,0.4000".into()));
+        assert!(parse_input_json("{\"kind\":\"drag\",\"value\":\"nope\"}").is_err());
+        assert!(parse_input_json("{\"kind\":\"drag\"}").is_err());
         assert!(parse_input_json("{\"kind\":\"text\",\"value\":\"  \"}").is_err());
         assert!(parse_input_json("{\"kind\":\"key\",\"value\":\"meta+z\"}").is_err());
         assert!(parse_input_json("{\"kind\":\"wheel\",\"value\":\"fast\"}").is_err());

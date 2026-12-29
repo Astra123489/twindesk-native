@@ -34,6 +34,17 @@ pub fn handoff_entry(edge: Edge, y: f32, inset: f32) -> (f32, f32) {
     (ex, ey)
 }
 
+/// Parse a drag end point "x2,y2" (each 0..1).
+pub fn parse_drag_end(value: &str) -> Option<(f32, f32)> {
+    let (a, b) = value.trim().split_once(',')?;
+    let x = a.trim().parse::<f32>().ok()?;
+    let y = b.trim().parse::<f32>().ok()?;
+    if !(0.0..=1.0).contains(&x) || !(0.0..=1.0).contains(&y) {
+        return None;
+    }
+    Some((x, y))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -49,6 +60,17 @@ mod tests {
         assert_eq!(edge_hit(0.5, 0.5, 0.0), None);
         assert_eq!(edge_hit(-0.1, 0.5, 0.003), None);
         assert_eq!(edge_hit(0.5, 1.2, 0.003), None);
+    }
+
+    #[test]
+    fn parses_drag_end_points() {
+        assert_eq!(parse_drag_end("0.7,0.4"), Some((0.7, 0.4)));
+        assert_eq!(parse_drag_end(" 0,1 "), Some((0.0, 1.0)));
+        assert_eq!(parse_drag_end("1.2,0.5"), None);
+        assert_eq!(parse_drag_end("-0.1,0.5"), None);
+        assert_eq!(parse_drag_end("0.5"), None);
+        assert_eq!(parse_drag_end("a,b"), None);
+        assert_eq!(parse_drag_end(""), None);
     }
 
     #[test]

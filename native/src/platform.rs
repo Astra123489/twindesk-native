@@ -236,6 +236,28 @@ pub fn inject_remote_input(kind: &str, nx: f32, ny: f32, value: &str) {
                 };
                 SendInput(1, &input, size_of::<INPUT>() as i32);
             }
+            "drag" => {
+                if let Some((x2, y2)) = crate::services::pointer::parse_drag_end(value) {
+                    let mk = |flags: u32, dx: i32, dy: i32| INPUT {
+                        r#type: INPUT_MOUSE,
+                        Anonymous: INPUT_0 { mi: MOUSEINPUT { dx, dy, mouseData: 0, dwFlags: flags, time: 0, dwExtraInfo: 0 } },
+                    };
+                    let sx = (nx.clamp(0.0, 1.0) * 65535.0) as i32;
+                    let sy = (ny.clamp(0.0, 1.0) * 65535.0) as i32;
+                    let ex = (x2 * 65535.0) as i32;
+                    let ey = (y2 * 65535.0) as i32;
+                    let mut inputs = vec![
+                        mk(MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE, sx, sy),
+                        mk(MOUSEEVENTF_LEFTDOWN, 0, 0),
+                    ];
+                    for i in 1..=6 {
+                        let t = i as f32 / 6.0;
+                        inputs.push(mk(MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE, sx + ((ex - sx) as f32 * t) as i32, sy + ((ey - sy) as f32 * t) as i32));
+                    }
+                    inputs.push(mk(MOUSEEVENTF_LEFTUP, 0, 0));
+                    SendInput(inputs.len() as u32, inputs.as_ptr(), size_of::<INPUT>() as i32);
+                }
+            }
             "key" => {
                 if let Some((mods, vk)) = crate::services::keys::parse_combo(value) {
                     let key = |code: u16, up: bool| -> INPUT {

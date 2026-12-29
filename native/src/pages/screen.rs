@@ -118,16 +118,17 @@ impl TwinDeskApp {
                         self.remote_control = ctl;
                     }
                     ui.label(RichText::new("Control remote").size(12.5).color(p.text));
-                    ui.label(RichText::new("Click = left click · right-click = right click · scroll = wheel · hover moves the pointer · key buttons and typed text below. The other computer must allow remote control.").size(11.5).color(p.muted));
+                    ui.label(RichText::new("Click = left click · drag = press, move, release · right-click = right click · scroll = wheel · hover moves the pointer · key buttons and typed text below. The other computer must allow remote control.").size(11.5).color(p.muted));
                     if self.remote_control { theme::badge(ui, &p, "CONTROL ON", p.accent); }
                 });
                 ui.add_space(4.0);
                 let mut click: Option<(String, f32, f32)> = None;
                 let mut wheel: Option<i32> = None;
                 let mut move_to: Option<(f32, f32)> = None;
+                let mut drag: Option<(f32, f32, f32, f32)> = None;
                 ui.vertical_centered(|ui| {
                     egui::Frame::new().fill(Color32::BLACK).stroke(Stroke::new(1.0, p.border_hi)).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(4)).show(ui, |ui| {
-                        let resp = ui.add(egui::Image::new(egui::load::SizedTexture::new(tex.id(), size)).corner_radius(7).sense(egui::Sense::click()));
+                        let resp = ui.add(egui::Image::new(egui::load::SizedTexture::new(tex.id(), size)).corner_radius(7).sense(egui::Sense::click_and_drag()));
                         if self.remote_control {
                             let r = resp.rect;
                             let norm = |pos: egui::Pos2| (((pos.x - r.left()) / r.width().max(1.0)).clamp(0.0, 1.0), ((pos.y - r.top()) / r.height().max(1.0)).clamp(0.0, 1.0));
@@ -136,6 +137,16 @@ impl TwinDeskApp {
                             }
                             if resp.secondary_clicked() {
                                 if let Some(pos) = resp.interact_pointer_pos() { let (nx, ny) = norm(pos); click = Some(("click_right".into(), nx, ny)); }
+                            }
+                            if resp.drag_started() {
+                                if let Some(pos) = resp.interact_pointer_pos() { self.remote_drag = Some(norm(pos)); }
+                            }
+                            if resp.drag_stopped() {
+                                if let (Some((sx, sy)), Some(pos)) = (self.remote_drag, resp.interact_pointer_pos()) {
+                                    let (ex, ey) = norm(pos);
+                                    drag = Some((sx, sy, ex, ey));
+                                }
+                                self.remote_drag = None;
                             }
                             if resp.hovered() {
                                 let dy = ui.input(|i| i.smooth_scroll_delta.y);
@@ -158,6 +169,9 @@ impl TwinDeskApp {
                 }
                 if let Some(delta) = wheel {
                     if let Some(t) = self.route_peer("input") { self.net.send_remote_input_to(&t.id, "wheel", 0.0, 0.0, &delta.to_string()); }
+                }
+                if let Some((sx, sy, ex, ey)) = drag {
+                    if let Some(t) = self.route_peer("input") { self.net.send_remote_input_to(&t.id, "drag", sx, sy, &format!("{ex:.4},{ey:.4}")); }
                 }
                 if let Some((nx, ny)) = move_to {
                     if let Some(t) = self.route_peer("input") { self.net.send_remote_input_to(&t.id, "move", nx, ny, ""); }
