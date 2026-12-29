@@ -2,9 +2,16 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.98.0 — 2026-12-29
+
+TwinDesk Web pairing codes + computer sound on the phone (/audio.opus + WebCodecs audio); 8/28 punch-list items closed (82%)
+
 ## v0.97.0 — 2026-12-29
 
 punch-list batch 1 — Files/Settings toasts, draggable File Shelf, per-device shared folders, web Quick Deck + image clipboard (6/28 closed, 81%)
+
+- `7a629da` progress: re-estimate four vague punch-list items honestly (80% = 312/390), refresh vault and parity report
+- `13a25be` docs: refresh CHANGELOG.md (through v0.97.0)
 
 ## v0.96.0 — 2026-12-29
 
