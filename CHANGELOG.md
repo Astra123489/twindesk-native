@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.89.2 — 2026-12-29
+
+localisation sweep — Phone, Phone Files, Settings lock, Local API store, Mesh and connect status lines/toasts in 18 languages (60 ui.st.* keys, trf helper); refreshed phone subtitle/todo text
+
 ## v0.89.1 — 2026-12-29
 
 ADB live-verification pass on Xiaomi Pad 6 (Android 14) — symlinked /sdcard listing, content query --limit fix, empty SMS/call-log wording, live adb_live_device_pass test
+
+- `12d94e2` docs: refresh CHANGELOG.md (through v0.89.1)
 
 ## v0.89.0 — 2026-12-29
 
