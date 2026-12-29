@@ -40,7 +40,7 @@ Complete inventory of the **46 canonical page registrations** found in the Windo
 | 24 | [[02 UI/Pages/rezume - ReZume\|ReZume]] | `rezume` | Devices | Pick up where you left off on your other device. | 75 | `partial` |
 | 25 | [[02 UI/Pages/apps - Apps\|Apps]] | `apps` | Screen & Input | Use apps from the other computer in their own windows. | 42 | `planned` |
 | 26 | [[02 UI/Pages/cursor - Mouse\|Mouse]] | `cursor` | Screen & Input | Move the pointer off the edge of the screen to go to the other computer. | 59 | `partial` |
-| 27 | [[02 UI/Pages/keyboard - Keyboard\|Keyboard]] | `keyboard` | Screen & Input | Type on whichever computer the pointer is on. | 19 | `planned` |
+| 27 | [[02 UI/Pages/keyboard - Keyboard\|Keyboard]] | `keyboard` | Screen & Input | Type on whichever computer the pointer is on. | 19 | `partial` |
 | 28 | [[02 UI/Pages/mac-pc - Receive screen\|Receive screen]] | `mac-pc` | Screen & Input | See the other computer’s screen in a window here. | 32 | `partial` |
 | 29 | [[02 UI/Pages/pc-mac - Share screen\|Share screen]] | `pc-mac` | Screen & Input | See {me} in a window on the other computer. | 64 | `partial` |
 | 30 | [[02 UI/Pages/camera - Camera & Controller\|Camera & Controller]] | `camera` | Screen & Input | The other device’s camera here, and as a camera other apps can pick. A controller shared between computers. | 81 | `planned` |
@@ -64,8 +64,8 @@ Complete inventory of the **46 canonical page registrations** found in the Windo
 ## Native coverage at a glance
 
 - **Working native equivalents:** 2 / 46
-- **Partial native equivalents:** 18 / 46
-- **Planned (catalogued, not yet ported):** 26 / 46
+- **Partial native equivalents:** 19 / 46
+- **Planned (catalogued, not yet ported):** 25 / 46
 
 > [!warning] Honest parity statement
 > The native app is a working low-RAM core, **not a complete 1:1 replacement** for TwinDesk 3.6.3. Everything is catalogued, but phone bridges, remote screen/input transport, audio, camera, Mesh, plugins and OS integrations still need to be ported. See [[04 Migration/Parity Matrix]].

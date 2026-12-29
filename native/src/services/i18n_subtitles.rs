@@ -29,6 +29,7 @@ const EN: &[(&str, &str)] = table![
     ("sub.api", "Automate TwinDesk Native from scripts over a localhost JSON API."),
     ("sub.deck", "Big buttons for the things you do most — touch-friendly control deck."),
     ("sub.cursor", "Share pointers, hand off at screen edges and control the other computer's mouse and keyboard."),
+    ("sub.keyboard", "Send keys, combos and typed text to the routed input computer — a virtual keyboard for touchscreens."),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -54,6 +55,7 @@ const DE: &[(&str, &str)] = table![
     ("sub.api", "TwinDesk Native per Skripte über eine lokale JSON-API automatisieren."),
     ("sub.deck", "Große Schaltflächen für die häufigsten Aufgaben — touchfreundliches Steuerpult."),
     ("sub.cursor", "Zeiger teilen, an Bildschirmrändern übergeben und Maus und Tastatur des anderen Computers steuern."),
+    ("sub.keyboard", "Tasten, Kombinationen und Text an den gerouteten Eingabe-Computer senden — eine virtuelle Tastatur für Touchscreens."),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -79,6 +81,7 @@ const ES: &[(&str, &str)] = table![
     ("sub.api", "Automatiza TwinDesk Native desde scripts con una API JSON local."),
     ("sub.deck", "Botones grandes para lo que más haces: panel táctil."),
     ("sub.cursor", "Comparte punteros, pasa en los bordes de la pantalla y controla ratón y teclado del otro equipo."),
+    ("sub.keyboard", "Envía teclas, combinaciones y texto al equipo de entrada enrutado: un teclado virtual para pantallas táctiles."),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -104,6 +107,7 @@ const FR: &[(&str, &str)] = table![
     ("sub.api", "Automatisez TwinDesk Native depuis des scripts via une API JSON locale."),
     ("sub.deck", "De grands boutons pour vos actions fréquentes — pupitre tactile."),
     ("sub.cursor", "Partagez les pointeurs, passez aux bords de l'écran et contrôlez la souris et le clavier de l'autre ordinateur."),
+    ("sub.keyboard", "Envoyez touches, combinaisons et texte à l'ordinateur d'entrée routé — un clavier virtuel pour écrans tactiles."),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -129,6 +133,7 @@ const IT: &[(&str, &str)] = table![
     ("sub.api", "Automatizza TwinDesk Native da script tramite un'API JSON locale."),
     ("sub.deck", "Pulsanti grandi per le azioni più comuni — pannello touch."),
     ("sub.cursor", "Condividi i puntatori, passa dai bordi dello schermo e controlla mouse e tastiera dell'altro computer."),
+    ("sub.keyboard", "Invia tasti, combinazioni e testo al computer di input instradato — una tastiera virtuale per touchscreen."),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -154,6 +159,7 @@ const PT: &[(&str, &str)] = table![
     ("sub.api", "Automatize o TwinDesk Native por scripts com uma API JSON local."),
     ("sub.deck", "Botões grandes para o que você mais faz — painel sensível ao toque."),
     ("sub.cursor", "Compartilhe ponteiros, passe nas bordas da tela e controle mouse e teclado do outro computador."),
+    ("sub.keyboard", "Envie teclas, combinações e texto ao computador de entrada roteado — um teclado virtual para telas sensíveis ao toque."),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -179,6 +185,7 @@ const NL: &[(&str, &str)] = table![
     ("sub.api", "Automatiseer TwinDesk Native vanuit scripts via een lokale JSON-API."),
     ("sub.deck", "Grote knoppen voor wat je het vaakst doet — touchvriendelijk paneel."),
     ("sub.cursor", "Deel aanwijzers, wissel bij schermranden en bedien muis en toetsenbord van de andere computer."),
+    ("sub.keyboard", "Stuur toetsen, combinaties en tekst naar de gerouteerde invoercomputer — een virtueel toetsenbord voor touchscreens."),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -204,6 +211,7 @@ const RU: &[(&str, &str)] = table![
     ("sub.api", "Автоматизируйте TwinDesk Native скриптами через локальный JSON API."),
     ("sub.deck", "Крупные кнопки для частых действий — сенсорный пульт."),
     ("sub.cursor", "Делитесь указателями, передавайте их на краях экрана и управляйте мышью и клавиатурой другого компьютера."),
+    ("sub.keyboard", "Отправляйте клавиши, комбинации и текст на выбранный компьютер ввода — виртуальная клавиатура для сенсорных экранов."),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -229,6 +237,7 @@ const TR: &[(&str, &str)] = table![
     ("sub.api", "TwinDesk Native'i yerel bir JSON API ile betiklerden otomatikleştirin."),
     ("sub.deck", "En sık yaptıklarınız için büyük düğmeler — dokunmatik panel."),
     ("sub.cursor", "İşaretçileri paylaşın, ekran kenarlarında devredin ve diğer bilgisayarın faresini ve klavyesini kontrol edin."),
+    ("sub.keyboard", "Tuşları, kombinasyonları ve metni yönlendirilen giriş bilgisayarına gönderin — dokunmatik ekranlar için sanal klavye."),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -254,6 +263,7 @@ const ZH: &[(&str, &str)] = table![
     ("sub.api", "通过本机 JSON API 用脚本自动化 TwinDesk Native。"),
     ("sub.deck", "常用操作的大按钮 —— 触控友好的控制台。"),
     ("sub.cursor", "共享指针、在屏幕边缘移交，并控制另一台电脑的鼠标和键盘。"),
+    ("sub.keyboard", "向路由的输入电脑发送按键、组合键和文字 —— 触控屏虚拟键盘。"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -279,6 +289,7 @@ const JA: &[(&str, &str)] = table![
     ("sub.api", "ローカルの JSON API でスクリプトから TwinDesk Native を自動化。"),
     ("sub.deck", "よく使う操作を大きなボタンで — タッチ操作向けのデッキ。"),
     ("sub.cursor", "ポインターを共有し、画面の端で引き継ぎ、もう一方のコンピューターのマウスとキーボードを操作します。"),
+    ("sub.keyboard", "ルーティングされた入力先コンピューターへキー・組み合わせ・文字を送信 — タッチスクリーン向け仮想キーボード。"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -304,6 +315,7 @@ const KO: &[(&str, &str)] = table![
     ("sub.api", "로컬 JSON API로 스크립트에서 TwinDesk Native를 자동화하세요."),
     ("sub.deck", "자주 하는 작업을 위한 큰 버튼 — 터치 친화적 덱."),
     ("sub.cursor", "포인터를 공유하고 화면 가장자리에서 넘기며 다른 컴퓨터의 마우스와 키보드를 제어하세요."),
+    ("sub.keyboard", "라우팅된 입력 컴퓨터로 키, 조합, 텍스트를 보내세요 — 터치스크린용 가상 키보드."),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -329,6 +341,7 @@ const HI: &[(&str, &str)] = table![
     ("sub.api", "लोकल JSON API के ज़रिए स्क्रिप्ट से TwinDesk Native को स्वचालित करें।"),
     ("sub.deck", "सबसे आम कामों के लिए बड़े बटन — टच-फ्रेंडली डेक।"),
     ("sub.cursor", "पॉइंटर साझा करें, स्क्रीन किनारों पर हैंडऑफ़ करें और दूसरे कंप्यूटर के माउस व कीबोर्ड नियंत्रित करें।"),
+    ("sub.keyboard", "रूट किए गए इनपुट कंप्यूटर पर कुंजियाँ, संयोजन और टेक्स्ट भेजें — टचस्क्रीन के लिए वर्चुअल कीबोर्ड।"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -354,6 +367,7 @@ const ID: &[(&str, &str)] = table![
     ("sub.api", "Otomatiskan TwinDesk Native dari skrip melalui API JSON lokal."),
     ("sub.deck", "Tombol besar untuk hal yang paling sering Anda lakukan — dek ramah sentuh."),
     ("sub.cursor", "Bagikan penunjuk, serahkan di tepi layar, dan kendalikan mouse serta keyboard komputer lain."),
+    ("sub.keyboard", "Kirim tombol, kombinasi, dan teks ke komputer input yang dirutekan — keyboard virtual untuk layar sentuh."),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -379,6 +393,7 @@ const PL: &[(&str, &str)] = table![
     ("sub.api", "Automatyzuj TwinDesk Native ze skryptów przez lokalne API JSON."),
     ("sub.deck", "Duże przyciski do najczęstszych zadań — panel przyjazny dotykowi."),
     ("sub.cursor", "Udostępniaj wskaźniki, przekazuj na krawędziach ekranu i steruj myszą oraz klawiaturą drugiego komputera."),
+    ("sub.keyboard", "Wysyłaj klawisze, kombinacje i tekst do wskazanego komputera wejściowego — wirtualna klawiatura dla ekranów dotykowych."),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -404,6 +419,7 @@ const SV: &[(&str, &str)] = table![
     ("sub.api", "Automatisera TwinDesk Native från skript via ett lokalt JSON-API."),
     ("sub.deck", "Stora knappar för det du gör oftast — touchvänlig panel."),
     ("sub.cursor", "Dela pekare, lämna över vid skärmkanter och styr den andra datorns mus och tangentbord."),
+    ("sub.keyboard", "Skicka tangenter, kombinationer och text till den routade inmatningsdatorn — ett virtuellt tangentbord för pekskärmar."),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -429,6 +445,7 @@ const UK: &[(&str, &str)] = table![
     ("sub.api", "Автоматизуйте TwinDesk Native зі скриптів через локальний JSON API."),
     ("sub.deck", "Великі кнопки для частих дій — сенсорний пульт."),
     ("sub.cursor", "Діліться вказівниками, передавайте на краях екрана та керуйте мишею й клавіатурою іншого комп'ютера."),
+    ("sub.keyboard", "Надсилайте клавіші, комбінації та текст на вибраний комп'ютер вводу — віртуальна клавіатура для сенсорних екранів."),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -454,6 +471,7 @@ const VI: &[(&str, &str)] = table![
     ("sub.api", "Tự động hóa TwinDesk Native từ script qua API JSON cục bộ."),
     ("sub.deck", "Nút lớn cho những việc bạn làm nhiều nhất — bảng điều khiển thân thiện cảm ứng."),
     ("sub.cursor", "Chia sẻ con trỏ, chuyển giao ở mép màn hình và điều khiển chuột, bàn phím của máy kia."),
+    ("sub.keyboard", "Gửi phím, tổ hợp và văn bản tới máy nhận nhập liệu đã định tuyến — bàn phím ảo cho màn hình cảm ứng."),
 ];
 
 fn sub_key(page: Page) -> &'static str {
@@ -467,6 +485,7 @@ fn sub_key(page: Page) -> &'static str {
         Page::Drop => "sub.drop",
         Page::Screen => "sub.screen",
         Page::Cursor => "sub.cursor",
+        Page::Keyboard => "sub.keyboard",
         Page::Clipboard => "sub.clipboard",
         Page::Files => "sub.files",
         Page::Notifications => "sub.notifications",
@@ -510,10 +529,10 @@ mod tests {
 
     #[test]
     fn every_language_has_every_subtitle() {
-        assert_eq!(table("en").len(), 22);
+        assert_eq!(table("en").len(), 23);
         for (code, _) in crate::services::i18n::LANGS {
             let tbl = table(code);
-            assert_eq!(tbl.len(), 22, "language {code} has {} subtitle entries", tbl.len());
+            assert_eq!(tbl.len(), 23, "language {code} has {} subtitle entries", tbl.len());
             for page in Page::all() {
                 let s = page_subtitle(page, code);
                 assert!(!s.is_empty(), "missing subtitle for {:?} in {code}", page);

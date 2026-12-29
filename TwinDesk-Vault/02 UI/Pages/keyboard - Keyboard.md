@@ -4,13 +4,13 @@ id: "keyboard"
 title: "Keyboard"
 group: "Screen & Input"
 source: "upstream/windows/ui-keyboard.js#L7"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "screen-input"]
 ---
 
 # Keyboard (`keyboard`)
 
-> **Group:** Screen & Input · **Source:** `upstream/windows/ui-keyboard.js` line 7 · **Native status:** `planned`
+> **Group:** Screen & Input · **Source:** `upstream/windows/ui-keyboard.js` line 7 · **Native status:** `partial`
 
 ## What it is
 
@@ -31,7 +31,7 @@ Type on whichever computer the pointer is on.
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native Keyboard page: virtual keyboard sending named keys (Esc, Tab, Enter, Backspace, Del, Ins, Home/End, PgUp/PgDn, arrows, Space, Win, PrtSc), F1–F12, a letter/digit grid with Ctrl/Shift/Alt modifiers building combos, and typed text to the routed input computer. Held-key shortcuts, IME/emoji input and tdv2 UDP input lane remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

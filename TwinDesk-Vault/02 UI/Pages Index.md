@@ -49,7 +49,7 @@ All 46 canonical page registrations found in the Windows renderer, grouped as in
 |---|---|---|---|---|
 | [[02 UI/Pages/apps - Apps\|Apps]] | `apps` | `planned` | 42 | `windows/ui-apps.js:8` |
 | [[02 UI/Pages/cursor - Mouse\|Mouse]] | `cursor` | `partial` | 59 | `windows/ui-cursor.js:7` |
-| [[02 UI/Pages/keyboard - Keyboard\|Keyboard]] | `keyboard` | `planned` | 19 | `windows/ui-keyboard.js:7` |
+| [[02 UI/Pages/keyboard - Keyboard\|Keyboard]] | `keyboard` | `partial` | 19 | `windows/ui-keyboard.js:7` |
 | [[02 UI/Pages/mac-pc - Receive screen\|Receive screen]] | `mac-pc` | `partial` | 32 | `windows/ui-receive.js:8` |
 | [[02 UI/Pages/pc-mac - Share screen\|Share screen]] | `pc-mac` | `partial` | 64 | `windows/ui-share.js:6` |
 | [[02 UI/Pages/camera - Camera & Controller\|Camera & Controller]] | `camera` | `planned` | 81 | `shared/ui-camera.js:86` |
