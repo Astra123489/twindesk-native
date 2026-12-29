@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.51.0 — 2026-12-29
+
+batch BH - Deck page labels in all 18 languages (tiles, buttons, state words)
+
 ## v0.50.0 — 2026-12-29
 
 batch BG - Cursor & Input page labels in all 18 languages (pointer map, sharing, handoff, control cards)
+
+- `ce2ff64` docs: refresh CHANGELOG.md (through v0.50.0)
 
 ## v0.49.0 — 2026-12-29
 
