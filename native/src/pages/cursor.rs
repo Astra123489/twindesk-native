@@ -92,7 +92,7 @@ impl TwinDeskApp {
                 }
             });
             ui.add_space(4.0);
-            ui.label(RichText::new("Accent dot = this computer. Peer dots update about once a second while their Share pointer position is on; stale markers fade after 15 s. Handoff (experimental) warps the remote pointer when your cursor is pushed against the left/right screen edge — the other computer must allow remote control.").size(11.5).color(p.faint));
+            ui.label(RichText::new(tr("ui.cursor.dots_hint")).size(11.5).color(p.faint));
         });
         ui.add_space(12.0);
 
@@ -125,23 +125,23 @@ impl TwinDeskApp {
                     self.data.push_activity("input", if on { "tdv2 UDP input lane on" } else { "tdv2 UDP input lane off" });
                     self.save();
                 }
-                ui.label(RichText::new("Enable tdv2 UDP input lane").size(12.5).color(p.text));
+                ui.label(RichText::new(tr("ui.cursor.enable_lane")).size(12.5).color(p.text));
                 ui.add_space(10.0);
-                ui.label(RichText::new("Port").size(12.5).color(p.muted));
+                ui.label(RichText::new(tr("ui.cursor.port")).size(12.5).color(p.muted));
                 let mut port_edit = self.data.settings.udp_lane_port as u32;
                 if ui.add(egui::DragValue::new(&mut port_edit).range(1024..=65535).speed(1)).changed() {
                     self.data.settings.udp_lane_port = port_edit as u16;
                     self.save();
                 }
                 let running_port = lane_stats.as_ref().map(|s| s.port).unwrap_or(self.data.settings.udp_lane_port);
-                ui.label(RichText::new(format!("(listening on {running_port}; restart to apply a change)")).size(11.5).color(p.faint));
+                ui.label(RichText::new(tr("ui.cursor.listening").replacen("{}", &running_port.to_string(), 1)).size(11.5).color(p.faint));
             });
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new("Lane token").size(12.5).color(p.muted));
+                ui.label(RichText::new(tr("ui.cursor.lane_token")).size(12.5).color(p.muted));
                 ui.label(RichText::new(self.data.settings.udp_lane_token.clone()).size(13.0).color(p.text).monospace());
-                if theme::button(ui, &p, "Copy token", false, false).clicked() { lane_copy = true; }
-                if theme::button(ui, &p, "New token", false, false).on_hover_text("Regenerate the lane token; senders that still use the old token are rejected immediately").clicked() { lane_rotate = true; }
+                if theme::button(ui, &p, tr("ui.cursor.copy_token"), false, false).clicked() { lane_copy = true; }
+                if theme::button(ui, &p, tr("ui.cursor.new_token"), false, false).on_hover_text(tr("ui.cursor.new_token_hint")).clicked() { lane_rotate = true; }
             });
             if let Some(st) = &lane_stats {
                 if let Some(err) = &st.error {
@@ -155,15 +155,15 @@ impl TwinDeskApp {
                 let target = self.route_peer("input");
                 let can_send = self.udp_lane.is_some() && self.data.settings.udp_lane_enabled && target.is_some();
                 ui.add_enabled_ui(can_send, |ui| {
-                    if theme::button(ui, &p, "Send test move", false, false).on_hover_text("Sends a move to the centre of the routed input computer using its IP address and this lane port (both computers should use the same lane port and token)").clicked() { lane_test = true; }
+                    if theme::button(ui, &p, tr("ui.cursor.test_move"), false, false).on_hover_text(tr("ui.cursor.test_move_hint")).clicked() { lane_test = true; }
                 });
                 match &target {
-                    Some(t) => { ui.label(RichText::new(format!("Test target {} · datagram {{\"token\":\"…\",\"kind\":\"move\",\"x\":0.5,\"y\":0.5}}", t.address)).size(11.5).color(p.faint)); }
-                    None => { ui.label(RichText::new("Connect a computer to send a test datagram.").size(11.5).color(p.faint)); }
+                    Some(t) => { ui.label(RichText::new(tr("ui.cursor.test_target").replacen("{}", &t.address, 1)).size(11.5).color(p.faint)); }
+                    None => { ui.label(RichText::new(tr("ui.cursor.need_peer_test")).size(11.5).color(p.faint)); }
                 }
             });
             ui.add_space(4.0);
-            ui.label(RichText::new("From a script: twindesk-native --udp-input <host:port> '{\"token\":\"…\",\"kind\":\"move\",\"x\":0.5,\"y\":0.5}' — kinds: move, click_left, click_right, drag (value \"x2,y2\"), wheel (value 120 or -120), text, key (value \"ctrl+a\").").size(11.5).color(p.faint));
+            ui.label(RichText::new(tr("ui.cursor.script_hint")).size(11.5).color(p.faint));
         });
         if lane_copy {
             let tok = self.data.settings.udp_lane_token.clone();
@@ -214,7 +214,7 @@ impl TwinDeskApp {
             ui.horizontal_wrapped(|ui| {
                 let mut on = self.gamepad_forward;
                 if theme::toggle(ui, &p, &mut on, true) { pad_toggle = on; }
-                ui.label(RichText::new("Forward gamepad to the routed computer").size(12.5).color(p.text));
+                ui.label(RichText::new(tr("ui.cursor.gamepad")).size(12.5).color(p.text));
             });
             ui.add_space(3.0);
             let dest = self.lane_dest();
@@ -284,7 +284,7 @@ impl TwinDeskApp {
                 }
                 ui.label(RichText::new(if self.data.settings.allow_remote_control { format!("{} — the connected computer can control mouse and keyboard here.", tr("ui.cursor.allowed")) } else { format!("{} — input from the connected computer is ignored.", tr("ui.cursor.blocked")) }).size(12.5).color(if self.data.settings.allow_remote_control { p.warn } else { p.muted }));
                 ui.add_space(4.0);
-                ui.label(RichText::new("Keys: typed text, Enter, Esc, Tab, arrows, Ctrl+A/C/V, Alt+Tab, F-keys. Incoming input is routed over the TLS peer session.").size(11.5).color(p.faint));
+                ui.label(RichText::new(tr("ui.cursor.keys_hint")).size(11.5).color(p.faint));
             });
             // Control the other computer
             theme::card_frame(&p).show(&mut cols[1], |ui| {
@@ -301,10 +301,10 @@ impl TwinDeskApp {
                     if theme::button(ui, &p, tr("ui.cursor.open_screen"), false, false).clicked() { self.page = Page::Screen; }
                     if theme::button(ui, &p, tr("ui.cursor.open_routing"), false, false).clicked() { self.page = Page::Mesh; }
                     if !actives.is_empty() {
-                        ui.label(RichText::new(format!("{} active link(s)", actives.len())).size(11.5).color(p.faint));
+                        ui.label(RichText::new(tr("ui.cursor.active_links").replacen("{}", &actives.len().to_string(), 1)).size(11.5).color(p.faint));
                     }
                 });
-                ui.label(RichText::new("Per-channel routing (files, terminal, input, Drive) is on the Mesh page. Drag gestures and full multi-device cursor sharing remain planned.").size(11.5).color(p.faint));
+                ui.label(RichText::new(tr("ui.cursor.routing_hint")).size(11.5).color(p.faint));
             });
         });
     }

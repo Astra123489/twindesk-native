@@ -47,7 +47,7 @@ impl TwinDeskApp {
                     theme::badge(ui, &p, &format!("MODIFIERS: {}", names.join(" + ")), p.warn);
                 }
             });
-            ui.label(RichText::new("The other computer must allow remote control (Cursor & Input → Control this computer). Keys use the same key mapper as the Screen page: letters, digits, named keys, F1–F12 and Ctrl/Shift/Alt combos.").size(11.5).color(p.faint));
+            ui.label(RichText::new(tr("ui.keyboard.rc_hint")).size(11.5).color(p.faint));
         });
         ui.add_space(12.0);
 
@@ -78,7 +78,7 @@ impl TwinDeskApp {
                     ("Home", "home"), ("End", "end"), ("PgUp", "pgup"), ("PgDn", "pgdn"),
                     ("↑", "up"), ("↓", "down"), ("←", "left"), ("→", "right"), ("Space", "space"), ("Win", "win"), ("PrtSc", "prtsc"),
                 ] {
-                    if theme::small_button(ui, &p, label).on_hover_text(format!("Send {}", self.kb_combo(key))).clicked() {
+                    if theme::small_button(ui, &p, label).on_hover_text(tr("ui.keyboard.send_hint").replacen("{}", &self.kb_combo(key), 1)).clicked() {
                         send_key = Some(self.kb_combo(key));
                     }
                 }
@@ -131,7 +131,7 @@ impl TwinDeskApp {
                 }
             });
             ui.add_space(4.0);
-            ui.label(RichText::new("Clicking a key sends it once; with a modifier held (e.g. Ctrl) the next key is sent as a combo such as ctrl+a and the modifiers clear afterwards.").size(11.5).color(p.faint));
+            ui.label(RichText::new(tr("ui.keyboard.combo_hint")).size(11.5).color(p.faint));
         });
 
         if let Some(spec) = send_key {

@@ -43,7 +43,7 @@ impl TwinDeskApp {
                     self.data.push_activity("screen", if h264 { "Screen sharing switched to H.264 stream (OpenH264, up to 10 fps)" } else { "Screen sharing switched to PNG preview (~1 fps)" });
                     self.save();
                 }
-                ui.label(RichText::new("Stream as H.264 video (OpenH264, up to 10 fps, 960×540, ~800 kb/s) instead of PNG snapshots").size(12.5).color(p.text));
+                ui.label(RichText::new(tr("ui.screen.h264_hint")).size(12.5).color(p.text));
             });
             ui.add_space(4.0);
             egui::Frame::new().fill(p.warn.linear_multiply(0.10)).stroke(Stroke::new(1.0, p.warn.linear_multiply(0.45))).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(12)).show(ui, |ui| {
