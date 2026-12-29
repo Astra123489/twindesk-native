@@ -64,6 +64,7 @@ impl TwinDeskApp {
                     theme::badge(ui, &p, &if mon == 1 { tr("ui.screen.monitor_one").replace("{}", &mon.to_string()) } else { tr("ui.screen.monitor_many").replace("{}", &mon.to_string()) }, p.faint);
                     theme::badge(ui, &p, &format!("{} ms", took), p.good);
                     theme::badge(ui, &p, &tr("ui.screen.preview").replacen("{}", &ow.to_string(), 1).replacen("{}", &oh.to_string(), 1), p.faint);
+                    theme::badge(ui, &p, &format!("{} · {}", tr("ui.screen.capture_backend"), crate::platform::capture_backend()), p.faint);
                     ui.label(RichText::new(tr("ui.screen.captured").replace("{}", &crate::services::i18n_time::fmt_ago(&ui_lang, ts))).size(11.5).color(p.faint));
                 });
                 ui.add_space(8.0);

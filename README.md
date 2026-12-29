@@ -6,7 +6,7 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 |---|---|
 | `upstream/` | Clone of [InukaAsith/TwinDesk](https://github.com/InukaAsith/TwinDesk) (Windows package 3.6.3, GPL-3.0) — the reference source |
 | `TwinDesk-Vault/` | **Open this folder in Obsidian.** Complete feature vault: 46 page notes, 3,319 extracted UI strings, 16 feature deep-dives, architecture, parity matrix, roadmap, benchmarks, canvas, and `Progress.md` |
-| `native/` | Rust + `egui` single-process rewrite (`twindesk-native.exe`, 17.0 MB) |
+| `native/` | Rust + `egui` single-process rewrite (`twindesk-native.exe`, 17.1 MB) |
 | `reports/` | Measured RAM baselines, native benchmark, parity report |
 | `screenshots/` | Screenshots of all 13 native pages (1200×800) |
 | `tools/` | Reproducible scripts: inventory extraction, vault build, catalog sync, progress refresh; `remaining.json` is the honest punch list of everything still missing |
@@ -18,7 +18,7 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 1. **Obsidian:** *Open folder as vault* → `G:\twindesk low ram\TwinDesk-Vault` → open **`Progress.md`** for the live status card, or **`00 Start Here.md`**.
 2. **Run the native app:** `native\target\release\twindesk-native.exe`
 3. **Build from source:** `cd native && cargo build --release` (Rust 1.98+, MSVC toolchain)
-4. **Tests:** `cd native && cargo test` → 178 passed + 7 live-device tests
+4. **Tests:** `cd native && cargo test` → 179 passed + 7 live-device tests
 5. **Refresh the Obsidian progress card:** `python tools\update_progress.py`
 
 ## RAM result (measured on this PC)
@@ -28,11 +28,11 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 | Working set, idle | 895.6 MB | **74.4 MB** | **−91.7% · 12.0× smaller** |
 | Private bytes, idle | 452.3 MB | **84.2 MB** | **−81.4% · 5.4× smaller** |
 | Processes | 8 | **1** | 8 → 1 |
-| Executable | 245.8 MB (+47 MB app) | **17.0 MB** | ~26× smaller |
+| Executable | 245.8 MB (+47 MB app) | **17.1 MB** | ~26× smaller |
 
 PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `reports/native_benchmark.md` and `TwinDesk-Vault/05 Benchmarks/RAM Reduction Estimate.md`.
 
-## What the native app does today (v0.101.0)
+## What the native app does today (v0.102.0)
 
 **Working / partial (44 feature areas of 46 catalogued pages — every catalogued page now has a native page):**
 - **Home** — dashboard with a customizable card deck (reorder / hide / show, Ctrl+E), quick actions, paired/nearby peers, live memory comparison
@@ -40,7 +40,7 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 - **Clipboard** — live text and PNG image capture/sync (≤10 MB), replayable image history (5 × 2 MB), pin/copy/delete/clear, excluded-app filter, 16/64/256 KB text limit; page labels in all 18 languages
 - **File Sharing** — file picker + drag-and-drop queue, chunked transfer (128 KB) to a native peer, local copy test, progress/cancel, Received folder, SMB share helper (share name, `net share` + firewall commands, UNC path, Open in Explorer), an **SMB share manager** (list Windows folder shares, create the Received share read-only, remove non-system shares with confirmation) and an Explorer “Send with TwinDesk” context menu (installed from Settings → Maintenance, backed by `--send`/`--flick`); page labels in all 18 languages
 - **Drop** — persisted text chat with the connected peer, search, copy last/all/mine/received/summary/peer, export and clear; page labels in all 18 languages
-- **Screen** — local GDI capture + opt-in **Share my screen**: PNG preview frames (~1 fps) or an **H.264 video stream** (OpenH264 built from bundled source, up to 10 fps at 960×540, ~800 kb/s, keyframe every 2 s, over the TLS session, toggle in the share card), live **Remote screen** viewer with an H.264/PNG badge, opt-in remote **mouse click / wheel / text** control; page labels in all 18 languages
+- **Screen** — local screen capture through **DXGI Desktop Duplication** on the GPU (one shared D3D11 device, pointer-only frames skipped, the last frame reused when the desktop is unchanged, automatic GDI BitBlt fallback, capture backend badge on the page) + opt-in **Share my screen**: PNG preview frames (~1 fps) or an **H.264 video stream** (OpenH264 built from bundled source, up to 10 fps at 960×540, ~800 kb/s, keyframe every 2 s, over the TLS session, toggle in the share card), live **Remote screen** viewer with an H.264/PNG badge, opt-in remote **mouse click / wheel / text** control; page labels in all 18 languages
 - **Phone (ADB groundwork)** — finds adb, lists USB/wireless Android devices, pairs with a code, connects by `ip:port`, reads model/Android/battery, captures snapshots + an opt-in live ~1 fps preview, browses phone files, pulls/upload files, deletes with confirmation, creates folders, renames entries, sends a computer folder into the phone, sends taps, swipes, Back/Home/Recent/Power keys and typed text, installs APK files — the ADB surface is live-verified on a Xiaomi Pad 6 (Android 14): device info, screencap, `/sdcard` listing, push/pull/rename/remove, folder send, app list/launch/force-stop, notifications, SMS and call-log queries; page labels in all 18 languages
 - **Photos** — browse phone photos and videos over ADB, preview images as thumbnails, Copy to PC, Copy all new (skips what Received already has); page labels in all 18 languages
 - **Phone Apps** — list, search, launch, force-stop and uninstall phone packages, open the phone in a scrcpy window; page labels in all 18 languages
@@ -75,9 +75,9 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 - **Roadmap** — honest migration progress, same score as `Progress.md`: (shipped points + closed points) ÷ (shipped points + all points), read from `tools/remaining.json`, with the open punch list (area, title, effort 1–5, blocker) right under the headline; page labels in all 18 languages (phase status notes stay English)
 - **About** — licence, credits, live RAM comparison; page labels in all 18 languages (the GPL notice itself stays English)
 
-**Not yet ported — the punch list (15 open items, 20 closed; tracked in `tools/remaining.json`, shown on the Roadmap page and in `Progress.md`):** Android companion app and in-app SMS sending without the phone's app; ANCS over Bluetooth, iMessage, iOS app/signing and AirPlay; Bluetooth calling (HFP); a true driver-based live mount of phone storage; phone camera as a PC webcam (virtual-camera driver); H.265 for the PC-to-PC stream (needs an HEVC encoder) and DXGI/WGC capture with hardware encode; remote login/UAC screens (full KVM); the developer roadmap notes (English only); and the live checks that need a connected tablet (remaining ADB surface, scrcpy start-app, mount auto-sync). 14 of the 15 carry a blocker (hardware, driver, system service, another app or an encoder). Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
+**Not yet ported — the punch list (15 open items, 21 closed; tracked in `tools/remaining.json`, shown on the Roadmap page and in `Progress.md`):** Android companion app and in-app SMS sending without the phone's app; ANCS over Bluetooth, iMessage, iOS app/signing and AirPlay; Bluetooth calling (HFP); a true driver-based live mount of phone storage; phone camera as a PC webcam (virtual-camera driver); hardware H.264/HEVC encoding and H.265 for the PC-to-PC stream (need an encoder); remote login/UAC screens (full KVM); the developer roadmap notes (English only); and the live checks that need a connected tablet (remaining ADB surface, scrcpy start-app, mount auto-sync). All 15 carry a blocker (hardware, driver, system service, another app, an encoder or the tablet). Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
 
-> **Honest status:** every one of the 46 catalogued pages has a native page (5 working, 41 partial, 0 planned) and the vault captures 100% of the upstream feature surface, but the native binary is **not a complete 1:1 replacement yet**. Progress is measured against an effort-weighted punch list (`tools/remaining.json`): **86% = (300 shipped + 42 closed) ÷ (300 shipped + 99 total) across 35 items — 20 items closed, 15 still open (57 effort points)**. The bar only reaches 100% when every item is closed and verified; only 1 of the open items is unblocked work (DXGI capture), 14 need hardware, a driver, a system service, another app or an encoder (flagged as `blocker` on the Roadmap page). Phases 2 and 3 are complete, and every in-app string, toast and activity line now follows the language picker.
+> **Honest status:** every one of the 46 catalogued pages has a native page (5 working, 41 partial, 0 planned) and the vault captures 100% of the upstream feature surface, but the native binary is **not a complete 1:1 replacement yet**. Progress is measured against an effort-weighted punch list (`tools/remaining.json`): **86% = (300 shipped + 45 closed) ÷ (300 shipped + 101 total) across 36 items — 21 items closed, 15 still open (56 effort points)**. The bar only reaches 100% when every item is closed and verified; no unblocked item remains — all 15 open items need hardware, a driver, a system service, another app, an encoder or the tablet (flagged as `blocker` on the Roadmap page). Phases 2 and 3 are complete, and every in-app string, toast and activity line follows the language picker.
 
 ## Native protocol (prototype)
 

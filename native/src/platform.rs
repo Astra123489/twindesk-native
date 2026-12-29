@@ -3,6 +3,10 @@
 use std::net::UdpSocket;
 use std::time::Instant;
 
+#[cfg(windows)]
+#[path = "platform_dxgi.rs"]
+pub mod dxgi;
+
 pub struct MemInfo {
     pub working_set: u64,
     pub private_bytes: u64,
@@ -42,6 +46,7 @@ pub fn local_ip() -> String {
     "127.0.0.1".into()
 }
 
+#[derive(Clone)]
 pub struct Capture {
     pub width: u32,
     pub height: u32,
@@ -53,8 +58,33 @@ pub struct Capture {
     pub monitors: i32,
 }
 
+/// Which capture backend produced the last frame ("DXGI" GPU duplication or "GDI" BitBlt).
+pub fn capture_backend() -> &'static str {
+    #[cfg(windows)]
+    {
+        dxgi::backend_name()
+    }
+    #[cfg(not(windows))]
+    {
+        "GDI"
+    }
+}
+
 #[cfg(windows)]
 pub fn capture_primary_monitor() -> Result<Capture, String> {
+    match dxgi::capture() {
+        Ok(c) => return Ok(c),
+        Err(_) => {}
+    }
+    let r = capture_gdi();
+    if r.is_ok() {
+        dxgi::note_gdi();
+    }
+    r
+}
+
+#[cfg(windows)]
+fn capture_gdi() -> Result<Capture, String> {
     use std::mem::{size_of, zeroed};
     use std::ptr::null_mut;
     use windows_sys::Win32::Graphics::Gdi::*;

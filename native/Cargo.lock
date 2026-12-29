@@ -3792,7 +3792,7 @@ dependencies = [
 
 [[package]]
 name = "twindesk-native"
-version = "0.101.0"
+version = "0.102.0"
 dependencies = [
  "arboard",
  "audiopus",
@@ -3814,6 +3814,7 @@ dependencies = [
  "serde_json",
  "tray-icon",
  "wasapi",
+ "windows",
  "windows-sys 0.60.2",
  "zip",
 ]

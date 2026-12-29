@@ -421,6 +421,8 @@ impl TwinDeskApp {
                     std::thread::sleep(Duration::from_millis(if use_h264 { 100 } else { 900 }));
                     if !flag.load(Ordering::Relaxed) || net2.active().is_none() {
                         enc = None;
+                        #[cfg(windows)]
+                        platform::dxgi::release();
                         continue;
                     }
                     let Ok(cap) = platform::capture_primary_monitor() else { continue };
