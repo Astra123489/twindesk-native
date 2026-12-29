@@ -28,6 +28,8 @@ impl TwinDeskApp {
         let mut want_apps = false;
         let mut launch_pkg: Option<String> = None;
         let mut stop_pkg: Option<String> = None;
+        let mut uninstall_pkg: Option<String> = None;
+        let mut cancel_uninstall = false;
         let mut open_link = false;
         let mut ask_reboot = false;
         let mut do_reboot = false;
@@ -281,6 +283,12 @@ impl TwinDeskApp {
                                 ui.horizontal(|ui| {
                                     ui.label(RichText::new(pkg.clone()).size(12.0).color(p.text).monospace());
                                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                        if self.phone_uninstall_confirm.as_deref() == Some(pkg.as_str()) {
+                                            if theme::small_button(ui, &p, "Confirm uninstall").clicked() { uninstall_pkg = Some(pkg.clone()); }
+                                            if theme::small_button(ui, &p, "Cancel").clicked() { cancel_uninstall = true; }
+                                        } else {
+                                            if theme::small_button(ui, &p, "Uninstall").on_hover_text("Uninstall this app from the phone (asks for confirmation first)").clicked() { uninstall_pkg = Some(pkg.clone()); }
+                                        }
                                         if theme::small_button(ui, &p, "Stop").on_hover_text("Force-stop this app on the phone").clicked() { stop_pkg = Some(pkg.clone()); }
                                         if theme::small_button(ui, &p, "Open").clicked() { launch_pkg = Some(pkg.clone()); }
                                     });
@@ -503,6 +511,28 @@ impl TwinDeskApp {
                         self.phone_apps_msg = Some((false, e));
                     }
                 }
+            }
+        }
+        if cancel_uninstall {
+            self.phone_uninstall_confirm = None;
+        } else if let Some(pkg) = uninstall_pkg {
+            if self.phone_uninstall_confirm.as_deref() == Some(pkg.as_str()) {
+                // Second click: confirmed.
+                self.phone_uninstall_confirm = None;
+                if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
+                    match adb::uninstall_app(pb, serial, &pkg) {
+                        Ok(msg) => {
+                            self.phone_apps.retain(|x| x != &pkg);
+                            self.phone_apps_msg = Some((true, format!("Uninstalled {pkg} ({msg})")));
+                            self.data.push_activity("phone", format!("Uninstalled {pkg} from the phone"));
+                            self.save();
+                        }
+                        Err(e) => self.phone_apps_msg = Some((false, e)),
+                    }
+                }
+            } else {
+                // First click: ask for confirmation.
+                self.phone_uninstall_confirm = Some(pkg);
             }
         }
         if let Some(pkg) = stop_pkg {

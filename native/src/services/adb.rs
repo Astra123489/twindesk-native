@@ -512,6 +512,22 @@ pub fn valid_url(url: &str) -> bool {
         && !u.chars().any(|c| c.is_whitespace() || c.is_control())
 }
 
+/// Uninstall an app from the phone (adb uninstall). Package name is validated first.
+pub fn uninstall_app(adb: &Path, serial: &str, pkg: &str) -> Result<String, String> {
+    if !valid_package(pkg) {
+        return Err(format!("Not a valid package name: {pkg}"));
+    }
+    let out = Command::new(adb).args(["-s", serial, "uninstall", pkg]).output().map_err(|e| format!("adb could not run: {e}"))?;
+    let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)).trim().to_string();
+    if out.status.success() && text.to_lowercase().contains("success") {
+        Ok(if text.is_empty() { "Uninstalled".into() } else { text })
+    } else if text.to_lowercase().contains("failure") || !out.status.success() {
+        Err(if text.is_empty() { "adb uninstall failed".into() } else { text })
+    } else {
+        Ok(text)
+    }
+}
+
 /// Reboot the phone (adb reboot). The device disconnects for a minute or two.
 pub fn reboot(adb: &Path, serial: &str) -> Result<String, String> {
     shell(adb, serial, "reboot")
@@ -616,6 +632,7 @@ mod tests {
         assert!(!valid_url(""));
         // force_stop validates before touching adb, so a bogus package fails without spawning anything.
         assert!(force_stop(Path::new("adb-does-not-exist"), "S", "bad pkg; rm -rf /").unwrap_err().contains("Not a valid package"));
+        assert!(uninstall_app(Path::new("adb-does-not-exist"), "S", "nodot").unwrap_err().contains("Not a valid package"));
         assert!(launch_app(Path::new("adb-does-not-exist"), "S", "nodot").is_err());
     }
 

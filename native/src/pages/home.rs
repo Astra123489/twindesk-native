@@ -297,6 +297,9 @@ impl TwinDeskApp {
                 if theme::button(ui, &p, "Open Local API", false, false).clicked() {
                     self.page = Page::Api;
                 }
+                if theme::button(ui, &p, "Open Keyboard", false, false).clicked() {
+                    self.page = Page::Keyboard;
+                }
             });
         });
     }

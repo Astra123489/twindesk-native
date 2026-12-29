@@ -5,7 +5,7 @@ use eframe::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Stroke, 
 
 const PHASES: &[(&str, u32, f32, &str, &str)] = &[
     ("Phase 0 — Inventory & baseline", 10, 100.0, "done", "Repo cloned, 46 pages / 3,319 UI strings extracted, Electron baseline measured (895.6 MB WS / 452.3 MB private, 8 processes)."),
-    ("Phase 1 — Vault & native core", 25, 100.0, "done", "Vault complete (85 notes + canvas + Progress card). Native Rust/egui core v0.51.0 built, tested (91 tests), zero warnings, benchmarked at 74.4 MB WS / 84.2 MB private, 1 process."),
+    ("Phase 1 — Vault & native core", 25, 100.0, "done", "Vault complete (85 notes + canvas + Progress card). Native Rust/egui core v0.52.0 built, tested (91 tests), zero warnings, benchmarked at 74.4 MB WS / 84.2 MB private, 1 process."),
     ("Phase 2 — Desktop polish & background service", 10, 96.0, "in progress", "Theme, accent, UI scale (90–150%), tray, close-to-tray, autostart, clipboard filters/limits, Home deck customization, OS toast toggle, settings persistence, Settings → Maintenance (clear logs/history, reset Home/routing, copy profile summary, backup & restore profile, restart as administrator), navigation, page titles, page subtitles, Settings section titles, Home card headings and Keyboard, Cursor & Input and Deck page labels in all 18 upstream languages, update-check + download + Ed25519 signing + auto-install, release packager and per-user installer script work. Translating the remaining in-page labels on the other pages remains."),
     ("Phase 3 — Desktop feature parity", 20, 97.0, "in progress", "Clipboard text + live images with replayable history, filters, DPAPI encryption at rest, chunked files, Send folder, two-way Drive sync with auto-sync + conflict copies + .trash tombstones, Shared folders, Flick quick-send + animation, Windows toasts, quiet hours, OTP code copy, experimental phone notification mirroring over ADB (dumpsys parser), Drop, Home deck, expanded Device Overview and Diagnostics. OS edge-throw Flick remains."),
     ("Phase 4 — Screen, input & ReZume", 15, 98.0, "in progress", "TLS, remote screen preview (~1 fps PNG over TLS), remote mouse control (click, drag, hover move, wheel) and keyboard (typed text, keys, combos), Cursor & Input and Keyboard pages, ReZume handoff + auto-offer for links and files, peer remote commands and SSH via OpenSSH with an SSH setup helper work. H.264/H.265, tdv2 UDP lane, virtual display, UI Automation tab detection and phone mirroring remain."),
@@ -24,7 +24,7 @@ impl TwinDeskApp {
             ui.horizontal(|ui| {
                 ui.label(RichText::new("MIGRATION PROGRESS").size(10.5).color(p.faint).strong());
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    theme::badge(ui, &p, "v0.51.0 · NATIVE CORE", p.accent);
+                    theme::badge(ui, &p, "v0.52.0 · NATIVE CORE", p.accent);
                 });
             });
             ui.label(theme::strong(format!("{overall:.0}% migrated"), 28.0, p.text));
