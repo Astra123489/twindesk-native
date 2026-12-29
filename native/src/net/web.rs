@@ -29,6 +29,8 @@ pub struct WebShared {
     pub uploads: u64,
     pub downloads: u64,
     pub port: u16,
+    /// Last request time (ms) per accepted token (primary token or a named browser token).
+    pub last_used: std::collections::HashMap<String, i64>,
 }
 
 #[derive(Clone)]
@@ -46,6 +48,7 @@ impl WebHandle {
     #[allow(dead_code)]
     pub fn enabled(&self) -> bool { self.shared.lock().unwrap().enabled }
     pub fn requests(&self) -> u64 { self.shared.lock().unwrap().requests }
+    pub fn last_used(&self) -> std::collections::HashMap<String, i64> { self.shared.lock().unwrap().last_used.clone() }
     pub fn update(&self, name: &str, peer: &str, clipboard: usize, transfers_done: usize, activity: Vec<String>, clip_preview: Vec<String>, received_dir: std::path::PathBuf, received_files: Vec<(String, u64)>) {
         let mut s = self.shared.lock().unwrap();
         s.name = name.to_string();
@@ -152,6 +155,9 @@ fn handle_client<S: Read + Write>(shared: Arc<Mutex<WebShared>>, mut stream: S, 
     }
     body.truncate(content_length);
     let body_text = String::from_utf8_lossy(&body).to_string();
+    if let Some(tok) = matched_token(&shared, &query) {
+        shared.lock().unwrap().last_used.insert(tok, crate::model::now_ms());
+    }
     if method == "POST" && token_role(&shared, &query) == Some(true) {
         let body = "{\"ok\":false,\"error\":\"This browser token is read-only\"}";
         let resp = format!("HTTP/1.1 403 Forbidden\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\r\n{body}", body.len());
@@ -437,6 +443,19 @@ fn serve_file(shared: &Arc<Mutex<WebShared>>, path: &str, query: &str) -> Option
     Some(head)
 }
 
+/// The token from the query string that is accepted (primary token or a named browser token).
+pub fn matched_token(shared: &Arc<Mutex<WebShared>>, query: &str) -> Option<String> {
+    let s = shared.lock().unwrap();
+    for kv in query.split('&') {
+        if let Some(tok) = kv.strip_prefix("k=") {
+            if s.token.is_empty() || tok == s.token || s.valid_tokens.iter().any(|t| t == tok) {
+                return Some(tok.to_string());
+            }
+        }
+    }
+    None
+}
+
 fn token_ok(shared: &Arc<Mutex<WebShared>>, query: &str) -> bool {
     let s = shared.lock().unwrap();
     if s.token.is_empty() { return true; }
@@ -469,6 +488,11 @@ pub fn build_response(shared: &Arc<Mutex<WebShared>>, method: &str, path: &str, 
         return ("403 Forbidden", "application/json; charset=utf-8", "{\"ok\":false,\"error\":\"This browser token is read-only\"}".to_string());
     }
     let token_ok_now = token_ok(shared, query);
+    if token_ok_now && path != "/favicon.ico" {
+        if let Some(tok) = matched_token(shared, query) {
+            shared.lock().unwrap().last_used.insert(tok, crate::model::now_ms());
+        }
+    }
     {
         let mut s = shared.lock().unwrap();
         if !s.enabled && path != "/favicon.ico" {
@@ -590,7 +614,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("tdn-web-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let _ = std::fs::write(dir.join("hello file.txt"), b"hi from received");
-        Arc::new(Mutex::new(WebShared { enabled, token: "tok".into(), valid_tokens: Vec::new(), read_only_tokens: Vec::new(), name: "PC".into(), peer: "Laptop".into(), clipboard: 3, transfers_done: 2, clip_preview: vec!["hello".into()], received_dir: dir, received_files: vec![("hello file.txt".into(), 16)], activity: vec!["Connected".into()], requests: 0, drops: 0, clips: 0, uploads: 0, downloads: 0, port: 47810 }))
+        Arc::new(Mutex::new(WebShared { enabled, token: "tok".into(), valid_tokens: Vec::new(), read_only_tokens: Vec::new(), name: "PC".into(), peer: "Laptop".into(), clipboard: 3, transfers_done: 2, clip_preview: vec!["hello".into()], received_dir: dir, received_files: vec![("hello file.txt".into(), 16)], activity: vec!["Connected".into()], requests: 0, drops: 0, clips: 0, uploads: 0, downloads: 0, port: 47810, last_used: std::collections::HashMap::new() }))
     }
 
     #[test]
@@ -685,6 +709,25 @@ mod tests {
         assert!(page.contains("Remote control") && page.contains("/api/input") && page.contains("rcClick"));
         assert!(page.contains("Touchpad") && page.contains("padPos") && page.contains("contextmenu"));
         assert!(page.contains("livechk") && page.contains("setInterval") && page.contains("Live view"));
+    }
+
+    #[test]
+    fn records_last_used_per_token() {
+        let sh = snap(true);
+        {
+            let mut st = sh.lock().unwrap();
+            st.valid_tokens = vec!["phone".into()];
+        }
+        let _ = build_response(&sh, "GET", "/api/status", "k=phone", "");
+        let _ = build_response(&sh, "GET", "/api/health", "k=tok", "");
+        // Invalid tokens are not recorded.
+        let _ = build_response(&sh, "GET", "/api/status", "k=wrong", "");
+        let used = sh.lock().unwrap().last_used.clone();
+        assert!(used.contains_key("phone"));
+        assert!(used.contains_key("tok"));
+        assert!(!used.contains_key("wrong"));
+        assert_eq!(matched_token(&sh, "k=phone"), Some("phone".to_string()));
+        assert_eq!(matched_token(&sh, "k=wrong"), None);
     }
 
     #[test]

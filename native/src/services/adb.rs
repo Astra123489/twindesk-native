@@ -512,6 +512,11 @@ pub fn valid_url(url: &str) -> bool {
         && !u.chars().any(|c| c.is_whitespace() || c.is_control())
 }
 
+/// Reboot the phone (adb reboot). The device disconnects for a minute or two.
+pub fn reboot(adb: &Path, serial: &str) -> Result<String, String> {
+    shell(adb, serial, "reboot")
+}
+
 /// Open a link in the phone's default browser (am start VIEW with the URL shell-quoted).
 pub fn open_url(adb: &Path, serial: &str, url: &str) -> Result<String, String> {
     let u = url.trim();

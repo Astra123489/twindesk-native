@@ -29,6 +29,9 @@ impl TwinDeskApp {
         let mut launch_pkg: Option<String> = None;
         let mut stop_pkg: Option<String> = None;
         let mut open_link = false;
+        let mut ask_reboot = false;
+        let mut do_reboot = false;
+        let mut cancel_reboot = false;
         let mut quick_settings = false;
         let mut copy_info = false;
         let mut select: Option<String> = None;
@@ -236,6 +239,10 @@ impl TwinDeskApp {
                         if theme::button(ui, &p, "Open Settings", false, false).clicked() { quick_settings = true; }
                         if theme::button(ui, &p, "Mirror (scrcpy)", false, false).on_hover_text("Launch an installed scrcpy for live H.264 mirroring of this device (separate window). scrcpy is not bundled; install it or set TDN_SCRCPY.").clicked() { want_scrcpy = true; }
                         if theme::button(ui, &p, "Apps", false, false).on_hover_text("List user-installed apps over ADB and open one on the phone").clicked() { want_apps = true; }
+                        if self.phone_reboot_confirm {
+                            if theme::button(ui, &p, "Confirm reboot", false, true).on_hover_text("Reboot the phone now (adb reboot)").clicked() { do_reboot = true; }
+                            if theme::small_button(ui, &p, "Cancel").clicked() { cancel_reboot = true; }
+                        } else if theme::button(ui, &p, "Reboot…", false, false).on_hover_text("Reboot the selected phone (adb reboot) — the device disconnects for a minute or two").clicked() { ask_reboot = true; }
                     });
                 }
             });
@@ -461,6 +468,21 @@ impl TwinDeskApp {
                     Ok(exe) => {
                         self.adb_msg = Some((true, format!("Started {} for {serial}", exe.display())));
                         self.data.push_activity("phone", format!("Launched scrcpy mirror for {serial}"));
+                        self.save();
+                    }
+                    Err(e) => self.adb_msg = Some((false, e)),
+                }
+            }
+        }
+        if ask_reboot { self.phone_reboot_confirm = true; }
+        if cancel_reboot { self.phone_reboot_confirm = false; }
+        if do_reboot {
+            self.phone_reboot_confirm = false;
+            if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
+                match adb::reboot(pb, serial) {
+                    Ok(_) => {
+                        self.adb_msg = Some((true, format!("Reboot sent to {serial} — it will reconnect in a minute or two")));
+                        self.data.push_activity("phone", format!("Rebooted phone {serial}"));
                         self.save();
                     }
                     Err(e) => self.adb_msg = Some((false, e)),

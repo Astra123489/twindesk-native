@@ -15,6 +15,7 @@ impl TwinDeskApp {
         let token = self.data.settings.web_token.clone();
         let url = format!("{scheme}://{}:{}?k={}", self.last_ip, port, token);
         let requests = self.web.as_ref().map(|w| w.requests()).unwrap_or(0);
+        let last_used = self.web.as_ref().map(|w| w.last_used()).unwrap_or_default();
         let active = self.net.active();
         let mut copy_url = false;
         let mut open_browser = false;
@@ -57,6 +58,7 @@ impl TwinDeskApp {
                     ui.vertical(|ui| {
                         ui.label(RichText::new("ADDRESS ON THIS NETWORK").size(10.5).color(p.faint).strong());
                         ui.label(RichText::new(url.clone()).size(20.0).color(p.text).strong().monospace());
+                        ui.label(RichText::new(format!("Primary token {}", last_used.get(&token).map(|t| format!("last used {}", fmt_ago(*t))).unwrap_or_else(|| "never used".to_string()))).size(11.0).color(p.faint));
                     });
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if theme::button(ui, &p, "Open in browser", true, false).clicked() { open_browser = true; }
@@ -100,7 +102,7 @@ impl TwinDeskApp {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("◍").size(13.0).color(p.accent));
                     ui.label(theme::strong(c.name.clone(), 12.5, p.text));
-                    ui.label(RichText::new(format!("{}… · {}", &c.token.chars().take(4).collect::<String>(), fmt_ago(c.created_at))).size(11.0).color(p.faint).monospace());
+                    ui.label(RichText::new(format!("{}… · added {} · {}", &c.token.chars().take(4).collect::<String>(), fmt_ago(c.created_at), last_used.get(&c.token).map(|t| format!("last used {}", fmt_ago(*t))).unwrap_or_else(|| "never used".to_string()))).size(11.0).color(p.faint).monospace());
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if theme::small_button(ui, &p, "Revoke").clicked() { revoke_client = Some(i); }
                         if theme::small_button(ui, &p, if c.read_only { "Allow writes" } else { "Make read-only" }).on_hover_text("Read-only browsers can view the status page, screen snapshot and files but cannot Drop, set the clipboard or upload").clicked() { toggle_readonly = Some(i); }
