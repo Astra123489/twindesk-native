@@ -24,6 +24,7 @@ impl TwinDeskApp {
         let mut swipe: Option<(u32, u32, u32, u32)> = None;
         let mut quick_wake = false;
         let mut quick_unlock = false;
+        let mut want_scrcpy = false;
         let mut quick_settings = false;
         let mut copy_info = false;
         let mut select: Option<String> = None;
@@ -200,7 +201,7 @@ impl TwinDeskApp {
                         for (label, key) in [("Back", 4), ("Home", 3), ("Recent", 187), ("Power", 26)] {
                             if theme::button(ui, &p, label, false, false).clicked() { key_ev = Some(key); }
                         }
-                        ui.label(RichText::new("Uses adb shell input; no scrcpy yet.").size(11.0).color(p.faint));
+                        ui.label(RichText::new("Uses adb shell input; the Mirror (scrcpy) button launches an installed scrcpy for live H.264 mirroring.").size(11.0).color(p.faint));
                     });
                     ui.add_space(4.0);
                     ui.horizontal(|ui| {
@@ -229,6 +230,7 @@ impl TwinDeskApp {
                         if theme::button(ui, &p, "Unlock", false, false).on_hover_text("Wake, swipe up and press menu (works without a PIN/pattern; type your PIN with Type text if needed)").clicked() { quick_unlock = true; }
                         if theme::button(ui, &p, "Screenshot", false, false).clicked() { want_shot = true; }
                         if theme::button(ui, &p, "Open Settings", false, false).clicked() { quick_settings = true; }
+                        if theme::button(ui, &p, "Mirror (scrcpy)", false, false).on_hover_text("Launch an installed scrcpy for live H.264 mirroring of this device (separate window). scrcpy is not bundled; install it or set TDN_SCRCPY.").clicked() { want_scrcpy = true; }
                     });
                 }
             });
@@ -400,6 +402,18 @@ impl TwinDeskApp {
             if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
                 match adb::unlock_phone(pb, serial) {
                     Ok(msg) => self.adb_msg = Some((true, format!("Unlock gesture sent ({msg})"))),
+                    Err(e) => self.adb_msg = Some((false, e)),
+                }
+            }
+        }
+        if want_scrcpy {
+            if let Some(serial) = &self.adb_selected {
+                match crate::services::scrcpy::launch(serial) {
+                    Ok(exe) => {
+                        self.adb_msg = Some((true, format!("Started {} for {serial}", exe.display())));
+                        self.data.push_activity("phone", format!("Launched scrcpy mirror for {serial}"));
+                        self.save();
+                    }
                     Err(e) => self.adb_msg = Some((false, e)),
                 }
             }

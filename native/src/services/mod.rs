@@ -10,6 +10,7 @@ pub mod notify;
 pub mod plugin_store;
 pub mod pointer;
 pub mod rezume;
+pub mod scrcpy;
 pub mod smb;
 pub mod ssh;
 pub mod terminal;
