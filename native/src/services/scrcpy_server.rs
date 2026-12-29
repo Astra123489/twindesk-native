@@ -297,53 +297,100 @@ pub fn start(adb: PathBuf, serial: String, device_screen: (u32, u32), max_size: 
     if !out.status.success() {
         return Err(format!("adb forward failed: {}", String::from_utf8_lossy(&out.stderr).trim()));
     }
-    // 3. Launch the server on the phone.
+    // 3. Launch the server on the phone. stderr is drained by a small thread so the server never
+    //    blocks on a full pipe, and its error text can be reported when startup fails.
     let mut cmd = Command::new(&adb);
     cmd.args(server_shell_args(&serial, scid, max_size, bitrate, max_fps)).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
     hidden(&mut cmd);
-    let child = cmd.spawn().map_err(|e| format!("scrcpy server could not start: {e}"))?;
-    // 4. Connect the video socket (forward tunnel sends a dummy byte, then the device name, then metadata).
-    let mut video = None;
-    let deadline = Instant::now() + Duration::from_secs(8);
-    while Instant::now() < deadline {
-        if let Ok(s) = TcpStream::connect(("127.0.0.1", port)) {
-            video = Some(s);
-            break;
-        }
-        std::thread::sleep(Duration::from_millis(120));
+    let mut child = cmd.spawn().map_err(|e| format!("scrcpy server could not start: {e}"))?;
+    let stderr_text: Arc<Mutex<String>> = Arc::new(Mutex::new(String::new()));
+    if let Some(se) = child.stderr.take() {
+        let buf = stderr_text.clone();
+        let _ = std::thread::Builder::new().name("td-scrcpy-err".into()).spawn(move || {
+            use std::io::BufRead;
+            let reader = std::io::BufReader::new(se);
+            for line in reader.lines().map_while(Result::ok) {
+                let mut guard = buf.lock().unwrap();
+                if guard.len() < 4000 {
+                    guard.push_str(&line);
+                    guard.push('\n');
+                }
+            }
+        });
     }
-    let Some(mut video) = video else {
-        let mut cmd = Command::new(&adb);
-        cmd.args(remove_forward_args(&serial, port));
+    // Any failure from here on must kill the server process and remove the adb forward.
+    let cleanup = |child: &mut Child, adb: &PathBuf, serial: &str, port: u16| {
+        let _ = child.kill();
+        let _ = child.wait();
+        let mut cmd = Command::new(adb);
+        cmd.args(remove_forward_args(serial, port));
         hidden(&mut cmd);
         let _ = cmd.output();
-        return Err("Could not connect to the scrcpy server (is the phone unlocked and USB debugging allowed?)".into());
     };
-    let _ = video.set_nodelay(true);
-    let _ = video.set_read_timeout(Some(Duration::from_secs(10)));
-    let mut dummy = [0u8; 1];
-    read_exact_timeout(&mut video, &mut dummy)?;
-    let mut name_buf = [0u8; 64];
-    read_exact_timeout(&mut video, &mut name_buf)?;
-    let device_name = device_name(&name_buf);
-    let mut meta = [0u8; 12];
-    read_exact_timeout(&mut video, &mut meta)?;
-    let (codec, vw, vh) = parse_video_meta(&meta);
-    if codec != 0x68323634 {
-        let _ = Command::new(&adb).args(remove_forward_args(&serial, port)).output();
-        return Err(format!("scrcpy sent the {} codec ({}×{}); only H.264 is decoded right now", codec_name(codec), vw, vh));
+    let with_stderr = |base: String, buf: &Arc<Mutex<String>>| -> String {
+        let extra = buf.lock().unwrap().trim().to_string();
+        if extra.is_empty() {
+            base
+        } else {
+            format!("{base}\n{}", extra.chars().take(600).collect::<String>())
+        }
+    };
+    // 4. Video socket: connect and read the 1-byte dummy. The server writes it as soon as it
+    //    accepts the video socket, while the device name only comes after the control socket is
+    //    accepted — so the order is: dummy → control socket → device name → codec metadata.
+    //    In forward mode adb accepts the TCP connection even while the server is still starting and
+    //    closes it at once when the abstract socket is not listening yet, so connect + read is retried.
+    let deadline = Instant::now() + Duration::from_secs(12);
+    let mut video: Option<TcpStream> = None;
+    let mut last_err = String::new();
+    while Instant::now() < deadline {
+        match TcpStream::connect(("127.0.0.1", port)) {
+            Ok(mut s) => {
+                let _ = s.set_nodelay(true);
+                let _ = s.set_read_timeout(Some(Duration::from_millis(1500)));
+                let mut dummy = [0u8; 1];
+                match read_exact_timeout(&mut s, &mut dummy) {
+                    Ok(()) => {
+                        video = Some(s);
+                        break;
+                    }
+                    Err(e) => last_err = e,
+                }
+            }
+            Err(e) => last_err = format!("connect: {e}"),
+        }
+        std::thread::sleep(Duration::from_millis(150));
     }
-    // 5. Connect the control socket (second connection, no metadata on it).
+    let Some(mut video) = video else {
+        cleanup(&mut child, &adb, &serial, port);
+        return Err(with_stderr(format!("scrcpy server did not answer on the video socket: {last_err}"), &stderr_text));
+    };
+    // 5. Control socket: accepting it unblocks the server, which then sends the device name.
     let control = match TcpStream::connect(("127.0.0.1", port)) {
         Ok(s) => {
             let _ = s.set_nodelay(true);
-            Some(s)
+            s
         }
         Err(e) => {
-            let _ = Command::new(&adb).args(remove_forward_args(&serial, port)).output();
-            return Err(format!("scrcpy control socket failed: {e}"));
+            cleanup(&mut child, &adb, &serial, port);
+            return Err(with_stderr(format!("scrcpy control socket failed: {e}"), &stderr_text));
         }
     };
+    let _ = video.set_read_timeout(Some(Duration::from_secs(12)));
+    let mut name_buf = [0u8; 64];
+    let mut meta = [0u8; 12];
+    if let Err(e) = read_exact_timeout(&mut video, &mut name_buf).and_then(|_| read_exact_timeout(&mut video, &mut meta)) {
+        cleanup(&mut child, &adb, &serial, port);
+        return Err(with_stderr(format!("scrcpy did not send its device metadata: {e}"), &stderr_text));
+    }
+    let device_name = device_name(&name_buf);
+    let (codec, vw, vh) = parse_video_meta(&meta);
+    if codec != 0x68323634 {
+        cleanup(&mut child, &adb, &serial, port);
+        return Err(with_stderr(format!("scrcpy sent the {} codec ({}×{}); only H.264 is decoded right now", codec_name(codec), vw, vh), &stderr_text));
+    }
+    let control = Some(control);
+    let _ = video.set_read_timeout(None);
     let stop = Arc::new(AtomicBool::new(false));
     let child = Arc::new(Mutex::new(Some(child)));
     let control = Arc::new(Mutex::new(control));
@@ -353,6 +400,7 @@ pub fn start(adb: PathBuf, serial: String, device_screen: (u32, u32), max_size: 
         let child2 = child.clone();
         let adb2 = adb.clone();
         let serial2 = serial.clone();
+        let stderr2 = stderr_text.clone();
         let tx2 = tx.clone();
         let ctx2 = ctx.clone();
         let _ = std::thread::Builder::new().name("td-scrcpy-video".into()).spawn(move || {
@@ -417,6 +465,13 @@ pub fn start(adb: PathBuf, serial: String, device_screen: (u32, u32), max_size: 
             cmd.args(remove_forward_args(&serial2, port));
             hidden(&mut cmd);
             let _ = cmd.output();
+            let error = error.map(|mut e| {
+                let extra = stderr2.lock().unwrap().trim().to_string();
+                if !extra.is_empty() {
+                    e = format!("{e} — {}", extra.chars().take(300).collect::<String>());
+                }
+                e
+            });
             let _ = tx2.send(AppEvent::ScrcpyEnded { error });
             ctx2.request_repaint();
         });
@@ -542,5 +597,88 @@ mod tests {
         // The bundled server must match the version string the client announces.
         assert!(!SERVER_JAR.is_empty() && SERVER_JAR.len() > 10_000);
         assert_eq!(SERVER_VERSION, "2.7");
+    }
+
+    /// Live smoke test against a real USB-debugging device (run with `cargo test -- --ignored --nocapture`).
+    /// Needs a device in `device` state; skipped with a message otherwise.
+    #[test]
+    #[ignore]
+    fn scrcpy_live_device_smoke() {
+        let Some(adb) = crate::services::adb::find_adb() else {
+            eprintln!("SKIP: adb not found");
+            return;
+        };
+        let devs = crate::services::adb::list_devices(&adb).unwrap_or_default();
+        let Some(dev) = devs.into_iter().find(|d| d.state == "device") else {
+            eprintln!("SKIP: no device in 'device' state");
+            return;
+        };
+        eprintln!("device: {} {}", dev.serial, dev.model);
+        let size = crate::services::adb::shell(&adb, &dev.serial, "wm size").ok().and_then(|t| crate::services::phone_stream::parse_wm_size(&t)).unwrap_or((1080, 2400));
+        eprintln!("wm size: {size:?}");
+        let (tx, rx) = std::sync::mpsc::channel();
+        let ctx = egui::Context::default();
+        let t0 = Instant::now();
+        let sess = match start(adb.clone(), dev.serial.clone(), size, 800, 4_000_000, 30, tx, ctx) {
+            Ok(s) => s,
+            Err(e) => panic!("scrcpy start failed: {e}"),
+        };
+        eprintln!("session started in {:?}: device_name={:?} screen={:?}", t0.elapsed(), sess.device_name, sess.screen);
+        let deadline = Instant::now() + Duration::from_secs(25);
+        let mut frames = 0usize;
+        let mut dims = (0usize, 0usize);
+        let mut first_frame: Option<Duration> = None;
+        let mut bytes = 0usize;
+        let mut ended: Option<Option<String>> = None;
+        while Instant::now() < deadline && frames < 12 {
+            match rx.recv_timeout(Duration::from_millis(500)) {
+                Ok(AppEvent::ScrcpyFrame { width, height, rgba }) => {
+                    if first_frame.is_none() {
+                        first_frame = Some(t0.elapsed());
+                    }
+                    dims = (width, height);
+                    bytes += rgba.len();
+                    frames += 1;
+                }
+                Ok(AppEvent::ScrcpyEnded { error }) => {
+                    ended = Some(error);
+                    break;
+                }
+                _ => {}
+            }
+        }
+        eprintln!("frames={frames} dims={dims:?} first_frame_at={first_frame:?} bytes={bytes} ended={ended:?}");
+        // Control socket: tap centre, two-finger pinch out, wheel scroll, typed text, then HOME.
+        let (w, h) = sess.screen;
+        let (cx, cy) = (w as i32 / 2, h as i32 / 2);
+        let mut sent = Vec::new();
+        sent.push(("tap", sess.tap(cx, cy)));
+        sent.push(("down0", sess.touch(TouchAction::Down, 0, cx - 40, cy, 1.0)));
+        sent.push(("down1", sess.touch(TouchAction::Down, 1, cx + 40, cy, 1.0)));
+        for i in 1..=5 {
+            sent.push(("move0", sess.touch(TouchAction::Move, 0, cx - 40 - i * 20, cy, 1.0)));
+            sent.push(("move1", sess.touch(TouchAction::Move, 1, cx + 40 + i * 20, cy, 1.0)));
+            std::thread::sleep(Duration::from_millis(16));
+        }
+        sent.push(("up0", sess.touch(TouchAction::Up, 0, cx - 140, cy, 0.0)));
+        sent.push(("up1", sess.touch(TouchAction::Up, 1, cx + 140, cy, 0.0)));
+        sent.push(("scroll", sess.scroll(cx, cy, 0.0, -1.0)));
+        sent.push(("text", sess.text("td")));
+        sent.push(("home", sess.press_key(3)));
+        std::thread::sleep(Duration::from_millis(900));
+        let mut more = 0usize;
+        while let Ok(ev) = rx.recv_timeout(Duration::from_millis(400)) {
+            if let AppEvent::ScrcpyFrame { .. } = ev {
+                more += 1;
+            }
+        }
+        eprintln!("frames after input: {more}; control results: {sent:?}");
+        sess.stop();
+        drop(sess);
+        assert!(ended.is_none(), "scrcpy ended early: {ended:?}");
+        assert!(frames >= 3, "expected at least 3 frames from scrcpy, got {frames}");
+        assert!(dims.0 >= 64 && dims.1 >= 64, "unexpected frame size {dims:?}");
+        assert!(sent.iter().all(|(_, ok)| *ok), "a control message failed: {sent:?}");
+        eprintln!("scrcpy live smoke OK");
     }
 }

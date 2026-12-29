@@ -347,4 +347,48 @@ mod tests {
         s.clear();
         assert!(sp.flush().is_some());
     }
+
+    /// Live smoke test of the screenrecord stream against a real device (`cargo test -- --ignored --nocapture`).
+    #[test]
+    #[ignore]
+    fn phone_stream_live_device_smoke() {
+        let Some(adb) = crate::services::adb::find_adb() else {
+            eprintln!("SKIP: adb not found");
+            return;
+        };
+        let devs = crate::services::adb::list_devices(&adb).unwrap_or_default();
+        let Some(dev) = devs.into_iter().find(|d| d.state == "device") else {
+            eprintln!("SKIP: no device in 'device' state");
+            return;
+        };
+        let size = crate::services::adb::shell(&adb, &dev.serial, "wm size").ok().and_then(|t| parse_wm_size(&t)).unwrap_or((1080, 2400));
+        eprintln!("device {} wm size {size:?} -> stream size {:?}", dev.serial, stream_size(size.0, size.1, 800));
+        let (tx, rx) = std::sync::mpsc::channel();
+        let ctx = egui::Context::default();
+        let t0 = std::time::Instant::now();
+        let stream = start(adb, dev.serial.clone(), size, 4_000_000, tx, ctx);
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+        let mut frames = 0usize;
+        let mut dims = (0usize, 0usize);
+        let mut first: Option<std::time::Duration> = None;
+        while std::time::Instant::now() < deadline && frames < 4 {
+            match rx.recv_timeout(std::time::Duration::from_millis(500)) {
+                Ok(crate::events::AppEvent::PhoneStreamFrame { width, height, rgba }) => {
+                    if first.is_none() {
+                        first = Some(t0.elapsed());
+                    }
+                    dims = (width, height);
+                    assert_eq!(rgba.len(), width * height * 4);
+                    frames += 1;
+                }
+                Ok(crate::events::AppEvent::PhoneStreamEnded { error }) => panic!("stream ended early: {error:?}"),
+                _ => {}
+            }
+        }
+        eprintln!("phone stream frames={frames} dims={dims:?} first_frame_at={first:?}");
+        stream.stop();
+        drop(stream);
+        assert!(frames >= 1, "expected at least one frame from screenrecord, got {frames}");
+        assert!(dims.0 >= 16 && dims.1 >= 16);
+    }
 }

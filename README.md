@@ -32,7 +32,7 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 
 PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `reports/native_benchmark.md` and `TwinDesk-Vault/05 Benchmarks/RAM Reduction Estimate.md`.
 
-## What the native app does today (v0.88.0)
+## What the native app does today (v0.88.1)
 
 **Working / partial (44 feature areas of 46 catalogued pages — every catalogued page now has a native page):**
 - **Home** — dashboard with a customizable card deck (reorder / hide / show, Ctrl+E), quick actions, paired/nearby peers, live memory comparison
@@ -44,7 +44,7 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 - **Phone (ADB groundwork)** — finds adb, lists USB/wireless Android devices, pairs with a code, connects by `ip:port`, reads model/Android/battery, captures snapshots + an opt-in live ~1 fps preview, browses phone files, pulls/upload files, deletes with confirmation, creates folders, renames entries, sends a computer folder into the phone, sends taps, swipes, Back/Home/Recent/Power keys and typed text, installs APK files; page labels in all 18 languages
 - **Photos** — browse phone photos and videos over ADB, preview images as thumbnails, Copy to PC, Copy all new (skips what Received already has); page labels in all 18 languages
 - **Phone Apps** — list, search, launch, force-stop and uninstall phone packages, open the phone in a scrcpy window; page labels in all 18 languages
-- **Mirroring** — **scrcpy server protocol v2.7** (bundled server jar, Apache-2.0): hardware-encoded H.264 from the phone, real touch drag (mouse or finger) and two-finger pinch on the picture, wheel scroll, lower latency; **in-app H.264 stream** via Android's built-in `screenrecord` as a no-push fallback (up to 800 px, ~4 Mb/s, auto-restarts every 3 minutes); plus the ~1 fps snapshot preview with keys, swipes and typed text and an external scrcpy window; page labels in all 18 languages
+- **Mirroring** — **scrcpy server protocol v2.7** (bundled server jar, Apache-2.0; no app needed on the phone — the server is pushed to `/data/local/tmp` over ADB): hardware-encoded H.264 from the phone, real touch drag (mouse or finger) and two-finger pinch on the picture, wheel scroll, lower latency — verified live on a Xiaomi Pad 6 (Android 14, 1800×2880): session in 0.8 s, first frame 0.9 s, 800×504 stream, pinch/scroll/text/HOME all accepted; **in-app H.264 stream** via Android's built-in `screenrecord` as a no-push fallback (up to 800 px, ~4 Mb/s, auto-restarts every 3 minutes); plus the ~1 fps snapshot preview with keys, swipes and typed text and an external scrcpy window; page labels in all 18 languages
 - **Start Apps** — every Start menu shortcut on this computer (all-users + per-user), live search, Open and Show in folder; page labels in all 18 languages
 - **Mount** — mirror a phone folder (default `/sdcard/DCIM/Camera/`) into a folder on this computer over ADB (per-file pull that overwrites earlier copies) and map/unmap a drive letter to the copy with `subst`; the badge reads the live mapping; page labels in all 18 languages
 - **Messages** — open the phone's SMS app with number and text prefilled (`am start SENDTO`), read the phone's messages over ADB as **conversations** (newest-first thread list, open a thread to read it in order, reply from the thread box; clear notice when Android denies access) and jump to Drop for computer-to-computer messages; page labels in all 18 languages
