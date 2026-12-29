@@ -64,6 +64,7 @@ pub enum Wire {
     RemoteInput { kind: String, x: f32, y: f32, value: String },
     Rezume { kind: String, value: String, title: String },
     Notify { kind: String, title: String, body: String },
+    Pointer { x: f32, y: f32 },
     DriveManifest { entries: Vec<DriveEntry>, reply: bool },
     DriveRequest { path: String },
     DriveFileStart { path: String, size: u64, mtime: u64 },
@@ -448,6 +449,11 @@ impl NetHandle {
 
     pub fn send_drop(&self, text: &str) -> bool {
         self.ctx.send_wire_all(&Wire::Drop { text: text.to_string() }).is_ok()
+    }
+
+    /// Broadcast this computer's normalised cursor position to every connected peer (pointer map).
+    pub fn send_pointer(&self, x: f32, y: f32) -> bool {
+        self.ctx.send_wire_all(&Wire::Pointer { x: x.clamp(0.0, 1.0), y: y.clamp(0.0, 1.0) }).is_ok()
     }
 
     /// Share a notification with every connected peer (one notification pool across the mesh).
@@ -866,6 +872,10 @@ fn read_loop(c: Arc<Ctx>, stream: Arc<Mutex<tls::ConnStream>>, peer_id: String) 
                     crate::platform::inject_remote_input(&kind, x, y, &value);
                 }
             }
+            Wire::Pointer { x, y } => {
+                let from = c.shared.lock().unwrap().actives.iter().find(|a| a.id == peer_id).map(|a| a.name.clone()).unwrap_or_else(|| "peer".into());
+                c.emit(NetEvent::PointerReceived { from, x, y });
+            }
             Wire::Notify { kind, title, body } => {
                 let from = c.shared.lock().unwrap().actives.iter().find(|a| a.id == peer_id).map(|a| a.name.clone()).unwrap_or_else(|| "peer".into());
                 c.emit(NetEvent::NotifyReceived { from, kind, title, body });
@@ -1196,6 +1206,7 @@ mod tests {
             Wire::RemoteInput { kind: "click_left".into(), x: 0.5, y: 0.5, value: String::new() },
             Wire::Rezume { kind: "link".into(), value: "https://example.com".into(), title: "Example".into() },
             Wire::Notify { kind: "info".into(), title: "Hello".into(), body: "World".into() },
+            Wire::Pointer { x: 0.25, y: 0.75 },
             Wire::DriveManifest { entries: vec![DriveEntry { path: "a.txt".into(), size: 1, mtime: 2, deleted: false }], reply: false },
             Wire::DriveRequest { path: "a.txt".into() },
             Wire::DriveFileStart { path: "a.txt".into(), size: 1, mtime: 2 },
@@ -1300,6 +1311,16 @@ mod tests {
                 assert_eq!(title, "Example tab");
             }
             other => panic!("no rezume offer: {other:?}"),
+        }
+
+        // Pointer map: B shares its cursor position; A receives the sender name and coordinates.
+        assert!(b.send_pointer(0.25, 0.75));
+        match wait_for(&rx_a, 5, |e| matches!(e, NetEvent::PointerReceived { .. })) {
+            Some(NetEvent::PointerReceived { from, x, y }) => {
+                assert_eq!(from, "Computer B");
+                assert!((x - 0.25).abs() < 0.001 && (y - 0.75).abs() < 0.001);
+            }
+            other => panic!("no pointer position: {other:?}"),
         }
 
         // Mesh notification pool: B shares a notification; A receives it with the sender name.

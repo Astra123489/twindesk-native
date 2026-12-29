@@ -96,6 +96,9 @@ pub struct Settings {
     pub os_toasts: bool,
     #[serde(default = "d_true")]
     pub notify_mesh: bool,
+    /// Broadcast this computer's cursor position to connected peers (pointer map).
+    #[serde(default)]
+    pub share_pointer: bool,
     #[serde(default)]
     pub quiet_hours_enabled: bool,
     #[serde(default = "d_quiet_start")]
@@ -203,6 +206,7 @@ impl Default for Settings {
             flick_auto_send: false,
             os_toasts: true,
             notify_mesh: true,
+            share_pointer: false,
             quiet_hours_enabled: false,
             quiet_start: 22,
             quiet_end: 7,

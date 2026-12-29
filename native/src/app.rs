@@ -112,6 +112,7 @@ pub struct TwinDeskApp {
     pub(crate) remote_move_at: Option<Instant>,
     pub(crate) ssh_status: Option<crate::services::ssh::SshStatus>,
     pub(crate) ssh_msg: Option<(bool, String)>,
+    pub(crate) peer_pointers: std::collections::HashMap<String, (f32, f32, Instant)>,
     pub(crate) adb_devices: Vec<crate::services::adb::AdbDevice>,
     pub(crate) adb_msg: Option<(bool, String)>,
     pub(crate) adb_path: Option<std::path::PathBuf>,
@@ -274,7 +275,7 @@ impl TwinDeskApp {
             palette_open: false, palette_query: String::new(), palette_focus: false,
             explore_query: String::new(), explore_status: "all".into(), toast: None, show_licenses: false,
             home_edit: false, term_remote: false, term_ssh: false, term_pending_remote: None, flick_anim: None,
-            remote_control: false, remote_text: String::new(), remote_move_at: None, ssh_status: None, ssh_msg: None,
+            remote_control: false, remote_text: String::new(), remote_move_at: None, ssh_status: None, ssh_msg: None, peer_pointers: std::collections::HashMap::new(),
             adb_devices: Vec::new(), adb_msg: None, adb_path, phone_addr: String::new(),
             phone_pair_addr: String::new(), phone_pair_code: String::new(), phone_type_text: String::new(), clip_query: String::new(), notif_unread_only: false, drop_query: String::new(), drive_trash_confirm: false, notif_query: String::new(), notif_source: String::new(), web_client_name: String::new(), target_peer: None, update_check: None, update_running: false, update_auto_done: false, update_download: None, update_downloading: false, confirm_install_update: false,
             adb_selected: None, adb_info: Vec::new(), phone_tex: None, phone_tex_info: None,
@@ -800,6 +801,10 @@ impl TwinDeskApp {
                     self.data.push_activity("warn", format!("Drive transfer incomplete: {path}"));
                     self.save();
                 }
+            }
+            NetEvent::PointerReceived { from, x, y } => {
+                self.peer_pointers.insert(from, (x, y, Instant::now()));
+                self.peer_pointers.retain(|_, (_, _, t)| t.elapsed() < Duration::from_secs(30));
             }
             NetEvent::NotifyReceived { from, kind, title, body } => {
                 if self.data.settings.notifications_enabled {
@@ -1449,6 +1454,11 @@ impl eframe::App for TwinDeskApp {
             }
             if let Some(a) = &self.api {
                 a.update(self.build_api_snapshot());
+            }
+            if self.data.settings.share_pointer && self.connected() {
+                if let Some((x, y)) = platform::cursor_pos_norm() {
+                    self.net.send_pointer(x, y);
+                }
             }
             if !self.update_auto_done && self.data.settings.update_auto_check && !self.data.settings.update_url.trim().is_empty() {
                 self.update_auto_done = true;

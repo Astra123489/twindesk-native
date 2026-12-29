@@ -150,6 +150,64 @@ impl TwinDeskApp {
             ui.add_space(12.0);
         }
 
+        if !actives.is_empty() {
+            theme::card_frame(&p).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.horizontal(|ui| {
+                    ui.vertical(|ui| {
+                        theme::section_title(ui, &p, "Pointer map", Some("Where each connected computer's cursor is right now, normalised over its primary screen. Positions are shared only while Share pointer position is on; pointer handoff at screen edges is still planned."));
+                    });
+                    ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                        let mut sp = self.data.settings.share_pointer;
+                        if theme::toggle(ui, &p, &mut sp, true) {
+                            self.data.settings.share_pointer = sp;
+                            self.data.push_activity("multi", if sp { "Pointer position sharing on" } else { "Pointer position sharing off" });
+                            self.save();
+                        }
+                        ui.label(RichText::new("Share pointer position").size(12.5).color(p.text));
+                    });
+                });
+                ui.add_space(6.0);
+                let map_w = (ui.available_width() - 4.0).min(760.0);
+                let map_h = (map_w * 9.0 / 16.0).max(170.0);
+                let own = crate::platform::cursor_pos_norm();
+                let peers: Vec<(String, f32, f32, u64)> = self.peer_pointers.iter().map(|(n, (x, y, t))| (n.clone(), *x, *y, t.elapsed().as_secs())).collect();
+                let mut peers = peers;
+                peers.sort_by(|a, b| a.0.cmp(&b.0));
+                egui::Frame::new().fill(p.inset).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(1)).show(ui, |ui| {
+                    let (rect, _) = ui.allocate_exact_size(egui::vec2(map_w - 2.0, map_h - 2.0), egui::Sense::hover());
+                    let painter = ui.painter();
+                    for i in 1..4 {
+                        let x = rect.left() + rect.width() * i as f32 / 4.0;
+                        painter.line_segment([egui::pos2(x, rect.top()), egui::pos2(x, rect.bottom())], Stroke::new(1.0, p.border));
+                        let y = rect.top() + rect.height() * i as f32 / 4.0;
+                        painter.line_segment([egui::pos2(rect.left(), y), egui::pos2(rect.right(), y)], Stroke::new(1.0, p.border));
+                    }
+                    let to_pos = |x: f32, y: f32| egui::pos2(rect.left() + x.clamp(0.0, 1.0) * rect.width(), rect.top() + y.clamp(0.0, 1.0) * rect.height());
+                    if let Some((x, y)) = own {
+                        let pos = to_pos(x, y);
+                        painter.circle_filled(pos, 6.0, p.accent);
+                        painter.text(pos + egui::vec2(10.0, -8.0), egui::Align2::LEFT_CENTER, "This PC", egui::FontId::proportional(11.0), p.text);
+                    }
+                    let cols = [Color32::from_rgb(0x30, 0xd1, 0x58), Color32::from_rgb(0xff, 0x9f, 0x0a), Color32::from_rgb(0xbf, 0x5a, 0xf2), Color32::from_rgb(0xff, 0x45, 0x3a)];
+                    for (i, (name, x, y, age)) in peers.iter().enumerate() {
+                        let pos = to_pos(*x, *y);
+                        let col = cols[i % cols.len()];
+                        if *age <= 15 {
+                            painter.circle_filled(pos, 6.0, col);
+                            painter.text(pos + egui::vec2(10.0, -8.0), egui::Align2::LEFT_CENTER, format!("{} ({}s)", name, age), egui::FontId::proportional(11.0), p.text);
+                        } else {
+                            painter.circle_stroke(pos, 5.0, Stroke::new(1.0, p.faint));
+                            painter.text(pos + egui::vec2(10.0, -8.0), egui::Align2::LEFT_CENTER, format!("{} (stale)", name), egui::FontId::proportional(11.0), p.faint);
+                        }
+                    }
+                });
+                ui.add_space(4.0);
+                ui.label(RichText::new("Accent dot = this computer. Peer dots update about once a second while their Share pointer position is on; stale markers fade after 15 s.").size(11.5).color(p.faint));
+            });
+            ui.add_space(12.0);
+        }
+
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
             theme::section_title(ui, &p, "Paired computers", Some("Connect any paired computer. Multiple simultaneous links are supported; clipboard/Drop broadcast to all, files/remote/input/Drive follow the routing table."));

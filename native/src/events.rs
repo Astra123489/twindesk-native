@@ -26,6 +26,7 @@ pub enum NetEvent {
     TerminalResult { command: String, output: String, code: i32, ok: bool },
     RezumeReceived { from: String, kind: String, value: String, title: String },
     NotifyReceived { from: String, kind: String, title: String, body: String },
+    PointerReceived { from: String, x: f32, y: f32 },
     DriveFileReceived { path: String, size: u64, ok: bool },
     DriveTrashed { path: String },
     Error(String),

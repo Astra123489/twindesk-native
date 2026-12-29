@@ -260,6 +260,30 @@ pub fn inject_remote_input(kind: &str, nx: f32, ny: f32, value: &str) {
 #[cfg(not(windows))]
 pub fn inject_remote_input(_kind: &str, _nx: f32, _ny: f32, _value: &str) {}
 
+/// Normalised cursor position (0..1) over the primary screen, or None when unavailable.
+#[cfg(windows)]
+pub fn cursor_pos_norm() -> Option<(f32, f32)> {
+    use windows_sys::Win32::Foundation::POINT;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetCursorPos, GetSystemMetrics, SM_CXSCREEN, SM_CYSCREEN};
+    unsafe {
+        let mut pt = POINT { x: 0, y: 0 };
+        if GetCursorPos(&mut pt) == 0 {
+            return None;
+        }
+        let w = GetSystemMetrics(SM_CXSCREEN);
+        let h = GetSystemMetrics(SM_CYSCREEN);
+        if w <= 0 || h <= 0 {
+            return None;
+        }
+        Some(((pt.x as f32 / w as f32).clamp(0.0, 1.0), (pt.y as f32 / h as f32).clamp(0.0, 1.0)))
+    }
+}
+
+#[cfg(not(windows))]
+pub fn cursor_pos_norm() -> Option<(f32, f32)> {
+    None
+}
+
 
 /// Title of the foreground window (for ReZume offers).
 #[cfg(windows)]
