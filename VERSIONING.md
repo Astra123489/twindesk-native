@@ -12,7 +12,8 @@ TwinDesk Native uses `0.MINOR.PATCH` while it is pre-1.0 (parity incomplete). Ve
 
 ## Current line
 
-- **0.81.0** — current minor release (Batch CN: Photos, Phone Apps and Mirroring pages — ADB photo/video browse + thumbnail preview + Copy to PC / Copy all new, phone app list/search/launch/stop/uninstall + scrcpy window, live snapshot mirroring with tap/keys/swipes/text + scrcpy window; three catalogued pages planned → partial; 31 new labels × 18 languages; 121 tests).
+- **0.82.0** — current minor release (Batch CO: Mount, Messages and Start Apps pages — ADB mirror folder + `subst` drive letter mapping, open the phone's SMS app prefilled + read the inbox over ADB, Start menu shortcut launcher with search; three catalogued pages planned → partial; 44 new labels × 18 languages; 125 tests).
+- **0.81.0** — Batch CN: Photos, Phone Apps and Mirroring pages (ADB photo/video browse + thumbnail preview + Copy to PC / Copy all new, phone app list/search/launch/stop/uninstall + scrcpy window, live snapshot mirroring with tap/keys/swipes/text + scrcpy window; 31 new labels × 18 languages; 121 tests).
 - **Next expected minor:** `0.8.0` for the first substantive Batch D/E item (e.g., simultaneous multi-peer Mesh or real Android scrcpy/ANCS bridge). Small fixes ship as patch releases (e.g. `0.7.3`) only when batched.
 - **1.0.0** — reserved for complete parity: no `planned` rows in `TwinDesk-Vault/04 Migration/Parity Matrix.md`, plus end-to-end verification against real devices.
 

@@ -6,7 +6,7 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 |---|---|
 | `upstream/` | Clone of [InukaAsith/TwinDesk](https://github.com/InukaAsith/TwinDesk) (Windows package 3.6.3, GPL-3.0) — the reference source |
 | `TwinDesk-Vault/` | **Open this folder in Obsidian.** Complete feature vault: 46 page notes, 3,319 extracted UI strings, 16 feature deep-dives, architecture, parity matrix, roadmap, benchmarks, canvas, and `Progress.md` |
-| `native/` | Rust + `egui` single-process rewrite (`twindesk-native.exe`, 7.3 MB) |
+| `native/` | Rust + `egui` single-process rewrite (`twindesk-native.exe`, 9.4 MB) |
 | `reports/` | Measured RAM baselines, native benchmark, parity report |
 | `screenshots/` | Screenshots of all 13 native pages (1200×800) |
 | `tools/` | Reproducible scripts: inventory extraction, vault build, catalog sync, progress refresh |
@@ -28,13 +28,13 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 | Working set, idle | 895.6 MB | **74.4 MB** | **−91.7% · 12.0× smaller** |
 | Private bytes, idle | 452.3 MB | **84.2 MB** | **−81.4% · 5.4× smaller** |
 | Processes | 8 | **1** | 8 → 1 |
-| Executable | 245.8 MB (+47 MB app) | **7.3 MB** | ~47× smaller |
+| Executable | 245.8 MB (+47 MB app) | **9.4 MB** | ~26× smaller |
 
 PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `reports/native_benchmark.md` and `TwinDesk-Vault/05 Benchmarks/RAM Reduction Estimate.md`.
 
-## What the native app does today (v0.81.0)
+## What the native app does today (v0.82.0)
 
-**Working / partial (28 feature areas of 46 catalogued pages):**
+**Working / partial (31 feature areas of 46 catalogued pages):**
 - **Home** — dashboard with a customizable card deck (reorder / hide / show, Ctrl+E), quick actions, paired/nearby peers, live memory comparison
 - **Connection** — TLS-encrypted sessions (rustls, self-signed cert, pinned on reconnect), UDP LAN discovery, connect by address, 6-digit pairing, paired computers (native-to-native only); page labels in all 18 languages
 - **Clipboard** — live text and PNG image capture/sync (≤10 MB), replayable image history (5 × 2 MB), pin/copy/delete/clear, excluded-app filter, 16/64/256 KB text limit; page labels in all 18 languages
@@ -45,6 +45,9 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 - **Photos** — browse phone photos and videos over ADB, preview images as thumbnails, Copy to PC, Copy all new (skips what Received already has); page labels in all 18 languages
 - **Phone Apps** — list, search, launch, force-stop and uninstall phone packages, open the phone in a scrcpy window; page labels in all 18 languages
 - **Mirroring** — live ADB snapshot preview with tap, keys, swipes and typed text, plus an external scrcpy window for smooth H.264 mirroring; page labels in all 18 languages
+- **Start Apps** — every Start menu shortcut on this computer (all-users + per-user), live search, Open and Show in folder; page labels in all 18 languages
+- **Mount** — mirror a phone folder (default `/sdcard/DCIM/Camera/`) into a folder on this computer over ADB (per-file pull that overwrites earlier copies) and map/unmap a drive letter to the copy with `subst`; the badge reads the live mapping; page labels in all 18 languages
+- **Messages** — open the phone's SMS app with number and text prefilled (`am start SENDTO`), read the SMS inbox over ADB when Android allows it (clear notice when it does not) and jump to Drop for computer-to-computer messages; page labels in all 18 languages
 - **Remote** — QR code / URL to open TwinDesk Web on a phone and use its touchpad, on-screen keys and typed text as this computer's remote (needs remote control allowed on the receiving side); gamepad emulation and the phone app remote are not ported yet; page labels in all 18 languages
 - **Phone Files** — two-pane two-way file manager: phone storage over ADB on the left (Browse/Up, new folder, inline rename, two-step delete, Copy to PC, Send folder…), a folder on this computer on the right (Open/Up, new folder, rename, delete, Send to phone); copies land in the transfer list and activity log; page labels in all 18 languages
 - **TwinDesk iPhone** — QR code to open the Web companion on iPhone/iPad, plus the three upstream iPhone paths and honest status; page labels in all 18 languages
@@ -57,7 +60,7 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 - **Notifications** — in-app inbox + native Windows toast notifications (toggle in Settings, test button in Diagnostics) + activity timeline; page labels in all 18 languages
 - **Activity** — one timeline of everything TwinDesk did on this profile with 9 kind filters, live search, Copy list / Copy shown, CSV export and a two-step Clear; page labels in all 18 languages
 - **Terminal** — local `cmd /C`, remote commands over the TLS peer session, and **SSH** through the system OpenSSH client (saved host/user/port, key helper); page labels in all 18 languages
-- **Settings** — theme, accent, UI scale, tray, close-to-tray, start with Windows, ports, clipboard/notifications toggles, **app lock (PIN)** with lock-on-start, idle auto-lock and Ctrl+L (`--set-pin`), maintenance (backup/restore/reset, Explorer context-menu install/remove), updates (signed manifests, auto-install), 18-language picker (navigation, titles, subtitles, Settings/Home/Keyboard/Cursor/Deck, Drop, ReZume (incl. browser-tab capture), Diagnostics, TwinDesk iPhone, Notifications, Screen, Explore, Devices, Connection, Clipboard, Local API, TwinDesk Web, Terminal, Mesh, Mesh manager, Files, Phone, Phone Files, Photos, Phone Apps, Mirroring, Remote, About, Roadmap, Activity and Overview page labels, firewall-command helper (`--firewall-cmd`), plus localised relative timestamps everywhere)
+- **Settings** — theme, accent, UI scale, tray, close-to-tray, start with Windows, ports, clipboard/notifications toggles, **app lock (PIN)** with lock-on-start, idle auto-lock and Ctrl+L (`--set-pin`), maintenance (backup/restore/reset, Explorer context-menu install/remove), updates (signed manifests, auto-install), 18-language picker (navigation, titles, subtitles, Settings/Home/Keyboard/Cursor/Deck, Drop, ReZume (incl. browser-tab capture), Diagnostics, TwinDesk iPhone, Notifications, Screen, Explore, Devices, Connection, Clipboard, Local API, TwinDesk Web, Terminal, Mesh, Mesh manager, Files, Phone, Phone Files, Photos, Phone Apps, Mirroring, Mount, Messages, Start Apps, Remote, About, Roadmap, Activity and Overview page labels, firewall-command helper (`--firewall-cmd`), plus localised relative timestamps everywhere)
 - **Explore** — searchable catalogue of all 46 upstream pages with status; page labels in all 18 languages
 - **Devices** — connected peer overview with permissions, shared-capabilities table and activity stats; page labels in all 18 languages
 - **Overview** — this computer, desk counters (paired, nearby, clipboard, notifications, transfers, events), connected computers with live uptime and routed-channel badges, quick jumps to Files / Drop / Screen / Activity / Connection / Devices, and the six newest events; page labels in all 18 languages
@@ -65,7 +68,7 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 - **Roadmap** — weighted migration progress, same score as `Progress.md`; page labels in all 18 languages (phase status notes stay English)
 - **About** — licence, credits, live RAM comparison; page labels in all 18 languages (the GPL notice itself stays English)
 
-**Not yet ported:** Android/iPhone app bridges, calls & messages, photos, in-app phone mirroring, H.264/H.265 screen streaming and virtual display, camera/audio/gamepad, AirPlay/SMB UI, Login & UAC, script plugins. Page labels are translated into all 18 languages; inline action status messages, toasts and the developer roadmap notes stay English. Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
+**Not yet ported:** Android/iPhone app bridges, in-app SMS chat and calls, a live filesystem mount of the phone, in-app H.264/H.265 mirroring, H.264/H.265 screen streaming and virtual display, camera/audio/gamepad, AirPlay/SMB UI, Login & UAC, script plugins. Page labels are translated into all 18 languages; inline action status messages, toasts and the developer roadmap notes stay English. Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
 
 > **Honest status:** the vault captures 100% of the upstream feature surface; the native binary is a working, measured low-RAM core — **not a complete 1:1 replacement yet**. Migration progress is 98% on the weighted scale in `Progress.md`.
 

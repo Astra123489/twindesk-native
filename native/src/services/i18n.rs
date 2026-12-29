@@ -50,6 +50,9 @@ const EN: &[(&str, &str)] = table![
     ("page.media", "Photos"),
     ("page.papps", "Apps"),
     ("page.mirror", "Mirroring"),
+    ("page.apps", "Start Apps"),
+    ("page.mount", "Mount"),
+    ("page.messages", "Messages"),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -73,6 +76,9 @@ const DE: &[(&str, &str)] = table![
     ("page.media", "Fotos"),
     ("page.papps", "Apps"),
     ("page.mirror", "Spiegeln"),
+    ("page.apps", "Start-Apps"),
+    ("page.mount", "Einbinden"),
+    ("page.messages", "Nachrichten"),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -96,6 +102,9 @@ const ES: &[(&str, &str)] = table![
     ("page.media", "Fotos"),
     ("page.papps", "Apps"),
     ("page.mirror", "Duplicación"),
+    ("page.apps", "Apps de inicio"),
+    ("page.mount", "Montar"),
+    ("page.messages", "Mensajes"),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -119,6 +128,9 @@ const FR: &[(&str, &str)] = table![
     ("page.media", "Photos"),
     ("page.papps", "Applis"),
     ("page.mirror", "Miroir"),
+    ("page.apps", "Applis Démarrer"),
+    ("page.mount", "Monter"),
+    ("page.messages", "Messages"),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -142,6 +154,9 @@ const IT: &[(&str, &str)] = table![
     ("page.media", "Foto"),
     ("page.papps", "App"),
     ("page.mirror", "Mirroring"),
+    ("page.apps", "App Start"),
+    ("page.mount", "Monta"),
+    ("page.messages", "Messaggi"),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -165,6 +180,9 @@ const PT: &[(&str, &str)] = table![
     ("page.media", "Fotos"),
     ("page.papps", "Apps"),
     ("page.mirror", "Duplicação"),
+    ("page.apps", "Apps Iniciar"),
+    ("page.mount", "Montar"),
+    ("page.messages", "Mensagens"),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -188,6 +206,9 @@ const NL: &[(&str, &str)] = table![
     ("page.media", "Foto's"),
     ("page.papps", "Apps"),
     ("page.mirror", "Spiegelen"),
+    ("page.apps", "Startmenu-apps"),
+    ("page.mount", "Koppelen"),
+    ("page.messages", "Berichten"),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -211,6 +232,9 @@ const RU: &[(&str, &str)] = table![
     ("page.media", "Фото"),
     ("page.papps", "Приложения"),
     ("page.mirror", "Зеркалирование"),
+    ("page.apps", "Приложения «Пуск»"),
+    ("page.mount", "Монтирование"),
+    ("page.messages", "Сообщения"),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -234,6 +258,9 @@ const TR: &[(&str, &str)] = table![
     ("page.media", "Fotoğraflar"),
     ("page.papps", "Uygulamalar"),
     ("page.mirror", "Yansıtma"),
+    ("page.apps", "Başlat uygulamaları"),
+    ("page.mount", "Bağla"),
+    ("page.messages", "Mesajlar"),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -257,6 +284,9 @@ const ZH: &[(&str, &str)] = table![
     ("page.media", "照片"),
     ("page.papps", "应用"),
     ("page.mirror", "屏幕镜像"),
+    ("page.apps", "开始菜单应用"),
+    ("page.mount", "挂载"),
+    ("page.messages", "消息"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -280,6 +310,9 @@ const JA: &[(&str, &str)] = table![
     ("page.media", "写真"),
     ("page.papps", "アプリ"),
     ("page.mirror", "ミラーリング"),
+    ("page.apps", "スタートメニュー"),
+    ("page.mount", "マウント"),
+    ("page.messages", "メッセージ"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -303,6 +336,9 @@ const KO: &[(&str, &str)] = table![
     ("page.media", "사진"),
     ("page.papps", "앱"),
     ("page.mirror", "화면 미러링"),
+    ("page.apps", "시작 메뉴 앱"),
+    ("page.mount", "마운트"),
+    ("page.messages", "메시지"),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -326,6 +362,9 @@ const HI: &[(&str, &str)] = table![
     ("page.media", "फ़ोटो"),
     ("page.papps", "ऐप"),
     ("page.mirror", "मिररिंग"),
+    ("page.apps", "स्टार्ट ऐप्स"),
+    ("page.mount", "माउंट"),
+    ("page.messages", "संदेश"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -349,6 +388,9 @@ const ID: &[(&str, &str)] = table![
     ("page.media", "Foto"),
     ("page.papps", "Aplikasi"),
     ("page.mirror", "Pencerminan"),
+    ("page.apps", "Aplikasi Mulai"),
+    ("page.mount", "Pasang"),
+    ("page.messages", "Pesan"),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -372,6 +414,9 @@ const PL: &[(&str, &str)] = table![
     ("page.media", "Zdjęcia"),
     ("page.papps", "Aplikacje"),
     ("page.mirror", "Lustrzenie"),
+    ("page.apps", "Aplikacje Start"),
+    ("page.mount", "Montuj"),
+    ("page.messages", "Wiadomości"),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -395,6 +440,9 @@ const SV: &[(&str, &str)] = table![
     ("page.media", "Foton"),
     ("page.papps", "Appar"),
     ("page.mirror", "Spegling"),
+    ("page.apps", "Startappar"),
+    ("page.mount", "Montera"),
+    ("page.messages", "Meddelanden"),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -418,6 +466,9 @@ const UK: &[(&str, &str)] = table![
     ("page.media", "Фото"),
     ("page.papps", "Застосунки"),
     ("page.mirror", "Дзеркалювання"),
+    ("page.apps", "Програми «Пуск»"),
+    ("page.mount", "Монтування"),
+    ("page.messages", "Повідомлення"),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -441,6 +492,9 @@ const VI: &[(&str, &str)] = table![
     ("page.media", "Ảnh"),
     ("page.papps", "Ứng dụng"),
     ("page.mirror", "Phản chiếu"),
+    ("page.apps", "Ứng dụng Bắt đầu"),
+    ("page.mount", "Gắn"),
+    ("page.messages", "Tin nhắn"),
 ];
 
 fn table(lang: &str) -> &'static [(&'static str, &'static str)] {
@@ -525,6 +579,9 @@ pub fn page_key(page: Page) -> &'static str {
         Page::Papps => "page.papps",
         Page::Mirror => "page.mirror",
         Page::Media => "page.media",
+        Page::Mount => "page.mount",
+        Page::Messages => "page.messages",
+        Page::Apps => "page.apps",
         Page::Iphone => "page.iossign",
         Page::Terminal => "page.terminal",
         Page::Roadmap => "page.roadmap",

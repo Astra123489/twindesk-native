@@ -38,6 +38,9 @@ const EN: &[(&str, &str)] = table![
     ("sub.media", "Browse the phone’s photos and videos and copy them here."),
     ("sub.papps", "Open any phone app in its own window."),
     ("sub.mirror", "The phone's screen in a window, with touch, mouse and keyboard."),
+    ("sub.apps", "Launch apps on this computer from the Start menu."),
+    ("sub.mount", "The phone's storage as a drive in Explorer, through ADB: the cable (USB debugging) or wireless debugging."),
+    ("sub.messages", "Read and send your phone's texts here."),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -72,6 +75,9 @@ const DE: &[(&str, &str)] = table![
     ("sub.media", "Fotos und Videos des Telefons ansehen und hierher kopieren."),
     ("sub.papps", "Jede Telefon-App in einem eigenen Fenster öffnen."),
     ("sub.mirror", "Der Telefonbildschirm in einem Fenster, mit Touch, Maus und Tastatur."),
+    ("sub.apps", "Apps auf diesem Computer über das Startmenü starten."),
+    ("sub.mount", "Der Telefonspeicher als Laufwerk im Explorer, über ADB: per Kabel (USB-Debugging) oder kabelloses Debugging."),
+    ("sub.messages", "SMS deines Telefons hier lesen und senden."),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -106,6 +112,9 @@ const ES: &[(&str, &str)] = table![
     ("sub.media", "Explora las fotos y vídeos del teléfono y cópialos aquí."),
     ("sub.papps", "Abre cualquier app del teléfono en su propia ventana."),
     ("sub.mirror", "La pantalla del teléfono en una ventana, con toque, ratón y teclado."),
+    ("sub.apps", "Inicia apps de este ordenador desde el menú Inicio."),
+    ("sub.mount", "El almacenamiento del teléfono como unidad en el Explorador, por ADB: cable (depuración USB) o depuración inalámbrica."),
+    ("sub.messages", "Lee y envía los mensajes de tu teléfono aquí."),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -140,6 +149,9 @@ const FR: &[(&str, &str)] = table![
     ("sub.media", "Parcourez les photos et vidéos du téléphone et copiez-les ici."),
     ("sub.papps", "Ouvrez n'importe quelle appli du téléphone dans sa propre fenêtre."),
     ("sub.mirror", "L'écran du téléphone dans une fenêtre, avec tactile, souris et clavier."),
+    ("sub.apps", "Lancez les applis de cet ordinateur depuis le menu Démarrer."),
+    ("sub.mount", "Le stockage du téléphone comme lecteur dans l'Explorateur, via ADB : câble (débogage USB) ou débogage sans fil."),
+    ("sub.messages", "Lisez et envoyez les SMS de votre téléphone ici."),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -174,6 +186,9 @@ const IT: &[(&str, &str)] = table![
     ("sub.media", "Sfoglia foto e video del telefono e copiali qui."),
     ("sub.papps", "Apri qualsiasi app del telefono in una finestra dedicata."),
     ("sub.mirror", "Lo schermo del telefono in una finestra, con touch, mouse e tastiera."),
+    ("sub.apps", "Avvia le app di questo computer dal menu Start."),
+    ("sub.mount", "La memoria del telefono come unità in Esplora file, via ADB: cavo (debug USB) o debug wireless."),
+    ("sub.messages", "Leggi e invia gli SMS del telefono da qui."),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -208,6 +223,9 @@ const PT: &[(&str, &str)] = table![
     ("sub.media", "Explore fotos e vídeos do telemóvel e copie-os para aqui."),
     ("sub.papps", "Abra qualquer app do telemóvel na sua própria janela."),
     ("sub.mirror", "O ecrã do telemóvel numa janela, com toque, rato e teclado."),
+    ("sub.apps", "Inicie apps deste computador a partir do menu Iniciar."),
+    ("sub.mount", "O armazenamento do telemóvel como unidade no Explorador, por ADB: cabo (depuração USB) ou depuração sem fios."),
+    ("sub.messages", "Leia e envie as mensagens do telemóvel aqui."),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -242,6 +260,9 @@ const NL: &[(&str, &str)] = table![
     ("sub.media", "Blader door de foto's en video's van de telefoon en kopieer ze hierheen."),
     ("sub.papps", "Open elke telefoonapp in een eigen venster."),
     ("sub.mirror", "Het scherm van de telefoon in een venster, met touch, muis en toetsenbord."),
+    ("sub.apps", "Start apps op deze computer vanuit het Startmenu."),
+    ("sub.mount", "De telefoonopslag als schijf in Verkenner, via ADB: kabel (USB-debugging) of draadloos debuggen."),
+    ("sub.messages", "Lees en verstuur de sms'jes van je telefoon hier."),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -276,6 +297,9 @@ const RU: &[(&str, &str)] = table![
     ("sub.media", "Просматривайте фото и видео телефона и копируйте их сюда."),
     ("sub.papps", "Открывайте любое приложение телефона в отдельном окне."),
     ("sub.mirror", "Экран телефона в окне — с касанием, мышью и клавиатурой."),
+    ("sub.apps", "Запускайте приложения этого компьютера из меню «Пуск»."),
+    ("sub.mount", "Память телефона как диск в Проводнике через ADB: кабель (отладка USB) или беспроводная отладка."),
+    ("sub.messages", "Читайте и отправляйте SMS телефона здесь."),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -310,6 +334,9 @@ const TR: &[(&str, &str)] = table![
     ("sub.media", "Telefonun fotoğraf ve videolarına göz atın ve buraya kopyalayın."),
     ("sub.papps", "Herhangi bir telefon uygulamasını kendi penceresinde açın."),
     ("sub.mirror", "Telefonun ekranı bir pencerede; dokunma, fare ve klavyeyle."),
+    ("sub.apps", "Bu bilgisayardaki uygulamaları Başlat menüsünden başlatın."),
+    ("sub.mount", "Telefonun depolaması Gezgin'de sürücü olarak, ADB üzerinden: kablo (USB hata ayıklama) veya kablosuz hata ayıklama."),
+    ("sub.messages", "Telefonunun mesajlarını burada okuyun ve gönderin."),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -344,6 +371,9 @@ const ZH: &[(&str, &str)] = table![
     ("sub.media", "浏览手机上的照片和视频并复制到这里。"),
     ("sub.papps", "在独立窗口中打开任意手机应用。"),
     ("sub.mirror", "在窗口中显示手机屏幕，支持触摸、鼠标和键盘。"),
+    ("sub.apps", "从开始菜单启动本机应用。"),
+    ("sub.mount", "通过 ADB 将手机存储作为资源管理器中的驱动器：数据线（USB 调试）或无线调试。"),
+    ("sub.messages", "在此读取和发送手机短信。"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -378,6 +408,9 @@ const JA: &[(&str, &str)] = table![
     ("sub.media", "スマートフォンの写真と動画を閲覧してここにコピーします。"),
     ("sub.papps", "スマートフォンの任意のアプリを専用ウィンドウで開きます。"),
     ("sub.mirror", "スマートフォンの画面をウィンドウで。タッチ、マウス、キーボードに対応。"),
+    ("sub.apps", "このコンピューターのアプリを [スタート] メニューから起動します。"),
+    ("sub.mount", "ADB 経由でスマートフォンのストレージをエクスプローラーのドライブとして: ケーブル (USB デバッグ) またはワイヤレス デバッグ。"),
+    ("sub.messages", "スマートフォンの SMS をここで読み取り、送信します。"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -412,6 +445,9 @@ const KO: &[(&str, &str)] = table![
     ("sub.media", "휴대폰의 사진과 동영상을 보고 여기로 복사합니다."),
     ("sub.papps", "휴대폰 앱을 자체 창에서 엽니다."),
     ("sub.mirror", "휴대폰 화면을 창에 표시하며 터치, 마우스, 키보드를 지원합니다."),
+    ("sub.apps", "이 컴퓨터의 앱을 시작 메뉴에서 실행합니다."),
+    ("sub.mount", "ADB를 통해 휴대폰 저장소를 탐색기의 드라이브로: 케이블(USB 디버깅) 또는 무선 디버깅."),
+    ("sub.messages", "휴대폰 문자를 여기에서 읽고 보냅니다."),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -446,6 +482,9 @@ const HI: &[(&str, &str)] = table![
     ("sub.media", "फ़ोन की फ़ोटो और वीडियो देखें और यहाँ कॉपी करें।"),
     ("sub.papps", "किसी भी फ़ोन ऐप को उसकी अपनी विंडो में खोलें।"),
     ("sub.mirror", "फ़ोन की स्क्रीन एक विंडो में, टच, माउस और कीबोर्ड के साथ।"),
+    ("sub.apps", "इस कंप्यूटर के ऐप स्टार्ट मेन्यू से लॉन्च करें।"),
+    ("sub.mount", "ADB के ज़रिए फ़ोन का स्टोरेज Explorer में ड्राइव के रूप में: केबल (USB डीबगिंग) या वायरलेस डीबगिंग।"),
+    ("sub.messages", "अपने फ़ोन के संदेश यहाँ पढ़ें और भेजें।"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -480,6 +519,9 @@ const ID: &[(&str, &str)] = table![
     ("sub.media", "Jelajahi foto dan video ponsel dan salin ke sini."),
     ("sub.papps", "Buka aplikasi ponsel apa pun di jendelanya sendiri."),
     ("sub.mirror", "Layar ponsel di jendela, dengan sentuhan, mouse, dan keyboard."),
+    ("sub.apps", "Jalankan aplikasi komputer ini dari menu Mulai."),
+    ("sub.mount", "Penyimpanan ponsel sebagai drive di Explorer, lewat ADB: kabel (debug USB) atau debug nirkabel."),
+    ("sub.messages", "Baca dan kirim SMS ponsel Anda di sini."),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -514,6 +556,9 @@ const PL: &[(&str, &str)] = table![
     ("sub.media", "Przeglądaj zdjęcia i filmy telefonu i kopiuj je tutaj."),
     ("sub.papps", "Otwórz dowolną aplikację telefonu w osobnym oknie."),
     ("sub.mirror", "Ekran telefonu w oknie, z dotykiem, myszą i klawiaturą."),
+    ("sub.apps", "Uruchamiaj aplikacje tego komputera z menu Start."),
+    ("sub.mount", "Pamięć telefonu jako dysk w Eksploratorze, przez ADB: kabel (debugowanie USB) lub debugowanie bezprzewodowe."),
+    ("sub.messages", "Czytaj i wysyłaj SMS-y telefonu tutaj."),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -548,6 +593,9 @@ const SV: &[(&str, &str)] = table![
     ("sub.media", "Bläddra bland telefonens foton och videor och kopiera dem hit."),
     ("sub.papps", "Öppna vilken telefonapp som helst i ett eget fönster."),
     ("sub.mirror", "Telefonens skärm i ett fönster, med touch, mus och tangentbord."),
+    ("sub.apps", "Starta appar på den här datorn från Start-menyn."),
+    ("sub.mount", "Telefonens lagring som en enhet i Utforskaren, via ADB: kabel (USB-felsökning) eller trådlös felsökning."),
+    ("sub.messages", "Läs och skicka telefonens sms här."),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -582,6 +630,9 @@ const UK: &[(&str, &str)] = table![
     ("sub.media", "Переглядайте фото й відео телефону та копіюйте їх сюди."),
     ("sub.papps", "Відкривайте будь-який застосунок телефону в окремому вікні."),
     ("sub.mirror", "Екран телефону у вікні, з дотиком, мишею й клавіатурою."),
+    ("sub.apps", "Запускайте застосунки цього комп'ютера з меню «Пуск»."),
+    ("sub.mount", "Пам'ять телефону як диск у Провіднику через ADB: кабель (налагодження USB) або бездротове налагодження."),
+    ("sub.messages", "Читайте й надсилайте SMS телефону тут."),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -616,6 +667,9 @@ const VI: &[(&str, &str)] = table![
     ("sub.media", "Duyệt ảnh và video của điện thoại và sao chép vào đây."),
     ("sub.papps", "Mở bất kỳ ứng dụng điện thoại nào trong cửa sổ riêng."),
     ("sub.mirror", "Màn hình điện thoại trong cửa sổ, với cảm ứng, chuột và bàn phím."),
+    ("sub.apps", "Khởi chạy ứng dụng của máy tính này từ menu Bắt đầu."),
+    ("sub.mount", "Bộ nhớ điện thoại thành ổ đĩa trong Explorer, qua ADB: cáp (gỡ lỗi USB) hoặc gỡ lỗi không dây."),
+    ("sub.messages", "Đọc và gửi tin nhắn của điện thoại tại đây."),
 ];
 
 fn sub_key(page: Page) -> &'static str {
@@ -644,6 +698,9 @@ fn sub_key(page: Page) -> &'static str {
         Page::Papps => "sub.papps",
         Page::Mirror => "sub.mirror",
         Page::Media => "sub.media",
+        Page::Mount => "sub.mount",
+        Page::Messages => "sub.messages",
+        Page::Apps => "sub.apps",
         Page::Iphone => "sub.iossign",
         Page::Terminal => "sub.terminal",
         Page::Roadmap => "sub.roadmap",
@@ -681,10 +738,10 @@ mod tests {
 
     #[test]
     fn every_language_has_every_subtitle() {
-        assert_eq!(table("en").len(), 31);
+        assert_eq!(table("en").len(), 34);
         for (code, _) in crate::services::i18n::LANGS {
             let tbl = table(code);
-            assert_eq!(tbl.len(), 31, "language {code} has {} subtitle entries", tbl.len());
+            assert_eq!(tbl.len(), 34, "language {code} has {} subtitle entries", tbl.len());
             for page in Page::all() {
                 let s = page_subtitle(page, code);
                 assert!(!s.is_empty(), "missing subtitle for {:?} in {code}", page);

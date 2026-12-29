@@ -4,13 +4,13 @@ id: "mount"
 title: "Mount"
 group: "Devices"
 source: "upstream/windows/ui-mount.js#L7"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "devices"]
 ---
 
 # Mount (`mount`)
 
-> **Group:** Devices · **Source:** `upstream/windows/ui-mount.js` line 7 · **Native status:** `planned`
+> **Group:** Devices · **Source:** `upstream/windows/ui-mount.js` line 7 · **Native status:** `partial`
 
 ## What it is
 
@@ -31,7 +31,7 @@ The phone’s storage as a drive in Explorer, through ADB: the cable (USB debugg
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native Mount page: mirror a phone folder over ADB into a local folder (per-file pull that overwrites earlier copies, Sync mirror now) and map a drive letter to the copy with subst (Map drive letter / Unmap drive, live mapped badge parsed from subst output, C refused). A true live filesystem mount of phone storage remains.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

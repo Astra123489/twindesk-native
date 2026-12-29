@@ -1,6 +1,6 @@
 # TwinDesk Native — parity & migration report
 
-**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.81.0
+**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.82.0
 
 ## 1. What was delivered
 
@@ -10,10 +10,10 @@
 | Obsidian vault | `TwinDesk-Vault/` | 85 Markdown notes + canvas + `.obsidian` config |
 | Progress dashboard card | `TwinDesk-Vault/Progress.md` | Weighted bar, stage, **last refreshed**, page parity, refresh script |
 | Feature inventory | `vault_data/inventory.json` | 46 canonical pages, 3,319 UI labels, 51 tab registrations, 18 languages, 4,503 i18n keys |
-| Native Rust app | `native/` → `native/target/release/twindesk-native.exe` | 7.3 MB single process, builds & runs |
-| Tests | `native/src/net/mod.rs` (`cargo test`) | 16 passed (incl. TLS two-peer pairing, pinned-certificate mismatch rejection, clipboard text + PNG, Drop, 300 KB file transfer and remote terminal) |
+| Native Rust app | `native/` → `native/target/release/twindesk-native.exe` | 9.4 MB single process, builds & runs |
+| Tests | `native/src/` (`cargo test`) | 125 passed (TLS two-peer pairing, pinned-certificate rejection, clipboard text + PNG, Drop, file transfer, remote terminal, ADB parsing/guards, mesh power protocol, i18n coverage in 18 languages, API/MCP helpers) |
 | Benchmarks | `reports/*.md`, `TwinDesk-Vault/05 Benchmarks/` | Measured |
-| Screenshots | `screenshots/*.png` | 13 pages, 1200×800 |
+| Screenshots | `screenshots/*.png` | 80 images, 1200×800 |
 
 ## 2. Feature inventory coverage
 
@@ -26,9 +26,9 @@
 
 | Status | Pages | Meaning |
 |---|---:|---|
-| `working` | 2 | Explore, About |
-| `partial` | 16 | Home, Connection, Clipboard, File Sharing, Drop, Notifications, Terminal, Settings, Receive screen, Share screen |
-| `planned` | 28 | All phone/web/Mesh/audio/camera/remote/KVM/plugin pages |
+| `working` | 5 | Explore, About, Activity, Overview, Phone Files |
+| `partial` | 28 | Home, Deck, Connection, Devices, Phone, Phone Apps, Mirroring, Photos, Mount, Messages, Remote, Drop, Screen, Cursor & Input, Keyboard, Start Apps, Clipboard, File Sharing, Notifications, ReZume, Terminal, TwinDesk Web, Local API, Mesh, Mesh manager, TwinDesk iPhone, Settings, Diagnostics (plus AirPlay) |
+| `planned` | 13 | Audio, Calls, Camera & Controller, Login & UAC, Phone unlock and the iPhone/Android/TV overview & companion pages (ANCS home, iOS apps/calls/messages/mirror, Android/iOS/TV overview) |
 
 **Working native functionality (tested):**
 - LAN UDP discovery, connect by address, 6-digit pairing, persistent paired peers, reconnect (native↔native).
@@ -36,7 +36,7 @@
 - Files: picker + window drag-and-drop, queue, 128 KB chunked transfer, progress, cancel, local copy test, Received folder, Flick quick-send with a native fly-across animation, Choose & Flick, auto-send on drop and Send folder (recursive, ≤ 200 files) and two-way TwinDesk Drive manifest sync with auto-sync on connect + conflict copies.
 - Drop chat persisted locally; in-app notification center + activity timeline; local GDI screen preview; local shell runner + remote command execution over the peer session; customizable Home card deck (reorder/hide, Ctrl+E); Diagnostics page; native Windows toast notifications; remote screen preview frames over TLS + opt-in remote mouse/text control; explicit ReZume handoff + auto-offer copied links; SSH mode via system OpenSSH; basic TwinDesk Web (HTTPS + access token) status/Drop/clipboard text/Received downloads/upload/screen snapshot; Android ADB groundwork; Mesh topology page; iPhone QR/join page; tray icon, close-to-tray, autostart; theme/accent.
 
-**Not yet ported (see parity matrix for per-page notes):** remote screen/input (H.264/H.265, tdv2, virtual display), remote terminal (SSH), ReZume, Android/iOS bridges, ANCS, calls/texts, mirroring, phone apps, photos/files/mount, remote/Deck, audio/mic, camera/webcam, gamepad, TwinDesk Web, Mesh, AirPlay/SMB, Login & UAC, Phone unlock, plugins, local API/MCP/CLI, auto-update, 18 languages, full Settings.
+**Not yet ported (see parity matrix for per-page notes):** H.264/H.265 screen streaming and virtual display, in-app H.264 phone mirroring, Android/iOS app bridges, ANCS, calls, in-app SMS chat, camera/webcam, audio/mic, gamepad, a true live phone mount, AirPlay, built-in SMB UI, Login & UAC, Phone unlock (biometric), script plugins, and the iOS/Android/TV companion pages.
 
 ## 4. RAM
 
@@ -45,7 +45,7 @@
 | Idle working set | 895.6 MB | 74.4 MB | −91.7% (12.0× smaller) |
 | Idle private bytes | 452.3 MB | 84.2 MB | −81.4% (5.4× smaller) |
 | Processes | 8 | 1 | 8 → 1 |
-| Executable | 245.8 MB | 7.3 MB | ~47× smaller |
+| Executable | 245.8 MB | 9.4 MB | ~26× smaller |
 
 Method: idle, window open, no device connected, same PC (Windows 10 Pro, i5-10400, 16 GB, RTX 3050). Native measured at 5 s and 12 s after launch. Full details in `reports/native_benchmark.md` and `reports/electron_baseline.md`.
 
@@ -57,12 +57,22 @@ Method: idle, window open, no device connected, same PC (Windows 10 Pro, i5-1040
 4. **Prototype native protocol v1** — deliberately separate from upstream TLS/tdv2/fx2 so it can be tested end-to-end now; must be replaced by TLS 1.3 + pinned certs and an upstream compatibility adapter before release.
 5. **Parity is enforced by documentation** — generated inventory + per-page notes + parity matrix + progress card.
 
+## 5b. Recent batches
+
+- **0.75.0** — phone files new folder/rename/send folder, Explorer context menu, `--send`, `/v1/files/send`, firewall helper.
+- **0.76.0–0.77.0** — Activity and Overview pages, MCP `twindesk_send_files`, `--api send`, activity filters.
+- **0.78.0** — Phone Files two-pane page.
+- **0.79.0** — Mesh manager page (opt-in lock/sleep/restart/shutdown over the peer session).
+- **0.80.0** — Remote page (QR to TwinDesk Web touchpad/keyboard).
+- **0.81.0** — Photos, Phone Apps and Mirroring pages.
+- **0.82.0** — Mount, Messages and Start Apps pages.
+
 ## 6. Recommended next steps
 
-1. **Phase 2:** finish Settings surface, i18n infrastructure (18 languages), updater/installer, accessibility pass.
+1. **Phase 2:** finish remaining inline status/toast localisation and the accessibility pass.
 2. **Phase 3:** clipboard images/filters/encrypted history; Flick/File Shelf/Drive/shared folders; Windows toast mirroring; Home card deck; computer Overview/Activity/Debug pages.
-3. **Phase 4 (critical path):** TLS is done; next reuse `native/tdfast` for tdv2 input, DXGI/WGC capture + hardware encode, virtual display, SSH terminal, ReZume.
-4. **Phase 5–6:** phone bridges, Web, Mesh, audio/camera, AirPlay/SMB, Professional service, plugins.
+3. **Phase 4 (critical path):** TLS, tdv2 UDP input lane, SSH terminal and ReZume are done; next DXGI/WGC capture + hardware encode and virtual display.
+4. **Phase 5–6:** audio, camera, calls, Phone unlock, Login & UAC and the iOS/Android/TV companion pages.
 5. **Security review** before any build leaves trusted-LAN testing.
 
 ## 7. Workspace note

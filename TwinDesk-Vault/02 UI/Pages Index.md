@@ -21,7 +21,7 @@ All 46 canonical page registrations found in the Windows renderer, grouped as in
 
 | Page | ID | Native | Controls captured | Source |
 |---|---|---|---|---|
-| [[02 UI/Pages/mount - Mount\|Mount]] | `mount` | `planned` | 16 | `windows/ui-mount.js:7` |
+| [[02 UI/Pages/mount - Mount\|Mount]] | `mount` | `partial` | 16 | `windows/ui-mount.js:7` |
 | [[02 UI/Pages/phone - Phone\|Phone]] | `phone` | `partial` | 89 | `windows/ui-phone.js:7` |
 | [[02 UI/Pages/ancs-home - Home\|Home]] | `ancs-home` | `planned` | 25 | `shared/ui-ancs-home.js:13` |
 | [[02 UI/Pages/ios-papps - Apps\|Apps]] | `ios-papps` | `planned` | 22 | `shared/ui-apps-share.js:96` |
@@ -35,7 +35,7 @@ All 46 canonical page registrations found in the Windows renderer, grouped as in
 | [[02 UI/Pages/drop - Drop\|Drop]] | `drop` | `partial` | 33 | `shared/ui-drop.js:36` |
 | [[02 UI/Pages/ios-mirror - Mirroring\|Mirroring]] | `ios-mirror` | `planned` | 21 | `shared/ui-ios-screen.js:17` |
 | [[02 UI/Pages/media - Photos\|Photos]] | `media` | `partial` | 61 | `shared/ui-media.js:16` |
-| [[02 UI/Pages/messages - Messages\|Messages]] | `messages` | `planned` | 73 | `shared/ui-messages.js:76` |
+| [[02 UI/Pages/messages - Messages\|Messages]] | `messages` | `partial` | 73 | `shared/ui-messages.js:76` |
 | [[02 UI/Pages/ios-messages - Messages\|Messages]] | `ios-messages` | `planned` | 73 | `shared/ui-messages.js:645` |
 | [[02 UI/Pages/mirror - Mirroring\|Mirroring]] | `mirror` | `partial` | 93 | `shared/ui-mirror.js:27` |
 | [[02 UI/Pages/papps - Apps\|Apps]] | `papps` | `partial` | 93 | `shared/ui-mirror.js:184` |
@@ -47,7 +47,7 @@ All 46 canonical page registrations found in the Windows renderer, grouped as in
 
 | Page | ID | Native | Controls captured | Source |
 |---|---|---|---|---|
-| [[02 UI/Pages/apps - Apps\|Apps]] | `apps` | `planned` | 42 | `windows/ui-apps.js:8` |
+| [[02 UI/Pages/apps - Apps\|Apps]] | `apps` | `partial` | 42 | `windows/ui-apps.js:8` |
 | [[02 UI/Pages/cursor - Mouse\|Mouse]] | `cursor` | `partial` | 59 | `windows/ui-cursor.js:7` |
 | [[02 UI/Pages/keyboard - Keyboard\|Keyboard]] | `keyboard` | `partial` | 19 | `windows/ui-keyboard.js:7` |
 | [[02 UI/Pages/mac-pc - Receive screen\|Receive screen]] | `mac-pc` | `partial` | 32 | `windows/ui-receive.js:8` |

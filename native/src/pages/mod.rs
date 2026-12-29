@@ -3,6 +3,7 @@
 pub mod about;
 pub mod activity;
 pub mod api;
+pub mod apps;
 pub mod clipboard;
 pub mod connection;
 pub mod cursor;
@@ -17,6 +18,8 @@ pub mod iphone;
 pub mod keyboard;
 pub mod mesh;
 pub mod media;
+pub mod messages;
+pub mod mount;
 pub mod mesh_manager;
 pub mod mirror;
 pub mod notifications;
@@ -47,10 +50,13 @@ pub enum Page {
     Papps,
     Mirror,
     Media,
+    Mount,
+    Messages,
     Drop,
     Screen,
     Cursor,
     Keyboard,
+    Apps,
     Clipboard,
     Files,
     Notifications,
@@ -71,8 +77,8 @@ pub enum Page {
 
 pub const NAV_GROUPS: &[(&str, &[Page])] = &[
     ("Start", &[Page::Home, Page::Deck, Page::Connection, Page::Explore]),
-    ("Devices", &[Page::Overview, Page::Devices, Page::Phone, Page::PhoneFiles, Page::Papps, Page::Mirror, Page::Media, Page::Remote, Page::Drop]),
-    ("Screen & Input", &[Page::Screen, Page::Cursor, Page::Keyboard]),
+    ("Devices", &[Page::Overview, Page::Devices, Page::Phone, Page::PhoneFiles, Page::Papps, Page::Mirror, Page::Media, Page::Mount, Page::Messages, Page::Remote, Page::Drop]),
+    ("Screen & Input", &[Page::Screen, Page::Cursor, Page::Keyboard, Page::Apps]),
     ("Share", &[Page::Clipboard, Page::Files, Page::Notifications, Page::Activity, Page::Rezume, Page::Terminal]),
     ("Web & Mesh", &[Page::Web, Page::Api, Page::Mesh, Page::MeshManager, Page::Iphone, Page::Roadmap]),
     ("System", &[Page::Debug, Page::Settings, Page::About]),
@@ -86,7 +92,7 @@ impl Page {
         match self {
             Page::Home => "home", Page::Deck => "deck", Page::Connection => "connection", Page::Explore => "explore",
             Page::Devices => "devices", Page::Overview => "overview", Page::Phone => "phone", Page::PhoneFiles => "pfiles", Page::Drop => "drop", Page::Screen => "screen", Page::Cursor => "cursor", Page::Keyboard => "keyboard",
-            Page::Clipboard => "clipboard", Page::Files => "files", Page::Notifications => "notifications", Page::Activity => "activity", Page::Rezume => "rezume", Page::Web => "web", Page::Api => "api", Page::Mesh => "multi", Page::MeshManager => "meshmgr", Page::Iphone => "iossign", Page::Remote => "remote", Page::Papps => "papps", Page::Mirror => "mirror", Page::Media => "media",
+            Page::Clipboard => "clipboard", Page::Files => "files", Page::Notifications => "notifications", Page::Activity => "activity", Page::Rezume => "rezume", Page::Web => "web", Page::Api => "api", Page::Mesh => "multi", Page::MeshManager => "meshmgr", Page::Iphone => "iossign", Page::Remote => "remote", Page::Papps => "papps", Page::Mirror => "mirror", Page::Media => "media", Page::Mount => "mount", Page::Messages => "messages", Page::Apps => "apps",
             Page::Terminal => "terminal", Page::Roadmap => "roadmap", Page::Debug => "debug", Page::Settings => "general", Page::About => "about",
         }
     }
@@ -94,7 +100,7 @@ impl Page {
         match self {
             Page::Home => "Home", Page::Deck => "Deck", Page::Connection => "Connection", Page::Explore => "Explore",
             Page::Devices => "Devices", Page::Overview => "Overview", Page::Phone => "Phone", Page::PhoneFiles => "Phone Files", Page::Drop => "Drop", Page::Screen => "Screen", Page::Cursor => "Cursor & Input", Page::Keyboard => "Keyboard",
-            Page::Clipboard => "Clipboard", Page::Files => "File Sharing", Page::Notifications => "Notifications", Page::Activity => "Activity", Page::Rezume => "ReZume", Page::Web => "TwinDesk Web", Page::Api => "Local API", Page::Mesh => "Mesh", Page::MeshManager => "Mesh manager", Page::Iphone => "TwinDesk iPhone", Page::Remote => "Remote", Page::Papps => "Apps", Page::Mirror => "Mirroring", Page::Media => "Photos",
+            Page::Clipboard => "Clipboard", Page::Files => "File Sharing", Page::Notifications => "Notifications", Page::Activity => "Activity", Page::Rezume => "ReZume", Page::Web => "TwinDesk Web", Page::Api => "Local API", Page::Mesh => "Mesh", Page::MeshManager => "Mesh manager", Page::Iphone => "TwinDesk iPhone", Page::Remote => "Remote", Page::Papps => "Apps", Page::Mirror => "Mirroring", Page::Media => "Photos", Page::Mount => "Mount", Page::Messages => "Messages", Page::Apps => "Start Apps",
             Page::Terminal => "Terminal", Page::Roadmap => "Roadmap", Page::Debug => "Diagnostics", Page::Settings => "Settings", Page::About => "About",
         }
     }
@@ -125,6 +131,9 @@ impl Page {
             Page::Papps => "Open any phone app in its own window.",
             Page::Mirror => "The phone's screen in a window, with touch, mouse and keyboard.",
             Page::Media => "Browse the phone's photos and videos and copy them here.",
+            Page::Mount => "Mirror the phone's storage into a folder and map it as a drive letter.",
+            Page::Messages => "Send and read your phone's texts over ADB.",
+            Page::Apps => "Launch apps installed on this computer from the Start menu.",
             Page::Iphone => "Join an iPhone or iPad — QR to TwinDesk Web now; ANCS and the app are planned.",
             Page::Terminal => "Run commands on this computer or the connected one.",
             Page::Roadmap => "TwinDesk Web, Mesh, phones and the road ahead.",
@@ -137,7 +146,7 @@ impl Page {
         match self {
             Page::Home => "⌂", Page::Deck => "▦", Page::Connection => "⇄", Page::Explore => "✦", Page::Devices => "▣", Page::Overview => "◨", Page::Phone => "▯", Page::PhoneFiles => "⇅",
             Page::Drop => "✉", Page::Screen => "▤", Page::Cursor => "⌖", Page::Keyboard => "⌨", Page::Clipboard => "❐", Page::Files => "⇧",
-            Page::Notifications => "●", Page::Activity => "◷", Page::Rezume => "↪", Page::Web => "◍", Page::Api => "⌗", Page::Mesh => "⁂", Page::MeshManager => "◈", Page::Iphone => "◉", Page::Remote => "◫", Page::Papps => "▦", Page::Mirror => "▣", Page::Media => "▨", Page::Terminal => ">_", Page::Roadmap => "◎",
+            Page::Notifications => "●", Page::Activity => "◷", Page::Rezume => "↪", Page::Web => "◍", Page::Api => "⌗", Page::Mesh => "⁂", Page::MeshManager => "◈", Page::Iphone => "◉", Page::Remote => "◫", Page::Papps => "▦", Page::Mirror => "▣", Page::Media => "▨", Page::Mount => "▥", Page::Messages => "◪", Page::Apps => "◩", Page::Terminal => ">_", Page::Roadmap => "◎",
             Page::Debug => "✚", Page::Settings => "⚙", Page::About => "ⓘ",
         }
     }
@@ -168,6 +177,9 @@ impl Page {
             Page::Papps => Color32::from_rgb(0x30, 0xd1, 0x58),
             Page::Mirror => Color32::from_rgb(0xbf, 0x5a, 0xf2),
             Page::Media => Color32::from_rgb(0xff, 0x9f, 0x0a),
+            Page::Mount => Color32::from_rgb(0x5e, 0x9b, 0xff),
+            Page::Messages => Color32::from_rgb(0x30, 0xd1, 0x58),
+            Page::Apps => Color32::from_rgb(0x30, 0xb0, 0xc7),
             Page::Iphone => Color32::from_rgb(0xff, 0x37, 0x5f),
             Page::Terminal => Color32::from_rgb(0x30, 0xd1, 0x58),
             Page::Roadmap => Color32::from_rgb(0xbf, 0x5a, 0xf2),

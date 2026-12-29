@@ -4,13 +4,13 @@ id: "apps"
 title: "Apps"
 group: "Screen & Input"
 source: "upstream/windows/ui-apps.js#L8"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "screen-input"]
 ---
 
 # Apps (`apps`)
 
-> **Group:** Screen & Input · **Source:** `upstream/windows/ui-apps.js` line 8 · **Native status:** `planned`
+> **Group:** Screen & Input · **Source:** `upstream/windows/ui-apps.js` line 8 · **Native status:** `partial`
 
 ## What it is
 
@@ -32,7 +32,7 @@ Use apps from the other computer in their own windows.
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native Start Apps page: lists Start menu shortcuts from the all-users and per-user Start Menu Programs folders (recursive .lnk scan with uninstall/readme noise filtered, deduplicated by name), live search, count badge, Refresh, Open (launches through the shell) and Show in folder. Apps from the other computer in their own windows, app sharing and Start/taskbar pinning remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

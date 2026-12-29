@@ -4,13 +4,13 @@ id: "messages"
 title: "Messages"
 group: "Devices"
 source: "upstream/shared/ui-messages.js#L76"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "devices"]
 ---
 
 # Messages (`messages`)
 
-> **Group:** Devices · **Source:** `upstream/shared/ui-messages.js` line 76 · **Native status:** `planned`
+> **Group:** Devices · **Source:** `upstream/shared/ui-messages.js` line 76 · **Native status:** `partial`
 
 ## What it is
 
@@ -33,7 +33,7 @@ Read and send your phone’s texts here.
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native Messages page: open the phone's SMS app with number and text prefilled (am start SENDTO + sms_body), read the SMS inbox over ADB (content query sms/inbox) with a clear notice when Android denies access, and a Drop shortcut for computer-to-computer messages. In-app SMS chat and replying remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 
