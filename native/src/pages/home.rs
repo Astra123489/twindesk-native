@@ -300,6 +300,9 @@ impl TwinDeskApp {
                 if theme::button(ui, &p, "Open Keyboard", false, false).clicked() {
                     self.page = Page::Keyboard;
                 }
+                if theme::button(ui, &p, "Open Cursor & Input", false, false).clicked() {
+                    self.page = Page::Cursor;
+                }
             });
         });
     }

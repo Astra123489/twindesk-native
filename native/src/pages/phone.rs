@@ -30,6 +30,7 @@ impl TwinDeskApp {
         let mut stop_pkg: Option<String> = None;
         let mut uninstall_pkg: Option<String> = None;
         let mut cancel_uninstall = false;
+        let mut save_shot = false;
         let mut open_link = false;
         let mut ask_reboot = false;
         let mut do_reboot = false;
@@ -157,6 +158,7 @@ impl TwinDeskApp {
                     });
                     ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                         if theme::button(ui, &p, "Capture screen", true, false).clicked() { want_shot = true; }
+                        if theme::button(ui, &p, "Save PNG…", false, false).on_hover_text("Save the last captured phone screenshot as a PNG file").clicked() { save_shot = true; }
                         if theme::button(ui, &p, "Install APK…", false, false).clicked() { want_install = true; }
                         if theme::button(ui, &p, "Mirror notifications", false, false).on_hover_text("Reads active notifications with adb shell dumpsys notification and adds new ones to the inbox with source Phone (experimental)").clicked() { want_mirror = true; }
                         if theme::button(ui, &p, "Copy info", false, false).clicked() { copy_info = true; }
@@ -659,6 +661,23 @@ impl TwinDeskApp {
                     }
                     Err(e) => self.adb_msg = Some((false, e)),
                 }
+            }
+        }
+        if save_shot {
+            match self.phone_png.clone() {
+                Some(png) => {
+                    if let Some(dest) = rfd::FileDialog::new().set_title("Save phone screenshot").add_filter("PNG image", &["png"]).set_file_name(format!("phone-screenshot-{}.png", crate::model::now_ms())).save_file() {
+                        match std::fs::write(&dest, &png) {
+                            Ok(_) => {
+                                self.adb_msg = Some((true, format!("Saved {}", dest.display())));
+                                self.data.push_activity("phone", format!("Saved phone screenshot: {}", dest.display()));
+                                self.save();
+                            }
+                            Err(e) => self.adb_msg = Some((false, format!("Could not save screenshot: {e}"))),
+                        }
+                    }
+                }
+                None => self.toast("Capture a screen first"),
             }
         }
         if want_shot {
