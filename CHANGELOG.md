@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.95.1 — 2026-12-29
+
+Connection and Drop toasts localised (22 shared ui.toast.* keys x 18 languages), Mesh manager subtitle refreshed
+
 ## v0.95.0 — 2026-12-29
 
 Ed25519-signed plugin store indexes (optional public key, verification on load, --sign-store CLI) and per-computer volume sliders for shared sound
+
+- `1c41b70` docs: refresh CHANGELOG.md (through v0.95.0)
 
 ## v0.94.0 — 2026-12-29
 
