@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.44.0 — 2026-12-29
+
+batch BA - Cursor & Input page (pointer map, sharing/handoff toggles, remote-control consent, input routing, Control remote), 18 partial pages
+
 ## v0.43.0 — 2026-12-29
 
 batch AZ - per-token Web last-used tracking, guarded phone reboot button
+
+- `f0233cc` docs: refresh CHANGELOG.md (through v0.43.0)
 
 ## v0.42.0 — 2026-12-29
 
