@@ -5,12 +5,12 @@ use eframe::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Stroke, 
 
 const PHASES: &[(&str, u32, f32, &str, &str)] = &[
     ("Phase 0 — Inventory & baseline", 10, 100.0, "done", "Repo cloned, 46 pages / 3,319 UI strings extracted, Electron baseline measured (895.6 MB WS / 452.3 MB private, 8 processes)."),
-    ("Phase 1 — Vault & native core", 25, 100.0, "done", "Vault complete (85 notes + canvas + Progress card). Native Rust/egui core v0.11.0 built, tested (35 tests), zero warnings, benchmarked at 73.0 MB WS / 83.6 MB private, 1 process."),
+    ("Phase 1 — Vault & native core", 25, 100.0, "done", "Vault complete (85 notes + canvas + Progress card). Native Rust/egui core v0.12.0 built, tested (39 tests), zero warnings, benchmarked at 73.0 MB WS / 83.6 MB private, 1 process."),
     ("Phase 2 — Desktop polish & background service", 10, 35.0, "in progress", "Theme, accent, tray, close-to-tray, autostart, clipboard filters/limits, Home deck customization, OS toast toggle and settings persistence. Full settings, 18 languages, updater and installer remain."),
     ("Phase 3 — Desktop feature parity", 20, 80.0, "in progress", "Clipboard text + live images with replayable history, filters, chunked files, Send folder, two-way Drive sync with auto-sync + conflict copies + .trash tombstones, Shared folders, Flick quick-send + animation, Windows toasts, Drop, Home deck, Device Overview stats and Diagnostics. Encrypted history, OS edge-throw, phone notifications and full Overviews remain."),
     ("Phase 4 — Screen, input & ReZume", 15, 82.0, "in progress", "TLS, remote screen preview (~1 fps PNG over TLS), remote mouse/text control, ReZume handoff + auto-offer copied links, peer remote commands and SSH via OpenSSH. Full keyboard shortcuts, H.264/H.265, tdv2 lane, virtual display, sshd setup, automatic ReZume detection and phone mirroring remain."),
     ("Phase 5 — Phones, web, audio & camera", 12, 98.0, "in progress", "Basic TwinDesk Web (HTTPS/token/status/Drop/clipboard/files/upload/screen snapshot/JSON APIs), ADB discovery/info/snapshots + live ~1 fps preview/files/APK/input/pairing, Mesh with simultaneous sessions + per-peer targeting and an iPhone QR/join page. Android app bridge/scrcpy, ANCS, iOS app/signing, full Web, audio/camera, gamepad and Deck remain."),
-    ("Phase 6 — Advanced & ecosystem", 8, 25.0, "in progress", "Simultaneous multi-peer sessions with per-peer targeting, loopback Local API + --api CLI client and plugin manifest discovery started. Shared pointer map, full notification pool, MCP server, plugin execution, AirPlay, SMB, Login & UAC, Phone unlock, auto-update and editions remain."),
+    ("Phase 6 — Advanced & ecosystem", 8, 33.0, "in progress", "Simultaneous multi-peer sessions with per-peer targeting, loopback Local API + --api CLI client, MCP stdio server exposing the Local API as tools and plugin manifest management (enable/disable/delete) started. Shared pointer map, full notification pool, plugin execution sandbox, AirPlay, SMB, Login & UAC, Phone unlock, auto-update and editions remain."),
 ];
 
 impl TwinDeskApp {
@@ -24,7 +24,7 @@ impl TwinDeskApp {
             ui.horizontal(|ui| {
                 ui.label(RichText::new("MIGRATION PROGRESS").size(10.5).color(p.faint).strong());
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    theme::badge(ui, &p, "v0.11.0 · NATIVE CORE", p.accent);
+                    theme::badge(ui, &p, "v0.12.0 · NATIVE CORE", p.accent);
                 });
             });
             ui.label(theme::strong(format!("{overall:.0}% migrated"), 28.0, p.text));

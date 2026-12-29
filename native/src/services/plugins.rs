@@ -69,6 +69,45 @@ pub fn ensure_example(data_dir: &Path) -> Result<PathBuf, String> {
     Ok(path)
 }
 
+/// Find the manifest file for a plugin (by manifest name or file stem).
+fn manifest_path(data_dir: &Path, name: &str) -> Option<PathBuf> {
+    let dir = plugins_dir(data_dir);
+    let rd = std::fs::read_dir(&dir).ok()?;
+    for entry in rd.flatten() {
+        let path = entry.path();
+        if !path.is_file() || !path.extension().map(|e| e.eq_ignore_ascii_case("json")).unwrap_or(false) {
+            continue;
+        }
+        let stem = path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+        if stem == name {
+            return Some(path);
+        }
+        if let Ok(text) = std::fs::read_to_string(&path) {
+            if let Ok(m) = serde_json::from_str::<PluginManifest>(&text) {
+                if m.name == name {
+                    return Some(path);
+                }
+            }
+        }
+    }
+    None
+}
+
+/// Toggle a plugin's enabled flag in its manifest file.
+pub fn set_enabled(data_dir: &Path, name: &str, enabled: bool) -> Result<(), String> {
+    let path = manifest_path(data_dir, name).ok_or_else(|| format!("No manifest found for plugin '{name}'"))?;
+    let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+    let mut v: serde_json::Value = serde_json::from_str(&text).map_err(|e| format!("Invalid manifest JSON: {e}"))?;
+    v["enabled"] = serde_json::Value::Bool(enabled);
+    std::fs::write(&path, serde_json::to_string_pretty(&v).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
+}
+
+/// Delete a plugin's manifest file (only files inside the plugins folder).
+pub fn delete(data_dir: &Path, name: &str) -> Result<(), String> {
+    let path = manifest_path(data_dir, name).ok_or_else(|| format!("No manifest found for plugin '{name}'"))?;
+    std::fs::remove_file(&path).map_err(|e| e.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -88,6 +127,25 @@ mod tests {
         assert!(list[0].enabled); // default true
         assert_eq!(list[1].name, "Beta");
         assert_eq!(list[1].version, "1.0.0");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn toggle_and_delete_manifest() {
+        let dir = std::env::temp_dir().join(format!("tdn-plugins-tg-{}", crate::model::now_ms()));
+        let pdir = plugins_dir(&dir);
+        std::fs::create_dir_all(&pdir).unwrap();
+        std::fs::write(pdir.join("hello.json"), "{\"name\":\"Hello\",\"version\":\"1.0.0\",\"enabled\":true}").unwrap();
+        set_enabled(&dir, "Hello", false).unwrap();
+        let list = scan(&dir);
+        assert_eq!(list.len(), 1);
+        assert!(!list[0].enabled);
+        set_enabled(&dir, "Hello", true).unwrap();
+        assert!(scan(&dir)[0].enabled);
+        assert!(set_enabled(&dir, "missing", true).is_err());
+        delete(&dir, "Hello").unwrap();
+        assert!(scan(&dir).is_empty());
+        assert!(delete(&dir, "Hello").is_err());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

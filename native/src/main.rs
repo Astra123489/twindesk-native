@@ -61,6 +61,7 @@ fn usage() {
            --exit-after <secs>  Exit automatically after N seconds (benchmarking)\n\
            --api <cmd>          Call the running app's local API: status, peers, files, activity,\n\
                                 drop <text>, clipboard <text> (Local API must be on)\n\
+           --mcp                Run the MCP stdio server (JSON-RPC) exposing the local API as tools\n\
            --version            Print version and exit\n\
            --help               Print this help and exit\n\
          \n\
@@ -72,7 +73,21 @@ fn usage() {
 /// Thin CLI client for the running app's local automation API (reads port + token from the profile).
 fn api_client(profile: &str, args: &[String]) -> i32 {
     use std::io::{Read, Write};
-    let paths = store::Paths::new(profile);
+    // Allow --profile anywhere on the command line, including after the API command.
+    let mut profile = profile.to_string();
+    let mut clean: Vec<String> = Vec::new();
+    let mut k = 0;
+    while k < args.len() {
+        if args[k] == "--profile" && k + 1 < args.len() {
+            profile = args[k + 1].clone();
+            k += 2;
+            continue;
+        }
+        clean.push(args[k].clone());
+        k += 1;
+    }
+    let args: &[String] = &clean;
+    let paths = store::Paths::new(&profile);
     let data: serde_json::Value = std::fs::read_to_string(&paths.data_file).ok()
         .and_then(|s| serde_json::from_str(&s).ok())
         .unwrap_or(serde_json::Value::Null);
@@ -123,6 +138,8 @@ fn api_client(profile: &str, args: &[String]) -> i32 {
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut opts = Options { profile: "default".into(), smoke: false, screenshot: None, exit_after: None, hidden: false, start_page: None };
+    let mut mcp_mode = false;
+    let mut api_args: Option<Vec<String>> = None;
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -140,10 +157,10 @@ fn main() {
             }
             "--hidden" => opts.hidden = true,
             "--smoke" => opts.smoke = true,
+            "--mcp" => mcp_mode = true,
             "--api" => {
-                let rest: Vec<String> = args[i + 1..].to_vec();
-                let code = api_client(&opts.profile, &rest);
-                std::process::exit(code);
+                api_args = Some(args[i + 1..].to_vec());
+                break;
             }
             "--test-toast" => {
                 platform::show_toast("TwinDesk Native", "Test notification — OS toasts are working.");
@@ -178,6 +195,14 @@ fn main() {
             }
         }
         i += 1;
+    }
+
+    // CLI modes run after all flags are parsed so --profile works in any position.
+    if mcp_mode {
+        std::process::exit(services::mcp::serve(&opts.profile));
+    }
+    if let Some(rest) = api_args {
+        std::process::exit(api_client(&opts.profile, &rest));
     }
 
     let mut viewport = eframe::egui::ViewportBuilder::default()

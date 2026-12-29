@@ -20,6 +20,10 @@ impl TwinDeskApp {
         let mut add_example = false;
         let mut reload_plugins = false;
         let mut open_plugins = false;
+        let mut copy_mcp_config = false;
+        let mut copy_mcp_command = false;
+        let mut toggle_plugin: Option<(String, bool)> = None;
+        let mut delete_plugin: Option<String> = None;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -136,6 +140,36 @@ impl TwinDeskApp {
         });
         ui.add_space(12.0);
 
+        // MCP server
+        let exe = std::env::current_exe().map(|e| e.to_string_lossy().to_string()).unwrap_or_else(|_| "twindesk-native.exe".into());
+        let mcp_cmd = format!("\"{exe}\" --mcp --profile {}", self.paths.profile);
+        let mcp_cfg = serde_json::json!({
+            "mcpServers": {
+                "twindesk-native": { "command": exe, "args": ["--mcp", "--profile", self.paths.profile] }
+            }
+        }).to_string();
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    theme::section_title(ui, &p, "MCP server", Some("Run TwinDesk Native as a Model Context Protocol server over stdio (--mcp). It forwards tool calls to the running app's Local API, so the Local API must be on."));
+                });
+                ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                    if theme::button(ui, &p, "Copy MCP config", true, false).on_hover_text("Copy a JSON mcpServers snippet for MCP clients").clicked() { copy_mcp_config = true; }
+                    if theme::button(ui, &p, "Copy command", false, false).clicked() { copy_mcp_command = true; }
+                });
+            });
+            ui.add_space(4.0);
+            ui.label(RichText::new("Tools: twindesk_status · twindesk_peers · twindesk_files · twindesk_activity · twindesk_drop · twindesk_clipboard").size(12.0).color(p.text).monospace());
+            ui.add_space(4.0);
+            egui::Frame::new().fill(p.inset).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(8)).inner_margin(Margin::same(10)).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.add(egui::Label::new(RichText::new(mcp_cfg.clone()).size(10.5).color(p.muted).monospace()).wrap());
+            });
+            ui.label(RichText::new("Protocol: JSON-RPC 2.0, one message per line on stdin/stdout (initialize, tools/list, tools/call, ping). Read-only tools plus drop/clipboard writes; no file access or shell tools are exposed.").size(11.5).color(p.faint));
+        });
+        ui.add_space(12.0);
+
         // Plugins groundwork
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -163,7 +197,11 @@ impl TwinDeskApp {
                         if !m.author.is_empty() {
                             ui.label(RichText::new(format!("· {}", m.author)).size(11.0).color(p.faint));
                         }
-                        theme::badge(ui, &p, if m.enabled { "ENABLED" } else { "DISABLED" }, if m.enabled { p.good } else { p.faint });
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            if theme::small_button(ui, &p, "Delete").clicked() { delete_plugin = Some(m.name.clone()); }
+                            if theme::small_button(ui, &p, if m.enabled { "Disable" } else { "Enable" }).clicked() { toggle_plugin = Some((m.name.clone(), !m.enabled)); }
+                            theme::badge(ui, &p, if m.enabled { "ENABLED" } else { "DISABLED" }, if m.enabled { p.good } else { p.faint });
+                        });
                     });
                     if !m.description.is_empty() {
                         ui.add(egui::Label::new(RichText::new(m.description.clone()).size(11.5).color(p.muted)).wrap());
@@ -211,6 +249,36 @@ impl TwinDeskApp {
         }
         if open_plugins {
             crate::store::open_folder(&crate::services::plugins::plugins_dir(&self.paths.dir));
+        }
+        if copy_mcp_config {
+            self.copy_text(&mcp_cfg, false);
+            self.toast("MCP config copied");
+        }
+        if copy_mcp_command {
+            self.copy_text(&mcp_cmd, false);
+            self.toast("MCP command copied");
+        }
+        if let Some((name, enabled)) = toggle_plugin {
+            match crate::services::plugins::set_enabled(&self.paths.dir, &name, enabled) {
+                Ok(_) => {
+                    self.plugins = crate::services::plugins::scan(&self.paths.dir);
+                    self.data.push_activity("api", format!("Plugin {} {name}", if enabled { "enabled" } else { "disabled" }));
+                    self.save();
+                    self.toast(format!("{name} {}", if enabled { "enabled" } else { "disabled" }));
+                }
+                Err(e) => self.toast(e),
+            }
+        }
+        if let Some(name) = delete_plugin {
+            match crate::services::plugins::delete(&self.paths.dir, &name) {
+                Ok(_) => {
+                    self.plugins = crate::services::plugins::scan(&self.paths.dir);
+                    self.data.push_activity("api", format!("Plugin manifest deleted: {name}"));
+                    self.save();
+                    self.toast(format!("{name} manifest deleted"));
+                }
+                Err(e) => self.toast(e),
+            }
         }
     }
 }
