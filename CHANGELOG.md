@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.93.0 — 2026-12-29
+
+sandboxed JavaScript plugin actions (Boa engine, log/notify only, loop+recursion limits), Mesh manager Restart as admin (remote UAC)
+
 ## v0.92.0 — 2026-12-29
 
 web companion H.264 live video (/screen.h264 + WebCodecs), scrcpy start_app launch on virtual display, shared-sound mute + volume slider, control-socket write timeout
+
+- `3e01aa6` docs: refresh CHANGELOG.md (through v0.92.0)
 
 ## v0.91.0 — 2026-12-29
 
