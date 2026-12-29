@@ -312,7 +312,7 @@ pub fn parse_input_json(body: &str) -> Result<(String, f32, f32, String), String
             }
             Ok((kind, 0.0, 0.0, value))
         }
-        other => Err(format!("Unsupported input kind: '{other}' (use click_left, click_right, move, wheel, text or key)")),
+        other => Err(format!("Unsupported input kind: '{other}' (use click_left, click_right, move, drag, wheel, text or key)")),
     }
 }
 

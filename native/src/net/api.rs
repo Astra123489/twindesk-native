@@ -64,6 +64,7 @@ pub struct ApiShared {
     pub drops: u64,
     pub clips: u64,
     pub notifies: u64,
+    pub inputs: u64,
     pub port: u16,
 }
 
@@ -185,6 +186,11 @@ fn handle_client(shared: Arc<Mutex<ApiShared>>, mut stream: std::net::TcpStream,
                 let _ = events.send(AppEvent::ApiNotify { kind, title, body });
                 ctx.request_repaint();
             }
+        } else if path == "/v1/input" {
+            if let Ok((kind, x, y, value)) = crate::net::web::parse_input_json(&body_text) {
+                let _ = events.send(AppEvent::WebInput { kind, x, y, value });
+                ctx.request_repaint();
+            }
         } else if let Some(text) = json_text(&body_text) {
             if path == "/v1/drop" {
                 let _ = events.send(AppEvent::WebDrop(text.chars().take(2000).collect()));
@@ -282,6 +288,7 @@ pub fn build_api_response(
             "drops": st.drops,
             "clips": st.clips,
             "notifies": st.notifies,
+            "inputs": st.inputs,
             "language": st.language,
             "encryption_at_rest": st.encrypt,
             "plugins": st.plugins.len(),
@@ -332,6 +339,13 @@ pub fn build_api_response(
                 j("400 Bad Request", serde_json::json!({"ok": false, "error": "Expected JSON {\"text\": \"...\"}"}))
             }
         }
+        ("POST", "/v1/input") => match crate::net::web::parse_input_json(body) {
+            Ok(_) => {
+                st.inputs = st.inputs.wrapping_add(1);
+                j("200 OK", serde_json::json!({"ok": true, "message": "Input queued"}))
+            }
+            Err(e) => j("400 Bad Request", serde_json::json!({"ok": false, "error": e})),
+        },
         ("POST", "/v1/notify") => {
             match parse_notify_json(body) {
                 Ok(_) => {
@@ -341,7 +355,7 @@ pub fn build_api_response(
                 Err(e) => j("400 Bad Request", serde_json::json!({"ok": false, "error": e})),
             }
         }
-        (_, "/v1/status") | (_, "/v1/peers") | (_, "/v1/files") | (_, "/v1/activity") | (_, "/v1/drop") | (_, "/v1/clipboard") | (_, "/v1/plugins") | (_, "/v1/routes") | (_, "/v1/notify") => {
+        (_, "/v1/status") | (_, "/v1/peers") | (_, "/v1/files") | (_, "/v1/activity") | (_, "/v1/drop") | (_, "/v1/clipboard") | (_, "/v1/plugins") | (_, "/v1/routes") | (_, "/v1/notify") | (_, "/v1/input") => {
             j("405 Method Not Allowed", serde_json::json!({"ok": false, "error": "Method not allowed for this endpoint"}))
         }
         _ => j("404 Not Found", serde_json::json!({"ok": false, "error": "Unknown endpoint"})),
@@ -433,6 +447,30 @@ mod tests {
         assert_eq!(st, "401 Unauthorized");
         let (st, _, _) = build_api_response(&sh, "GET", "/v1/notify", "", "", Some("tok123"));
         assert_eq!(st, "405 Method Not Allowed");
+    }
+
+    #[test]
+    fn api_input_validation() {
+        let sh = shared(true);
+        let (st, _, body) = build_api_response(&sh, "POST", "/v1/input", "", "{\"kind\":\"click_left\",\"x\":0.5,\"y\":0.5}", Some("tok123"));
+        assert_eq!(st, "200 OK");
+        assert!(body.contains("Input queued"));
+        let (st, _, _) = build_api_response(&sh, "POST", "/v1/input", "", "{\"kind\":\"key\",\"value\":\"ctrl+c\"}", Some("tok123"));
+        assert_eq!(st, "200 OK");
+        let (st, _, _) = build_api_response(&sh, "POST", "/v1/input", "", "{\"kind\":\"text\",\"value\":\"hello\"}", Some("tok123"));
+        assert_eq!(st, "200 OK");
+        let (st, _, _) = build_api_response(&sh, "POST", "/v1/input", "", "{\"kind\":\"drag\",\"x\":0.1,\"y\":0.2,\"value\":\"0.8,0.9\"}", Some("tok123"));
+        assert_eq!(st, "200 OK");
+        let (st, _, body) = build_api_response(&sh, "POST", "/v1/input", "", "{\"kind\":\"exec\"}", Some("tok123"));
+        assert_eq!(st, "400 Bad Request");
+        assert!(body.contains("Unsupported input kind"));
+        let (st, _, _) = build_api_response(&sh, "POST", "/v1/input", "", "{\"kind\":\"key\",\"value\":\"meta+z\"}", Some("tok123"));
+        assert_eq!(st, "400 Bad Request");
+        let (st, _, _) = build_api_response(&sh, "POST", "/v1/input", "", "{\"kind\":\"click_left\"}", None);
+        assert_eq!(st, "401 Unauthorized");
+        let (st, _, _) = build_api_response(&sh, "GET", "/v1/input", "", "", Some("tok123"));
+        assert_eq!(st, "405 Method Not Allowed");
+        assert_eq!(sh.lock().unwrap().inputs, 4);
     }
 
     #[test]
