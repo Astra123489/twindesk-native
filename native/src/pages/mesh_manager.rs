@@ -137,7 +137,7 @@ impl TwinDeskApp {
                     self.toast(msg);
                 }
                 None => {
-                    self.mesh_power_msg = Some((false, format!("Could not send {action} to {peer_name} — the link may have just closed")));
+                    self.mesh_power_msg = Some((false, tr("ui.st.mesh_send_failed").replacen("{}", &action, 1).replacen("{}", &peer_name, 1)));
                 }
             }
         }

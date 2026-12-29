@@ -315,9 +315,9 @@ impl TwinDeskApp {
         if let Some(addr) = connect_to {
             self.connect_addr = addr;
             self.connect_code.clear();
-            self.connect_msg = Some((true, "Connecting…".into()));
+            self.connect_msg = Some((true, tr("ui.st.connecting").to_string()));
             self.net.connect(&self.connect_addr.clone(), None);
-            self.toast("Connecting to paired computer");
+            self.toast(tr("ui.st.t.connecting").to_string());
         }
         if let Some(addr) = pair_addr {
             self.connect_addr = addr;

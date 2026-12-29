@@ -126,7 +126,7 @@ impl TwinDeskApp {
                                 } else if self.pf_phone_rename.as_ref().map(|(n, _)| n == &f.name).unwrap_or(false) {
                                     if theme::small_button(ui, &p, tr("ui.phone.save")).clicked() {
                                         if let Some((n, v)) = self.pf_phone_rename.take() {
-                                            if adb::valid_entry_name(&v) && v.trim() != n { rename_phone = Some((n, v.trim().to_string())); } else { self.pf_phone_msg = Some((false, "Enter a valid new name".into())); }
+                                            if adb::valid_entry_name(&v) && v.trim() != n { rename_phone = Some((n, v.trim().to_string())); } else { self.pf_phone_msg = Some((false, tr("ui.st.bad_name").to_string())); }
                                         }
                                     }
                                     if theme::small_button(ui, &p, tr("ui.files.cancel")).clicked() { self.pf_phone_rename = None; }
@@ -185,7 +185,7 @@ impl TwinDeskApp {
                                 } else if self.pf_local_rename.as_ref().map(|(n, _)| n == name).unwrap_or(false) {
                                     if theme::small_button(ui, &p, tr("ui.phone.save")).clicked() {
                                         if let Some((n, v)) = self.pf_local_rename.take() {
-                                            if adb::valid_entry_name(&v) && v.trim() != n { rename_local = Some((n, v.trim().to_string())); } else { self.pf_local_msg = Some((false, "Enter a valid new name".into())); }
+                                            if adb::valid_entry_name(&v) && v.trim() != n { rename_local = Some((n, v.trim().to_string())); } else { self.pf_local_msg = Some((false, tr("ui.st.bad_name").to_string())); }
                                         }
                                     }
                                     if theme::small_button(ui, &p, tr("ui.files.cancel")).clicked() { self.pf_local_rename = None; }
@@ -227,21 +227,21 @@ impl TwinDeskApp {
                 let name = self.pf_phone_new.trim().to_string();
                 let remote = adb::remote_join(self.pf_phone_path.trim(), &name);
                 match adb::mkdir(pb, serial, &remote) {
-                    Ok(_) => { self.pf_phone_msg = Some((true, format!("Created folder {name}"))); self.pf_phone_new.clear(); self.pf_reload_phone(pb, serial); }
+                    Ok(_) => { self.pf_phone_msg = Some((true, tr("ui.st.folder_created").replacen("{}", &name, 1))); self.pf_phone_new.clear(); self.pf_reload_phone(pb, serial); }
                     Err(e) => self.pf_phone_msg = Some((false, e)),
                 }
             }
             if let Some((from, to)) = rename_phone {
                 let remote = adb::remote_join(self.pf_phone_path.trim(), &from);
                 match adb::rename(pb, serial, &remote, &to) {
-                    Ok(_) => { self.pf_phone_rename = None; self.pf_phone_msg = Some((true, format!("Renamed {from} to {to}"))); self.pf_reload_phone(pb, serial); }
+                    Ok(_) => { self.pf_phone_rename = None; self.pf_phone_msg = Some((true, tr("ui.st.renamed").replacen("{}", &from, 1).replacen("{}", &to, 1))); self.pf_reload_phone(pb, serial); }
                     Err(e) => self.pf_phone_msg = Some((false, e)),
                 }
             }
             if let Some(name) = delete_phone {
                 let remote = adb::remote_join(self.pf_phone_path.trim(), &name);
                 match adb::remove(pb, serial, &remote) {
-                    Ok(_) => { self.pf_phone_confirm = None; self.pf_phone_msg = Some((true, format!("Deleted {name}"))); self.pf_reload_phone(pb, serial); }
+                    Ok(_) => { self.pf_phone_confirm = None; self.pf_phone_msg = Some((true, tr("ui.st.deleted").replacen("{}", &name, 1))); self.pf_reload_phone(pb, serial); }
                     Err(e) => { self.pf_phone_confirm = None; self.pf_phone_msg = Some((false, e)); }
                 }
             }
@@ -255,8 +255,8 @@ impl TwinDeskApp {
                         self.data.transfers.truncate(50);
                         self.data.push_activity("files", format!("Copied {name} from phone to PC ({})", fmt_bytes(size)));
                         self.save();
-                        self.pf_phone_msg = Some((true, format!("Copied {name} to the computer folder")));
-                        self.toast(format!("Copied {name} to PC"));
+                        self.pf_phone_msg = Some((true, tr("ui.st.copied_to_pc").replacen("{}", &name, 1)));
+                        self.toast(tr("ui.st.t.copied_pc").replacen("{}", &name, 1));
                         browse_local = true;
                     }
                     Err(e) => self.pf_phone_msg = Some((false, e)),
@@ -271,8 +271,8 @@ impl TwinDeskApp {
                         self.data.transfers.truncate(50);
                         self.data.push_activity("files", format!("Sent {name} to phone ({})", fmt_bytes(size)));
                         self.save();
-                        self.pf_local_msg = Some((true, format!("Sent {name} to the phone")));
-                        self.toast(format!("Sent {name} to phone"));
+                        self.pf_local_msg = Some((true, tr("ui.st.sent_to_phone").replacen("{}", &name, 1)));
+                        self.toast(tr("ui.st.t.sent_file").replacen("{}", &name, 1));
                         self.pf_reload_phone(pb, serial);
                     }
                     Err(e) => self.pf_local_msg = Some((false, e)),
@@ -286,8 +286,8 @@ impl TwinDeskApp {
                             if pushed > 0 {
                                 self.data.push_activity("files", format!("Sent folder {folder_name} to phone ({pushed} file(s))"));
                                 self.save();
-                                self.pf_phone_msg = Some((true, format!("Sent {pushed} file(s) from {folder_name}")));
-                                self.toast(format!("Sent {pushed} file(s) to phone"));
+                                self.pf_phone_msg = Some((true, tr("ui.st.folder_sent").replacen("{}", &pushed.to_string(), 1).replacen("{}", &folder_name, 1)));
+                                self.toast(tr("ui.st.t.sent_files").replacen("{}", &pushed.to_string(), 1));
                                 self.pf_reload_phone(pb, serial);
                             }
                             if !first_err.is_empty() { self.pf_phone_msg = Some((false, first_err)); }
@@ -342,7 +342,7 @@ impl TwinDeskApp {
             Ok(list) => {
                 let n = list.len();
                 self.pf_phone_files = list;
-                self.pf_phone_msg = Some((true, format!("{n} item(s) in {dir}")));
+                self.pf_phone_msg = Some((true, crate::services::i18n_ui::trf(&self.data.settings.language, "ui.st.items", &[&n.to_string(), &dir])));
             }
             Err(e) => { self.pf_phone_files.clear(); self.pf_phone_msg = Some((false, e)); }
         }
@@ -354,7 +354,7 @@ impl TwinDeskApp {
             Ok(list) => {
                 let n = list.len();
                 self.pf_local_entries = list;
-                self.pf_local_msg = Some((true, format!("{n} item(s) in {dir}")));
+                self.pf_local_msg = Some((true, crate::services::i18n_ui::trf(&self.data.settings.language, "ui.st.items", &[&n.to_string(), &dir])));
             }
             Err(_) => { self.pf_local_entries.clear(); self.pf_local_msg = Some((false, bad_msg.to_string())); }
         }

@@ -312,7 +312,7 @@ impl TwinDeskApp {
         }
         if reload_plugins {
             self.plugins = crate::services::plugins::scan(&self.paths.dir);
-            self.toast(format!("{} plugin manifest(s) found", self.plugins.len()));
+            self.toast(tr("ui.st.t.manifests").replacen("{}", &self.plugins.len().to_string(), 1));
         }
         if open_plugins {
             crate::store::open_folder(&crate::services::plugins::plugins_dir(&self.paths.dir));
@@ -320,13 +320,13 @@ impl TwinDeskApp {
         if load_store {
             let url = self.data.settings.plugin_store_url.trim().to_string();
             if url.is_empty() {
-                self.plugin_store_msg = Some((false, "Enter a store index URL or path first".into()));
+                self.plugin_store_msg = Some((false, tr("ui.st.store_need_url").to_string()));
             } else {
                 match crate::services::plugin_store::fetch_index(&url) {
                     Ok(list) => {
                         let n = list.len();
                         self.plugin_store = list;
-                        self.plugin_store_msg = Some((true, format!("{n} plugin(s) in the store index")));
+                        self.plugin_store_msg = Some((true, tr("ui.st.store_count").replacen("{}", &n.to_string(), 1)));
                     }
                     Err(e) => {
                         self.plugin_store.clear();

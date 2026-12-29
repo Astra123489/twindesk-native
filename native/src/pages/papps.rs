@@ -113,7 +113,7 @@ impl TwinDeskApp {
             if open_window {
                 match crate::services::scrcpy::launch(serial) {
                     Ok(exe) => {
-                        self.papps_msg = Some((true, format!("scrcpy started: {}", exe.display())));
+                        self.papps_msg = Some((true, tr("ui.st.scrcpy_window").replacen("{}", &exe.display().to_string(), 1)));
                         self.data.push_activity("phone", format!("Launched scrcpy window for {serial}"));
                         self.save();
                     }

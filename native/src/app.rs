@@ -608,6 +608,16 @@ impl TwinDeskApp {
     }
 
     /// UDP address (`ip:lane_port`) of the routed input computer, for the tdv2 UDP lane.
+    /// Translate an in-page label key into the current UI language.
+    pub(crate) fn t(&self, key: &str) -> &'static str {
+        crate::services::i18n_ui::tr(&self.data.settings.language, key)
+    }
+
+    /// Translate `key` and fill its `{}` placeholders in order.
+    pub(crate) fn tf(&self, key: &str, args: &[&str]) -> String {
+        crate::services::i18n_ui::trf(&self.data.settings.language, key, args)
+    }
+
     pub(crate) fn lane_dest(&self) -> Option<String> {
         let t = self.route_peer("input")?;
         let ip = t.address.rsplit_once(':').map(|(h, _)| h.to_string()).unwrap_or_else(|| t.address.clone());
@@ -1089,7 +1099,7 @@ impl TwinDeskApp {
         match ev {
             NetEvent::PeerFound => {}
             NetEvent::Connected { peer_id, name, address } => {
-                self.connect_msg = Some((true, format!("Connected to {name} ({address})")));
+                self.connect_msg = Some((true, self.tf("ui.st.connected", &[&name, &address])));
                 self.data.push_activity("connection", format!("Connected to {name} at {address}"));
                 if self.data.settings.notifications_enabled {
                     self.data.notify("good", "Connected", format!("{name} is now connected at {address}"));
@@ -1128,7 +1138,7 @@ impl TwinDeskApp {
                     self.data.notify("warn", "Disconnected", reason.clone());
                     self.notify_os("Disconnected", &reason);
                 }
-                self.connect_msg = Some((false, format!("Disconnected: {reason}")));
+                self.connect_msg = Some((false, self.tf("ui.st.disconnected", &[&reason])));
                 self.save();
             }
             NetEvent::Paired(peer) => {

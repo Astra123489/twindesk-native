@@ -138,15 +138,15 @@ impl TwinDeskApp {
                     self.lock_cur.clear();
                     self.lock_new.clear();
                     self.lock_new2.clear();
-                    self.lock_msg = Some((true, "PIN saved — TwinDesk Native asks for it on the next start, on Lock and after idle time".into()));
-                    self.toast("App lock PIN saved");
+                    self.lock_msg = Some((true, crate::services::i18n_ui::tr(&ui_lang, "ui.st.pin_saved").to_string()));
+                    self.toast(crate::services::i18n_ui::tr(&ui_lang, "ui.st.t.pin_saved").to_string());
                 }
                 Err(e) => { self.lock_msg = Some((false, e)); }
             }
         }
         if remove_pin {
             if !crate::services::applock::verify_pin(&self.data.settings.lock_pin_hash, &self.lock_cur) {
-                self.lock_msg = Some((false, "Current PIN is wrong — PIN not removed".into()));
+                self.lock_msg = Some((false, crate::services::i18n_ui::tr(&ui_lang, "ui.st.pin_wrong").to_string()));
             } else {
                 self.data.settings.lock_pin_hash.clear();
                 self.data.settings.lock_auto_minutes = 0;
@@ -155,8 +155,8 @@ impl TwinDeskApp {
                 self.lock_new2.clear();
                 self.data.push_activity("security", "App lock PIN removed");
                 self.save();
-                self.lock_msg = Some((true, "PIN removed — the app no longer locks".into()));
-                self.toast("App lock removed");
+                self.lock_msg = Some((true, crate::services::i18n_ui::tr(&ui_lang, "ui.st.pin_removed").to_string()));
+                self.toast(crate::services::i18n_ui::tr(&ui_lang, "ui.st.t.pin_removed").to_string());
             }
         }
         if lock_now {
@@ -168,7 +168,7 @@ impl TwinDeskApp {
         // Language
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.language"), Some("Navigation, page titles, subtitles, Settings / Home / Keyboard / Cursor & Input / Quick Deck labels and the Drop, ReZume, Diagnostics, TwinDesk iPhone, Notifications, Screen, Explore, Devices, Connection, Clipboard, Local API, TwinDesk Web, Terminal, Mesh, Mesh manager, Files, Phone, Phone Files, Photos, Phone Apps, Mirroring, Mount, Messages, Start Apps, Audio, Calls, Camera & Controller, Login & UAC, Phone unlock, iPhone home, Share apps, iPhone calls, iPhone overview, Android overview, TV overview, iPhone mirroring, iPhone messages, Remote, About, Roadmap, Activity and Overview pages are translated in all 18 upstream languages, and relative timestamps (just now / 5m ago…) are localised everywhere. Inline action status messages, toasts and the developer roadmap notes remain English."));
+            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.language"), Some("Navigation, page titles, subtitles, Settings / Home / Keyboard / Cursor & Input / Quick Deck labels and the Drop, ReZume, Diagnostics, TwinDesk iPhone, Notifications, Screen, Explore, Devices, Connection, Clipboard, Local API, TwinDesk Web, Terminal, Mesh, Mesh manager, Files, Phone, Phone Files, Photos, Phone Apps, Mirroring, Mount, Messages, Start Apps, Audio, Calls, Camera & Controller, Login & UAC, Phone unlock, iPhone home, Share apps, iPhone calls, iPhone overview, Android overview, TV overview, iPhone mirroring, iPhone messages, Remote, About, Roadmap, Activity and Overview pages are translated in all 18 upstream languages, and relative timestamps (just now / 5m ago…) are localised everywhere. Phone, Phone Files, Settings lock, Local API store, Mesh and connection status lines and toasts are translated too; deeper diagnostics and the developer roadmap notes remain English."));
             ui.horizontal_wrapped(|ui| {
                 let current = self.data.settings.language.clone();
                 for (code, name) in crate::services::i18n::LANGS {
