@@ -8,6 +8,8 @@ use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText,
 impl TwinDeskApp {
     pub(crate) fn page_screen(&mut self, ui: &mut Ui) {
         let p = self.p;
+        let ui_lang = self.data.settings.language.clone();
+        let tr = |key: &str| crate::services::i18n_ui::tr(&ui_lang, key);
         let mut refresh = false;
         if self.screen_tex.is_none() && self.screen_error.is_none() {
             let ctx = ui.ctx().clone();
@@ -18,10 +20,10 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    theme::section_title(ui, &p, "This computer's screen", Some("Local GDI capture preview. Turn on Share my screen to send preview frames (~1 fps, PNG over TLS) to the connected computer."));
+                    theme::section_title(ui, &p, tr("ui.screen.title"), Some(tr("ui.screen.subtitle")));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                    if theme::button(ui, &p, "Refresh capture", true, false).clicked() {
+                    if theme::button(ui, &p, tr("ui.screen.refresh"), true, false).clicked() {
                         refresh = true;
                     }
                     let mut share = self.data.settings.screen_share;
@@ -31,29 +33,29 @@ impl TwinDeskApp {
                         self.data.push_activity("screen", if share { "Screen sharing on (preview ~1 fps over TLS)" } else { "Screen sharing off" });
                         self.save();
                     }
-                    ui.label(RichText::new("Share my screen").size(12.5).color(p.muted));
+                    ui.label(RichText::new(tr("ui.screen.share")).size(12.5).color(p.muted));
                 });
             });
             ui.add_space(4.0);
             egui::Frame::new().fill(p.warn.linear_multiply(0.10)).stroke(Stroke::new(1.0, p.warn.linear_multiply(0.45))).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(12)).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(RichText::new(if self.data.settings.screen_share { "Sharing preview frames over TLS" } else { "Preview transport — not H.264 yet" }).size(13.0).color(if self.data.settings.screen_share { p.good } else { p.warn }).strong());
-                ui.label(RichText::new("Share my screen sends a downscaled PNG frame about once per second over the TLS peer session; the other computer sees it under Remote screen below. Remote control (mouse/keyboard), H.264/H.265, 4K, a virtual display and phone mirroring are still planned.").size(12.5).color(p.text));
+                ui.add(egui::Label::new(RichText::new(if self.data.settings.screen_share { tr("ui.screen.sharing") } else { tr("ui.screen.not_h264") }).size(13.0).color(if self.data.settings.screen_share { p.good } else { p.warn }).strong()).wrap());
+                ui.add(egui::Label::new(RichText::new(tr("ui.screen.share_note")).size(12.5).color(p.text)).wrap());
             });
             ui.add_space(8.0);
             if let Some(err) = &self.screen_error {
-                ui.label(RichText::new(format!("Capture failed: {err}")).size(13.0).color(p.bad));
-                ui.label(RichText::new("If the desktop is on a secure desktop or a GPU-only surface, GDI BitBlt can fail. Try Refresh, or run on the normal desktop.").size(12.0).color(p.muted));
+                ui.add(egui::Label::new(RichText::new(tr("ui.screen.capture_failed").replace("{}", err.as_str())).size(13.0).color(p.bad)).wrap());
+                ui.add(egui::Label::new(RichText::new(tr("ui.screen.capture_fail_hint")).size(12.0).color(p.muted)).wrap());
             }
             if let Some(tex) = self.screen_tex.clone() {
                 let info = self.screen_info.as_ref();
                 let (fw, fh, ow, oh, took, mon, ts) = info.map(|i| (i.full_width, i.full_height, i.width, i.height, i.took_ms, i.monitors, i.captured_at)).unwrap_or((0, 0, 0, 0, 0, 1, 0));
                 ui.horizontal_wrapped(|ui| {
                     theme::badge(ui, &p, &format!("{} × {}", fw, fh), p.accent);
-                    theme::badge(ui, &p, &format!("{} MONITOR{}", mon, if mon == 1 { "" } else { "S" }), p.faint);
+                    theme::badge(ui, &p, &if mon == 1 { tr("ui.screen.monitor_one").replace("{}", &mon.to_string()) } else { tr("ui.screen.monitor_many").replace("{}", &mon.to_string()) }, p.faint);
                     theme::badge(ui, &p, &format!("{} ms", took), p.good);
-                    theme::badge(ui, &p, &format!("PREVIEW {} × {}", ow, oh), p.faint);
-                    ui.label(RichText::new(format!("captured {}", fmt_ago(ts))).size(11.5).color(p.faint));
+                    theme::badge(ui, &p, &tr("ui.screen.preview").replacen("{}", &ow.to_string(), 1).replacen("{}", &oh.to_string(), 1), p.faint);
+                    ui.label(RichText::new(tr("ui.screen.captured").replace("{}", &fmt_ago(ts))).size(11.5).color(p.faint));
                 });
                 ui.add_space(8.0);
                 let max_w = (ui.available_width() - 4.0).min(980.0);
@@ -65,7 +67,7 @@ impl TwinDeskApp {
                     });
                 });
             } else if self.screen_error.is_none() {
-                ui.label(RichText::new("Capturing…").size(13.0).color(p.muted));
+                ui.label(RichText::new(tr("ui.screen.capturing")).size(13.0).color(p.muted));
             }
         });
         ui.add_space(12.0);
@@ -76,16 +78,16 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    theme::section_title(ui, &p, "Remote screen", Some("The connected computer's screen, as preview frames over TLS (~1 fps)."));
+                    theme::section_title(ui, &p, tr("ui.screen.remote_title"), Some(tr("ui.screen.remote_subtitle")));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                     match (&active, &self.remote_info) {
                         (Some(a), Some((w, h, ts))) => {
-                            theme::badge(ui, &p, &format!("{w}×{h} · {:.0} FRAMES", self.remote_frames), p.good);
-                            ui.label(RichText::new(format!("{} · last frame {}", a.name, fmt_ago(*ts))).size(11.5).color(p.faint));
+                            theme::badge(ui, &p, &format!("{w}×{h} · {:.0} {}", self.remote_frames, tr("ui.screen.frames")), p.good);
+                            ui.label(RichText::new(tr("ui.screen.last_frame").replacen("{}", a.name.as_str(), 1).replacen("{}", &fmt_ago(*ts), 1)).size(11.5).color(p.faint));
                         }
-                        (Some(_), None) => { theme::badge(ui, &p, "WAITING FOR FRAMES", p.warn); }
-                        _ => { theme::badge(ui, &p, "NOT CONNECTED", p.faint); }
+                        (Some(_), None) => { theme::badge(ui, &p, tr("ui.screen.waiting_frames"), p.warn); }
+                        _ => { theme::badge(ui, &p, tr("ui.screen.not_connected"), p.faint); }
                     }
                 });
             });
@@ -99,14 +101,14 @@ impl TwinDeskApp {
                     self.data.push_activity("screen", if allow { "Remote control allowed" } else { "Remote control turned off" });
                     self.save();
                 }
-                ui.label(RichText::new("Allow the connected computer to control mouse and type text here").size(12.5).color(p.text));
+                ui.add(egui::Label::new(RichText::new(tr("ui.screen.allow_control")).size(12.5).color(p.text)).wrap());
                 if self.data.settings.allow_remote_control {
-                    theme::badge(ui, &p, "CONTROL ALLOWED", p.warn);
+                    theme::badge(ui, &p, tr("ui.screen.control_allowed"), p.warn);
                 }
             });
             ui.add_space(4.0);
             if active.is_none() {
-                ui.label(RichText::new("Connect a computer, then turn on Share my screen on that computer to see its screen here.").size(13.0).color(p.muted));
+                ui.add(egui::Label::new(RichText::new(tr("ui.screen.connect_hint")).size(13.0).color(p.muted)).wrap());
             } else if let Some(tex) = self.remote_tex.clone() {
                 let (ow, oh) = self.remote_info.map(|(w, h, _)| (w, h)).unwrap_or((1, 1));
                 let max_w = (ui.available_width() - 4.0).min(980.0);
@@ -117,9 +119,9 @@ impl TwinDeskApp {
                     if theme::toggle(ui, &p, &mut ctl, true) {
                         self.remote_control = ctl;
                     }
-                    ui.label(RichText::new("Control remote").size(12.5).color(p.text));
-                    ui.label(RichText::new("Click = left click · drag = press, move, release · right-click = right click · scroll = wheel · hover moves the pointer · key buttons and typed text below. The other computer must allow remote control.").size(11.5).color(p.muted));
-                    if self.remote_control { theme::badge(ui, &p, "CONTROL ON", p.accent); }
+                    ui.label(RichText::new(tr("ui.screen.control_remote")).size(12.5).color(p.text));
+                    ui.add(egui::Label::new(RichText::new(tr("ui.screen.control_hint")).size(11.5).color(p.muted)).wrap());
+                    if self.remote_control { theme::badge(ui, &p, tr("ui.screen.control_on"), p.accent); }
                 });
                 ui.add_space(4.0);
                 let mut click: Option<(String, f32, f32)> = None;
@@ -179,22 +181,22 @@ impl TwinDeskApp {
                 if self.remote_control {
                     ui.add_space(6.0);
                     ui.horizontal_wrapped(|ui| {
-                        ui.label(RichText::new("Keys:").size(12.0).color(p.muted));
+                        ui.label(RichText::new(tr("ui.screen.keys")).size(12.0).color(p.muted));
                         for (label, spec) in [
                             ("Enter", "enter"), ("Esc", "esc"), ("Tab", "tab"), ("⌫", "backspace"), ("Del", "delete"),
                             ("↑", "up"), ("↓", "down"), ("←", "left"), ("→", "right"), ("Home", "home"), ("End", "end"),
                             ("Ctrl+A", "ctrl+a"), ("Ctrl+C", "ctrl+c"), ("Ctrl+V", "ctrl+v"), ("Alt+Tab", "alt+tab"),
                         ] {
-                            if theme::small_button(ui, &p, label).on_hover_text(format!("Send key: {spec}")).clicked() {
+                            if theme::small_button(ui, &p, label).on_hover_text(tr("ui.screen.send_key").replace("{}", spec)).clicked() {
                                 if let Some(t) = self.route_peer("input") { self.net.send_remote_input_to(&t.id, "key", 0.0, 0.0, spec); }
                             }
                         }
                     });
                     ui.add_space(4.0);
                     ui.horizontal(|ui| {
-                        let resp = ui.add(egui::TextEdit::singleline(&mut self.remote_text).hint_text("Text to type on the other computer…").desired_width(ui.available_width() - 110.0).margin(Margin::symmetric(10, 8)));
+                        let resp = ui.add(egui::TextEdit::singleline(&mut self.remote_text).hint_text(tr("ui.screen.type_hint")).desired_width(ui.available_width() - 110.0).margin(Margin::symmetric(10, 8)));
                         let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                        let clicked = theme::button(ui, &p, "Send text", true, false).clicked();
+                        let clicked = theme::button(ui, &p, tr("ui.screen.send_text"), true, false).clicked();
                         if (enter || clicked) && !self.remote_text.is_empty() {
                             let text = std::mem::take(&mut self.remote_text);
                             if let Some(t) = self.route_peer("input") { self.net.send_remote_input_to(&t.id, "text", 0.0, 0.0, &text); }
@@ -202,28 +204,28 @@ impl TwinDeskApp {
                     });
                 }
             } else {
-                ui.label(RichText::new(format!("Waiting for {} to share its screen… Turn on Share my screen there (Screen page).", active.as_ref().map(|a| a.name.clone()).unwrap_or_default())).size(13.0).color(p.muted));
+                ui.add(egui::Label::new(RichText::new(tr("ui.screen.waiting_share").replace("{}", active.as_ref().map(|a| a.name.clone()).unwrap_or_default().as_str())).size(13.0).color(p.muted)).wrap());
             }
         });
         ui.add_space(12.0);
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "What upstream Screen does (catalogue)", Some("Kept here so nothing is lost while the transport is being ported."));
+            theme::section_title(ui, &p, tr("ui.screen.cat_title"), Some(tr("ui.screen.cat_sub")));
             for (title, body) in [
-                ("Receive screen", "The other computer's screen in a window here, with optional control."),
-                ("Share screen", "Show this PC's screens on another device; Mirror or Extend with a real virtual display (custom size 320–7680)."),
-                ("Quality", "H.264/H.265, hardware encoding with fallback, up to 4K; Fastest / Smooth / Steady presets; frame-rate cap; frame generation."),
-                ("Pens & touch", "Stylus / drawing tablet / Apple Pencil with pressure, tilt and eraser; real multitouch on Windows."),
-                ("Phone mirroring & apps", "Whole Android/iPhone screen or single apps in their own windows, with touch, mouse, keyboard and sound."),
-                ("Tablet as second screen", "Mirror or Extend onto a phone/tablet; touch as mouse or touchpad mode."),
+                (tr("ui.screen.cat1_title"), tr("ui.screen.cat1_body")),
+                (tr("ui.screen.cat2_title"), tr("ui.screen.cat2_body")),
+                (tr("ui.screen.cat3_title"), tr("ui.screen.cat3_body")),
+                (tr("ui.screen.cat4_title"), tr("ui.screen.cat4_body")),
+                (tr("ui.screen.cat5_title"), tr("ui.screen.cat5_body")),
+                (tr("ui.screen.cat6_title"), tr("ui.screen.cat6_body")),
             ] {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("•").size(13.0).color(p.accent));
                     ui.vertical(|ui| {
                         ui.spacing_mut().item_spacing.y = 1.0;
                         ui.label(theme::strong(title, 13.0, p.text));
-                        ui.label(RichText::new(body).size(12.0).color(p.muted));
+                        ui.add(egui::Label::new(RichText::new(body).size(12.0).color(p.muted)).wrap());
                     });
                 });
             }
