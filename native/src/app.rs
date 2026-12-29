@@ -311,6 +311,34 @@ impl TwinDeskApp {
         }
     }
 
+    /// Raw per-channel route setting (empty = automatic).
+    pub(crate) fn route_setting(&self, channel: &str) -> &str {
+        match channel {
+            "files" => &self.data.settings.route_files,
+            "terminal" => &self.data.settings.route_terminal,
+            "input" => &self.data.settings.route_input,
+            "drive" => &self.data.settings.route_drive,
+            _ => "",
+        }
+    }
+
+    pub(crate) fn set_route_setting(&mut self, channel: &str, peer_id: &str) {
+        let v = peer_id.to_string();
+        match channel {
+            "files" => self.data.settings.route_files = v,
+            "terminal" => self.data.settings.route_terminal = v,
+            "input" => self.data.settings.route_input = v,
+            "drive" => self.data.settings.route_drive = v,
+            _ => {}
+        }
+    }
+
+    /// Resolve the peer for a channel: channel route -> global target -> primary link.
+    pub(crate) fn route_peer(&self, channel: &str) -> Option<crate::net::ActivePeer> {
+        let actives = self.net.actives();
+        crate::net::resolve_route(&actives, self.route_setting(channel), self.target_peer.as_deref()).cloned()
+    }
+
     pub(crate) fn target_peer(&self) -> Option<crate::net::ActivePeer> {
         let actives = self.net.actives();
         if let Some(t) = &self.target_peer {
@@ -557,7 +585,8 @@ impl TwinDeskApp {
                     let dir = std::path::PathBuf::from(&self.data.settings.drive_dir);
                     if dir.is_dir() {
                         self.net.set_drive_dir(dir);
-                        match self.net.start_drive_sync() {
+                        let target = self.route_peer("drive").map(|a| a.id);
+                        match self.net.start_drive_sync_to(target) {
                             Ok(_) => self.data.push_activity("files", "Drive auto-sync started on connect"),
                             Err(e) => self.data.push_activity("warn", format!("Drive auto-sync failed: {e}")),
                         }
@@ -852,7 +881,7 @@ impl TwinDeskApp {
             let id = new_id("f");
             self.data.transfers.insert(0, TransferRecord { id: id.clone(), name: name.clone(), direction: "out".into(), bytes: 0, total, status: "sending".into(), path: path.to_string_lossy().to_string(), ts: now_ms(), error: String::new() });
             self.data.push_activity("files", format!("Sending {name} ({})", fmt_bytes(total)));
-            let target = self.target_peer().map(|a| a.id);
+            let target = self.route_peer("files").map(|a| a.id);
             self.net.send_file_to(target, id, path);
             count += 1;
         }

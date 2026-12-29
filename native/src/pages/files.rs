@@ -396,7 +396,8 @@ impl TwinDeskApp {
                 self.toast("Connect a computer to sync Drive");
             } else {
                 self.net.set_drive_dir(dir);
-                match self.net.start_drive_sync() {
+                let target = self.route_peer("drive").map(|a| a.id);
+                match self.net.start_drive_sync_to(target) {
                     Ok(_) => {
                         self.data.push_activity("files", "Drive sync started (two-way manifest exchange)");
                         self.save();

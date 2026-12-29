@@ -123,6 +123,14 @@ pub struct Settings {
     #[serde(default = "d_lang")]
     pub language: String,
     #[serde(default)]
+    pub route_files: String,
+    #[serde(default)]
+    pub route_terminal: String,
+    #[serde(default)]
+    pub route_input: String,
+    #[serde(default)]
+    pub route_drive: String,
+    #[serde(default)]
     pub update_url: String,
     #[serde(default)]
     pub update_auto_check: bool,
@@ -195,6 +203,10 @@ impl Default for Settings {
             web_token: String::new(),
             web_clients: Vec::new(),
             language: d_lang(),
+            route_files: String::new(),
+            route_terminal: String::new(),
+            route_input: String::new(),
+            route_drive: String::new(),
             update_url: String::new(),
             update_auto_check: false,
             local_api_enabled: false,
@@ -532,11 +544,16 @@ mod tests {
         st.web_clients.push(WebClient { name: "iPhone".into(), token: "abc".into(), created_at: 42 });
         st.shared_folders.push("C:/Share".into());
         st.home_hidden.push("activity".into());
+        st.route_files = "peer-a".into();
+        st.route_drive = "peer-b".into();
         let js = serde_json::to_string(&st).unwrap();
         let back: Settings = serde_json::from_str(&js).unwrap();
         assert_eq!(back.web_clients.len(), 1);
         assert_eq!(back.web_clients[0].name, "iPhone");
         assert_eq!(back.shared_folders, vec!["C:/Share".to_string()]);
         assert_eq!(back.home_hidden, vec!["activity".to_string()]);
+        assert_eq!(back.route_files, "peer-a");
+        assert_eq!(back.route_drive, "peer-b");
+        assert!(back.route_terminal.is_empty() && back.route_input.is_empty());
     }
 }

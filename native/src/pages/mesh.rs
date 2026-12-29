@@ -21,10 +21,10 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    theme::section_title(ui, &p, "Mesh", Some("Every computer on one desk. This page is the multi-device overview today: it shows the desk and switches which paired computer is connected. Simultaneous N-peer sessions are still planned."));
+                    theme::section_title(ui, &p, "Mesh", Some("Every computer on one desk: simultaneous TLS links, broadcast clipboard/Drop/screen/ReZume and a per-channel routing table for files, remote terminal, remote input and Drive sync."));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                    theme::badge(ui, &p, "TOPOLOGY · ONE PEER AT A TIME", p.warn);
+                    theme::badge(ui, &p, "SIMULTANEOUS LINKS · ROUTING", p.good);
                     if theme::button(ui, &p, "Copy desk summary", false, false).clicked() {
                         let txt = format!("TwinDesk Native — Mesh desk\nThis computer: {} ({}:{})\nConnected peer: {}\nPaired: {}\nNearby: {}", self.data.settings.device_name, self.last_ip, own_port, active.as_ref().map(|a| format!("{} ({})", a.name, a.address)).unwrap_or_else(|| "none".into()), paired.len(), discovered.len());
                         self.copy_text(&txt, false);
@@ -67,7 +67,7 @@ impl TwinDeskApp {
         if !actives.is_empty() {
             theme::card_frame(&p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                theme::section_title(ui, &p, "Active links", Some("Simultaneous TLS sessions. Clipboard, images, Drop, screen frames and ReZume broadcast to all of them; files, remote terminal and input use the first (primary) link."));
+                theme::section_title(ui, &p, "Active links", Some("Simultaneous TLS sessions. Clipboard, images, Drop, screen frames and ReZume broadcast to all of them; files, remote terminal, remote input and Drive sync follow the routing table below."));
                 if theme::button(ui, &p, "Copy active links", false, false).clicked() {
                     let txt = actives.iter().map(|a| format!("{} — {}", a.name, a.address)).collect::<Vec<_>>().join("\n");
                     self.copy_text(&txt, false);
@@ -99,9 +99,60 @@ impl TwinDeskApp {
             ui.add_space(12.0);
         }
 
+        if !actives.is_empty() {
+            let mut route_changed = false;
+            theme::card_frame(&p).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                theme::section_title(ui, &p, "Routing", Some("Choose which connected computer receives files, remote terminal commands, remote input and Drive sync. Auto falls back to the global target and then the primary link. Clipboard, images, Drop, screen frames and ReZume still go to every connected computer."));
+                for (label, channel, what) in [
+                    ("Files & Flick", "files", "Send button, Flick, Send folder, Shared folders and Drive push"),
+                    ("Remote terminal", "terminal", "Terminal → Remote commands"),
+                    ("Remote input", "input", "Screen → Control remote clicks, wheel and typed text"),
+                    ("Drive sync", "drive", "Sync now and auto-sync manifest exchange"),
+                ] {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(RichText::new(label).size(12.5).color(p.text).strong()).on_hover_text(what);
+                        ui.add_space(6.0);
+                        let current = self.route_setting(channel).to_string();
+                        let auto_sel = current.is_empty();
+                        let auto_btn = egui::Button::new(RichText::new("Auto").size(12.0).color(if auto_sel { p.on_accent } else { p.text }).strong())
+                            .fill(if auto_sel { p.accent } else { p.card_hi })
+                            .stroke(if auto_sel { Stroke::NONE } else { Stroke::new(1.0, p.border) })
+                            .corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 26.0));
+                        if ui.add(auto_btn).clicked() && !auto_sel {
+                            self.set_route_setting(channel, "");
+                            route_changed = true;
+                        }
+                        for a in &actives {
+                            let sel = current == a.id;
+                            let btn = egui::Button::new(RichText::new(a.name.clone()).size(12.0).color(if sel { p.on_accent } else { p.text }).strong())
+                                .fill(if sel { p.accent } else { p.card_hi })
+                                .stroke(if sel { Stroke::NONE } else { Stroke::new(1.0, p.border) })
+                                .corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 26.0));
+                            if ui.add(btn).clicked() && !sel {
+                                self.set_route_setting(channel, &a.id);
+                                route_changed = true;
+                            }
+                        }
+                        let resolved = crate::net::resolve_route(&actives, &current, self.target_peer.as_deref()).map(|x| x.name.clone()).unwrap_or_default();
+                        if !resolved.is_empty() {
+                            theme::badge(ui, &p, &format!("→ {}", resolved.to_uppercase()), p.accent);
+                        }
+                    });
+                    ui.add_space(2.0);
+                }
+                ui.label(RichText::new("Overrides are saved in settings; if a routed computer disconnects the channel falls back automatically.").size(11.5).color(p.faint));
+            });
+            if route_changed {
+                self.data.push_activity("multi", "Routing updated");
+                self.save();
+            }
+            ui.add_space(12.0);
+        }
+
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Paired computers", Some("Connect any paired computer. Multiple simultaneous links are supported; clipboard/Drop broadcast to all, files/remote use the primary link."));
+            theme::section_title(ui, &p, "Paired computers", Some("Connect any paired computer. Multiple simultaneous links are supported; clipboard/Drop broadcast to all, files/remote/input/Drive follow the routing table."));
             if !paired.is_empty() && theme::button(ui, &p, "Copy paired list", false, false).clicked() {
                 let txt = paired.iter().map(|x| format!("{} — {}", x.name, x.endpoint())).collect::<Vec<_>>().join("\n");
                 self.copy_text(&txt, false);

@@ -98,6 +98,24 @@ pub struct ActivePeer {
     pub since: Instant,
 }
 
+/// Resolve which active peer a channel should use: the channel's chosen peer if it is
+/// still connected, otherwise the global target, otherwise the first (primary) link.
+pub fn resolve_route<'a>(actives: &'a [ActivePeer], chosen: &str, global: Option<&str>) -> Option<&'a ActivePeer> {
+    if !chosen.is_empty() {
+        if let Some(a) = actives.iter().find(|a| a.id == chosen) {
+            return Some(a);
+        }
+    }
+    if let Some(g) = global {
+        if !g.is_empty() {
+            if let Some(a) = actives.iter().find(|a| a.id == g) {
+                return Some(a);
+            }
+        }
+    }
+    actives.first()
+}
+
 pub struct NetShared {
     pub paired: Vec<Peer>,
     pub discovered: HashMap<String, DiscoveredPeer>,
@@ -342,12 +360,17 @@ impl NetHandle {
 
     /// Start a two-way Drive sync: send our manifest; the peer replies with its own and requests missing/newer files.
     pub fn start_drive_sync(&self) -> Result<(), String> {
+        self.start_drive_sync_to(None)
+    }
+
+    /// Drive sync to a specific active peer (None = primary).
+    pub fn start_drive_sync_to(&self, target: Option<String>) -> Result<(), String> {
         let dir = self.ctx.shared.lock().unwrap().drive_dir.clone();
         if dir.as_os_str().is_empty() || !dir.is_dir() {
             return Err("Choose an existing Drive folder first".into());
         }
         let entries = scan_drive(&dir);
-        self.ctx.send_wire(&Wire::DriveManifest { entries, reply: false })?;
+        self.ctx.send_wire_target(&target, &Wire::DriveManifest { entries, reply: false })?;
         Ok(())
     }
     #[allow(dead_code)]
@@ -1464,6 +1487,19 @@ mod tests {
         assert!(safe_drive_path(&dir, "/abs").is_none());
         assert!(safe_drive_path(&dir, "C:/x").is_none());
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn route_resolution_prefers_channel_then_global_then_primary() {
+        let mk = |id: &str| ActivePeer { id: id.into(), name: format!("PC {id}"), address: "127.0.0.1:1".into(), since: Instant::now() };
+        let actives = vec![mk("a"), mk("b"), mk("c")];
+        assert_eq!(resolve_route(&actives, "c", Some("b")).map(|p| p.id.as_str()), Some("c"));
+        // Chosen peer is gone -> global target.
+        assert_eq!(resolve_route(&actives, "gone", Some("b")).map(|p| p.id.as_str()), Some("b"));
+        // No channel/global -> primary (first).
+        assert_eq!(resolve_route(&actives, "", None).map(|p| p.id.as_str()), Some("a"));
+        assert_eq!(resolve_route(&actives, "", Some("missing")).map(|p| p.id.as_str()), Some("a"));
+        assert!(resolve_route(&[], "a", Some("a")).is_none());
     }
 
     #[test]
