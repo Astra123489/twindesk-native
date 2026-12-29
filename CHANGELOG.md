@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.96.0 — 2026-12-29
+
+honest progress metric — effort-weighted punch list (tools/remaining.json), Roadmap shows open items with effort/blocker, stale not-yet strings fixed
+
 ## v0.95.4 — 2026-12-29
 
 TwinDesk Web, Notifications and Diagnostics toasts localised (25 shared ui.toast.* keys x 18 languages)
+
+- `f66839d` docs: refresh CHANGELOG.md (through v0.95.4)
 
 ## v0.95.3 — 2026-12-29
 
