@@ -81,6 +81,26 @@ impl TwinDeskApp {
                 ui.label(RichText::new(tr("ui.audio.recv_toggle")).size(12.5).color(p.text)).on_hover_text(tr("ui.audio.recv_hint"));
             });
             ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| {
+                let mut muted = self.data.settings.audio_muted;
+                if theme::toggle(ui, &p, &mut muted, true) {
+                    self.data.settings.audio_muted = muted;
+                    self.sync_audio_gain();
+                    recv_changed = true;
+                }
+                ui.label(RichText::new(tr("ui.audio.mute_toggle")).size(12.5).color(p.text));
+                ui.add_space(8.0);
+                let mut vol = self.data.settings.audio_volume.min(100);
+                ui.spacing_mut().slider_width = 160.0;
+                let slider = ui.add(egui::Slider::new(&mut vol, 0..=100).suffix("%"));
+                if slider.changed() {
+                    self.data.settings.audio_volume = vol;
+                    self.sync_audio_gain();
+                    recv_changed = true;
+                }
+                ui.label(RichText::new(tr("ui.audio.volume_label")).size(12.5).color(p.text));
+            });
+            ui.add_space(6.0);
             let sent = self.audio_sent.load(std::sync::atomic::Ordering::Relaxed);
             let recv = self.audio_recv_packets;
             let line = if self.data.settings.audio_share || self.data.settings.audio_receive {

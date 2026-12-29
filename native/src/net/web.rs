@@ -276,6 +276,22 @@ fn handle_client<S: Read + Write>(shared: Arc<Mutex<WebShared>>, mut stream: S, 
         let _ = stream.flush();
         return;
     }
+    if method == "GET" && path == "/screen.h264" {
+        let authorized = token_ok(&shared, &query);
+        let enabled = shared.lock().unwrap().enabled;
+        if authorized && enabled {
+            let head = "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nCache-Control: no-store\r\nConnection: close\r\nX-Content-Type-Options: nosniff\r\n\r\n";
+            if stream.write_all(head.as_bytes()).is_ok() && stream.flush().is_ok() {
+                stream_h264(&mut stream, shared.clone());
+            }
+        } else {
+            let (status, msg) = if !authorized { ("401 Unauthorized", "Access token missing or wrong") } else { ("503 Service Unavailable", "Web companion is off") };
+            let resp = format!("HTTP/1.1 {status}\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{msg}", msg.len());
+            let _ = stream.write_all(resp.as_bytes());
+            let _ = stream.flush();
+        }
+        return;
+    }
     if method == "GET" && path.starts_with("/file/") {
         if let Some(bytes) = serve_file(&shared, &path, &query) {
             let _ = stream.write_all(&bytes);
@@ -474,6 +490,66 @@ fn serve_screen(shared: &Arc<Mutex<WebShared>>, query: &str) -> Option<Vec<u8>> 
     Some(out)
 }
 
+/// One chunk of the browser H.264 stream: [u32 BE length][u32 BE pts_ms][u8 key][Annex-B access unit].
+pub fn h264_web_chunk(au: &[u8], pts_ms: u32, key: bool) -> Vec<u8> {
+    let mut out = Vec::with_capacity(9 + au.len());
+    out.extend_from_slice(&(au.len() as u32).to_be_bytes());
+    out.extend_from_slice(&pts_ms.to_be_bytes());
+    out.push(if key { 1 } else { 0 });
+    out.extend_from_slice(au);
+    out
+}
+
+/// Stream the primary screen as H.264 access units for the browser's WebCodecs decoder (up to
+/// 10 fps, 960x540, ~800 kb/s, keyframe every 2 s). Ends when the browser disconnects or web turns off.
+fn stream_h264<S: Write>(mut stream: S, shared: Arc<Mutex<WebShared>>) {
+    use crate::services::video::{is_keyframe, scale_rgb, stream_size, H264Encoder};
+    let mut enc: Option<(usize, usize, H264Encoder)> = None;
+    let mut pts_ms: u32 = 0;
+    loop {
+        if !shared.lock().unwrap().enabled {
+            break;
+        }
+        let Ok(cap) = crate::platform::capture_primary_monitor() else {
+            std::thread::sleep(Duration::from_millis(150));
+            continue;
+        };
+        let (sw, sh) = stream_size(cap.width as usize, cap.height as usize, 960, 540);
+        if sw < 2 || sh < 2 {
+            break;
+        }
+        let need_new = match &enc {
+            Some((w, h, _)) => *w != sw || *h != sh,
+            None => true,
+        };
+        if need_new {
+            match H264Encoder::new(sw, sh, 10, 800) {
+                Ok(mut e) => {
+                    e.force_keyframe();
+                    enc = Some((sw, sh, e));
+                }
+                Err(_) => {
+                    std::thread::sleep(Duration::from_millis(300));
+                    continue;
+                }
+            }
+        }
+        let rgb = scale_rgb(&cap.rgb, cap.width as usize, cap.height as usize, sw, sh);
+        let au = match enc.as_mut() {
+            Some((_, _, e)) => e.encode_rgb(&rgb).unwrap_or_default(),
+            None => Vec::new(),
+        };
+        if !au.is_empty() && au.len() <= 4 * 1024 * 1024 {
+            let chunk = h264_web_chunk(&au, pts_ms, is_keyframe(&au));
+            if stream.write_all(&chunk).is_err() || stream.flush().is_err() {
+                break;
+            }
+            pts_ms = pts_ms.wrapping_add(100);
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
 /// Serve a file from the Received folder as an attachment. Rejects traversal and missing files.
 fn serve_file(shared: &Arc<Mutex<WebShared>>, path: &str, query: &str) -> Option<Vec<u8>> {
     if !token_ok(shared, query) { return None; }
@@ -663,7 +739,7 @@ fn page_home(name: &str, peer: &str, clipboard: usize, transfers: usize, activit
     let out = html.replace("{K}", &esc(token)).replace("{{REQ}}", &requests.to_string()).replace("{{DRP}}", &drops.to_string()).replace("{{CLP}}", &clips_n.to_string()).replace("{{UPL}}", &uploads.to_string()).replace("{{DLD}}", &downloads.to_string());
     let marker = "<h2 style=\"margin:0 0 8px;font-size:17px\">Recent activity</h2>";
     let mut out = if out.contains(marker) {
-        out.replace(marker, &format!("{}{}", remote_control_html(&esc(token)), marker))
+        out.replace(marker, &format!("{}{}{}", remote_control_html(&esc(token)), video_html(token), marker))
     } else {
         out
     };
@@ -671,6 +747,12 @@ fn page_home(name: &str, peer: &str, clipboard: usize, transfers: usize, activit
     let live = r#"<script>setInterval(function(){var c=document.getElementById('livechk'),i=document.getElementById('live');if(c&&c.checked&&i){i.src='/screen.png?k=__TOKEN__&t='+Date.now()}},900);function copyText(b){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(b.getAttribute('data-t')||'').then(function(){b.textContent='Copied'}).catch(function(){b.textContent='Failed'})}else{b.textContent='Unavailable'}}</script></body></html>"#.replace("__TOKEN__", &esc(token));
     out = out.replace("</body></html>", &live);
     out
+}
+
+/// Live H.264 video card for the web page: WebCodecs VideoDecoder on /screen.h264 (Annex-B chunks).
+fn video_html(token: &str) -> String {
+    let tpl = r#"<div style="background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0"><h2 style="margin:0 0 8px;font-size:17px">Live video (H.264)</h2><canvas id="vid" width="960" height="540" style="width:100%;border-radius:10px;border:1px solid #232d3d;display:block;background:#000"></canvas><div style="display:flex;align-items:center;gap:8px;margin-top:8px"><button type="button" id="vidbtn" onclick="toggleVid()" style="background:#30b0c7;color:white;border:0;border-radius:9px;padding:9px 14px;font-weight:600">Start video</button><span id="vids" style="color:#8d9aae;font-size:12px"></span></div><p style="color:#5f6c80;font-size:12px;margin-bottom:0">H.264 stream of the computer's screen (up to 10 fps, 960×540, ~800 kb/s) decoded right here with WebCodecs. Needs Chrome or Edge. Starting the video stops the page auto-refresh.</p></div><script>var vdec=null,vctrl=null,vidOn=false;function toggleVid(){if(vidOn){vidOn=false;if(vctrl){try{vctrl.abort()}catch(e){}}if(vdec){try{vdec.close()}catch(e){}}vdec=null;document.getElementById('vidbtn').textContent='Start video';document.getElementById('vids').textContent='stopped';return}startVid()}async function startVid(){var st=document.getElementById('vids');if(!('VideoDecoder' in window)){st.textContent='This browser has no WebCodecs VideoDecoder (use Chrome or Edge)';return}var m=document.querySelector('meta[http-equiv="refresh"]');if(m){m.remove()}try{vdec=new VideoDecoder({output:function(frame){var c=document.getElementById('vid');var x=c.getContext('2d');x.drawImage(frame,0,0,c.width,c.height);frame.close()},error:function(e){st.textContent='decoder: '+e.message}});vdec.configure({codec:'avc1.42E01F',optimizeForLatency:true,avc:{format:'annexb'}})}catch(e){st.textContent='decoder config failed: '+e;return}vctrl=new AbortController();vidOn=true;document.getElementById('vidbtn').textContent='Stop video';st.textContent='connecting…';var frames=0;try{var r=await fetch('/screen.h264?k=__TOKEN__&t='+Date.now(),{signal:vctrl.signal});if(!r.ok||!r.body){st.textContent='stream error '+r.status;vidOn=false;document.getElementById('vidbtn').textContent='Start video';return}var rd=r.body.getReader(),buf=new Uint8Array(0);st.textContent='live';while(vidOn){var res=await rd.read();if(res.done)break;var nb=new Uint8Array(buf.length+res.value.length);nb.set(buf);nb.set(res.value,buf.length);buf=nb;while(buf.length>=9){var dv=new DataView(buf.buffer,buf.byteOffset,9);var len=dv.getUint32(0),pts=dv.getUint32(4),key=buf[8];if(buf.length<9+len)break;var au=buf.slice(9,9+len);buf=buf.slice(9+len);if(vdec&&vdec.state==='configured'){vdec.decode(new EncodedVideoChunk({type:key?'key':'delta',timestamp:pts*1000,data:au}));frames++;if(frames%10===0)st.textContent='live · '+frames+' frames'}}}if(vidOn)st.textContent='stream ended'+(frames?' · '+frames+' frames':'')}catch(e){if(vidOn)st.textContent='stream ended: '+e}vidOn=false;document.getElementById('vidbtn').textContent='Start video'}</script>"#;
+    tpl.replace("__TOKEN__", &esc(token))
 }
 
 /// "Connected computers" card injected into the home page above Recent activity.
@@ -722,7 +804,13 @@ mod tests {
     fn snap(enabled: bool) -> Arc<Mutex<WebShared>> {
         let dir = std::env::temp_dir().join(format!("tdn-web-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
-        let _ = std::fs::write(dir.join("hello file.txt"), b"hi from received");
+        // Write through a unique temp file + rename so parallel tests never read a half-written file.
+        let target = dir.join("hello file.txt");
+        if std::fs::read(&target).map(|b| b != b"hi from received").unwrap_or(true) {
+            let tmp = dir.join(format!("hello file.txt.{:?}.tmp", std::thread::current().id()));
+            let _ = std::fs::write(&tmp, b"hi from received");
+            let _ = std::fs::rename(&tmp, &target);
+        }
         Arc::new(Mutex::new(WebShared { enabled, token: "tok".into(), valid_tokens: Vec::new(), read_only_tokens: Vec::new(), name: "PC".into(), peer: "Laptop".into(), clipboard: 3, transfers_done: 2, clip_preview: vec!["hello".into()], received_dir: dir, received_files: vec![("hello file.txt".into(), 16)], activity: vec!["Connected".into()], requests: 0, drops: 0, clips: 0, uploads: 0, downloads: 0, notifies: 0, port: 47810, last_used: std::collections::HashMap::new(), peers: Vec::new(), routes: Vec::new(), resolved_routes: Vec::new() }))
     }
 
@@ -980,6 +1068,89 @@ mod tests {
         let (_, _, status) = build_response(&sh, "GET", "/api/status", "k=tok", "");
         let v: serde_json::Value = serde_json::from_str(&status).unwrap();
         assert!(v.get("notifies").is_some());
+    }
+
+
+    #[test]
+    fn h264_web_chunk_framing_and_video_card() {
+        let au = [0u8, 0, 0, 1, 0x67, 0x42, 0x00, 0x1f];
+        let c = h264_web_chunk(&au, 1234, true);
+        assert_eq!(c.len(), 9 + au.len());
+        assert_eq!(&c[0..4], &(au.len() as u32).to_be_bytes());
+        assert_eq!(&c[4..8], &1234u32.to_be_bytes());
+        assert_eq!(c[8], 1);
+        assert_eq!(&c[9..], &au);
+        let d = h264_web_chunk(&au, 0, false);
+        assert_eq!(d[8], 0);
+        // The page offers the video card and the stream endpoint, with the token filled in.
+        let sh = snap(true);
+        let (st, _, body) = build_response(&sh, "GET", "/", "k=tok", "");
+        assert_eq!(st, "200 OK");
+        assert!(body.contains("Live video (H.264)") && body.contains("/screen.h264?k=tok") && body.contains("VideoDecoder"), "video card missing");
+        // Without a token the stream endpoint answers 401 instead of streaming.
+        let (st2, _, b2) = build_response(&sh, "GET", "/screen.h264", "", "");
+        assert_eq!(st2, "401 Unauthorized");
+        assert!(b2.contains("Access token"));
+        let off = snap(false);
+        let (st3, _, b3) = build_response(&off, "GET", "/screen.h264", "k=tok", "");
+        assert_eq!(st3, "503 Service Unavailable");
+        assert!(b3.contains("off"));
+    }
+
+    #[test]
+    fn web_h264_stream_serves_framed_access_units() {
+        use std::io::{Read, Write};
+        let port = {
+            let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            l.local_addr().unwrap().port()
+        };
+        let recv = std::env::temp_dir().join("tdn-web-h264-test");
+        let _ = std::fs::create_dir_all(&recv);
+        let (tx, _rx) = std::sync::mpsc::channel();
+        let handle = match start(port, true, recv, false, "tok".into(), None, tx, egui::Context::default()) {
+            Ok(h) => h,
+            Err(e) => panic!("web server did not start: {e}"),
+        };
+        let addr = std::net::SocketAddr::from(([127, 0, 0, 1], handle.port));
+        let mut conn = std::net::TcpStream::connect(addr).expect("connect");
+        let _ = conn.set_read_timeout(Some(std::time::Duration::from_secs(10)));
+        conn.write_all(b"GET /screen.h264?k=tok HTTP/1.1\r\nHost: localhost\r\n\r\n").unwrap();
+        conn.flush().unwrap();
+        let mut head = Vec::new();
+        let mut b = [0u8; 1];
+        while !head.ends_with(b"\r\n\r\n") {
+            match conn.read(&mut b) {
+                Ok(1) => head.push(b[0]),
+                _ => break,
+            }
+            if head.len() > 4096 { break; }
+        }
+        let head_s = String::from_utf8_lossy(&head).to_string();
+        if !head_s.starts_with("HTTP/1.1 200 OK") {
+            // Headless or capture-less machine: the endpoint must still answer cleanly, never hang.
+            eprintln!("web h264 stream not available here: {}", head_s.lines().next().unwrap_or(""));
+            handle.set_enabled(false);
+            return;
+        }
+        assert!(head_s.contains("application/octet-stream"));
+        // Read chunks until the first keyframe arrives (SPS/PPS + IDR): [len][pts][key][AU].
+        let mut got_key = false;
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(12);
+        while std::time::Instant::now() < deadline && !got_key {
+            let mut hdr = [0u8; 9];
+            if conn.read_exact(&mut hdr).is_err() { break; }
+            let len = u32::from_be_bytes([hdr[0], hdr[1], hdr[2], hdr[3]]) as usize;
+            let key = hdr[8] == 1;
+            assert!(len > 0 && len < 4 * 1024 * 1024, "unexpected chunk length {len}");
+            let mut au = vec![0u8; len];
+            if conn.read_exact(&mut au).is_err() { break; }
+            assert_eq!(&au[..4], &[0, 0, 0, 1], "access unit must be Annex-B");
+            if key { got_key = true; }
+        }
+        assert!(got_key, "no H.264 keyframe arrived on /screen.h264");
+        drop(conn);
+        handle.set_enabled(false);
+        let _ = std::fs::remove_dir_all(std::env::temp_dir().join("tdn-web-h264-test"));
     }
 
 }

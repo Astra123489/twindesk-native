@@ -171,7 +171,8 @@ pub struct AudioPlayer {
 }
 
 impl AudioPlayer {
-    pub fn start() -> Result<AudioPlayer, String> {
+    /// Start the playback thread. `gain` is a shared 0..=100 volume percentage (0 = muted), read per packet.
+    pub fn start(gain: Arc<std::sync::atomic::AtomicU32>) -> Result<AudioPlayer, String> {
         let (tx, rx) = mpsc::channel::<Vec<u8>>();
         let packets = Arc::new(std::sync::atomic::AtomicU32::new(0));
         let error: Arc<std::sync::Mutex<Option<String>>> = Arc::new(std::sync::Mutex::new(None));
@@ -179,7 +180,7 @@ impl AudioPlayer {
         let packets2 = packets.clone();
         let error2 = error.clone();
         std::thread::Builder::new().name("td-audio-play".into()).spawn(move || {
-            play_loop(rx, packets2, error2, ready_tx);
+            play_loop(rx, packets2, error2, ready_tx, gain);
         }).map_err(|e| format!("audio playback thread: {e}"))?;
         match ready_rx.recv_timeout(Duration::from_secs(5)) {
             Ok(Ok(())) => Ok(AudioPlayer { tx, packets, error }),
@@ -202,7 +203,7 @@ impl AudioPlayer {
     }
 }
 
-fn play_loop(rx: Receiver<Vec<u8>>, packets: Arc<std::sync::atomic::AtomicU32>, error: Arc<std::sync::Mutex<Option<String>>>, ready: Sender<Result<(), String>>) {
+fn play_loop(rx: Receiver<Vec<u8>>, packets: Arc<std::sync::atomic::AtomicU32>, error: Arc<std::sync::Mutex<Option<String>>>, ready: Sender<Result<(), String>>, gain: Arc<std::sync::atomic::AtomicU32>) {
     use crate::services::phone_audio::{AudioSink, OpusStreamDecoder};
     let sink = match AudioSink::start() {
         Ok(s) => {
@@ -229,7 +230,15 @@ fn play_loop(rx: Receiver<Vec<u8>>, packets: Arc<std::sync::atomic::AtomicU32>, 
                 pcm.clear();
                 match dec.decode_into(&packet, &mut pcm) {
                     Ok(n) if n > 0 => {
-                        sink.push(&pcm);
+                        let g = gain.load(Ordering::Relaxed).min(100) as f32 / 100.0;
+                        if g <= 0.0 {
+                            // Muted: keep the stream alive and counted, just play nothing.
+                        } else if (g - 1.0).abs() < 0.001 {
+                            sink.push(&pcm);
+                        } else {
+                            let scaled: Vec<f32> = pcm.iter().map(|s| s * g).collect();
+                            sink.push(&scaled);
+                        }
                         packets.fetch_add(1, Ordering::Relaxed);
                     }
                     Ok(_) => {}

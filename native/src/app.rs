@@ -96,6 +96,8 @@ pub struct TwinDeskApp {
     pub(crate) screen_h264: Arc<AtomicBool>,
     /// Share this computer's sound with connected peers (WASAPI loopback -> Opus).
     pub(crate) audio_share: Arc<AtomicBool>,
+    /// Playback volume (0..=100) of the other computer's shared sound (0 while muted).
+    pub(crate) audio_gain: Arc<std::sync::atomic::AtomicU32>,
     /// Opus packets sent / received so far on the sound-sharing channel.
     pub(crate) audio_sent: Arc<std::sync::atomic::AtomicU32>,
     pub(crate) audio_recv_packets: u32,
@@ -259,6 +261,8 @@ pub struct TwinDeskApp {
     pub(crate) scrcpy_info: Option<(u32, u32, i64)>,
     pub(crate) scrcpy_frames: u32,
     pub(crate) scrcpy_msg: Option<(bool, String)>,
+    /// App name typed for the scrcpy start-app message (package name, or ?Name / +package).
+    pub(crate) scrcpy_app: String,
     pub(crate) phone_stream: Option<crate::services::phone_stream::PhoneStream>,
     pub(crate) phone_stream_tex: Option<egui::TextureHandle>,
     pub(crate) phone_stream_info: Option<(u32, u32, i64)>,
@@ -448,6 +452,7 @@ impl TwinDeskApp {
         // sound (WASAPI loopback) as 20 ms Opus frames and stream them over the peer session.
         let audio_share = Arc::new(AtomicBool::new(data.settings.audio_share));
         let audio_sent = Arc::new(std::sync::atomic::AtomicU32::new(0));
+        let audio_gain = Arc::new(std::sync::atomic::AtomicU32::new(if data.settings.audio_muted { 0 } else { data.settings.audio_volume.min(100) as u32 }));
         {
             let flag = audio_share.clone();
             let sent = audio_sent.clone();
@@ -516,7 +521,7 @@ impl TwinDeskApp {
             page: Page::Home, p, started: Instant::now(), mem: platform::mem_info(), last_mem: Instant::now(),
             allow_pairing: false, connect_addr: String::new(), connect_code: String::new(), connect_msg: None,
             pending_files: initial_pending, screen_tex: None, screen_info: None, screen_error: None,
-            remote_tex: None, remote_info: None, remote_frames: 0, screen_share, screen_h264, audio_share, audio_sent, audio_recv_packets: 0, audio_player: None, audio_share_err: None, video_dec: None, remote_codec: "",
+            remote_tex: None, remote_info: None, remote_frames: 0, screen_share, screen_h264, audio_share, audio_gain, audio_sent, audio_recv_packets: 0, audio_player: None, audio_share_err: None, video_dec: None, remote_codec: "",
             term_input: String::new(), term_log: Vec::new(), term_running: false, drop_input: String::new(),
             palette_open: false, palette_query: String::new(), palette_focus: false,
             locked, lock_input: String::new(), lock_error: None, lock_focus: locked, lock_fails: 0, lock_wait_until: None, last_activity: Instant::now(), lock_cur: String::new(), lock_new: String::new(), lock_new2: String::new(), lock_msg: None,
@@ -531,7 +536,7 @@ impl TwinDeskApp {
             media_path: "/sdcard/DCIM/Camera/".into(), media_files: Vec::new(), media_msg: None, media_preview: None, papps_list: Vec::new(), papps_query: String::new(), papps_msg: None, papps_confirm_uninstall: None, apps_list: Vec::new(), apps_query: String::new(), apps_scanned: false, mount_phone_folder: "/sdcard/DCIM/Camera/".into(), mount_dir: String::new(), mount_letter: "X".into(), mount_msg: None, mount_mapped: None, mount_loaded: false, msg_number: String::new(), msg_text: String::new(), msg_msgs: Vec::new(), msg_thread: None, msg_msg: None, plugin_script_confirm: None, gamepad_forward: false, pad_seen: None, pad_prev_buttons: 0, pad_pos: (0.5, 0.5), pad_last: None, pad_wheel_last: None, smb_shares: Vec::new(), smb_msg: None, smb_remove_confirm: None, smb_shares_loaded: false, audio_msg: None, calls_log: Vec::new(), calls_msg: None, camera_list: Vec::new(), camera_loaded: false, camera_msg: None, kvm_elevated: None, kvm_msg: None, unlock_pin: String::new(), unlock_msg: None, aov_info: Vec::new(), aov_msg: None, aov_loaded: false, aov_bright: "128".into(), aov_rotate: None,
             pf_phone_path: "/sdcard/".into(), pf_phone_files: Vec::new(), pf_phone_msg: None, pf_phone_confirm: None, pf_phone_rename: None, pf_phone_new: String::new(), pf_local_path: String::new(), pf_local_entries: Vec::new(), pf_local_msg: None, pf_local_confirm: None, pf_local_rename: None, pf_local_new: String::new(),
             phone_path: "/sdcard/".into(), phone_files: Vec::new(), phone_files_msg: None, phone_confirm_delete: None, phone_new_folder: String::new(), phone_rename: None,
-            phone_live, phone_live_serial, phone_frames: 0, phone_stream: None, phone_stream_tex: None, phone_stream_info: None, phone_stream_frames: 0, phone_stream_msg: None, scrcpy: None, scrcpy_tex: None, scrcpy_info: None, scrcpy_frames: 0, scrcpy_msg: None,
+            phone_live, phone_live_serial, phone_frames: 0, phone_stream: None, phone_stream_tex: None, phone_stream_info: None, phone_stream_frames: 0, phone_stream_msg: None, scrcpy: None, scrcpy_tex: None, scrcpy_info: None, scrcpy_frames: 0, scrcpy_msg: None, scrcpy_app: String::new(),
             last_ip: platform::local_ip(), tray, icon_tex, opts: Options { hidden: opts.hidden, ..opts },
             frames: 0, screenshot_taken: false, quitting: false,
         };
@@ -551,6 +556,12 @@ impl TwinDeskApp {
             ctx.send_viewport_cmd(ViewportCommand::Visible(false));
         }
         app
+    }
+
+    /// Push the shared-sound volume/mute settings into the gain the playback thread reads.
+    pub(crate) fn sync_audio_gain(&self) {
+        let g = if self.data.settings.audio_muted { 0 } else { self.data.settings.audio_volume.min(100) as u32 };
+        self.audio_gain.store(g, Ordering::Relaxed);
     }
 
     pub(crate) fn save(&self) {
@@ -1268,7 +1279,7 @@ impl TwinDeskApp {
             NetEvent::AudioFrameReceived { data } => {
                 if self.data.settings.audio_receive {
                     if self.audio_player.is_none() {
-                        match crate::services::audio_share::AudioPlayer::start() {
+                        match crate::services::audio_share::AudioPlayer::start(self.audio_gain.clone()) {
                             Ok(p) => {
                                 self.audio_player = Some(p);
                                 self.audio_share_err = None;

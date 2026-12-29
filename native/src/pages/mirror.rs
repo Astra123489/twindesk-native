@@ -25,6 +25,7 @@ impl TwinDeskApp {
         let mut stop_stream = false;
         let mut scrcpy_source: Option<crate::services::scrcpy_server::VideoSource> = None;
         let mut stop_scrcpy = false;
+        let mut launch_app = false;
         let mut sc_touch: Vec<(crate::services::scrcpy_server::TouchAction, u64, i32, i32, f32)> = Vec::new();
         let mut sc_scroll: Option<(i32, i32, f32)> = None;
         let mut open_scrcpy = false;
@@ -69,6 +70,12 @@ impl TwinDeskApp {
                 }
                 ui.label(RichText::new(tr("ui.mirror.audio_toggle")).size(12.5).color(p.text)).on_hover_text(tr("ui.mirror.audio_hint"));
             });
+            if scrcpy_on {
+                ui.horizontal_wrapped(|ui| {
+                    ui.add(egui::TextEdit::singleline(&mut self.scrcpy_app).hint_text(tr("ui.mirror.app_placeholder")).desired_width(210.0).margin(egui::Margin::symmetric(8, 6)));
+                    if theme::button(ui, &p, tr("ui.mirror.app_btn"), false, false).on_hover_text(tr("ui.mirror.app_hint")).clicked() { launch_app = true; }
+                });
+            }
             ui.horizontal_wrapped(|ui| {
                 let mut h265 = self.data.settings.mirror_h265;
                 if theme::toggle(ui, &p, &mut h265, true) {
@@ -253,6 +260,18 @@ impl TwinDeskApp {
         if let Some(sess) = &self.scrcpy {
             for (act, pid, x, y, pressure) in &sc_touch { sess.touch(*act, *pid, *x, *y, *pressure); }
             if let Some((x, y, v)) = sc_scroll { sess.scroll(x, y, 0.0, v); }
+            if launch_app {
+                let app = self.scrcpy_app.trim().to_string();
+                if app.is_empty() {
+                    self.scrcpy_msg = Some((false, tr("ui.mirror.app_need").to_string()));
+                } else if sess.start_app(&app) {
+                    self.scrcpy_msg = Some((true, tr("ui.mirror.app_sent").replacen("{}", &app, 1)));
+                    self.data.push_activity("phone", format!("Asked the phone to open {app} (scrcpy)"));
+                    self.save();
+                } else {
+                    self.scrcpy_msg = Some((false, tr("ui.mirror.app_need").to_string()));
+                }
+            }
         }
         if start_stream {
             if let (Some(pb), Some(serial)) = (&path, &selected) {

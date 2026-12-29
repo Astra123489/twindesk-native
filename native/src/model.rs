@@ -131,6 +131,12 @@ pub struct Settings {
     /// Play the sound shared by the other computer on this computer's default output.
     #[serde(default = "d_true")]
     pub audio_receive: bool,
+    /// Volume (0..=100) of the other computer's shared sound.
+    #[serde(default = "d_100")]
+    pub audio_volume: u8,
+    /// Mute the other computer's shared sound without changing the volume.
+    #[serde(default)]
+    pub audio_muted: bool,
     #[serde(default)]
     pub allow_remote_control: bool,
     /// Let paired mesh managers lock, sleep, restart or shut down this computer (off by default).
@@ -225,6 +231,7 @@ fn d_theme() -> String { "dark".into() }
 fn d_ui_scale() -> f32 { 1.0 }
 fn d_accent() -> String { "blue".into() }
 fn d_true() -> bool { true }
+fn d_100() -> u8 { 100 }
 fn d_ssh_port() -> u16 { 22 }
 fn d_web_port() -> u16 { 47810 }
 fn d_api_port() -> u16 { 47811 }
@@ -267,6 +274,8 @@ impl Default for Settings {
             mirror_h265: false,
             audio_share: false,
             audio_receive: true,
+            audio_volume: 100,
+            audio_muted: false,
             allow_remote_control: false,
             allow_mesh_manager: false,
             rezume_enabled: false,

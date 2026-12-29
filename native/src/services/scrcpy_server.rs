@@ -39,6 +39,8 @@ pub const MSG_INJECT_TEXT: u8 = 1;
 pub const MSG_INJECT_TOUCH_EVENT: u8 = 2;
 pub const MSG_INJECT_SCROLL_EVENT: u8 = 3;
 pub const MSG_BACK_OR_SCREEN_ON: u8 = 4;
+/// scrcpy 3+ control message that asks the server to launch an app (on the virtual display when one is mirrored).
+pub const MSG_START_APP: u8 = 16;
 
 /// Touch actions use Android's MotionEvent values (what the server compares against).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -144,6 +146,22 @@ pub fn keycode_message(action: u8, keycode: u32, repeat: u32, metastate: u32) ->
     m.extend_from_slice(&keycode.to_be_bytes());
     m.extend_from_slice(&repeat.to_be_bytes());
     m.extend_from_slice(&metastate.to_be_bytes());
+    m
+}
+
+/// START_APP: type byte, 1-byte length, UTF-8 app name (a package name like com.android.settings,
+/// or `?Name` / `+package` as scrcpy accepts). Truncated to 255 bytes on a character boundary.
+pub fn start_app_message(name: &str) -> Vec<u8> {
+    let name = name.trim();
+    let mut end = name.len().min(255);
+    while end > 0 && !name.is_char_boundary(end) {
+        end -= 1;
+    }
+    let bytes = &name.as_bytes()[..end];
+    let mut m = Vec::with_capacity(2 + bytes.len());
+    m.push(MSG_START_APP);
+    m.push(bytes.len() as u8);
+    m.extend_from_slice(bytes);
     m
 }
 
@@ -286,6 +304,15 @@ impl ScrcpySession {
 
     pub fn text(&self, text: &str) -> bool {
         self.send(&text_message(text))
+    }
+
+    /// Ask the phone to launch an app: on the mirrored virtual display when there is one, otherwise on the screen.
+    pub fn start_app(&self, name: &str) -> bool {
+        let msg = start_app_message(name);
+        if msg.len() <= 2 {
+            return false;
+        }
+        self.send(&msg)
     }
 
     pub fn back_or_screen_on(&self, action: u8) -> bool {
@@ -448,6 +475,8 @@ pub fn start(adb: PathBuf, serial: String, device_screen: (u32, u32), max_size: 
     let control = match TcpStream::connect(("127.0.0.1", port)) {
         Ok(s) => {
             let _ = s.set_nodelay(true);
+            // Never let a dead server block the caller (UI thread) on a full socket buffer.
+            let _ = s.set_write_timeout(Some(Duration::from_secs(2)));
             s
         }
         Err(e) => {
@@ -891,6 +920,24 @@ mod tests {
         assert!(packets >= 1, "expected decoded Opus packets, got {packets} (error: {err:?})");
     }
 
+    #[test]
+    fn start_app_message_matches_scrcpy_layout() {
+        // type 16, 1-byte length, UTF-8 name.
+        assert_eq!(start_app_message("com.android.settings"), {
+            let mut v = vec![16u8, 20];
+            v.extend_from_slice(b"com.android.settings");
+            v
+        });
+        assert_eq!(start_app_message("  abc  "), vec![16u8, 3, b'a', b'b', b'c']);
+        assert_eq!(start_app_message(""), vec![16u8, 0]);
+        // Overlong names are cut on a character boundary to at most 255 bytes.
+        let long = "é".repeat(200);
+        let m = start_app_message(&long);
+        assert_eq!(m[0], 16);
+        assert!(m[1] as usize <= 255 && m[1] % 2 == 0 && m.len() == 2 + m[1] as usize);
+        assert_eq!(MSG_START_APP, 16);
+    }
+
     fn live_adb_and_device() -> Option<(std::path::PathBuf, crate::services::adb::AdbDevice, (u32, u32))> {
         let adb = crate::services::adb::find_adb()?;
         let dev = crate::services::adb::list_devices(&adb).unwrap_or_default().into_iter().find(|d| d.state == "device")?;
@@ -989,6 +1036,11 @@ mod tests {
         let (w, h) = sess.screen;
         eprintln!("vdisplay touch space: {w}x{h}");
         assert!(sess.tap(w as i32 / 2, h as i32 / 2));
+        // Ask the server to launch Settings on the virtual display and check the stream keeps going.
+        assert!(sess.start_app("com.android.settings"));
+        let (more, dims2, ended2) = collect_frames(&rx, t0, 6, 15);
+        eprintln!("vdisplay frames after start_app: {more} dims={dims2:?} ended={ended2:?}");
+        assert!(ended2.is_none() && more >= 2, "virtual display stream stopped after start_app: {more} frames, {ended2:?}");
         sess.stop();
         eprintln!("scrcpy virtual display live smoke OK");
     }
