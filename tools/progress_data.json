@@ -17,7 +17,7 @@
       "weight": 25,
       "percent": 100,
       "status": "done",
-      "note": "Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.25.0) built, tested (66 tests), zero warnings, benchmarked at 73.0 MB WS / 83.6 MB private / 1 process."
+      "note": "Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.26.0) built, tested (67 tests), zero warnings, benchmarked at 73.0 MB WS / 83.6 MB private / 1 process."
     },
     {
       "id": "2",
@@ -49,7 +49,7 @@
       "weight": 12,
       "percent": 99,
       "status": "planned",
-      "note": "Basic TwinDesk Web (HTTPS, primary + named browser tokens with full/read-only permissions enforced with 403, status/Drop/clipboard/files/upload/screen snapshot/JSON APIs), ADB discovery/info/snapshots + live ~1 fps preview/files/APK/input/pairing, Mesh with simultaneous sessions + per-channel routing and an iPhone QR/join page work. Android app bridge/scrcpy, ANCS, iOS app/signing, full Web client, audio/camera, gamepad and Deck remain."
+      "note": "Basic TwinDesk Web (HTTPS, primary + named browser tokens with full/read-only permissions, status/Drop/clipboard/files/upload/screen snapshot/JSON APIs, remote control from the page via /api/input: click the snapshot, keys, typed text), ADB discovery/info/snapshots + live ~1 fps preview/files/APK/input/pairing, Mesh with simultaneous sessions + per-channel routing and an iPhone QR/join page work. Android app bridge/scrcpy, ANCS, iOS app/signing, live Web streaming/touchpad, audio/camera, gamepad and Deck remain."
     },
     {
       "id": "6",

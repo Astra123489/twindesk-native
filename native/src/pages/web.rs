@@ -137,6 +137,7 @@ impl TwinDeskApp {
                     "GET /api/status — JSON snapshot for scripts.",
                     "GET /files + /file/<name> — lists files in the Received folder on the page and downloads them as attachments (path traversal rejected).",
                     "GET /screen.png — a snapshot of this computer's primary screen on the page (refreshed with the page, not live video).",
+                    "POST /api/input — remote control from the page: click the snapshot, send keys (Enter, Esc, Tab, Ctrl+A/C/V…) and typed text to the routed input computer (that computer must allow remote control).",
                     "Off by default; returns 503 while Web access is off. HTTPS uses the app's self-signed certificate (restart after toggling). Every request needs the access token embedded in the QR/URL (401 otherwise); no cookies or accounts.",
                 ] {
                     ui.horizontal(|ui| {
@@ -150,7 +151,7 @@ impl TwinDeskApp {
                 theme::section_title(ui, &p, "Not yet ported from upstream Web", None);
                 for line in [
                     "Browser pairing with QR code / 6-digit code and per-device permissions",
-                    "Live screen streaming and remote control from the browser (a page-refresh snapshot works today)",
+                    "Live screen streaming, drag gestures and a dedicated touchpad (snapshot clicks, keys and text work via /api/input)",
                     "File upload from the browser, Flick shelf and shared folders (download from Received works)",
                     "Clipboard, notifications, Media and Remote touchpad",
                     "Deck tiles, plugins, PWA/service worker and 18 languages",

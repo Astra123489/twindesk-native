@@ -5,11 +5,11 @@ use eframe::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Stroke, 
 
 const PHASES: &[(&str, u32, f32, &str, &str)] = &[
     ("Phase 0 — Inventory & baseline", 10, 100.0, "done", "Repo cloned, 46 pages / 3,319 UI strings extracted, Electron baseline measured (895.6 MB WS / 452.3 MB private, 8 processes)."),
-    ("Phase 1 — Vault & native core", 25, 100.0, "done", "Vault complete (85 notes + canvas + Progress card). Native Rust/egui core v0.25.0 built, tested (66 tests), zero warnings, benchmarked at 73.0 MB WS / 83.6 MB private, 1 process."),
+    ("Phase 1 — Vault & native core", 25, 100.0, "done", "Vault complete (85 notes + canvas + Progress card). Native Rust/egui core v0.26.0 built, tested (67 tests), zero warnings, benchmarked at 73.0 MB WS / 83.6 MB private, 1 process."),
     ("Phase 2 — Desktop polish & background service", 10, 74.0, "in progress", "Theme, accent, tray, close-to-tray, autostart, clipboard filters/limits, Home deck customization, OS toast toggle, settings persistence, navigation/page titles in all 18 upstream languages, update-check + download with SHA-256 verification, Ed25519-signed manifests (keygen/sign CLI + pinned public key), release packager and per-user installer script work. Full settings, translating the rest of the UI and auto-install remain."),
     ("Phase 3 — Desktop feature parity", 20, 91.0, "in progress", "Clipboard text + live images with replayable history, filters, DPAPI encryption at rest for clipboard/Drop/notifications/ReZume (+ --set-encryption CLI), chunked files, Send folder, two-way Drive sync with auto-sync + conflict copies + .trash tombstones, Shared folders, Flick quick-send + animation, Windows toasts, Drop, Home deck, expanded Device Overview (data totals, active links, session uptime, last activity) and Diagnostics. OS edge-throw, phone notifications remain."),
     ("Phase 4 — Screen, input & ReZume", 15, 93.0, "in progress", "TLS, remote screen preview (~1 fps PNG over TLS), remote mouse/text control with hover pointer moves and key combos, ReZume handoff + auto-offer copied links, peer remote commands and SSH via OpenSSH with an SSH setup helper (status detection, ed25519 key + authorized_keys, admin sshd commands, --ssh-setup). H.264/H.265, tdv2 lane, virtual display, automatic ReZume detection and phone mirroring remain."),
-    ("Phase 5 — Phones, web, audio & camera", 12, 99.0, "in progress", "Basic TwinDesk Web (HTTPS, primary + named browser tokens with full/read-only permissions, status/Drop/clipboard/files/upload/screen snapshot/JSON APIs), ADB discovery/info/snapshots + live ~1 fps preview/files/APK/input/pairing, Mesh with simultaneous sessions + per-channel routing and an iPhone QR/join page. Android app bridge/scrcpy, ANCS, iOS app/signing, full Web client, audio/camera, gamepad and Deck remain."),
+    ("Phase 5 — Phones, web, audio & camera", 12, 99.0, "in progress", "Basic TwinDesk Web (HTTPS, primary + named browser tokens with full/read-only permissions, status/Drop/clipboard/files/upload/screen snapshot/JSON APIs, remote control from the page via /api/input — click, keys, typed text), ADB discovery/info/snapshots + live ~1 fps preview/files/APK/input/pairing, Mesh with simultaneous sessions + per-channel routing and an iPhone QR/join page. Android app bridge/scrcpy, ANCS, iOS app/signing, live Web streaming/touchpad, audio/camera, gamepad and Deck remain."),
     ("Phase 6 — Advanced & ecosystem", 8, 56.0, "in progress", "Simultaneous multi-peer sessions with per-channel routing, one shared notification pool, loopback Local API (status/peers/files/activity/plugins/routes + drop/clipboard), --api CLI client, MCP stdio server (8 tools) and declarative sandboxed plugin actions started. Shared pointer map, script plugins + store, AirPlay, SMB, Login & UAC, Phone unlock, auto-update and editions remain."),
 ];
 
@@ -24,7 +24,7 @@ impl TwinDeskApp {
             ui.horizontal(|ui| {
                 ui.label(RichText::new("MIGRATION PROGRESS").size(10.5).color(p.faint).strong());
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    theme::badge(ui, &p, "v0.25.0 · NATIVE CORE", p.accent);
+                    theme::badge(ui, &p, "v0.26.0 · NATIVE CORE", p.accent);
                 });
             });
             ui.label(theme::strong(format!("{overall:.0}% migrated"), 28.0, p.text));

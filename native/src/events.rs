@@ -37,6 +37,7 @@ pub enum AppEvent {
     ClipboardLocal(String),
     ClipboardLocalImage(ClipImage),
     WebDrop(String),
+    WebInput { kind: String, x: f32, y: f32, value: String },
     WebClip(String),
     WebUpload { name: String, size: u64 },
     UpdateChecked(Result<crate::services::updater::UpdateCheck, String>),

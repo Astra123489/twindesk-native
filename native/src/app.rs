@@ -595,6 +595,18 @@ impl TwinDeskApp {
                     self.save();
                     self.toast(format!("Uploaded {name} to Received"));
                 }
+                AppEvent::WebInput { kind, x, y, value } => {
+                    if let Some(t) = self.route_peer("input") {
+                        if self.net.send_remote_input_to(&t.id, &kind, x, y, &value) {
+                            self.data.push_activity("web", format!("Remote input from TwinDesk Web ({kind}) → {}", t.name));
+                            self.save();
+                        }
+                    } else {
+                        self.data.push_activity("web", format!("Remote input from TwinDesk Web ({kind}) ignored — no computer connected"));
+                        self.save();
+                        self.toast("No computer connected for remote input");
+                    }
+                }
                 AppEvent::UpdateChecked(res) => {
                     self.update_running = false;
                     match &res {

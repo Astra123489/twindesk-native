@@ -159,7 +159,7 @@ fn handle_client<S: Read + Write>(shared: Arc<Mutex<WebShared>>, mut stream: S, 
         let _ = stream.flush();
         return;
     }
-    if method == "POST" && (path == "/api/drop" || path == "/api/clipboard") {
+    if method == "POST" && (path == "/api/drop" || path == "/api/clipboard" || path == "/api/input") {
         let json_resp = |ok: bool, msg: &str, code: &str| -> String {
             let body = serde_json::json!({"ok": ok, "message": msg}).to_string();
             format!("HTTP/1.1 {code}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\r\n{body}", body.len())
@@ -168,6 +168,15 @@ fn handle_client<S: Read + Write>(shared: Arc<Mutex<WebShared>>, mut stream: S, 
             json_resp(false, "Access token missing or wrong", "401 Unauthorized")
         } else if !shared.lock().unwrap().enabled {
             json_resp(false, "Web access is off", "503 Service Unavailable")
+        } else if path == "/api/input" {
+            match parse_input_json(&body_text) {
+                Ok((kind, x, y, value)) => {
+                    let _ = events.send(AppEvent::WebInput { kind, x, y, value });
+                    ctx.request_repaint();
+                    json_resp(true, "Input queued", "200 OK")
+                }
+                Err(e) => json_resp(false, &e, "400 Bad Request"),
+            }
         } else {
             let text = serde_json::from_slice::<serde_json::Value>(&body).ok()
                 .and_then(|v| v.get("text").and_then(|t| t.as_str()).map(|s| s.to_string()))
@@ -263,6 +272,38 @@ fn handle_client<S: Read + Write>(shared: Arc<Mutex<WebShared>>, mut stream: S, 
     let response = format!("HTTP/1.1 {status}\r\nContent-Type: {ctype}\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\n\r\n{resp}", resp.len());
     let _ = stream.write_all(response.as_bytes());
     let _ = stream.flush();
+}
+
+/// Validate a POST /api/input body: {"kind": "...", "x": 0..1, "y": 0..1, "value": "..."}.
+pub fn parse_input_json(body: &str) -> Result<(String, f32, f32, String), String> {
+    let v: serde_json::Value = serde_json::from_str(body).map_err(|_| "Expected a JSON body".to_string())?;
+    let kind = v.get("kind").and_then(|k| k.as_str()).unwrap_or("").trim().to_lowercase();
+    let x = v.get("x").and_then(|n| n.as_f64()).unwrap_or(0.5).clamp(0.0, 1.0) as f32;
+    let y = v.get("y").and_then(|n| n.as_f64()).unwrap_or(0.5).clamp(0.0, 1.0) as f32;
+    let value = v.get("value").and_then(|s| s.as_str()).unwrap_or("").to_string();
+    match kind.as_str() {
+        "click_left" | "click_right" | "move" => Ok((kind, x, y, String::new())),
+        "wheel" => {
+            let d: i32 = value.trim().parse().map_err(|_| "wheel needs a numeric \"value\" (for example 120 or -120)".to_string())?;
+            if d.abs() > 2400 {
+                return Err("wheel delta is too large (max 2400)".into());
+            }
+            Ok((kind, 0.0, 0.0, d.to_string()))
+        }
+        "text" => {
+            if value.trim().is_empty() {
+                return Err("text needs a non-empty \"value\"".into());
+            }
+            Ok((kind, 0.0, 0.0, value.chars().take(5000).collect()))
+        }
+        "key" => {
+            if crate::services::keys::parse_combo(&value).is_none() {
+                return Err(format!("Unsupported key combo: '{value}'"));
+            }
+            Ok((kind, 0.0, 0.0, value))
+        }
+        other => Err(format!("Unsupported input kind: '{other}' (use click_left, click_right, move, wheel, text or key)")),
+    }
 }
 
 fn form_text(body: &str) -> String {
@@ -497,6 +538,10 @@ pub fn build_response(shared: &Arc<Mutex<WebShared>>, method: &str, path: &str, 
             let v = serde_json::json!({"items": snap.5});
             ("200 OK", "application/json; charset=utf-8", v.to_string())
         }
+        ("POST", "/api/input") => match parse_input_json(body) {
+            Ok(_) => ("200 OK", "application/json; charset=utf-8", "{\"ok\":true,\"message\":\"Input queued\"}".to_string()),
+            Err(e) => ("400 Bad Request", "application/json; charset=utf-8", serde_json::json!({"ok": false, "message": e}).to_string()),
+        },
         ("GET", "/favicon.ico") => ("204 No Content", "image/x-icon", String::new()),
         _ => ("404 Not Found", "text/plain; charset=utf-8", "Not found".into()),
     }
@@ -509,7 +554,19 @@ fn page_off() -> String {
 #[allow(clippy::too_many_arguments)]
 fn page_home(name: &str, peer: &str, clipboard: usize, transfers: usize, activity: &[String], clips: &[String], files: &[(String, u64)], token: &str, requests: u64, drops: u64, clips_n: u64, uploads: u64, downloads: u64) -> String {
     let html = page_home_inner(name, peer, clipboard, transfers, activity, clips, files, token, requests, drops, clips_n, uploads, downloads);
-    html.replace("{K}", &esc(token)).replace("{{REQ}}", &requests.to_string()).replace("{{DRP}}", &drops.to_string()).replace("{{CLP}}", &clips_n.to_string()).replace("{{UPL}}", &uploads.to_string()).replace("{{DLD}}", &downloads.to_string())
+    let out = html.replace("{K}", &esc(token)).replace("{{REQ}}", &requests.to_string()).replace("{{DRP}}", &drops.to_string()).replace("{{CLP}}", &clips_n.to_string()).replace("{{UPL}}", &uploads.to_string()).replace("{{DLD}}", &downloads.to_string());
+    let marker = "<h2 style=\"margin:0 0 8px;font-size:17px\">Recent activity</h2>";
+    if out.contains(marker) {
+        out.replace(marker, &format!("{}{}", remote_control_html(&esc(token)), marker))
+    } else {
+        out
+    }
+}
+
+/// Remote control card for the web page: click the snapshot, send keys and text via POST /api/input.
+fn remote_control_html(token: &str) -> String {
+    let tpl = r#"<div style="background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0"><h2 style="margin:0 0 8px;font-size:17px">Remote control</h2><img id="rc" src="/screen.png?k=__TOKEN__" alt="Click to control" style="width:100%;border-radius:10px;border:1px solid #232d3d;display:block;cursor:crosshair" onclick="rcClick(event)"><p style="color:#5f6c80;font-size:12px">Click the snapshot to left-click on the computer. Keys and typed text go to the routed input computer; that computer must allow remote control (Screen page). The page refreshes every 4 s, which clears the text box.</p><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"><button type="button" onclick="rcKey('enter')" style="background:#232d3d;color:#e9eef6;border:0;border-radius:8px;padding:7px 11px">Enter</button><button type="button" onclick="rcKey('esc')" style="background:#232d3d;color:#e9eef6;border:0;border-radius:8px;padding:7px 11px">Esc</button><button type="button" onclick="rcKey('tab')" style="background:#232d3d;color:#e9eef6;border:0;border-radius:8px;padding:7px 11px">Tab</button><button type="button" onclick="rcKey('backspace')" style="background:#232d3d;color:#e9eef6;border:0;border-radius:8px;padding:7px 11px">Backspace</button><button type="button" onclick="rcKey('ctrl+a')" style="background:#232d3d;color:#e9eef6;border:0;border-radius:8px;padding:7px 11px">Ctrl+A</button><button type="button" onclick="rcKey('ctrl+c')" style="background:#232d3d;color:#e9eef6;border:0;border-radius:8px;padding:7px 11px">Ctrl+C</button><button type="button" onclick="rcKey('ctrl+v')" style="background:#232d3d;color:#e9eef6;border:0;border-radius:8px;padding:7px 11px">Ctrl+V</button></div><div style="display:flex;gap:6px"><input id="rct" placeholder="Text to type on the computer" style="flex:1;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:9px;font:inherit"><button type="button" onclick="rcText()" style="background:#30b0c7;color:white;border:0;border-radius:9px;padding:9px 14px;font-weight:600">Type</button></div><div id="rcs" style="color:#8d9aae;font-size:12px;margin-top:6px"></div></div><script>function rcSend(o){fetch('/api/input?k=__TOKEN__',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}).then(function(r){return r.text()}).then(function(t){document.getElementById('rcs').textContent=t}).catch(function(){document.getElementById('rcs').textContent='request failed'})}function rcClick(ev){var i=ev.target,r=i.getBoundingClientRect();rcSend({kind:'click_left',x:(ev.clientX-r.left)/r.width,y:(ev.clientY-r.top)/r.height})}function rcKey(k){rcSend({kind:'key',value:k})}function rcText(){var v=document.getElementById('rct').value;if(v){rcSend({kind:'text',value:v})}}</script>"#;
+    tpl.replace("__TOKEN__", token)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -594,6 +651,34 @@ mod tests {
         let (st, _, _) = build_response(&off, "GET", "/", "k=tok", "");
         assert_eq!(st, "503 Service Unavailable");
         assert_eq!(off.lock().unwrap().requests, 0);
+    }
+
+    #[test]
+    fn web_remote_input_validation_and_page() {
+        assert_eq!(parse_input_json("{\"kind\":\"click_left\",\"x\":0.25,\"y\":0.75}").unwrap(), ("click_left".into(), 0.25, 0.75, String::new()));
+        assert_eq!(parse_input_json("{\"kind\":\"key\",\"value\":\"ctrl+a\"}").unwrap().3, "ctrl+a");
+        assert_eq!(parse_input_json("{\"kind\":\"text\",\"value\":\"hello\"}").unwrap().3, "hello");
+        assert_eq!(parse_input_json("{\"kind\":\"wheel\",\"value\":\"-120\"}").unwrap().3, "-120");
+        assert!(parse_input_json("{\"kind\":\"text\",\"value\":\"  \"}").is_err());
+        assert!(parse_input_json("{\"kind\":\"key\",\"value\":\"meta+z\"}").is_err());
+        assert!(parse_input_json("{\"kind\":\"wheel\",\"value\":\"fast\"}").is_err());
+        assert!(parse_input_json("{\"kind\":\"exec\"}").is_err());
+        assert!(parse_input_json("not json").is_err());
+        let sh = snap(true);
+        let (st, _, body) = build_response(&sh, "POST", "/api/input", "k=tok", "{\"kind\":\"click_left\",\"x\":0.5,\"y\":0.5}");
+        assert_eq!(st, "200 OK");
+        assert!(body.contains("Input queued"));
+        let (st, _, _) = build_response(&sh, "POST", "/api/input", "k=tok", "{\"kind\":\"exec\"}");
+        assert_eq!(st, "400 Bad Request");
+        {
+            let mut st = sh.lock().unwrap();
+            st.valid_tokens = vec!["ro".into()];
+            st.read_only_tokens = vec!["ro".into()];
+        }
+        let (st, _, _) = build_response(&sh, "POST", "/api/input", "k=ro", "{\"kind\":\"click_left\"}");
+        assert_eq!(st, "403 Forbidden");
+        let (_, _, page) = build_response(&sh, "GET", "/", "k=tok", "");
+        assert!(page.contains("Remote control") && page.contains("/api/input") && page.contains("rcClick"));
     }
 
     #[test]
