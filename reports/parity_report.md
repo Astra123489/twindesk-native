@@ -36,7 +36,7 @@
 - Files: picker + window drag-and-drop, queue, 128 KB chunked transfer, progress, cancel, local copy test, Received folder, Flick quick-send with a native fly-across animation, Choose & Flick, auto-send on drop and Send folder (recursive, ≤ 200 files) and two-way TwinDesk Drive manifest sync with auto-sync on connect + conflict copies.
 - Drop chat persisted locally; in-app notification center + activity timeline; local GDI screen preview; local shell runner + remote command execution over the peer session; customizable Home card deck (reorder/hide, Ctrl+E); Diagnostics page; native Windows toast notifications; remote screen preview frames over TLS + opt-in remote mouse/text control; explicit ReZume handoff + auto-offer copied links; SSH mode via system OpenSSH; basic TwinDesk Web (HTTPS + access token) status/Drop/clipboard text/Received downloads/upload/screen snapshot; Android ADB groundwork; Mesh topology page; iPhone QR/join page; tray icon, close-to-tray, autostart; theme/accent.
 
-**Not yet ported (depth inside partial pages; see the parity matrix for per-page notes):** H.265 screen streaming and virtual display, phone audio (needs an Opus/AAC decoder), Android/iOS companion apps, ANCS over Bluetooth, Bluetooth calling, in-app SMS sending without the phone's app / iMessage, sound sharing, camera sharing, a true live phone mount, remote login/UAC, AirPlay, a full JS plugin sandbox.
+**Not yet ported (the punch list in `tools/remaining.json`: 6 of 28 items closed, 22 open, 78 of 90 effort points left):** Android companion app and in-app SMS sending without the phone's app; ANCS over Bluetooth, iMessage, iOS app/signing and AirPlay; Bluetooth calling (HFP); a driver-based live mount (WinFsp/Dokan); phone camera as a PC webcam (virtual-camera driver); sending computer sound to the phone; H.265 for the PC-to-PC stream and DXGI Desktop Duplication/WGC capture with hardware encode; remote login/UAC screens (full KVM, system service); per-browser pairing codes for TwinDesk Web; QR share and resumable transfers; older inline status lines and activity-log lines (English only); live re-verification on a connected tablet (remaining ADB surface, scrcpy start-app, mount auto-sync); two-instance and real-browser verification. 13 items carry a blocker. Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
 
 ## 4. RAM
 
@@ -92,7 +92,7 @@ Method: idle, window open, no device connected, same PC (Windows 10 Pro, i5-1040
 
 ## 6. Recommended next steps
 
-Work the punch list (`tools/remaining.json`) one item at a time and flip its `state` to `closed` as each ships; `python tools/update_progress.py` then moves the bar (now 81%).
+Work the punch list (`tools/remaining.json`) one item at a time and flip its `state` to `closed` as each ships; `python tools/update_progress.py` then moves the bar (now 80%).
 
 1. **Unblocked, in-app (9 open):** older inline status lines, activity-log lines; QR share + resumable transfers; per-browser pairing codes for TwinDesk Web; PC sound to the phone; H.265 PC stream; DXGI/WGC capture; two-instance and real-browser verification.
 2. **Blocked on hardware / other software (13 open):** tablet live checks (remaining ADB surface, scrcpy start-app, mount auto-sync) need the tablet plugged in; camera-as-webcam and live mount need a driver; remote login/UAC needs a system service; Android companion app + in-app SMS need an Android app; Bluetooth calling, ANCS, iMessage, iOS app/signing and AirPlay need a phone/Apple toolchain.
