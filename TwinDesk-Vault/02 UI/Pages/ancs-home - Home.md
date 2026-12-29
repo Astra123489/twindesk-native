@@ -4,13 +4,13 @@ id: "ancs-home"
 title: "Home"
 group: "Devices"
 source: "upstream/shared/ui-ancs-home.js#L13"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "devices"]
 ---
 
 # Home (`ancs-home`)
 
-> **Group:** Devices · **Source:** `upstream/shared/ui-ancs-home.js` line 13 · **Native status:** `planned`
+> **Group:** Devices · **Source:** `upstream/shared/ui-ancs-home.js` line 13 · **Native status:** `partial`
 
 ## What it is
 
@@ -31,7 +31,7 @@ tags: ["twindesk", "page", "devices"]
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native iPhone home page: honest companion page — links to TwinDesk iPhone, Notifications and Calls plus a clear note that ANCS over Bluetooth (recent calls, latest messages, iPhone shortcuts) needs a paired iPhone and the iOS companion app.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

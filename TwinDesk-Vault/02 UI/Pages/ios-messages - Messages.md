@@ -4,13 +4,13 @@ id: "ios-messages"
 title: "Messages"
 group: "Devices"
 source: "upstream/shared/ui-messages.js#L645"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "devices"]
 ---
 
 # Messages (`ios-messages`)
 
-> **Group:** Devices · **Source:** `upstream/shared/ui-messages.js` line 645 · **Native status:** `planned`
+> **Group:** Devices · **Source:** `upstream/shared/ui-messages.js` line 645 · **Native status:** `partial`
 
 ## What it is
 
@@ -34,7 +34,7 @@ Read the messages your iPhone gets here, and answer texts, over Bluetooth.
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native iPhone messages page: honest companion page — links to Messages (Android over ADB), Drop and TwinDesk iPhone; reading/sending SMS and iMessage through the iPhone, conversations and backups are not ported.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

@@ -19,20 +19,20 @@ Complete inventory of the **46 canonical page registrations** found in the Windo
 | 3 | [[02 UI/Pages/home - Home\|Home]] | `home` | Start | Pick a device nearby, or pair a new one. | 64 | `partial` |
 | 4 | [[02 UI/Pages/mount - Mount\|Mount]] | `mount` | Devices | The phone’s storage as a drive in Explorer, through ADB: the cable (USB debugging) or wireless debugging. | 16 | `partial` |
 | 5 | [[02 UI/Pages/phone - Phone\|Phone]] | `phone` | Devices | Phone page (opened from the phone tile above Overview): the connected phone, its screen in a | 89 | `partial` |
-| 6 | [[02 UI/Pages/ancs-home - Home\|Home]] | `ancs-home` | Devices | The iPhone's Home while only its Bluetooth is used (ANCS mode, Windows and Linux): its battery, how it's | 25 | `planned` |
-| 7 | [[02 UI/Pages/ios-papps - Apps\|Apps]] | `ios-papps` | Devices | Open this computer’s apps on the iPhone or iPad. | 22 | `planned` |
+| 6 | [[02 UI/Pages/ancs-home - Home\|Home]] | `ancs-home` | Devices | The iPhone's Home while only its Bluetooth is used (ANCS mode, Windows and Linux): its battery, how it's | 25 | `partial` |
+| 7 | [[02 UI/Pages/ios-papps - Apps\|Apps]] | `ios-papps` | Devices | Open this computer’s apps on the iPhone or iPad. | 22 | `partial` |
 | 8 | [[02 UI/Pages/calls - Calls\|Calls]] | `calls` | Devices | Answer and make your phone’s calls here. | 162 | `partial` |
-| 9 | [[02 UI/Pages/ios-calls - Calls\|Calls]] | `ios-calls` | Devices | Answer and make your iPhone’s calls here, over Bluetooth. | 162 | `planned` |
+| 9 | [[02 UI/Pages/ios-calls - Calls\|Calls]] | `ios-calls` | Devices | Answer and make your iPhone’s calls here, over Bluetooth. | 162 | `partial` |
 | 10 | [[02 UI/Pages/deck - Deck\|Deck]] | `deck` | Devices | Tiles on your phone that run shortcuts, media, sound, windows and more on this computer. | 233 | `partial` |
-| 11 | [[02 UI/Pages/android-overview - Overview\|Overview]] | `android-overview` | Devices | Overview of an Android phone (Mac, PC and Linux), in Overview's place while one is connected; its | 48 | `planned` |
-| 12 | [[02 UI/Pages/ios-overview - Overview\|Overview]] | `ios-overview` | Devices | Overview of an iPhone or iPad (Mac, PC and Linux), in Overview's place while one is connected; | 20 | `planned` |
+| 11 | [[02 UI/Pages/android-overview - Overview\|Overview]] | `android-overview` | Devices | Overview of an Android phone (Mac, PC and Linux), in Overview's place while one is connected; its | 48 | `partial` |
+| 12 | [[02 UI/Pages/ios-overview - Overview\|Overview]] | `ios-overview` | Devices | Overview of an iPhone or iPad (Mac, PC and Linux), in Overview's place while one is connected; | 20 | `partial` |
 | 13 | [[02 UI/Pages/overview - Overview\|Overview]] | `overview` | Devices | Overview of another computer (Mac, PC and Linux), shown once one is connected; its tile at the | 26 | `working` |
-| 14 | [[02 UI/Pages/tv-overview - Overview\|Overview]] | `tv-overview` | Devices | Overview of a TwinDesk TV (android-tv/), Mac, PC and Linux, in Overview's place while one is connected. | 12 | `planned` |
+| 14 | [[02 UI/Pages/tv-overview - Overview\|Overview]] | `tv-overview` | Devices | Overview of a TwinDesk TV (android-tv/), Mac, PC and Linux, in Overview's place while one is connected. | 12 | `partial` |
 | 15 | [[02 UI/Pages/drop - Drop\|Drop]] | `drop` | Devices | One conversation with all your devices: messages, links, pictures and files. | 33 | `partial` |
-| 16 | [[02 UI/Pages/ios-mirror - Mirroring\|Mirroring]] | `ios-mirror` | Devices | Its screen in a window here, shared from the iPhone or iPad itself. | 21 | `planned` |
+| 16 | [[02 UI/Pages/ios-mirror - Mirroring\|Mirroring]] | `ios-mirror` | Devices | Its screen in a window here, shared from the iPhone or iPad itself. | 21 | `partial` |
 | 17 | [[02 UI/Pages/media - Photos\|Photos]] | `media` | Devices | See your phone’s photos and videos and copy them here. | 61 | `partial` |
 | 18 | [[02 UI/Pages/messages - Messages\|Messages]] | `messages` | Devices | Read and send your phone’s texts here. | 73 | `partial` |
-| 19 | [[02 UI/Pages/ios-messages - Messages\|Messages]] | `ios-messages` | Devices | Read the messages your iPhone gets here, and answer texts, over Bluetooth. | 73 | `planned` |
+| 19 | [[02 UI/Pages/ios-messages - Messages\|Messages]] | `ios-messages` | Devices | Read the messages your iPhone gets here, and answer texts, over Bluetooth. | 73 | `partial` |
 | 20 | [[02 UI/Pages/mirror - Mirroring\|Mirroring]] | `mirror` | Devices | The phone’s screen in a window, with touch, mouse and keyboard. | 93 | `partial` |
 | 21 | [[02 UI/Pages/papps - Apps\|Apps]] | `papps` | Devices | Open any phone app in its own window. | 93 | `partial` |
 | 22 | [[02 UI/Pages/pfiles - Phone Files\|Phone Files]] | `pfiles` | Devices | Browse the phone’s storage and copy files both ways. No wireless debugging needed. | 51 | `working` |
@@ -64,8 +64,8 @@ Complete inventory of the **46 canonical page registrations** found in the Windo
 ## Native coverage at a glance
 
 - **Working native equivalents:** 5 / 46
-- **Partial native equivalents:** 33 / 46
-- **Planned (catalogued, not yet ported):** 8 / 46
+- **Partial native equivalents:** 41 / 46
+- **Planned (catalogued, not yet ported):** 0 / 46
 
 > [!warning] Honest parity statement
 > The native app is a working low-RAM core, **not a complete 1:1 replacement** for TwinDesk 3.6.3. Everything is catalogued, but phone bridges, remote screen/input transport, audio, camera, Mesh, plugins and OS integrations still need to be ported. See [[04 Migration/Parity Matrix]].

@@ -4,13 +4,13 @@ id: "ios-overview"
 title: "Overview"
 group: "Devices"
 source: "upstream/shared/ui-device-ios.js#L18"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "devices"]
 ---
 
 # Overview (`ios-overview`)
 
-> **Group:** Devices · **Source:** `upstream/shared/ui-device-ios.js` line 18 · **Native status:** `planned`
+> **Group:** Devices · **Source:** `upstream/shared/ui-device-ios.js` line 18 · **Native status:** `partial`
 
 ## What it is
 
@@ -36,7 +36,7 @@ tags: ["twindesk", "page", "devices"]
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native iPhone overview page: QR code + copy/open URL to join an iPhone or iPad through TwinDesk Web, links to TwinDesk iPhone, Remote and TwinDesk Web; storage/battery/network readouts, latency, disconnect and the iOS companion app are not ported.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

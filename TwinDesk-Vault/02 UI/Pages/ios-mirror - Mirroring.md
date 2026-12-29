@@ -4,13 +4,13 @@ id: "ios-mirror"
 title: "Mirroring"
 group: "Devices"
 source: "upstream/shared/ui-ios-screen.js#L17"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "devices"]
 ---
 
 # Mirroring (`ios-mirror`)
 
-> **Group:** Devices · **Source:** `upstream/shared/ui-ios-screen.js` line 17 · **Native status:** `planned`
+> **Group:** Devices · **Source:** `upstream/shared/ui-ios-screen.js` line 17 · **Native status:** `partial`
 
 ## What it is
 
@@ -34,7 +34,7 @@ Its screen in a window here, shared from the iPhone or iPad itself.
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native iPhone mirroring page: honest companion page — links to Mirroring (Android over ADB), Remote and TwinDesk iPhone; mirroring the iPhone/iPad screen here, picture quality presets and sound are not ported.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

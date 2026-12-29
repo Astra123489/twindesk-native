@@ -58,6 +58,14 @@ const EN: &[(&str, &str)] = table![
     ("page.camera", "Camera & Controller"),
     ("page.fullkvm", "Login & UAC"),
     ("page.biounlock", "Phone unlock"),
+    ("page.ancs-home", "iPhone home"),
+    ("page.ios-papps", "Share apps"),
+    ("page.ios-calls", "iPhone calls"),
+    ("page.ios-overview", "iPhone overview"),
+    ("page.android-overview", "Android overview"),
+    ("page.tv-overview", "TV overview"),
+    ("page.ios-mirror", "iPhone mirroring"),
+    ("page.ios-messages", "iPhone messages"),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -89,6 +97,14 @@ const DE: &[(&str, &str)] = table![
     ("page.camera", "Kamera & Controller"),
     ("page.fullkvm", "Anmeldung & UAC"),
     ("page.biounlock", "Telefon entsperren"),
+    ("page.ancs-home", "iPhone-Startseite"),
+    ("page.ios-papps", "Apps teilen"),
+    ("page.ios-calls", "iPhone-Anrufe"),
+    ("page.ios-overview", "iPhone-Übersicht"),
+    ("page.android-overview", "Android-Übersicht"),
+    ("page.tv-overview", "TV-Übersicht"),
+    ("page.ios-mirror", "iPhone-Spiegelung"),
+    ("page.ios-messages", "iPhone-Nachrichten"),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -120,6 +136,14 @@ const ES: &[(&str, &str)] = table![
     ("page.camera", "Cámara y mando"),
     ("page.fullkvm", "Inicio de sesión y UAC"),
     ("page.biounlock", "Desbloqueo del teléfono"),
+    ("page.ancs-home", "Inicio del iPhone"),
+    ("page.ios-papps", "Compartir apps"),
+    ("page.ios-calls", "Llamadas del iPhone"),
+    ("page.ios-overview", "Resumen del iPhone"),
+    ("page.android-overview", "Resumen de Android"),
+    ("page.tv-overview", "Resumen de la TV"),
+    ("page.ios-mirror", "Duplicar iPhone"),
+    ("page.ios-messages", "Mensajes del iPhone"),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -151,6 +175,14 @@ const FR: &[(&str, &str)] = table![
     ("page.camera", "Caméra et manette"),
     ("page.fullkvm", "Connexion et UAC"),
     ("page.biounlock", "Déverrouillage du téléphone"),
+    ("page.ancs-home", "Accueil iPhone"),
+    ("page.ios-papps", "Partager des applis"),
+    ("page.ios-calls", "Appels de l'iPhone"),
+    ("page.ios-overview", "Vue d'ensemble iPhone"),
+    ("page.android-overview", "Vue d'ensemble Android"),
+    ("page.tv-overview", "Vue d'ensemble TV"),
+    ("page.ios-mirror", "Recopie iPhone"),
+    ("page.ios-messages", "Messages de l'iPhone"),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -182,6 +214,14 @@ const IT: &[(&str, &str)] = table![
     ("page.camera", "Fotocamera e controller"),
     ("page.fullkvm", "Accesso e UAC"),
     ("page.biounlock", "Sblocco del telefono"),
+    ("page.ancs-home", "Home iPhone"),
+    ("page.ios-papps", "Condividi app"),
+    ("page.ios-calls", "Chiamate iPhone"),
+    ("page.ios-overview", "Panoramica iPhone"),
+    ("page.android-overview", "Panoramica Android"),
+    ("page.tv-overview", "Panoramica TV"),
+    ("page.ios-mirror", "Mirroring iPhone"),
+    ("page.ios-messages", "Messaggi iPhone"),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -213,6 +253,14 @@ const PT: &[(&str, &str)] = table![
     ("page.camera", "Câmera e controle"),
     ("page.fullkvm", "Logon e UAC"),
     ("page.biounlock", "Desbloqueio do telefone"),
+    ("page.ancs-home", "Início do iPhone"),
+    ("page.ios-papps", "Compartilhar apps"),
+    ("page.ios-calls", "Chamadas do iPhone"),
+    ("page.ios-overview", "Visão geral do iPhone"),
+    ("page.android-overview", "Visão geral do Android"),
+    ("page.tv-overview", "Visão geral da TV"),
+    ("page.ios-mirror", "Espelhamento do iPhone"),
+    ("page.ios-messages", "Mensagens do iPhone"),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -244,6 +292,14 @@ const NL: &[(&str, &str)] = table![
     ("page.camera", "Camera en controller"),
     ("page.fullkvm", "Aanmelding en UAC"),
     ("page.biounlock", "Telefoon ontgrendelen"),
+    ("page.ancs-home", "iPhone-startscherm"),
+    ("page.ios-papps", "Apps delen"),
+    ("page.ios-calls", "iPhone-gesprekken"),
+    ("page.ios-overview", "iPhone-overzicht"),
+    ("page.android-overview", "Android-overzicht"),
+    ("page.tv-overview", "TV-overzicht"),
+    ("page.ios-mirror", "iPhone-spiegeling"),
+    ("page.ios-messages", "iPhone-berichten"),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -275,6 +331,14 @@ const RU: &[(&str, &str)] = table![
     ("page.camera", "Камера и контроллер"),
     ("page.fullkvm", "Вход и UAC"),
     ("page.biounlock", "Разблокировка телефона"),
+    ("page.ancs-home", "Главный экран iPhone"),
+    ("page.ios-papps", "Общий доступ к приложениям"),
+    ("page.ios-calls", "Звонки iPhone"),
+    ("page.ios-overview", "Обзор iPhone"),
+    ("page.android-overview", "Обзор Android"),
+    ("page.tv-overview", "Обзор телевизора"),
+    ("page.ios-mirror", "Зеркалирование iPhone"),
+    ("page.ios-messages", "Сообщения iPhone"),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -306,6 +370,14 @@ const TR: &[(&str, &str)] = table![
     ("page.camera", "Kamera ve kumanda"),
     ("page.fullkvm", "Oturum açma ve UAC"),
     ("page.biounlock", "Telefon kilidini açma"),
+    ("page.ancs-home", "iPhone ana ekranı"),
+    ("page.ios-papps", "Uygulama paylaş"),
+    ("page.ios-calls", "iPhone aramaları"),
+    ("page.ios-overview", "iPhone genel bakış"),
+    ("page.android-overview", "Android genel bakış"),
+    ("page.tv-overview", "TV genel bakış"),
+    ("page.ios-mirror", "iPhone yansıtma"),
+    ("page.ios-messages", "iPhone mesajları"),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -337,6 +409,14 @@ const ZH: &[(&str, &str)] = table![
     ("page.camera", "摄像头与控制器"),
     ("page.fullkvm", "登录与 UAC"),
     ("page.biounlock", "手机解锁"),
+    ("page.ancs-home", "iPhone 主屏幕"),
+    ("page.ios-papps", "共享应用"),
+    ("page.ios-calls", "iPhone 通话"),
+    ("page.ios-overview", "iPhone 概览"),
+    ("page.android-overview", "Android 概览"),
+    ("page.tv-overview", "电视概览"),
+    ("page.ios-mirror", "iPhone 镜像"),
+    ("page.ios-messages", "iPhone 信息"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -368,6 +448,14 @@ const JA: &[(&str, &str)] = table![
     ("page.camera", "カメラとコントローラー"),
     ("page.fullkvm", "ログインと UAC"),
     ("page.biounlock", "電話のロック解除"),
+    ("page.ancs-home", "iPhone ホーム"),
+    ("page.ios-papps", "アプリを共有"),
+    ("page.ios-calls", "iPhone 通話"),
+    ("page.ios-overview", "iPhone の概要"),
+    ("page.android-overview", "Android の概要"),
+    ("page.tv-overview", "TV の概要"),
+    ("page.ios-mirror", "iPhone ミラーリング"),
+    ("page.ios-messages", "iPhone メッセージ"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -399,6 +487,14 @@ const KO: &[(&str, &str)] = table![
     ("page.camera", "카메라 및 컨트롤러"),
     ("page.fullkvm", "로그인 및 UAC"),
     ("page.biounlock", "휴대폰 잠금 해제"),
+    ("page.ancs-home", "iPhone 홈"),
+    ("page.ios-papps", "앱 공유"),
+    ("page.ios-calls", "iPhone 통화"),
+    ("page.ios-overview", "iPhone 개요"),
+    ("page.android-overview", "Android 개요"),
+    ("page.tv-overview", "TV 개요"),
+    ("page.ios-mirror", "iPhone 미러링"),
+    ("page.ios-messages", "iPhone 메시지"),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -430,6 +526,14 @@ const HI: &[(&str, &str)] = table![
     ("page.camera", "कैमरा और कंट्रोलर"),
     ("page.fullkvm", "लॉगिन और UAC"),
     ("page.biounlock", "फ़ोन अनलॉक"),
+    ("page.ancs-home", "iPhone होम"),
+    ("page.ios-papps", "ऐप साझा करें"),
+    ("page.ios-calls", "iPhone कॉल"),
+    ("page.ios-overview", "iPhone अवलोकन"),
+    ("page.android-overview", "Android अवलोकन"),
+    ("page.tv-overview", "TV अवलोकन"),
+    ("page.ios-mirror", "iPhone मिररिंग"),
+    ("page.ios-messages", "iPhone संदेश"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -461,6 +565,14 @@ const ID: &[(&str, &str)] = table![
     ("page.camera", "Kamera dan pengontrol"),
     ("page.fullkvm", "Masuk dan UAC"),
     ("page.biounlock", "Buka kunci ponsel"),
+    ("page.ancs-home", "Beranda iPhone"),
+    ("page.ios-papps", "Berbagi aplikasi"),
+    ("page.ios-calls", "Panggilan iPhone"),
+    ("page.ios-overview", "Ringkasan iPhone"),
+    ("page.android-overview", "Ringkasan Android"),
+    ("page.tv-overview", "Ringkasan TV"),
+    ("page.ios-mirror", "Cermin iPhone"),
+    ("page.ios-messages", "Pesan iPhone"),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -492,6 +604,14 @@ const PL: &[(&str, &str)] = table![
     ("page.camera", "Kamera i kontroler"),
     ("page.fullkvm", "Logowanie i UAC"),
     ("page.biounlock", "Odblokowanie telefonu"),
+    ("page.ancs-home", "Ekran główny iPhone"),
+    ("page.ios-papps", "Udostępnianie aplikacji"),
+    ("page.ios-calls", "Połączenia iPhone"),
+    ("page.ios-overview", "Przegląd iPhone'a"),
+    ("page.android-overview", "Przegląd Androida"),
+    ("page.tv-overview", "Przegląd TV"),
+    ("page.ios-mirror", "Lustrzanienie iPhone"),
+    ("page.ios-messages", "Wiadomości iPhone"),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -523,6 +643,14 @@ const SV: &[(&str, &str)] = table![
     ("page.camera", "Kamera och handkontroll"),
     ("page.fullkvm", "Inloggning och UAC"),
     ("page.biounlock", "Lås upp telefonen"),
+    ("page.ancs-home", "iPhone-hemskärm"),
+    ("page.ios-papps", "Dela appar"),
+    ("page.ios-calls", "iPhone-samtal"),
+    ("page.ios-overview", "iPhone-översikt"),
+    ("page.android-overview", "Android-översikt"),
+    ("page.tv-overview", "TV-översikt"),
+    ("page.ios-mirror", "iPhone-spegling"),
+    ("page.ios-messages", "iPhone-meddelanden"),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -554,6 +682,14 @@ const UK: &[(&str, &str)] = table![
     ("page.camera", "Камера та контролер"),
     ("page.fullkvm", "Вхід і UAC"),
     ("page.biounlock", "Розблокування телефону"),
+    ("page.ancs-home", "Домашній екран iPhone"),
+    ("page.ios-papps", "Спільний доступ до застосунків"),
+    ("page.ios-calls", "Дзвінки iPhone"),
+    ("page.ios-overview", "Огляд iPhone"),
+    ("page.android-overview", "Огляд Android"),
+    ("page.tv-overview", "Огляд телевізора"),
+    ("page.ios-mirror", "Дзеркалювання iPhone"),
+    ("page.ios-messages", "Повідомлення iPhone"),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -585,6 +721,14 @@ const VI: &[(&str, &str)] = table![
     ("page.camera", "Camera và tay điều khiển"),
     ("page.fullkvm", "Đăng nhập và UAC"),
     ("page.biounlock", "Mở khóa điện thoại"),
+    ("page.ancs-home", "Màn hình chính iPhone"),
+    ("page.ios-papps", "Chia sẻ ứng dụng"),
+    ("page.ios-calls", "Cuộc gọi iPhone"),
+    ("page.ios-overview", "Tổng quan iPhone"),
+    ("page.android-overview", "Tổng quan Android"),
+    ("page.tv-overview", "Tổng quan TV"),
+    ("page.ios-mirror", "Phản chiếu iPhone"),
+    ("page.ios-messages", "Tin nhắn iPhone"),
 ];
 
 fn table(lang: &str) -> &'static [(&'static str, &'static str)] {
@@ -677,6 +821,14 @@ pub fn page_key(page: Page) -> &'static str {
         Page::Biounlock => "page.biounlock",
         Page::Audio => "page.audio",
         Page::Fullkvm => "page.fullkvm",
+        Page::AncsHome => "page.ancs-home",
+        Page::IosPapps => "page.ios-papps",
+        Page::IosCalls => "page.ios-calls",
+        Page::IosOverview => "page.ios-overview",
+        Page::AndroidOverview => "page.android-overview",
+        Page::TvOverview => "page.tv-overview",
+        Page::IosMirror => "page.ios-mirror",
+        Page::IosMessages => "page.ios-messages",
         Page::Iphone => "page.iossign",
         Page::Terminal => "page.terminal",
         Page::Roadmap => "page.roadmap",

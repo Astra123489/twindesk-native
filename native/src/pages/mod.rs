@@ -4,11 +4,13 @@ pub mod about;
 pub mod activity;
 pub mod api;
 pub mod apps;
+pub mod android_overview;
 pub mod audio;
 pub mod biounlock;
 pub mod calls;
 pub mod camera;
 pub mod clipboard;
+pub mod companion;
 pub mod connection;
 pub mod cursor;
 pub mod devices;
@@ -60,6 +62,14 @@ pub enum Page {
     Calls,
     Camera,
     Biounlock,
+    AncsHome,
+    IosPapps,
+    IosCalls,
+    IosOverview,
+    AndroidOverview,
+    TvOverview,
+    IosMirror,
+    IosMessages,
     Drop,
     Screen,
     Cursor,
@@ -87,7 +97,7 @@ pub enum Page {
 
 pub const NAV_GROUPS: &[(&str, &[Page])] = &[
     ("Start", &[Page::Home, Page::Deck, Page::Connection, Page::Explore]),
-    ("Devices", &[Page::Overview, Page::Devices, Page::Phone, Page::PhoneFiles, Page::Papps, Page::Mirror, Page::Media, Page::Mount, Page::Messages, Page::Calls, Page::Camera, Page::Biounlock, Page::Remote, Page::Drop]),
+    ("Devices", &[Page::Overview, Page::Devices, Page::Phone, Page::PhoneFiles, Page::Papps, Page::Mirror, Page::Media, Page::Mount, Page::Messages, Page::Calls, Page::Camera, Page::Biounlock, Page::Remote, Page::Drop, Page::AncsHome, Page::IosPapps, Page::IosCalls, Page::IosOverview, Page::AndroidOverview, Page::TvOverview, Page::IosMirror, Page::IosMessages]),
     ("Screen & Input", &[Page::Screen, Page::Cursor, Page::Keyboard, Page::Apps]),
     ("Share", &[Page::Clipboard, Page::Files, Page::Notifications, Page::Activity, Page::Rezume, Page::Terminal, Page::Audio]),
     ("Web & Mesh", &[Page::Web, Page::Api, Page::Mesh, Page::MeshManager, Page::Iphone, Page::Roadmap]),
@@ -102,7 +112,7 @@ impl Page {
         match self {
             Page::Home => "home", Page::Deck => "deck", Page::Connection => "connection", Page::Explore => "explore",
             Page::Devices => "devices", Page::Overview => "overview", Page::Phone => "phone", Page::PhoneFiles => "pfiles", Page::Drop => "drop", Page::Screen => "screen", Page::Cursor => "cursor", Page::Keyboard => "keyboard",
-            Page::Clipboard => "clipboard", Page::Files => "files", Page::Notifications => "notifications", Page::Activity => "activity", Page::Rezume => "rezume", Page::Web => "web", Page::Api => "api", Page::Mesh => "multi", Page::MeshManager => "meshmgr", Page::Iphone => "iossign", Page::Remote => "remote", Page::Papps => "papps", Page::Mirror => "mirror", Page::Media => "media", Page::Mount => "mount", Page::Messages => "messages", Page::Apps => "apps", Page::Calls => "calls", Page::Camera => "camera", Page::Biounlock => "biounlock", Page::Audio => "audio", Page::Fullkvm => "fullkvm",
+            Page::Clipboard => "clipboard", Page::Files => "files", Page::Notifications => "notifications", Page::Activity => "activity", Page::Rezume => "rezume", Page::Web => "web", Page::Api => "api", Page::Mesh => "multi", Page::MeshManager => "meshmgr", Page::Iphone => "iossign", Page::Remote => "remote", Page::Papps => "papps", Page::Mirror => "mirror", Page::Media => "media", Page::Mount => "mount", Page::Messages => "messages", Page::Apps => "apps", Page::Calls => "calls", Page::Camera => "camera", Page::Biounlock => "biounlock", Page::Audio => "audio", Page::Fullkvm => "fullkvm", Page::AncsHome => "ancs-home", Page::IosPapps => "ios-papps", Page::IosCalls => "ios-calls", Page::IosOverview => "ios-overview", Page::AndroidOverview => "android-overview", Page::TvOverview => "tv-overview", Page::IosMirror => "ios-mirror", Page::IosMessages => "ios-messages",
             Page::Terminal => "terminal", Page::Roadmap => "roadmap", Page::Debug => "debug", Page::Settings => "general", Page::About => "about",
         }
     }
@@ -110,7 +120,7 @@ impl Page {
         match self {
             Page::Home => "Home", Page::Deck => "Deck", Page::Connection => "Connection", Page::Explore => "Explore",
             Page::Devices => "Devices", Page::Overview => "Overview", Page::Phone => "Phone", Page::PhoneFiles => "Phone Files", Page::Drop => "Drop", Page::Screen => "Screen", Page::Cursor => "Cursor & Input", Page::Keyboard => "Keyboard",
-            Page::Clipboard => "Clipboard", Page::Files => "File Sharing", Page::Notifications => "Notifications", Page::Activity => "Activity", Page::Rezume => "ReZume", Page::Web => "TwinDesk Web", Page::Api => "Local API", Page::Mesh => "Mesh", Page::MeshManager => "Mesh manager", Page::Iphone => "TwinDesk iPhone", Page::Remote => "Remote", Page::Papps => "Apps", Page::Mirror => "Mirroring", Page::Media => "Photos", Page::Mount => "Mount", Page::Messages => "Messages", Page::Apps => "Start Apps", Page::Calls => "Calls", Page::Camera => "Camera & Controller", Page::Biounlock => "Phone unlock", Page::Audio => "Audio", Page::Fullkvm => "Login & UAC",
+            Page::Clipboard => "Clipboard", Page::Files => "File Sharing", Page::Notifications => "Notifications", Page::Activity => "Activity", Page::Rezume => "ReZume", Page::Web => "TwinDesk Web", Page::Api => "Local API", Page::Mesh => "Mesh", Page::MeshManager => "Mesh manager", Page::Iphone => "TwinDesk iPhone", Page::Remote => "Remote", Page::Papps => "Apps", Page::Mirror => "Mirroring", Page::Media => "Photos", Page::Mount => "Mount", Page::Messages => "Messages", Page::Apps => "Start Apps", Page::Calls => "Calls", Page::Camera => "Camera & Controller", Page::Biounlock => "Phone unlock", Page::Audio => "Audio", Page::Fullkvm => "Login & UAC", Page::AncsHome => "iPhone home", Page::IosPapps => "Share apps", Page::IosCalls => "iPhone calls", Page::IosOverview => "iPhone overview", Page::AndroidOverview => "Android overview", Page::TvOverview => "TV overview", Page::IosMirror => "iPhone mirroring", Page::IosMessages => "iPhone messages",
             Page::Terminal => "Terminal", Page::Roadmap => "Roadmap", Page::Debug => "Diagnostics", Page::Settings => "Settings", Page::About => "About",
         }
     }
@@ -149,6 +159,14 @@ impl Page {
             Page::Biounlock => "Wake and unlock the phone from here over ADB.",
             Page::Audio => "Hear one computer on the other — test tone now, sound sharing later.",
             Page::Fullkvm => "Lock this computer and restart as administrator; remote login and UAC later.",
+            Page::AncsHome => "Calls, messages and shortcuts from an iPhone over Bluetooth ANCS.",
+            Page::IosPapps => "Open apps from this computer on an iPhone or iPad.",
+            Page::IosCalls => "Calls from an iPhone over Bluetooth.",
+            Page::IosOverview => "Join an iPhone or iPad through TwinDesk Web; the iOS companion app is not ported.",
+            Page::AndroidOverview => "The phone's status and quick controls over ADB.",
+            Page::TvOverview => "Open TwinDesk Web on a TV browser to exchange files and messages.",
+            Page::IosMirror => "The iPhone's screen in a window here.",
+            Page::IosMessages => "Read and send the iPhone's texts here.",
             Page::Iphone => "Join an iPhone or iPad — QR to TwinDesk Web now; ANCS and the app are planned.",
             Page::Terminal => "Run commands on this computer or the connected one.",
             Page::Roadmap => "TwinDesk Web, Mesh, phones and the road ahead.",
@@ -161,7 +179,7 @@ impl Page {
         match self {
             Page::Home => "⌂", Page::Deck => "▦", Page::Connection => "⇄", Page::Explore => "✦", Page::Devices => "▣", Page::Overview => "◨", Page::Phone => "▯", Page::PhoneFiles => "⇅",
             Page::Drop => "✉", Page::Screen => "▤", Page::Cursor => "⌖", Page::Keyboard => "⌨", Page::Clipboard => "❐", Page::Files => "⇧",
-            Page::Notifications => "●", Page::Activity => "◷", Page::Rezume => "↪", Page::Web => "◍", Page::Api => "⌗", Page::Mesh => "⁂", Page::MeshManager => "◈", Page::Iphone => "◉", Page::Remote => "◫", Page::Papps => "▦", Page::Mirror => "▣", Page::Media => "▨", Page::Mount => "▥", Page::Messages => "◪", Page::Apps => "◩", Page::Calls => "◐", Page::Camera => "◒", Page::Biounlock => "◖", Page::Audio => "◕", Page::Fullkvm => "◓", Page::Terminal => ">_", Page::Roadmap => "◎",
+            Page::Notifications => "●", Page::Activity => "◷", Page::Rezume => "↪", Page::Web => "◍", Page::Api => "⌗", Page::Mesh => "⁂", Page::MeshManager => "◈", Page::Iphone => "◉", Page::Remote => "◫", Page::Papps => "▦", Page::Mirror => "▣", Page::Media => "▨", Page::Mount => "▥", Page::Messages => "◪", Page::Apps => "◩", Page::Calls => "◐", Page::Camera => "◒", Page::Biounlock => "◖", Page::Audio => "◕", Page::Fullkvm => "◓", Page::AncsHome => "◌", Page::IosPapps => "▢", Page::IosCalls => "◑", Page::IosOverview => "◧", Page::AndroidOverview => "▩", Page::TvOverview => "▭", Page::IosMirror => "▧", Page::IosMessages => "◔", Page::Terminal => ">_", Page::Roadmap => "◎",
             Page::Debug => "✚", Page::Settings => "⚙", Page::About => "ⓘ",
         }
     }
@@ -200,6 +218,14 @@ impl Page {
             Page::Biounlock => Color32::from_rgb(0xbf, 0x5a, 0xf2),
             Page::Audio => Color32::from_rgb(0x30, 0xb0, 0xc7),
             Page::Fullkvm => Color32::from_rgb(0x64, 0xd2, 0xff),
+            Page::AncsHome => Color32::from_rgb(0xff, 0x37, 0x5f),
+            Page::IosPapps => Color32::from_rgb(0xff, 0x9f, 0x0a),
+            Page::IosCalls => Color32::from_rgb(0x30, 0xd1, 0x58),
+            Page::IosOverview => Color32::from_rgb(0xbf, 0x5a, 0xf2),
+            Page::AndroidOverview => Color32::from_rgb(0x30, 0xd1, 0x58),
+            Page::TvOverview => Color32::from_rgb(0x64, 0xd2, 0xff),
+            Page::IosMirror => Color32::from_rgb(0xbf, 0x5a, 0xf2),
+            Page::IosMessages => Color32::from_rgb(0x30, 0xd1, 0x58),
             Page::Iphone => Color32::from_rgb(0xff, 0x37, 0x5f),
             Page::Terminal => Color32::from_rgb(0x30, 0xd1, 0x58),
             Page::Roadmap => Color32::from_rgb(0xbf, 0x5a, 0xf2),

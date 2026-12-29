@@ -4,13 +4,13 @@ id: "tv-overview"
 title: "Overview"
 group: "Devices"
 source: "upstream/shared/ui-device-tv.js#L12"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "devices"]
 ---
 
 # Overview (`tv-overview`)
 
-> **Group:** Devices · **Source:** `upstream/shared/ui-device-tv.js` line 12 · **Native status:** `planned`
+> **Group:** Devices · **Source:** `upstream/shared/ui-device-tv.js` line 12 · **Native status:** `partial`
 
 ## What it is
 
@@ -32,7 +32,7 @@ tags: ["twindesk", "page", "devices"]
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native TV overview page: QR code + copy/open URL to open TwinDesk Web on a TV browser, links to TwinDesk Web, File Sharing and Drop; screen sharing to the TV, sending files to Downloads › TwinDesk, latency and disconnect are not ported.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

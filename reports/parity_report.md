@@ -1,6 +1,6 @@
 # TwinDesk Native — parity & migration report
 
-**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.83.0
+**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.84.0
 
 ## 1. What was delivered
 
@@ -10,10 +10,10 @@
 | Obsidian vault | `TwinDesk-Vault/` | 85 Markdown notes + canvas + `.obsidian` config |
 | Progress dashboard card | `TwinDesk-Vault/Progress.md` | Weighted bar, stage, **last refreshed**, page parity, refresh script |
 | Feature inventory | `vault_data/inventory.json` | 46 canonical pages, 3,319 UI labels, 51 tab registrations, 18 languages, 4,503 i18n keys |
-| Native Rust app | `native/` → `native/target/release/twindesk-native.exe` | 9.5 MB single process, builds & runs |
-| Tests | `native/src/` (`cargo test`) | 129 passed (TLS two-peer pairing, pinned-certificate rejection, clipboard text + PNG, Drop, file transfer, remote terminal, ADB parsing/guards, mesh power protocol, i18n coverage in 18 languages, API/MCP helpers) |
+| Native Rust app | `native/` → `native/target/release/twindesk-native.exe` | 9.6 MB single process, builds & runs |
+| Tests | `native/src/` (`cargo test`) | 130 passed (TLS two-peer pairing, pinned-certificate rejection, clipboard text + PNG, Drop, file transfer, remote terminal, ADB parsing/guards, mesh power protocol, i18n coverage in 18 languages, API/MCP helpers) |
 | Benchmarks | `reports/*.md`, `TwinDesk-Vault/05 Benchmarks/` | Measured |
-| Screenshots | `screenshots/*.png` | 85 images, 1200×800 |
+| Screenshots | `screenshots/*.png` | 89 images, 1200×800 |
 
 ## 2. Feature inventory coverage
 
@@ -27,8 +27,8 @@
 | Status | Pages | Meaning |
 |---|---:|---|
 | `working` | 5 | Explore, About, Activity, Overview, Phone Files |
-| `partial` | 33 | Home, Deck, Connection, Devices, Phone, Phone Apps, Mirroring, Photos, Mount, Messages, Calls, Phone unlock, Camera & Controller, Audio, Remote, Drop, Screen, Cursor & Input, Keyboard, Start Apps, Clipboard, File Sharing, Notifications, ReZume, Terminal, TwinDesk Web, Local API, Mesh, Mesh manager, Login & UAC, TwinDesk iPhone, Settings, Diagnostics (plus AirPlay) |
-| `planned` | 8 | The iPhone/Android/TV companion pages: ANCS home, iOS apps/calls/messages/mirror, Android/iOS/TV overview |
+| `partial` | 41 | Home, Deck, Connection, Devices, Phone, Phone Apps, Mirroring, Photos, Mount, Messages, Calls, Phone unlock, Camera & Controller, Audio, Remote, Drop, Screen, Cursor & Input, Keyboard, Start Apps, Clipboard, File Sharing, Notifications, ReZume, Terminal, TwinDesk Web, Local API, Mesh, Mesh manager, Login & UAC, Android overview, TwinDesk iPhone, iPhone overview, iPhone home (ANCS), Share apps, iPhone calls, iPhone mirroring, iPhone messages, TV overview, Settings, Diagnostics (plus AirPlay) |
+| `planned` | 0 | Every catalogued page now has a native page (some are honest partial implementations, noted per page in the parity matrix) |
 
 **Working native functionality (tested):**
 - LAN UDP discovery, connect by address, 6-digit pairing, persistent paired peers, reconnect (native↔native).
@@ -36,7 +36,7 @@
 - Files: picker + window drag-and-drop, queue, 128 KB chunked transfer, progress, cancel, local copy test, Received folder, Flick quick-send with a native fly-across animation, Choose & Flick, auto-send on drop and Send folder (recursive, ≤ 200 files) and two-way TwinDesk Drive manifest sync with auto-sync on connect + conflict copies.
 - Drop chat persisted locally; in-app notification center + activity timeline; local GDI screen preview; local shell runner + remote command execution over the peer session; customizable Home card deck (reorder/hide, Ctrl+E); Diagnostics page; native Windows toast notifications; remote screen preview frames over TLS + opt-in remote mouse/text control; explicit ReZume handoff + auto-offer copied links; SSH mode via system OpenSSH; basic TwinDesk Web (HTTPS + access token) status/Drop/clipboard text/Received downloads/upload/screen snapshot; Android ADB groundwork; Mesh topology page; iPhone QR/join page; tray icon, close-to-tray, autostart; theme/accent.
 
-**Not yet ported (see parity matrix for per-page notes):** H.264/H.265 screen streaming and virtual display, in-app H.264 phone mirroring, Android/iOS app bridges, ANCS, Bluetooth calling, in-app SMS chat, sound sharing, camera sharing, gamepad mapping, a true live phone mount, remote login/UAC, AirPlay, built-in SMB UI, script plugins, and the iOS/Android/TV companion pages.
+**Not yet ported (depth inside partial pages; see the parity matrix for per-page notes):** H.264/H.265 screen streaming and virtual display, in-app H.264 phone mirroring, Android/iOS companion apps, ANCS over Bluetooth, Bluetooth calling, in-app SMS chat/iMessage, sound sharing, camera sharing, gamepad mapping, a true live phone mount, remote login/UAC, AirPlay, built-in SMB UI, script plugins.
 
 ## 4. RAM
 
@@ -67,13 +67,14 @@ Method: idle, window open, no device connected, same PC (Windows 10 Pro, i5-1040
 - **0.81.0** — Photos, Phone Apps and Mirroring pages.
 - **0.82.0** — Mount, Messages and Start Apps pages.
 - **0.83.0** — Audio, Calls, Camera & Controller, Login & UAC and Phone unlock pages.
+- **0.84.0** — Android overview page and seven iPhone/TV companion pages; the last 8 `planned` pages now have native pages (page parity 5 / 41 / 0).
 
 ## 6. Recommended next steps
 
 1. **Phase 2:** finish remaining inline status/toast localisation and the accessibility pass.
 2. **Phase 3:** clipboard images/filters/encrypted history; Flick/File Shelf/Drive/shared folders; Windows toast mirroring; Home card deck; computer Overview/Activity/Debug pages.
 3. **Phase 4 (critical path):** TLS, tdv2 UDP input lane, SSH terminal and ReZume are done; next DXGI/WGC capture + hardware encode and virtual display.
-4. **Phase 5–6:** the iOS/Android/TV companion pages and the remaining deep integrations (H.264 streaming, sound/camera sharing, gamepad).
+4. **Phase 5–6:** the remaining deep integrations inside partial pages (H.264 streaming, ANCS/Bluetooth calling, sound/camera sharing, gamepad, script plugins).
 5. **Security review** before any build leaves trusted-LAN testing.
 
 ## 7. Workspace note

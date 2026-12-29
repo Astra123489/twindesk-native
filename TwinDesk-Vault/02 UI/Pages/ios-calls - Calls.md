@@ -4,13 +4,13 @@ id: "ios-calls"
 title: "Calls"
 group: "Devices"
 source: "upstream/shared/ui-calls.js#L594"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "devices"]
 ---
 
 # Calls (`ios-calls`)
 
-> **Group:** Devices · **Source:** `upstream/shared/ui-calls.js` line 594 · **Native status:** `planned`
+> **Group:** Devices · **Source:** `upstream/shared/ui-calls.js` line 594 · **Native status:** `partial`
 
 ## What it is
 
@@ -31,7 +31,7 @@ Answer and make your iPhone’s calls here, over Bluetooth.
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native iPhone calls page: honest companion page — links to Calls (Android over ADB) and TwinDesk iPhone; answering/placing calls with a paired iPhone over Bluetooth, ANCS call notifications and contact sync are not ported.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

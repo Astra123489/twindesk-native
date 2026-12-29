@@ -4,13 +4,13 @@ id: "android-overview"
 title: "Overview"
 group: "Devices"
 source: "upstream/shared/ui-device-android.js#L38"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "devices"]
 ---
 
 # Overview (`android-overview`)
 
-> **Group:** Devices · **Source:** `upstream/shared/ui-device-android.js` line 38 · **Native status:** `planned`
+> **Group:** Devices · **Source:** `upstream/shared/ui-device-android.js` line 38 · **Native status:** `partial`
 
 ## What it is
 
@@ -36,7 +36,7 @@ tags: ["twindesk", "page", "devices"]
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native Android overview page: phone info over ADB (model/Android/battery), auto-rotate readout and toggle (settings put system accelerometer_rotation), screen brightness setter (0–255), screen off/lock (keyevent 26) and shortcuts to Wi-Fi, Bluetooth, mobile-data and main settings. Torch/DND/hotspot/battery-saver switches need secure-settings permission or the phone app.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

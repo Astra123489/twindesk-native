@@ -23,20 +23,20 @@ All 46 canonical page registrations found in the Windows renderer, grouped as in
 |---|---|---|---|---|
 | [[02 UI/Pages/mount - Mount\|Mount]] | `mount` | `partial` | 16 | `windows/ui-mount.js:7` |
 | [[02 UI/Pages/phone - Phone\|Phone]] | `phone` | `partial` | 89 | `windows/ui-phone.js:7` |
-| [[02 UI/Pages/ancs-home - Home\|Home]] | `ancs-home` | `planned` | 25 | `shared/ui-ancs-home.js:13` |
-| [[02 UI/Pages/ios-papps - Apps\|Apps]] | `ios-papps` | `planned` | 22 | `shared/ui-apps-share.js:96` |
+| [[02 UI/Pages/ancs-home - Home\|Home]] | `ancs-home` | `partial` | 25 | `shared/ui-ancs-home.js:13` |
+| [[02 UI/Pages/ios-papps - Apps\|Apps]] | `ios-papps` | `partial` | 22 | `shared/ui-apps-share.js:96` |
 | [[02 UI/Pages/calls - Calls\|Calls]] | `calls` | `partial` | 162 | `shared/ui-calls.js:205` |
-| [[02 UI/Pages/ios-calls - Calls\|Calls]] | `ios-calls` | `planned` | 162 | `shared/ui-calls.js:594` |
+| [[02 UI/Pages/ios-calls - Calls\|Calls]] | `ios-calls` | `partial` | 162 | `shared/ui-calls.js:594` |
 | [[02 UI/Pages/deck - Deck\|Deck]] | `deck` | `partial` | 233 | `shared/ui-deck.js:35` |
-| [[02 UI/Pages/android-overview - Overview\|Overview]] | `android-overview` | `planned` | 48 | `shared/ui-device-android.js:38` |
-| [[02 UI/Pages/ios-overview - Overview\|Overview]] | `ios-overview` | `planned` | 20 | `shared/ui-device-ios.js:18` |
+| [[02 UI/Pages/android-overview - Overview\|Overview]] | `android-overview` | `partial` | 48 | `shared/ui-device-android.js:38` |
+| [[02 UI/Pages/ios-overview - Overview\|Overview]] | `ios-overview` | `partial` | 20 | `shared/ui-device-ios.js:18` |
 | [[02 UI/Pages/overview - Overview\|Overview]] | `overview` | `working` | 26 | `shared/ui-device-pc.js:17` |
-| [[02 UI/Pages/tv-overview - Overview\|Overview]] | `tv-overview` | `planned` | 12 | `shared/ui-device-tv.js:12` |
+| [[02 UI/Pages/tv-overview - Overview\|Overview]] | `tv-overview` | `partial` | 12 | `shared/ui-device-tv.js:12` |
 | [[02 UI/Pages/drop - Drop\|Drop]] | `drop` | `partial` | 33 | `shared/ui-drop.js:36` |
-| [[02 UI/Pages/ios-mirror - Mirroring\|Mirroring]] | `ios-mirror` | `planned` | 21 | `shared/ui-ios-screen.js:17` |
+| [[02 UI/Pages/ios-mirror - Mirroring\|Mirroring]] | `ios-mirror` | `partial` | 21 | `shared/ui-ios-screen.js:17` |
 | [[02 UI/Pages/media - Photos\|Photos]] | `media` | `partial` | 61 | `shared/ui-media.js:16` |
 | [[02 UI/Pages/messages - Messages\|Messages]] | `messages` | `partial` | 73 | `shared/ui-messages.js:76` |
-| [[02 UI/Pages/ios-messages - Messages\|Messages]] | `ios-messages` | `planned` | 73 | `shared/ui-messages.js:645` |
+| [[02 UI/Pages/ios-messages - Messages\|Messages]] | `ios-messages` | `partial` | 73 | `shared/ui-messages.js:645` |
 | [[02 UI/Pages/mirror - Mirroring\|Mirroring]] | `mirror` | `partial` | 93 | `shared/ui-mirror.js:27` |
 | [[02 UI/Pages/papps - Apps\|Apps]] | `papps` | `partial` | 93 | `shared/ui-mirror.js:184` |
 | [[02 UI/Pages/pfiles - Phone Files\|Phone Files]] | `pfiles` | `working` | 51 | `shared/ui-pfiles.js:16` |

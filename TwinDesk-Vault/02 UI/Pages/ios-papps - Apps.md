@@ -4,13 +4,13 @@ id: "ios-papps"
 title: "Apps"
 group: "Devices"
 source: "upstream/shared/ui-apps-share.js#L96"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "devices"]
 ---
 
 # Apps (`ios-papps`)
 
-> **Group:** Devices · **Source:** `upstream/shared/ui-apps-share.js` line 96 · **Native status:** `planned`
+> **Group:** Devices · **Source:** `upstream/shared/ui-apps-share.js` line 96 · **Native status:** `partial`
 
 ## What it is
 
@@ -35,7 +35,7 @@ Open this computer’s apps on the iPhone or iPad.
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native Share apps page: honest companion page — links to Start Apps, Phone Apps and TwinDesk iPhone and a clear note that opening this computer's apps on an iPhone/iPad, app selection and picture quality are not ported.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

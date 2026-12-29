@@ -46,6 +46,14 @@ const EN: &[(&str, &str)] = table![
     ("sub.camera", "Cameras on this computer and the camera/controller bridge."),
     ("sub.fullkvm", "Lock this computer and restart as administrator; remote login and UAC later."),
     ("sub.biounlock", "Wake and unlock the phone from here over ADB."),
+    ("sub.ancs-home", "Calls, messages and shortcuts from an iPhone over Bluetooth ANCS."),
+    ("sub.ios-papps", "Open apps from this computer on an iPhone or iPad."),
+    ("sub.ios-calls", "Calls from an iPhone over Bluetooth."),
+    ("sub.ios-overview", "Join an iPhone or iPad through TwinDesk Web; the iOS companion app is not ported."),
+    ("sub.android-overview", "The phone's status and quick controls over ADB."),
+    ("sub.tv-overview", "Open TwinDesk Web on a TV browser to exchange files and messages."),
+    ("sub.ios-mirror", "The iPhone's screen in a window here."),
+    ("sub.ios-messages", "Read and send the iPhone's texts here."),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -88,6 +96,14 @@ const DE: &[(&str, &str)] = table![
     ("sub.camera", "Kameras auf diesem Computer und die Kamera-/Controller-Brücke."),
     ("sub.fullkvm", "Diesen Computer sperren und als Administrator neu starten; Remote-Anmeldung und UAC später."),
     ("sub.biounlock", "Das Telefon von hier über ADB aufwecken und entsperren."),
+    ("sub.ancs-home", "Anrufe, Nachrichten und Kurzbefehle eines iPhones über Bluetooth-ANCS."),
+    ("sub.ios-papps", "Apps von diesem Computer auf einem iPhone oder iPad öffnen."),
+    ("sub.ios-calls", "Anrufe eines iPhones über Bluetooth."),
+    ("sub.ios-overview", "Ein iPhone oder iPad über TwinDesk Web verbinden; die iOS-Begleit-App ist nicht portiert."),
+    ("sub.android-overview", "Der Status des Telefons und Schnellsteuerung über ADB."),
+    ("sub.tv-overview", "TwinDesk Web in einem TV-Browser öffnen, um Dateien und Nachrichten auszutauschen."),
+    ("sub.ios-mirror", "Der Bildschirm des iPhones in einem Fenster hier."),
+    ("sub.ios-messages", "Die Nachrichten des iPhones hier lesen und senden."),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -130,6 +146,14 @@ const ES: &[(&str, &str)] = table![
     ("sub.camera", "Cámaras en este ordenador y el puente de cámara y mandos."),
     ("sub.fullkvm", "Bloquea este ordenador y reinícialo como administrador; inicio de sesión remoto y UAC más adelante."),
     ("sub.biounlock", "Despierta y desbloquea el teléfono desde aquí por ADB."),
+    ("sub.ancs-home", "Llamadas, mensajes y atajos de un iPhone por Bluetooth ANCS."),
+    ("sub.ios-papps", "Abre apps de este ordenador en un iPhone o iPad."),
+    ("sub.ios-calls", "Llamadas de un iPhone por Bluetooth."),
+    ("sub.ios-overview", "Conecta un iPhone o iPad por TwinDesk Web; la app complementaria de iOS no está portada."),
+    ("sub.android-overview", "El estado del teléfono y controles rápidos por ADB."),
+    ("sub.tv-overview", "Abre TwinDesk Web en el navegador de la TV para intercambiar archivos y mensajes."),
+    ("sub.ios-mirror", "La pantalla del iPhone en una ventana aquí."),
+    ("sub.ios-messages", "Lee y envía los mensajes del iPhone aquí."),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -172,6 +196,14 @@ const FR: &[(&str, &str)] = table![
     ("sub.camera", "Caméras sur cet ordinateur et le pont caméra/manette."),
     ("sub.fullkvm", "Verrouillez cet ordinateur et redémarrez en administrateur ; connexion à distance et UAC plus tard."),
     ("sub.biounlock", "Réveillez et déverrouillez le téléphone d'ici via ADB."),
+    ("sub.ancs-home", "Appels, messages et raccourcis d'un iPhone via Bluetooth ANCS."),
+    ("sub.ios-papps", "Ouvrez les applis de cet ordinateur sur un iPhone ou iPad."),
+    ("sub.ios-calls", "Appels d'un iPhone via Bluetooth."),
+    ("sub.ios-overview", "Connectez un iPhone ou iPad via TwinDesk Web ; l'application compagnon iOS n'est pas portée."),
+    ("sub.android-overview", "L'état du téléphone et des contrôles rapides via ADB."),
+    ("sub.tv-overview", "Ouvrez TwinDesk Web dans le navigateur de la TV pour échanger fichiers et messages."),
+    ("sub.ios-mirror", "L'écran de l'iPhone dans une fenêtre ici."),
+    ("sub.ios-messages", "Lisez et envoyez les messages de l'iPhone ici."),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -214,6 +246,14 @@ const IT: &[(&str, &str)] = table![
     ("sub.camera", "Fotocamere su questo computer e il ponte fotocamera/controller."),
     ("sub.fullkvm", "Blocca questo computer e riavvialo come amministratore; accesso remoto e UAC più avanti."),
     ("sub.biounlock", "Sveglia e sblocca il telefono da qui via ADB."),
+    ("sub.ancs-home", "Chiamate, messaggi e scorciatoie di un iPhone via Bluetooth ANCS."),
+    ("sub.ios-papps", "Apri le app di questo computer su un iPhone o iPad."),
+    ("sub.ios-calls", "Chiamate da un iPhone via Bluetooth."),
+    ("sub.ios-overview", "Collega un iPhone o iPad tramite TwinDesk Web; l'app complementare iOS non è portata."),
+    ("sub.android-overview", "Lo stato del telefono e i controlli rapidi via ADB."),
+    ("sub.tv-overview", "Apri TwinDesk Web nel browser della TV per scambiare file e messaggi."),
+    ("sub.ios-mirror", "Lo schermo dell'iPhone in una finestra qui."),
+    ("sub.ios-messages", "Leggi e invia qui i messaggi dell'iPhone."),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -256,6 +296,14 @@ const PT: &[(&str, &str)] = table![
     ("sub.camera", "Câmeras neste computador e a ponte de câmera e controle."),
     ("sub.fullkvm", "Bloqueie este computador e reinicie como administrador; logon remoto e UAC depois."),
     ("sub.biounlock", "Acorde e desbloqueie o telefone daqui via ADB."),
+    ("sub.ancs-home", "Chamadas, mensagens e atalhos de um iPhone via Bluetooth ANCS."),
+    ("sub.ios-papps", "Abra apps deste computador em um iPhone ou iPad."),
+    ("sub.ios-calls", "Chamadas de um iPhone via Bluetooth."),
+    ("sub.ios-overview", "Conecte um iPhone ou iPad pelo TwinDesk Web; o app complementar do iOS não foi portado."),
+    ("sub.android-overview", "O estado do telefone e controles rápidos via ADB."),
+    ("sub.tv-overview", "Abra o TwinDesk Web no navegador da TV para trocar arquivos e mensagens."),
+    ("sub.ios-mirror", "A tela do iPhone em uma janela aqui."),
+    ("sub.ios-messages", "Leia e envie as mensagens do iPhone aqui."),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -298,6 +346,14 @@ const NL: &[(&str, &str)] = table![
     ("sub.camera", "Camera's op deze computer en de camera-/controllerbrug."),
     ("sub.fullkvm", "Deze computer vergrendelen en opnieuw starten als administrator; aanmelding op afstand en UAC later."),
     ("sub.biounlock", "Wek de telefoon hier vandaan via ADB en ontgrendel hem."),
+    ("sub.ancs-home", "Gesprekken, berichten en snelkoppelingen van een iPhone via Bluetooth-ANCS."),
+    ("sub.ios-papps", "Open apps van deze computer op een iPhone of iPad."),
+    ("sub.ios-calls", "Gesprekken van een iPhone via Bluetooth."),
+    ("sub.ios-overview", "Verbind een iPhone of iPad via TwinDesk Web; de iOS-begeleidingsapp is niet geport."),
+    ("sub.android-overview", "De status van de telefoon en snelle bediening via ADB."),
+    ("sub.tv-overview", "Open TwinDesk Web in een tv-browser om bestanden en berichten uit te wisselen."),
+    ("sub.ios-mirror", "Het scherm van de iPhone in een venster hier."),
+    ("sub.ios-messages", "Lees en verstuur de berichten van de iPhone hier."),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -340,6 +396,14 @@ const RU: &[(&str, &str)] = table![
     ("sub.camera", "Камеры на этом компьютере и мост для камер и контроллеров."),
     ("sub.fullkvm", "Заблокировать компьютер и перезапустить от администратора; удалённый вход и UAC позже."),
     ("sub.biounlock", "Будите и разблокируйте телефон отсюда через ADB."),
+    ("sub.ancs-home", "Звонки, сообщения и ярлыки iPhone через Bluetooth ANCS."),
+    ("sub.ios-papps", "Открывайте приложения этого компьютера на iPhone или iPad."),
+    ("sub.ios-calls", "Звонки с iPhone через Bluetooth."),
+    ("sub.ios-overview", "Подключите iPhone или iPad через TwinDesk Web; приложение-компаньон для iOS не портировано."),
+    ("sub.android-overview", "Состояние телефона и быстрые элементы управления через ADB."),
+    ("sub.tv-overview", "Откройте TwinDesk Web в браузере телевизора, чтобы обмениваться файлами и сообщениями."),
+    ("sub.ios-mirror", "Экран iPhone в окне здесь."),
+    ("sub.ios-messages", "Читайте и отправляйте сообщения iPhone здесь."),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -382,6 +446,14 @@ const TR: &[(&str, &str)] = table![
     ("sub.camera", "Bu bilgisayardaki kameralar ve kamera/kumanda köprüsü."),
     ("sub.fullkvm", "Bu bilgisayarı kilitleyin ve yönetici olarak yeniden başlatın; uzaktan oturum açma ve UAC sonra."),
     ("sub.biounlock", "Telefonu buradan ADB üzerinden uyandırın ve kilidini açın."),
+    ("sub.ancs-home", "Bir iPhone'un aramaları, mesajları ve kısayolları Bluetooth ANCS üzerinden."),
+    ("sub.ios-papps", "Bu bilgisayardaki uygulamaları bir iPhone veya iPad'de açın."),
+    ("sub.ios-calls", "Bir iPhone'dan Bluetooth üzerinden aramalar."),
+    ("sub.ios-overview", "Bir iPhone veya iPad'i TwinDesk Web ile bağlayın; iOS yardımcı uygulaması aktarılmadı."),
+    ("sub.android-overview", "Telefonun durumu ve ADB üzerinden hızlı kontroller."),
+    ("sub.tv-overview", "Dosya ve mesaj alışverişi için TwinDesk Web'i TV tarayıcısında açın."),
+    ("sub.ios-mirror", "iPhone'un ekranı burada bir pencerede."),
+    ("sub.ios-messages", "iPhone'un mesajlarını burada okuyup gönderin."),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -424,6 +496,14 @@ const ZH: &[(&str, &str)] = table![
     ("sub.camera", "本机摄像头和摄像头/手柄桥接。"),
     ("sub.fullkvm", "锁定本机并以管理员身份重启；远程登录和 UAC 稍后。"),
     ("sub.biounlock", "从这里通过 ADB 唤醒并解锁手机。"),
+    ("sub.ancs-home", "通过蓝牙 ANCS 获取 iPhone 的通话、信息和快捷指令。"),
+    ("sub.ios-papps", "在 iPhone 或 iPad 上打开本机的应用。"),
+    ("sub.ios-calls", "通过蓝牙处理 iPhone 通话。"),
+    ("sub.ios-overview", "通过 TwinDesk Web 连接 iPhone 或 iPad；iOS 配套应用尚未移植。"),
+    ("sub.android-overview", "通过 ADB 查看手机状态并进行快捷控制。"),
+    ("sub.tv-overview", "在电视浏览器中打开 TwinDesk Web 以交换文件和消息。"),
+    ("sub.ios-mirror", "在此窗口中显示 iPhone 屏幕。"),
+    ("sub.ios-messages", "在此读取和发送 iPhone 信息。"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -466,6 +546,14 @@ const JA: &[(&str, &str)] = table![
     ("sub.camera", "このコンピューターのカメラとカメラ／コントローラー連携。"),
     ("sub.fullkvm", "このコンピューターをロックし、管理者として再起動します。リモート ログインと UAC は今後。"),
     ("sub.biounlock", "ここから ADB 経由で電話を起こしてロック解除します。"),
+    ("sub.ancs-home", "Bluetooth ANCS 経由で iPhone の通話、メッセージ、ショートカットを表示します。"),
+    ("sub.ios-papps", "このコンピューターのアプリを iPhone や iPad で開きます。"),
+    ("sub.ios-calls", "Bluetooth 経由で iPhone の通話を扱います。"),
+    ("sub.ios-overview", "TwinDesk Web で iPhone や iPad を接続します。iOS コンパニオンアプリは移植されていません。"),
+    ("sub.android-overview", "ADB 経由で電話の状態表示とクイック操作を行います。"),
+    ("sub.tv-overview", "TV のブラウザーで TwinDesk Web を開き、ファイルやメッセージをやり取りします。"),
+    ("sub.ios-mirror", "iPhone の画面をここにウィンドウで表示します。"),
+    ("sub.ios-messages", "iPhone のメッセージをここで読み取り、送信します。"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -508,6 +596,14 @@ const KO: &[(&str, &str)] = table![
     ("sub.camera", "이 컴퓨터의 카메라와 카메라/컨트롤러 연결."),
     ("sub.fullkvm", "이 컴퓨터를 잠그고 관리자로 다시 시작합니다. 원격 로그인과 UAC는 나중에."),
     ("sub.biounlock", "여기서 ADB로 휴대폰을 깨우고 잠금을 해제합니다."),
+    ("sub.ancs-home", "Bluetooth ANCS로 iPhone의 통화, 메시지, 단축어를 가져옵니다."),
+    ("sub.ios-papps", "이 컴퓨터의 앱을 iPhone 또는 iPad에서 엽니다."),
+    ("sub.ios-calls", "Bluetooth로 iPhone 통화를 처리합니다."),
+    ("sub.ios-overview", "TwinDesk Web으로 iPhone 또는 iPad를 연결합니다. iOS 컴패니언 앱은 이식되지 않았습니다."),
+    ("sub.android-overview", "ADB로 휴대폰 상태를 보고 빠르게 제어합니다."),
+    ("sub.tv-overview", "TV 브라우저에서 TwinDesk Web을 열어 파일과 메시지를 주고받습니다."),
+    ("sub.ios-mirror", "iPhone 화면을 여기 창에서 봅니다."),
+    ("sub.ios-messages", "iPhone의 메시지를 여기서 읽고 보냅니다."),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -550,6 +646,14 @@ const HI: &[(&str, &str)] = table![
     ("sub.camera", "इस कंप्यूटर के कैमरे और कैमरा/कंट्रोलर ब्रिज।"),
     ("sub.fullkvm", "इस कंप्यूटर को लॉक करें और व्यवस्थापक के रूप में पुनः आरंभ करें; दूरस्थ लॉगिन और UAC बाद में।"),
     ("sub.biounlock", "यहाँ से ADB द्वारा फ़ोन जगाएँ और अनलॉक करें।"),
+    ("sub.ancs-home", "Bluetooth ANCS से iPhone की कॉल, संदेश और शॉर्टकट।"),
+    ("sub.ios-papps", "इस कंप्यूटर के ऐप iPhone या iPad पर खोलें।"),
+    ("sub.ios-calls", "Bluetooth से iPhone की कॉल।"),
+    ("sub.ios-overview", "TwinDesk Web से iPhone या iPad जोड़ें; iOS साथी ऐप पोर्ट नहीं हुआ है।"),
+    ("sub.android-overview", "ADB से फ़ोन की स्थिति और त्वरित नियंत्रण।"),
+    ("sub.tv-overview", "फ़ाइलें और संदेश साझा करने के लिए TV ब्राउज़र में TwinDesk Web खोलें।"),
+    ("sub.ios-mirror", "iPhone की स्क्रीन यहाँ एक विंडो में।"),
+    ("sub.ios-messages", "iPhone के संदेश यहाँ पढ़ें और भेजें।"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -592,6 +696,14 @@ const ID: &[(&str, &str)] = table![
     ("sub.camera", "Kamera di komputer ini dan jembatan kamera/pengontrol."),
     ("sub.fullkvm", "Kunci komputer ini dan mulai ulang sebagai administrator; logon jarak jauh dan UAC nanti."),
     ("sub.biounlock", "Bangunkan dan buka kunci ponsel dari sini lewat ADB."),
+    ("sub.ancs-home", "Panggilan, pesan, dan pintasan dari iPhone lewat Bluetooth ANCS."),
+    ("sub.ios-papps", "Buka aplikasi dari komputer ini di iPhone atau iPad."),
+    ("sub.ios-calls", "Panggilan dari iPhone lewat Bluetooth."),
+    ("sub.ios-overview", "Hubungkan iPhone atau iPad lewat TwinDesk Web; aplikasi pendamping iOS belum dialihkan."),
+    ("sub.android-overview", "Status ponsel dan kontrol cepat lewat ADB."),
+    ("sub.tv-overview", "Buka TwinDesk Web di browser TV untuk bertukar file dan pesan."),
+    ("sub.ios-mirror", "Layar iPhone di jendela sini."),
+    ("sub.ios-messages", "Baca dan kirim pesan iPhone di sini."),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -634,6 +746,14 @@ const PL: &[(&str, &str)] = table![
     ("sub.camera", "Kamery na tym komputerze i most kamery/kontrolera."),
     ("sub.fullkvm", "Zablokuj ten komputer i uruchom ponownie jako administrator; zdalne logowanie i UAC później."),
     ("sub.biounlock", "Wybudź i odblokuj telefon stąd przez ADB."),
+    ("sub.ancs-home", "Połączenia, wiadomości i skróty z iPhone'a przez Bluetooth ANCS."),
+    ("sub.ios-papps", "Otwieraj aplikacje z tego komputera na iPhonie lub iPadzie."),
+    ("sub.ios-calls", "Połączenia z iPhone'a przez Bluetooth."),
+    ("sub.ios-overview", "Połącz iPhone'a lub iPada przez TwinDesk Web; aplikacja towarzysząca na iOS nie została przeniesiona."),
+    ("sub.android-overview", "Stan telefonu i szybkie sterowanie przez ADB."),
+    ("sub.tv-overview", "Otwórz TwinDesk Web w przeglądarce telewizora, aby wymieniać pliki i wiadomości."),
+    ("sub.ios-mirror", "Ekran iPhone'a w oknie tutaj."),
+    ("sub.ios-messages", "Czytaj i wysyłaj wiadomości iPhone'a tutaj."),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -676,6 +796,14 @@ const SV: &[(&str, &str)] = table![
     ("sub.camera", "Kameror på den här datorn och kamerahandkontrollsbryggan."),
     ("sub.fullkvm", "Lås den här datorn och starta om som administratör; fjärrinloggning och UAC senare."),
     ("sub.biounlock", "Väck och lås upp telefonen härifrån via ADB."),
+    ("sub.ancs-home", "Samtal, meddelanden och genvägar från en iPhone via Bluetooth ANCS."),
+    ("sub.ios-papps", "Öppna appar från den här datorn på en iPhone eller iPad."),
+    ("sub.ios-calls", "Samtal från en iPhone via Bluetooth."),
+    ("sub.ios-overview", "Anslut en iPhone eller iPad via TwinDesk Web; iOS-följeappen är inte porterad."),
+    ("sub.android-overview", "Telefonens status och snabbkontroller via ADB."),
+    ("sub.tv-overview", "Öppna TwinDesk Web i tv:ns webbläsare för att utbyta filer och meddelanden."),
+    ("sub.ios-mirror", "iPhone-skärmen i ett fönster här."),
+    ("sub.ios-messages", "Läs och skicka iPhones meddelanden här."),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -718,6 +846,14 @@ const UK: &[(&str, &str)] = table![
     ("sub.camera", "Камери на цьому комп'ютері та міст для камер і контролерів."),
     ("sub.fullkvm", "Заблокувати цей комп'ютер і перезапустити від адміністратора; віддалений вхід і UAC пізніше."),
     ("sub.biounlock", "Розбудіть і розблокуйте телефон звідси через ADB."),
+    ("sub.ancs-home", "Дзвінки, повідомлення та ярлики iPhone через Bluetooth ANCS."),
+    ("sub.ios-papps", "Відкривайте застосунки цього комп'ютера на iPhone чи iPad."),
+    ("sub.ios-calls", "Дзвінки з iPhone через Bluetooth."),
+    ("sub.ios-overview", "Підключіть iPhone чи iPad через TwinDesk Web; застосунок-супутник для iOS не портовано."),
+    ("sub.android-overview", "Стан телефону та швидке керування через ADB."),
+    ("sub.tv-overview", "Відкрийте TwinDesk Web у браузері телевізора, щоб обмінюватися файлами та повідомленнями."),
+    ("sub.ios-mirror", "Екран iPhone у вікні тут."),
+    ("sub.ios-messages", "Читайте та надсилайте повідомлення iPhone тут."),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -760,6 +896,14 @@ const VI: &[(&str, &str)] = table![
     ("sub.camera", "Camera trên máy này và cầu nối camera/tay điều khiển."),
     ("sub.fullkvm", "Khóa máy này và khởi động lại với quyền quản trị; đăng nhập từ xa và UAC sẽ có sau."),
     ("sub.biounlock", "Đánh thức và mở khóa điện thoại từ đây qua ADB."),
+    ("sub.ancs-home", "Cuộc gọi, tin nhắn và lối tắt từ iPhone qua Bluetooth ANCS."),
+    ("sub.ios-papps", "Mở ứng dụng của máy này trên iPhone hoặc iPad."),
+    ("sub.ios-calls", "Cuộc gọi từ iPhone qua Bluetooth."),
+    ("sub.ios-overview", "Kết nối iPhone hoặc iPad qua TwinDesk Web; ứng dụng đồng hành iOS chưa được chuyển."),
+    ("sub.android-overview", "Trạng thái điện thoại và điều khiển nhanh qua ADB."),
+    ("sub.tv-overview", "Mở TwinDesk Web trên trình duyệt TV để trao đổi tệp và tin nhắn."),
+    ("sub.ios-mirror", "Màn hình iPhone trong cửa sổ tại đây."),
+    ("sub.ios-messages", "Đọc và gửi tin nhắn của iPhone tại đây."),
 ];
 
 fn sub_key(page: Page) -> &'static str {
@@ -796,6 +940,14 @@ fn sub_key(page: Page) -> &'static str {
         Page::Biounlock => "sub.biounlock",
         Page::Audio => "sub.audio",
         Page::Fullkvm => "sub.fullkvm",
+        Page::AncsHome => "sub.ancs-home",
+        Page::IosPapps => "sub.ios-papps",
+        Page::IosCalls => "sub.ios-calls",
+        Page::IosOverview => "sub.ios-overview",
+        Page::AndroidOverview => "sub.android-overview",
+        Page::TvOverview => "sub.tv-overview",
+        Page::IosMirror => "sub.ios-mirror",
+        Page::IosMessages => "sub.ios-messages",
         Page::Iphone => "sub.iossign",
         Page::Terminal => "sub.terminal",
         Page::Roadmap => "sub.roadmap",
@@ -833,10 +985,10 @@ mod tests {
 
     #[test]
     fn every_language_has_every_subtitle() {
-        assert_eq!(table("en").len(), 39);
+        assert_eq!(table("en").len(), 47);
         for (code, _) in crate::services::i18n::LANGS {
             let tbl = table(code);
-            assert_eq!(tbl.len(), 39, "language {code} has {} subtitle entries", tbl.len());
+            assert_eq!(tbl.len(), 47, "language {code} has {} subtitle entries", tbl.len());
             for page in Page::all() {
                 let s = page_subtitle(page, code);
                 assert!(!s.is_empty(), "missing subtitle for {:?} in {code}", page);
