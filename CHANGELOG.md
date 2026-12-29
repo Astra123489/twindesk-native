@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.91.0 — 2026-12-29
+
+sound sharing between computers (WASAPI loopback -> Opus 96 kb/s -> Wire::AudioFrame over TLS -> cpal playback), Audio page toggles and packet counters
+
 ## v0.90.0 — 2026-12-29
 
 scrcpy server 5.2 (v5.x protocol), H.265/HEVC mirroring via rusty_h265, phone camera source, 1280x720 virtual display — live-verified on Xiaomi Pad 6
+
+- `e45253c` docs: refresh CHANGELOG.md (through v0.90.0)
 
 ## v0.89.2 — 2026-12-29
 
