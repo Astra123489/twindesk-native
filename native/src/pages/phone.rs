@@ -25,6 +25,8 @@ impl TwinDeskApp {
         let mut quick_wake = false;
         let mut quick_unlock = false;
         let mut want_scrcpy = false;
+        let mut want_apps = false;
+        let mut launch_pkg: Option<String> = None;
         let mut quick_settings = false;
         let mut copy_info = false;
         let mut select: Option<String> = None;
@@ -231,10 +233,46 @@ impl TwinDeskApp {
                         if theme::button(ui, &p, "Screenshot", false, false).clicked() { want_shot = true; }
                         if theme::button(ui, &p, "Open Settings", false, false).clicked() { quick_settings = true; }
                         if theme::button(ui, &p, "Mirror (scrcpy)", false, false).on_hover_text("Launch an installed scrcpy for live H.264 mirroring of this device (separate window). scrcpy is not bundled; install it or set TDN_SCRCPY.").clicked() { want_scrcpy = true; }
+                        if theme::button(ui, &p, "Apps", false, false).on_hover_text("List user-installed apps over ADB and open one on the phone").clicked() { want_apps = true; }
                     });
                 }
             });
             ui.add_space(12.0);
+        }
+
+        // Phone apps over ADB
+        if let Some(serial) = self.adb_selected.clone() {
+            if self.adb_path.is_some() || !self.phone_apps.is_empty() {
+                theme::card_frame(&p).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.horizontal(|ui| {
+                        ui.vertical(|ui| {
+                            theme::section_title(ui, &p, "Phone apps", Some("Third-party apps installed on the selected phone (adb shell pm list packages -3). Open launches the app on the phone with monkey. Apps in windows, icon lists and force-stop are not ported."));
+                        });
+                        ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                            if theme::button(ui, &p, "List apps", false, false).clicked() { want_apps = true; }
+                        });
+                    });
+                    if let Some((ok, msg)) = &self.phone_apps_msg {
+                        ui.label(RichText::new(msg.clone()).size(11.5).color(if *ok { p.good } else { p.bad }));
+                    }
+                    if self.phone_apps.is_empty() {
+                        ui.label(RichText::new("No app list yet — press List apps (needs an authorised device).").size(12.5).color(p.muted));
+                    } else {
+                        egui::ScrollArea::vertical().id_salt("phone-apps").max_height(200.0).show(ui, |ui| {
+                            for pkg in &self.phone_apps {
+                                ui.horizontal(|ui| {
+                                    ui.label(RichText::new(pkg.clone()).size(12.0).color(p.text).monospace());
+                                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                        if theme::small_button(ui, &p, "Open").clicked() { launch_pkg = Some(pkg.clone()); }
+                                    });
+                                });
+                            }
+                        });
+                    }
+                });
+                ui.add_space(12.0);
+            }
         }
 
         // Phone files over ADB
@@ -415,6 +453,34 @@ impl TwinDeskApp {
                         self.save();
                     }
                     Err(e) => self.adb_msg = Some((false, e)),
+                }
+            }
+        }
+        if want_apps {
+            if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
+                match adb::list_apps(pb, serial) {
+                    Ok(mut list) => {
+                        let total = list.len();
+                        list.truncate(200);
+                        self.phone_apps = list;
+                        self.phone_apps_msg = Some((true, format!("{total} third-party app(s) installed")));
+                    }
+                    Err(e) => {
+                        self.phone_apps.clear();
+                        self.phone_apps_msg = Some((false, e));
+                    }
+                }
+            }
+        }
+        if let Some(pkg) = launch_pkg {
+            if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
+                match adb::launch_app(pb, serial, &pkg) {
+                    Ok(_) => {
+                        self.phone_apps_msg = Some((true, format!("Launched {pkg} on the phone")));
+                        self.data.push_activity("phone", format!("Launched {pkg} on the phone"));
+                        self.save();
+                    }
+                    Err(e) => self.phone_apps_msg = Some((false, e)),
                 }
             }
         }

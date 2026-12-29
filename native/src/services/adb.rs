@@ -453,6 +453,49 @@ pub fn open_settings(adb: &Path, serial: &str) -> Result<String, String> {
     shell(adb, serial, "am start -a android.settings.SETTINGS")
 }
 
+/// Valid Android package name (letters, digits, dots and underscores; at least one dot).
+pub fn valid_package(pkg: &str) -> bool {
+    let p = pkg.trim();
+    !p.is_empty()
+        && p.len() <= 120
+        && p.contains('.')
+        && !p.starts_with('.')
+        && !p.ends_with('.')
+        && !p.contains("..")
+        && p.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_')
+}
+
+/// Parse `pm list packages -3` output ("package:com.example.app" per line) into sorted, unique package names.
+pub fn parse_packages(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for line in text.lines() {
+        let t = line.trim();
+        if let Some(pkg) = t.strip_prefix("package:") {
+            let pkg = pkg.trim();
+            if valid_package(pkg) {
+                out.push(pkg.to_string());
+            }
+        }
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
+/// List third-party (user-installed) apps on the phone.
+pub fn list_apps(adb: &Path, serial: &str) -> Result<Vec<String>, String> {
+    let text = shell(adb, serial, "pm list packages -3")?;
+    Ok(parse_packages(&text))
+}
+
+/// Launch an app's launcher activity with monkey (validated package name only).
+pub fn launch_app(adb: &Path, serial: &str, pkg: &str) -> Result<String, String> {
+    if !valid_package(pkg) {
+        return Err(format!("Not a valid package name: {pkg}"));
+    }
+    shell(adb, serial, &format!("monkey -p {pkg} -c android.intent.category.LAUNCHER 1"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -517,6 +560,20 @@ mod tests {
         assert_eq!(steps[0], "input keyevent 224");
         assert!(steps[1].starts_with("input swipe "));
         assert_eq!(steps[2], "input keyevent 82");
+    }
+
+    #[test]
+    fn parses_package_list_and_validates_names() {
+        let text = "package:com.whatsapp\npackage:com.example.notes\npackage:com.whatsapp\npackage:bad name!\npackage:.leading\nrandom line\npackage:org.mozilla.firefox\n";
+        let list = parse_packages(text);
+        assert_eq!(list, vec!["com.example.notes".to_string(), "com.whatsapp".to_string(), "org.mozilla.firefox".to_string()]);
+        assert!(parse_packages("").is_empty());
+        assert!(valid_package("com.example.app"));
+        assert!(valid_package("a.b_c.d1"));
+        assert!(!valid_package("nodot"));
+        assert!(!valid_package("com.example;rm -rf /"));
+        assert!(!valid_package("com..bad"));
+        assert!(!valid_package(""));
     }
 
     #[test]
