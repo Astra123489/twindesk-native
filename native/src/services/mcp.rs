@@ -79,6 +79,20 @@ pub fn tools() -> Vec<Value> {
             "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false}
         }),
         json!({
+            "name": "twindesk_notify",
+            "description": "Raise a notification on this computer (inbox + Windows toast when enabled).",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string", "description": "Notification title"},
+                    "body": {"type": "string", "description": "Notification text"},
+                    "kind": {"type": "string", "description": "info, good, warn or bad (optional)"}
+                },
+                "required": ["title", "body"],
+                "additionalProperties": false
+            }
+        }),
+        json!({
             "name": "twindesk_clipboard",
             "description": "Put text on this computer's clipboard and sync it to the connected peer when clipboard sync is on.",
             "inputSchema": {
@@ -103,6 +117,15 @@ fn call_tool(params: &Value, call: Caller) -> Result<Value, (i32, String)> {
         "twindesk_files" => ("GET", "/v1/files", None),
         "twindesk_activity" => ("GET", "/v1/activity", None),
         "twindesk_plugins" => ("GET", "/v1/plugins", None),
+        "twindesk_notify" => {
+            let title = args.get("title").and_then(|t| t.as_str()).unwrap_or("").trim().to_string();
+            let body_text = args.get("body").and_then(|t| t.as_str()).unwrap_or("").trim().to_string();
+            if title.is_empty() || body_text.is_empty() {
+                return Err((-32602, "Tool twindesk_notify needs non-empty \"title\" and \"body\" arguments".into()));
+            }
+            let kind = args.get("kind").and_then(|t| t.as_str()).unwrap_or("info").to_string();
+            ("POST", "/v1/notify", Some(json!({"title": title, "body": body_text, "kind": kind}).to_string()))
+        }
         "twindesk_routes" => ("GET", "/v1/routes", None),
         "twindesk_drop" | "twindesk_clipboard" => {
             if text_arg.is_empty() {
@@ -192,11 +215,12 @@ mod tests {
         let list = handle_line("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}", &stub).unwrap();
         let v: Value = serde_json::from_str(&list).unwrap();
         let names: Vec<String> = v["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap().to_string()).collect();
-        assert_eq!(names.len(), 8);
+        assert_eq!(names.len(), 9);
         assert!(names.contains(&"twindesk_status".to_string()));
         assert!(names.contains(&"twindesk_drop".to_string()));
         assert!(names.contains(&"twindesk_plugins".to_string()));
         assert!(names.contains(&"twindesk_routes".to_string()));
+        assert!(names.contains(&"twindesk_notify".to_string()));
         // Notification gets no reply.
         assert!(handle_line("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}", &stub).is_none());
         // Ping and unknown method.
@@ -216,6 +240,10 @@ mod tests {
         assert!(plugins.contains("/v1/plugins"));
         let routes = handle_line("{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":{\"name\":\"twindesk_routes\",\"arguments\":{}}}", &stub).unwrap();
         assert!(routes.contains("/v1/routes"));
+        let notify = handle_line("{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"twindesk_notify\",\"arguments\":{\"title\":\"Hi\",\"body\":\"There\"}}}", &stub).unwrap();
+        assert!(notify.contains("/v1/notify"));
+        let notify_bad = handle_line("{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/call\",\"params\":{\"name\":\"twindesk_notify\",\"arguments\":{\"title\":\"Hi\"}}}", &stub).unwrap();
+        assert!(notify_bad.contains("-32602"));
         let drop = handle_line("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"twindesk_drop\",\"arguments\":{\"text\":\"hello\"}}}", &stub).unwrap();
         let v: Value = serde_json::from_str(&drop).unwrap();
         assert!(v["result"]["content"][0]["text"].as_str().unwrap().contains("/v1/drop"));

@@ -44,6 +44,7 @@ pub enum AppEvent {
     UpdateChecked(Result<crate::services::updater::UpdateCheck, String>),
     UpdateDownloaded(Result<crate::services::updater::DownloadReport, String>),
     PointerHanded { to: String },
+    ApiNotify { kind: String, title: String, body: String },
     PhoneFrame(Vec<u8>),
     TerminalDone { command: String, output: String, code: i32, remote: bool, ssh: bool },
 }

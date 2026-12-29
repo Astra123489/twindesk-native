@@ -687,6 +687,16 @@ impl TwinDeskApp {
                     self.save();
                     self.toast(format!("Uploaded {name} to Received"));
                 }
+                AppEvent::ApiNotify { kind, title, body } => {
+                    if self.data.settings.notifications_enabled {
+                        self.data.notify_from(if kind.is_empty() { "info" } else { &kind }, title.clone(), body.clone(), "Local API");
+                        if self.data.settings.os_toasts && !self.quiet_now() {
+                            platform::show_toast(&title, &body);
+                        }
+                        self.data.push_activity("api", format!("Notification from Local API: {title}"));
+                        self.save();
+                    }
+                }
                 AppEvent::PointerHanded { to } => {
                     let name = self.net.actives().into_iter().find(|a| a.id == to).map(|a| a.name).unwrap_or_else(|| to.clone());
                     self.data.push_activity("multi", format!("Pointer handed to {name}"));

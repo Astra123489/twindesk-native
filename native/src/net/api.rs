@@ -63,6 +63,7 @@ pub struct ApiShared {
     pub requests: u64,
     pub drops: u64,
     pub clips: u64,
+    pub notifies: u64,
     pub port: u16,
 }
 
@@ -179,7 +180,12 @@ fn handle_client(shared: Arc<Mutex<ApiShared>>, mut stream: std::net::TcpStream,
     let body_text = String::from_utf8_lossy(&body).to_string();
     let (status, ctype, resp) = build_api_response(&shared, &method, &path, &query, &body_text, bearer.as_deref());
     if status == "200 OK" && method == "POST" {
-        if let Some(text) = json_text(&body_text) {
+        if path == "/v1/notify" {
+            if let Ok((kind, title, body)) = parse_notify_json(&body_text) {
+                let _ = events.send(AppEvent::ApiNotify { kind, title, body });
+                ctx.request_repaint();
+            }
+        } else if let Some(text) = json_text(&body_text) {
             if path == "/v1/drop" {
                 let _ = events.send(AppEvent::WebDrop(text.chars().take(2000).collect()));
                 ctx.request_repaint();
@@ -208,6 +214,26 @@ fn token_ok(st: &ApiShared, query: &str, bearer: Option<&str>) -> bool {
         }
     }
     query.split('&').any(|kv| kv.strip_prefix("k=").map(|v| v == stored).unwrap_or(false))
+}
+
+/// Validate a POST /v1/notify body: {"title": "...", "body": "...", "kind": "info|good|warn|bad"}.
+pub fn parse_notify_json(body: &str) -> Result<(String, String, String), String> {
+    let v: serde_json::Value = serde_json::from_str(body).map_err(|_| "Expected a JSON body".to_string())?;
+    let title = v.get("title").and_then(|x| x.as_str()).unwrap_or("").trim().to_string();
+    let text = v.get("body").and_then(|x| x.as_str()).unwrap_or("").trim().to_string();
+    let kind = match v.get("kind").and_then(|x| x.as_str()).unwrap_or("info").trim().to_lowercase().as_str() {
+        "good" => "good",
+        "warn" => "warn",
+        "bad" => "bad",
+        _ => "info",
+    }.to_string();
+    if title.is_empty() {
+        return Err("notify needs a non-empty \"title\"".into());
+    }
+    if text.is_empty() {
+        return Err("notify needs a non-empty \"body\"".into());
+    }
+    Ok((kind, title.chars().take(200).collect(), text.chars().take(1000).collect()))
 }
 
 /// Extract the trimmed "text" field from a JSON body like {"text":"..."}.
@@ -255,6 +281,7 @@ pub fn build_api_response(
             "requests": st.requests,
             "drops": st.drops,
             "clips": st.clips,
+            "notifies": st.notifies,
             "language": st.language,
             "encryption_at_rest": st.encrypt,
             "plugins": st.plugins.len(),
@@ -305,7 +332,16 @@ pub fn build_api_response(
                 j("400 Bad Request", serde_json::json!({"ok": false, "error": "Expected JSON {\"text\": \"...\"}"}))
             }
         }
-        (_, "/v1/status") | (_, "/v1/peers") | (_, "/v1/files") | (_, "/v1/activity") | (_, "/v1/drop") | (_, "/v1/clipboard") | (_, "/v1/plugins") | (_, "/v1/routes") => {
+        ("POST", "/v1/notify") => {
+            match parse_notify_json(body) {
+                Ok(_) => {
+                    st.notifies = st.notifies.wrapping_add(1);
+                    j("200 OK", serde_json::json!({"ok": true, "message": "Notification queued"}))
+                }
+                Err(e) => j("400 Bad Request", serde_json::json!({"ok": false, "error": e})),
+            }
+        }
+        (_, "/v1/status") | (_, "/v1/peers") | (_, "/v1/files") | (_, "/v1/activity") | (_, "/v1/drop") | (_, "/v1/clipboard") | (_, "/v1/plugins") | (_, "/v1/routes") | (_, "/v1/notify") => {
             j("405 Method Not Allowed", serde_json::json!({"ok": false, "error": "Method not allowed for this endpoint"}))
         }
         _ => j("404 Not Found", serde_json::json!({"ok": false, "error": "Unknown endpoint"})),
@@ -377,6 +413,26 @@ mod tests {
         let (st, _, body) = build_api_response(&sh, "GET", "/v1/activity", "", "", Some("tok123"));
         assert_eq!(st, "200 OK");
         assert!(body.contains("Sent a.txt"));
+    }
+
+    #[test]
+    fn api_notify_validation() {
+        assert_eq!(parse_notify_json("{\"title\":\"Build done\",\"body\":\"All green\"}").unwrap(), ("info".into(), "Build done".into(), "All green".into()));
+        assert_eq!(parse_notify_json("{\"title\":\"T\",\"body\":\"B\",\"kind\":\"warn\"}").unwrap().0, "warn");
+        assert_eq!(parse_notify_json("{\"title\":\"T\",\"body\":\"B\",\"kind\":\"weird\"}").unwrap().0, "info");
+        assert!(parse_notify_json("{\"title\":\"\",\"body\":\"B\"}").is_err());
+        assert!(parse_notify_json("{\"title\":\"T\"}").is_err());
+        assert!(parse_notify_json("nope").is_err());
+        let sh = shared(true);
+        let (st, _, body) = build_api_response(&sh, "POST", "/v1/notify", "", "{\"title\":\"Hi\",\"body\":\"There\"}", Some("tok123"));
+        assert_eq!(st, "200 OK");
+        assert!(body.contains("Notification queued"));
+        let (st, _, _) = build_api_response(&sh, "POST", "/v1/notify", "", "{\"title\":\"\"}", Some("tok123"));
+        assert_eq!(st, "400 Bad Request");
+        let (st, _, _) = build_api_response(&sh, "POST", "/v1/notify", "", "{\"title\":\"Hi\",\"body\":\"There\"}", None);
+        assert_eq!(st, "401 Unauthorized");
+        let (st, _, _) = build_api_response(&sh, "GET", "/v1/notify", "", "", Some("tok123"));
+        assert_eq!(st, "405 Method Not Allowed");
     }
 
     #[test]
