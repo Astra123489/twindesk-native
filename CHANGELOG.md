@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.100.1 — 2026-12-29
+
+honest re-scoping — activity-log localisation split into core/pages (5+5 pts), H.265 PC stream marked encoder-blocked (83%, 17/34)
+
 ## v0.100.0 — 2026-12-29
 
 resumable file transfers (FileResume handshake + .part files) and Files page QR share; Phase 3 complete (17/33, 84%)
+
+- `bc711d0` docs: refresh CHANGELOG.md (through v0.100.0)
 
 ## v0.99.5 — 2026-12-29
 
