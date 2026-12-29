@@ -227,6 +227,31 @@ pub fn inject_remote_input(kind: &str, nx: f32, ny: f32, value: &str) {
                     SendInput(inputs.len() as u32, inputs.as_ptr(), size_of::<INPUT>() as i32);
                 }
             }
+            "move" => {
+                let ax = (nx.clamp(0.0, 1.0) * 65535.0) as i32;
+                let ay = (ny.clamp(0.0, 1.0) * 65535.0) as i32;
+                let input = INPUT {
+                    r#type: INPUT_MOUSE,
+                    Anonymous: INPUT_0 { mi: MOUSEINPUT { dx: ax, dy: ay, mouseData: 0, dwFlags: MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE, time: 0, dwExtraInfo: 0 } },
+                };
+                SendInput(1, &input, size_of::<INPUT>() as i32);
+            }
+            "key" => {
+                if let Some((mods, vk)) = crate::services::keys::parse_combo(value) {
+                    let key = |code: u16, up: bool| -> INPUT {
+                        let mut flags: u32 = 0;
+                        if crate::services::keys::is_extended(code) { flags |= KEYEVENTF_EXTENDEDKEY; }
+                        if up { flags |= KEYEVENTF_KEYUP; }
+                        INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: code, wScan: 0, dwFlags: flags, time: 0, dwExtraInfo: 0 } } }
+                    };
+                    let mut inputs: Vec<INPUT> = Vec::new();
+                    for m in &mods { inputs.push(key(*m, false)); }
+                    inputs.push(key(vk, false));
+                    inputs.push(key(vk, true));
+                    for m in mods.iter().rev() { inputs.push(key(*m, true)); }
+                    SendInput(inputs.len() as u32, inputs.as_ptr(), size_of::<INPUT>() as i32);
+                }
+            }
             _ => {}
         }
     }

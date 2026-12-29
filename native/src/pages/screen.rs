@@ -118,12 +118,13 @@ impl TwinDeskApp {
                         self.remote_control = ctl;
                     }
                     ui.label(RichText::new("Control remote").size(12.5).color(p.text));
-                    ui.label(RichText::new("Click = left click · right-click = right click · scroll = wheel · type text below. The other computer must allow remote control.").size(11.5).color(p.muted));
+                    ui.label(RichText::new("Click = left click · right-click = right click · scroll = wheel · hover moves the pointer · key buttons and typed text below. The other computer must allow remote control.").size(11.5).color(p.muted));
                     if self.remote_control { theme::badge(ui, &p, "CONTROL ON", p.accent); }
                 });
                 ui.add_space(4.0);
                 let mut click: Option<(String, f32, f32)> = None;
                 let mut wheel: Option<i32> = None;
+                let mut move_to: Option<(f32, f32)> = None;
                 ui.vertical_centered(|ui| {
                     egui::Frame::new().fill(Color32::BLACK).stroke(Stroke::new(1.0, p.border_hi)).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(4)).show(ui, |ui| {
                         let resp = ui.add(egui::Image::new(egui::load::SizedTexture::new(tex.id(), size)).corner_radius(7).sense(egui::Sense::click()));
@@ -139,6 +140,15 @@ impl TwinDeskApp {
                             if resp.hovered() {
                                 let dy = ui.input(|i| i.smooth_scroll_delta.y);
                                 if dy.abs() > 2.0 { wheel = Some((dy.signum() * 120.0) as i32); }
+                                if let Some(pos) = resp.hover_pos() {
+                                    let (nx, ny) = norm(pos);
+                                    let now = std::time::Instant::now();
+                                    let due = self.remote_move_at.map(|t| now.duration_since(t).as_millis() >= 45).unwrap_or(true);
+                                    if due {
+                                        self.remote_move_at = Some(now);
+                                        move_to = Some((nx, ny));
+                                    }
+                                }
                             }
                         }
                     });
@@ -149,8 +159,24 @@ impl TwinDeskApp {
                 if let Some(delta) = wheel {
                     if let Some(t) = self.route_peer("input") { self.net.send_remote_input_to(&t.id, "wheel", 0.0, 0.0, &delta.to_string()); }
                 }
+                if let Some((nx, ny)) = move_to {
+                    if let Some(t) = self.route_peer("input") { self.net.send_remote_input_to(&t.id, "move", nx, ny, ""); }
+                }
                 if self.remote_control {
                     ui.add_space(6.0);
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(RichText::new("Keys:").size(12.0).color(p.muted));
+                        for (label, spec) in [
+                            ("Enter", "enter"), ("Esc", "esc"), ("Tab", "tab"), ("⌫", "backspace"), ("Del", "delete"),
+                            ("↑", "up"), ("↓", "down"), ("←", "left"), ("→", "right"), ("Home", "home"), ("End", "end"),
+                            ("Ctrl+A", "ctrl+a"), ("Ctrl+C", "ctrl+c"), ("Ctrl+V", "ctrl+v"), ("Alt+Tab", "alt+tab"),
+                        ] {
+                            if theme::small_button(ui, &p, label).on_hover_text(format!("Send key: {spec}")).clicked() {
+                                if let Some(t) = self.route_peer("input") { self.net.send_remote_input_to(&t.id, "key", 0.0, 0.0, spec); }
+                            }
+                        }
+                    });
+                    ui.add_space(4.0);
                     ui.horizontal(|ui| {
                         let resp = ui.add(egui::TextEdit::singleline(&mut self.remote_text).hint_text("Text to type on the other computer…").desired_width(ui.available_width() - 110.0).margin(Margin::symmetric(10, 8)));
                         let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
