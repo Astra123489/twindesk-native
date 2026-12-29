@@ -12,7 +12,7 @@ TwinDesk Native uses `0.MINOR.PATCH` while it is pre-1.0 (parity incomplete). Ve
 
 ## Current line
 
-- **0.30.0** — current minor release (Batch AM: page subtitles translated in all 18 languages, including command palette search/display).
+- **0.31.0** — current minor release (Batch AN: experimental pointer edge handoff — cursor pushed against the left/right edge warps the remote pointer to the opposite side and recentres locally).
 - **Next expected minor:** `0.8.0` for the first substantive Batch D/E item (e.g., simultaneous multi-peer Mesh or real Android scrcpy/ANCS bridge). Small fixes ship as patch releases (e.g. `0.7.3`) only when batched.
 - **1.0.0** — reserved for complete parity: no `planned` rows in `TwinDesk-Vault/04 Migration/Parity Matrix.md`, plus end-to-end verification against real devices.
 

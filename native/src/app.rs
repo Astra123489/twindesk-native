@@ -113,6 +113,8 @@ pub struct TwinDeskApp {
     pub(crate) ssh_status: Option<crate::services::ssh::SshStatus>,
     pub(crate) ssh_msg: Option<(bool, String)>,
     pub(crate) peer_pointers: std::collections::HashMap<String, (f32, f32, Instant)>,
+    pub(crate) pointer_handoff: Arc<AtomicBool>,
+    pub(crate) handoff_target: Arc<std::sync::Mutex<Option<String>>>,
     pub(crate) adb_devices: Vec<crate::services::adb::AdbDevice>,
     pub(crate) adb_msg: Option<(bool, String)>,
     pub(crate) adb_path: Option<std::path::PathBuf>,
@@ -208,6 +210,41 @@ impl TwinDeskApp {
         }
         let api = api::start(data.settings.local_api_port, data.settings.local_api_enabled, data.settings.local_api_token.clone(), tx.clone(), ctx.clone()).ok();
         let plugins = crate::services::plugins::scan(&paths.dir);
+        // Pointer handoff worker: when enabled, pushing the cursor against the left/right screen edge
+        // warps the remote pointer to the opposite side of the routed input peer and recentres locally.
+        let pointer_handoff = Arc::new(AtomicBool::new(data.settings.pointer_handoff));
+        let handoff_target: Arc<std::sync::Mutex<Option<String>>> = Arc::new(std::sync::Mutex::new(None));
+        {
+            let flag = pointer_handoff.clone();
+            let target = handoff_target.clone();
+            let net2 = net.clone();
+            let tx2 = tx.clone();
+            let ctx2 = ctx.clone();
+            let _ = std::thread::Builder::new().name("td-pointer".into()).spawn(move || {
+                let mut last = Instant::now() - Duration::from_secs(5);
+                loop {
+                    std::thread::sleep(Duration::from_millis(80));
+                    if !flag.load(Ordering::Relaxed) {
+                        continue;
+                    }
+                    let tgt = target.lock().unwrap().clone();
+                    let Some(tgt) = tgt else { continue };
+                    if last.elapsed() < Duration::from_millis(1500) {
+                        continue;
+                    }
+                    let Some((x, y)) = platform::cursor_pos_norm() else { continue };
+                    if let Some(edge) = crate::services::pointer::edge_hit(x, y, 0.003) {
+                        let (ex, ey) = crate::services::pointer::handoff_entry(edge, y, 0.05);
+                        if net2.send_remote_input_to(&tgt, "move", ex, ey, "") {
+                            platform::set_cursor_norm(0.5, 0.5);
+                            last = Instant::now();
+                            let _ = tx2.send(AppEvent::PointerHanded { to: tgt.clone() });
+                            ctx2.request_repaint();
+                        }
+                    }
+                }
+            });
+        }
         let clip = ClipService::spawn(tx.clone(), ctx.clone());
 
         let adb_path = crate::services::adb::find_adb();
@@ -275,7 +312,7 @@ impl TwinDeskApp {
             palette_open: false, palette_query: String::new(), palette_focus: false,
             explore_query: String::new(), explore_status: "all".into(), toast: None, show_licenses: false,
             home_edit: false, term_remote: false, term_ssh: false, term_pending_remote: None, flick_anim: None,
-            remote_control: false, remote_text: String::new(), remote_move_at: None, ssh_status: None, ssh_msg: None, peer_pointers: std::collections::HashMap::new(),
+            remote_control: false, remote_text: String::new(), remote_move_at: None, ssh_status: None, ssh_msg: None, peer_pointers: std::collections::HashMap::new(), pointer_handoff, handoff_target,
             adb_devices: Vec::new(), adb_msg: None, adb_path, phone_addr: String::new(),
             phone_pair_addr: String::new(), phone_pair_code: String::new(), phone_type_text: String::new(), clip_query: String::new(), notif_unread_only: false, drop_query: String::new(), drive_trash_confirm: false, notif_query: String::new(), notif_source: String::new(), web_client_name: String::new(), target_peer: None, update_check: None, update_running: false, update_auto_done: false, update_download: None, update_downloading: false, confirm_install_update: false,
             adb_selected: None, adb_info: Vec::new(), phone_tex: None, phone_tex_info: None,
@@ -648,6 +685,12 @@ impl TwinDeskApp {
                     self.data.push_activity("files", format!("Uploaded {name} from Web ({})", fmt_bytes(size)));
                     self.save();
                     self.toast(format!("Uploaded {name} to Received"));
+                }
+                AppEvent::PointerHanded { to } => {
+                    let name = self.net.actives().into_iter().find(|a| a.id == to).map(|a| a.name).unwrap_or_else(|| to.clone());
+                    self.data.push_activity("multi", format!("Pointer handed to {name}"));
+                    self.toast(format!("Pointer handed to {name} — push against the edge there to come back"));
+                    self.save();
                 }
                 AppEvent::WebInput { kind, x, y, value } => {
                     if let Some(t) = self.route_peer("input") {
@@ -1460,6 +1503,7 @@ impl eframe::App for TwinDeskApp {
                     self.net.send_pointer(x, y);
                 }
             }
+            *self.handoff_target.lock().unwrap() = if self.connected() { self.route_peer("input").map(|a| a.id) } else { None };
             if !self.update_auto_done && self.data.settings.update_auto_check && !self.data.settings.update_url.trim().is_empty() {
                 self.update_auto_done = true;
                 self.start_update_check();

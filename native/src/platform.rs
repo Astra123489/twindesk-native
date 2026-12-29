@@ -284,6 +284,20 @@ pub fn cursor_pos_norm() -> Option<(f32, f32)> {
     None
 }
 
+/// Move the local cursor to a normalised position (0..1) over the primary screen.
+#[cfg(windows)]
+pub fn set_cursor_norm(x: f32, y: f32) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SetCursorPos, SM_CXSCREEN, SM_CYSCREEN};
+    unsafe {
+        let w = GetSystemMetrics(SM_CXSCREEN).max(1);
+        let h = GetSystemMetrics(SM_CYSCREEN).max(1);
+        SetCursorPos((x.clamp(0.0, 1.0) * w as f32) as i32, (y.clamp(0.0, 1.0) * h as f32) as i32);
+    }
+}
+
+#[cfg(not(windows))]
+pub fn set_cursor_norm(_x: f32, _y: f32) {}
+
 
 /// Title of the foreground window (for ReZume offers).
 #[cfg(windows)]

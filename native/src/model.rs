@@ -99,6 +99,9 @@ pub struct Settings {
     /// Broadcast this computer's cursor position to connected peers (pointer map).
     #[serde(default)]
     pub share_pointer: bool,
+    /// Experimental: pushing the cursor against the left/right screen edge hands it to the routed input peer.
+    #[serde(default)]
+    pub pointer_handoff: bool,
     #[serde(default)]
     pub quiet_hours_enabled: bool,
     #[serde(default = "d_quiet_start")]
@@ -207,6 +210,7 @@ impl Default for Settings {
             os_toasts: true,
             notify_mesh: true,
             share_pointer: false,
+            pointer_handoff: false,
             quiet_hours_enabled: false,
             quiet_start: 22,
             quiet_end: 7,

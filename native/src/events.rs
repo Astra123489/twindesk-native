@@ -43,6 +43,7 @@ pub enum AppEvent {
     WebUpload { name: String, size: u64 },
     UpdateChecked(Result<crate::services::updater::UpdateCheck, String>),
     UpdateDownloaded(Result<crate::services::updater::DownloadReport, String>),
+    PointerHanded { to: String },
     PhoneFrame(Vec<u8>),
     TerminalDone { command: String, output: String, code: i32, remote: bool, ssh: bool },
 }

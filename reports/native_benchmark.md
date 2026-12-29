@@ -1,7 +1,7 @@
 # TwinDesk Native — build, tests and RAM benchmark
 
 **Measured:** 2026-12-28, same PC as the Electron baseline (Windows 10 Pro 19045, Intel i5-10400, 16 GB, NVIDIA RTX 3050)  
-**Version:** 0.30.0 · **Binary:** `native/target/release/twindesk-native.exe` — **5.2 MB** (single file, no runtime install)  
+**Version:** 0.31.0 · **Binary:** `native/target/release/twindesk-native.exe` — **5.2 MB** (single file, no runtime install)  
 **Stack:** Rust 1.98.1, `eframe`/`egui` 0.38.1 (glow/OpenGL backend), no Chromium, no Node, no WebView2  
 **Build profile:** `opt-level = "s"`, `lto = "thin"`, `codegen-units = 1`, `strip = true`, `panic = "abort"`
 

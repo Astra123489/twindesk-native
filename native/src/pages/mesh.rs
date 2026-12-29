@@ -155,7 +155,7 @@ impl TwinDeskApp {
                 ui.set_width(ui.available_width());
                 ui.horizontal(|ui| {
                     ui.vertical(|ui| {
-                        theme::section_title(ui, &p, "Pointer map", Some("Where each connected computer's cursor is right now, normalised over its primary screen. Positions are shared only while Share pointer position is on; pointer handoff at screen edges is still planned."));
+                        theme::section_title(ui, &p, "Pointer map", Some("Where each connected computer's cursor is right now, normalised over its primary screen. Positions are shared only while Share pointer position is on. Handoff at edges (experimental) warps the remote pointer when your cursor is pushed against the left/right screen edge — the other computer must allow remote control."));
                     });
                     ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                         let mut sp = self.data.settings.share_pointer;
@@ -165,6 +165,15 @@ impl TwinDeskApp {
                             self.save();
                         }
                         ui.label(RichText::new("Share pointer position").size(12.5).color(p.text));
+                        ui.add_space(8.0);
+                        let mut ph = self.data.settings.pointer_handoff;
+                        if theme::toggle(ui, &p, &mut ph, true) {
+                            self.data.settings.pointer_handoff = ph;
+                            self.pointer_handoff.store(ph, std::sync::atomic::Ordering::Relaxed);
+                            self.data.push_activity("multi", if ph { "Pointer handoff on (experimental)" } else { "Pointer handoff off" });
+                            self.save();
+                        }
+                        ui.label(RichText::new("Handoff at edges").size(12.5).color(p.text));
                     });
                 });
                 ui.add_space(6.0);
