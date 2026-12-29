@@ -2,9 +2,19 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.40.0 — 2026-12-29
+
+batch AW - translated in-page labels (Settings section titles + Home card headings in all 18 languages)
+
+## v0.39.0 — 2026-12-29
+
+finish batch AV metadata (roadmap Phase 5, vault, progress, docs versions)
+
 ## v0.39.0 — 2026-12-29
 
 batch AV - scrcpy mirror launcher on Phone page (find installed scrcpy + launch for selected device)
+
+- `1797121` docs: refresh CHANGELOG.md (through v0.39.0)
 
 ## v0.38.0 — 2026-12-29
 
