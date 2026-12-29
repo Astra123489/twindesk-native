@@ -461,7 +461,7 @@ impl TwinDeskApp {
                         let size = std::fs::metadata(&target).map(|m| m.len()).unwrap_or(0);
                         self.data.transfers.insert(0, TransferRecord { id: new_id("f"), name: name.clone(), direction: "in".into(), bytes: size, total: size, status: "done".into(), path: target.to_string_lossy().to_string(), ts: now_ms(), error: String::new() });
                         self.data.transfers.truncate(50);
-                        self.data.push_activity("files", format!("Pulled {name} from phone ({})", fmt_bytes(size)));
+                        self.data.push_activity_key("files", "ui.st.pulled", &[&name, &fmt_bytes(size)]);
                         self.save();
                         self.phone_files_msg = Some((true, tr("ui.st.pulled").replacen("{}", &name, 1).replacen("{}", &fmt_bytes(size), 1)));
                         self.toast(tr("ui.st.t.pulled").replacen("{}", &name, 1));
@@ -507,7 +507,7 @@ impl TwinDeskApp {
                 match crate::services::scrcpy::launch(serial) {
                     Ok(exe) => {
                         self.adb_msg = Some((true, tr("ui.st.scrcpy_started").replacen("{}", &exe.display().to_string(), 1).replacen("{}", serial, 1)));
-                        self.data.push_activity("phone", format!("Launched scrcpy mirror for {serial}"));
+                        self.data.push_activity_key("phone", "ui.act.scrcpy_mirror", &[&serial]);
                         self.save();
                     }
                     Err(e) => self.adb_msg = Some((false, e)),
@@ -522,7 +522,7 @@ impl TwinDeskApp {
                 match adb::reboot(pb, serial) {
                     Ok(_) => {
                         self.adb_msg = Some((true, tr("ui.st.reboot_sent").replacen("{}", serial, 1)));
-                        self.data.push_activity("phone", format!("Rebooted phone {serial}"));
+                        self.data.push_activity_key("phone", "ui.st.reboot_sent", &[&serial]);
                         self.save();
                     }
                     Err(e) => self.adb_msg = Some((false, e)),
@@ -556,7 +556,7 @@ impl TwinDeskApp {
                         Ok(msg) => {
                             self.phone_apps.retain(|x| x != &pkg);
                             self.phone_apps_msg = Some((true, tr("ui.st.uninstalled").replacen("{}", &pkg, 1).replacen("{}", &msg, 1)));
-                            self.data.push_activity("phone", format!("Uninstalled {pkg} from the phone"));
+                            self.data.push_activity_key("phone", "ui.act.uninstalled_phone", &[&pkg]);
                             self.save();
                         }
                         Err(e) => self.phone_apps_msg = Some((false, e)),
@@ -572,7 +572,7 @@ impl TwinDeskApp {
                 match adb::force_stop(pb, serial, &pkg) {
                     Ok(_) => {
                         self.phone_apps_msg = Some((true, tr("ui.st.stopped").replacen("{}", &pkg, 1)));
-                        self.data.push_activity("phone", format!("Force-stopped {pkg} on the phone"));
+                        self.data.push_activity_key("phone", "ui.st.stopped", &[&pkg]);
                         self.save();
                     }
                     Err(e) => self.phone_apps_msg = Some((false, e)),
@@ -585,7 +585,7 @@ impl TwinDeskApp {
                 match adb::open_url(pb, serial, &url) {
                     Ok(_) => {
                         self.phone_apps_msg = Some((true, tr("ui.st.opened_url").replacen("{}", &url, 1)));
-                        self.data.push_activity("phone", format!("Opened link on phone: {url}"));
+                        self.data.push_activity_key("phone", "ui.st.opened_url", &[&url]);
                         self.save();
                     }
                     Err(e) => self.phone_apps_msg = Some((false, e)),
@@ -597,7 +597,7 @@ impl TwinDeskApp {
                 match adb::launch_app(pb, serial, &pkg) {
                     Ok(_) => {
                         self.phone_apps_msg = Some((true, tr("ui.st.launched").replacen("{}", &pkg, 1)));
-                        self.data.push_activity("phone", format!("Launched {pkg} on the phone"));
+                        self.data.push_activity_key("phone", "ui.st.launched", &[&pkg]);
                         self.save();
                     }
                     Err(e) => self.phone_apps_msg = Some((false, e)),
@@ -652,7 +652,7 @@ impl TwinDeskApp {
                         Ok(msg) => {
                             let name = apk.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "app.apk".into());
                             self.adb_msg = Some((true, tr("ui.st.installed").replacen("{}", &name, 1).replacen("{}", &msg, 1)));
-                            self.data.push_activity("phone", format!("Installed {name} on phone"));
+                            self.data.push_activity_key("phone", "ui.act.installed_phone", &[&name]);
                             self.save();
                             self.toast(tr("ui.st.t.installed").replacen("{}", &name, 1));
                         }
@@ -700,7 +700,7 @@ impl TwinDeskApp {
                         match std::fs::write(&dest, &png) {
                             Ok(_) => {
                                 self.adb_msg = Some((true, tr("ui.st.saved").replacen("{}", &dest.display().to_string(), 1)));
-                                self.data.push_activity("phone", format!("Saved phone screenshot: {}", dest.display()));
+                                self.data.push_activity_key("phone", "ui.act.screenshot_saved", &[&dest.display().to_string()]);
                                 self.save();
                             }
                             Err(e) => self.adb_msg = Some((false, tr("ui.st.save_shot_failed").replacen("{}", &e.to_string(), 1))),
@@ -744,7 +744,7 @@ impl TwinDeskApp {
                                 let size = std::fs::metadata(&local).map(|m| m.len()).unwrap_or(0);
                                 let remote = adb::remote_join(&self.phone_path, &name);
                                 self.data.transfers.insert(0, TransferRecord { id: new_id("f"), name: name.clone(), direction: "out".into(), bytes: size, total: size, status: "done".into(), path: remote, ts: now_ms(), error: String::new() });
-                                self.data.push_activity("files", format!("Uploaded {name} to phone ({})", fmt_bytes(size)));
+                                self.data.push_activity_key("files", "ui.act.uploaded_phone", &[&name, &fmt_bytes(size)]);
                             }
                             Err(e) => last_err = e,
                         }
@@ -768,7 +768,7 @@ impl TwinDeskApp {
                 let remote = adb::remote_join(&self.phone_path, &name);
                 match adb::mkdir(pb, serial, &remote) {
                     Ok(_) => {
-                        self.data.push_activity("files", format!("Created folder {name} on phone"));
+                        self.data.push_activity_key("files", "ui.st.folder_created", &[&name]);
                         self.save();
                         self.phone_files_msg = Some((true, tr("ui.st.folder_created").replacen("{}", &name, 1)));
                         self.toast(tr("ui.st.t.folder_created").replacen("{}", &name, 1));
@@ -784,7 +784,7 @@ impl TwinDeskApp {
                 let remote = adb::remote_join(&self.phone_path, &from);
                 match adb::rename(pb, serial, &remote, &to) {
                     Ok(_) => {
-                        self.data.push_activity("files", format!("Renamed {from} to {to} on phone"));
+                        self.data.push_activity_key("files", "ui.st.renamed", &[&from, &to]);
                         self.save();
                         self.phone_files_msg = Some((true, tr("ui.st.renamed").replacen("{}", &from, 1).replacen("{}", &to, 1)));
                         self.toast(tr("ui.st.t.renamed").replacen("{}", &to, 1));
@@ -802,7 +802,7 @@ impl TwinDeskApp {
                     match adb::push_folder(pb, serial, &dir, &self.phone_path) {
                         Ok((pushed, first_err)) => {
                             if pushed > 0 {
-                                self.data.push_activity("files", format!("Sent folder {folder_name} to phone ({pushed} file(s))"));
+                                self.data.push_activity_key("files", "ui.act.folder_to_phone", &[&folder_name, &pushed.to_string()]);
                                 self.save();
                                 self.phone_files_msg = Some((true, tr("ui.st.folder_sent_to").replacen("{}", &pushed.to_string(), 1).replacen("{}", &folder_name, 1).replacen("{}", &self.phone_path, 1)));
                                 self.toast(tr("ui.st.t.sent_files").replacen("{}", &pushed.to_string(), 1));
@@ -822,7 +822,7 @@ impl TwinDeskApp {
                 let remote = adb::remote_join(&self.phone_path, &name);
                 match adb::remove(pb, serial, &remote) {
                     Ok(_) => {
-                        self.data.push_activity("files", format!("Deleted {name} on phone"));
+                        self.data.push_activity_key("files", "ui.st.deleted", &[&name]);
                         self.save();
                         self.phone_files_msg = Some((true, tr("ui.st.deleted").replacen("{}", &name, 1)));
                         self.toast(tr("ui.st.t.deleted").replacen("{}", &name, 1));

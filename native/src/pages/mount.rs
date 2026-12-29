@@ -234,7 +234,7 @@ impl TwinDeskApp {
                     Ok(copied) => {
                         let msg = tr("ui.mount.synced").replace("{}", &copied.to_string()).replace("{}", &dir);
                         self.mount_msg = Some((true, msg.clone()));
-                        self.data.push_activity("phone", format!("Synced {copied} file(s) from {folder} to {dir}"));
+                        self.data.push_activity_key("phone", "ui.act.drive_synced_to", &[&copied.to_string(), &folder, &dir]);
                         self.save();
                     }
                     Err(e) => self.mount_msg = Some((false, e)),
@@ -260,7 +260,7 @@ impl TwinDeskApp {
                             g.last_error = None;
                         }
                         self.mount_msg = Some((true, tr("ui.mount.mapped_badge").replace("{}", &c.to_string())));
-                        self.data.push_activity("phone", format!("Mapped {}: to {dir}", c));
+                        self.data.push_activity_key("phone", "ui.act.drive_mapped", &[&c.to_string(), &dir]);
                         self.save();
                     }
                     Err(e) => self.mount_msg = Some((false, e)),
@@ -280,7 +280,7 @@ impl TwinDeskApp {
                             g.last_error = None;
                         }
                         self.mount_msg = Some((true, tr("ui.mount.not_mapped").to_string()));
-                        self.data.push_activity("phone", format!("Unmapped {}:", c));
+                        self.data.push_activity_key("phone", "ui.act.drive_unmapped", &[&c.to_string()]);
                         self.save();
                     }
                     Err(e) => self.mount_msg = Some((false, e)),

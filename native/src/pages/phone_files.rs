@@ -253,7 +253,7 @@ impl TwinDeskApp {
                         let size = std::fs::metadata(&local).map(|m| m.len()).unwrap_or(0);
                         self.data.transfers.insert(0, TransferRecord { id: new_id("f"), name: name.clone(), direction: "in".into(), bytes: size, total: size, status: "done".into(), path: local.to_string_lossy().to_string(), ts: now_ms(), error: String::new() });
                         self.data.transfers.truncate(50);
-                        self.data.push_activity("files", format!("Copied {name} from phone to PC ({})", fmt_bytes(size)));
+                        self.data.push_activity_key("files", "ui.st.copied_to_pc", &[&name]);
                         self.save();
                         self.pf_phone_msg = Some((true, tr("ui.st.copied_to_pc").replacen("{}", &name, 1)));
                         self.toast(tr("ui.st.t.copied_pc").replacen("{}", &name, 1));
@@ -269,7 +269,7 @@ impl TwinDeskApp {
                         let size = std::fs::metadata(&local).map(|m| m.len()).unwrap_or(0);
                         self.data.transfers.insert(0, TransferRecord { id: new_id("f"), name: name.clone(), direction: "out".into(), bytes: size, total: size, status: "done".into(), path: adb::remote_join(self.pf_phone_path.trim(), &name), ts: now_ms(), error: String::new() });
                         self.data.transfers.truncate(50);
-                        self.data.push_activity("files", format!("Sent {name} to phone ({})", fmt_bytes(size)));
+                        self.data.push_activity_key("files", "ui.st.sent_to_phone", &[&name]);
                         self.save();
                         self.pf_local_msg = Some((true, tr("ui.st.sent_to_phone").replacen("{}", &name, 1)));
                         self.toast(tr("ui.st.t.sent_file").replacen("{}", &name, 1));
@@ -284,7 +284,7 @@ impl TwinDeskApp {
                     match adb::push_folder(pb, serial, &dir, self.pf_phone_path.trim()) {
                         Ok((pushed, first_err)) => {
                             if pushed > 0 {
-                                self.data.push_activity("files", format!("Sent folder {folder_name} to phone ({pushed} file(s))"));
+                                self.data.push_activity_key("files", "ui.act.folder_to_phone", &[&folder_name, &pushed.to_string()]);
                                 self.save();
                                 self.pf_phone_msg = Some((true, tr("ui.st.folder_sent").replacen("{}", &pushed.to_string(), 1).replacen("{}", &folder_name, 1)));
                                 self.toast(tr("ui.st.t.sent_files").replacen("{}", &pushed.to_string(), 1));

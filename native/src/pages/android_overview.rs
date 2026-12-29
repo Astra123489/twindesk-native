@@ -145,7 +145,7 @@ impl TwinDeskApp {
                     Ok(_) => {
                         self.aov_rotate = Some(next);
                         self.aov_msg = Some((true, format!("{}: {}", tr("ui.aov.rotate"), if next { "✓" } else { "✗" })));
-                        self.data.push_activity("phone", format!("Auto-rotate turned {} on the phone", if next { "on" } else { "off" }));
+                        self.data.push_activity_key("phone", if next { "ui.act.autorotate_on" } else { "ui.act.autorotate_off" }, &[]);
                         self.save();
                     }
                     Err(e) => self.aov_msg = Some((false, e)),
@@ -156,7 +156,7 @@ impl TwinDeskApp {
                     Some(v) => match adb::shell(pb, serial, &format!("settings put system screen_brightness {v}")) {
                         Ok(_) => {
                             self.aov_msg = Some((true, format!("{}: {v}", tr("ui.aov.bright"))));
-                            self.data.push_activity("phone", format!("Set phone brightness to {v}"));
+                            self.data.push_activity_key("phone", "ui.act.brightness_set", &[&v.to_string()]);
                             self.save();
                         }
                         Err(e) => self.aov_msg = Some((false, e)),
@@ -168,7 +168,7 @@ impl TwinDeskApp {
                 match adb::keyevent(pb, serial, 26) {
                     Ok(_) => {
                         self.aov_msg = Some((true, tr("ui.mm.lock").to_string()));
-                        self.data.push_activity("phone", "Locked the phone screen");
+                        self.data.push_activity_key("phone", "ui.act.phone_locked", &[]);
                         self.save();
                     }
                     Err(e) => self.aov_msg = Some((false, e)),
