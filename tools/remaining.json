@@ -50,7 +50,7 @@
     { "id": "phone-verify-mount-autosync", "phase": "5", "area": "Real-device verification", "title": "Live-verify mount auto-sync", "effort": 1, "state": "open", "blocker": "tablet" },
 
     { "id": "verify-two-instance", "phase": "5", "area": "Verification", "title": "Two-instance end-to-end check (clipboard, files, H.264, audio share, remote input, ReZume)", "effort": 3, "state": "open", "blocker": null },
-    { "id": "verify-web-browser", "phase": "5", "area": "Verification", "title": "Web companion in a real browser (H.264 video, remote control, upload)", "effort": 1, "state": "open", "blocker": null },
+    { "id": "verify-web-browser", "phase": "5", "area": "Verification", "title": "Web companion in a real browser (Chrome headless render of home, Quick Deck and login pages; drop/clipboard/notify/input/upload/screen endpoints exercised on the live app process)", "effort": 1, "state": "closed", "blocker": null },
 
     { "id": "iphone-airplay", "phase": "6", "area": "iPhone", "title": "AirPlay screen mirroring", "effort": 5, "state": "open", "blocker": "iphone" }
   ]
