@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.102.0 — 2026-12-30
+
+DXGI Desktop Duplication GPU screen capture (shared D3D11 + IDXGIOutputDuplication session, pointer-only frames skipped, cached frame when unchanged, GDI BitBlt fallback, capture-backend badge + subtitle); closes screen-dxgi, hardware encode split out as encoder-blocked screen-hw-encode; 179 tests; 86% (21/36)
+
 ## v0.101.0 — 2026-12-30
 
 activity log fully localised — remaining 92 page activity sites across 25 pages (113 ui.act.* keys, 1771 in-page keys); closes loc-activity-pages-phone and loc-activity-pages-rest; Phase 2 complete; 86% honest progress (20/35)
+
+- `80cdb2f` docs: refresh CHANGELOG.md (through v0.101.0)
 
 ## v0.100.5 — 2026-12-30
 
