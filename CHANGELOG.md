@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.99.1 — 2026-12-29
+
+Home and Quick Deck inline hints localised (16 keys x 18 languages), loc-inline-status split; 11/30 closed (83%)
+
 ## v0.99.0 — 2026-12-29
 
 Local API connect/pairing commands + two-instance end-to-end check (10/28 punch-list items closed, 83%)
+
+- `f5cb163` docs: refresh CHANGELOG.md (through v0.99.0)
 
 ## v0.98.1 — 2026-12-29
 
