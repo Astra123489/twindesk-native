@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.87.0 — 2026-12-29
+
+batch CU - in-app H.264 phone mirroring (ADB screenrecord -> access-unit splitter -> OpenH264 decoder -> live texture, auto-restart, tap-to-tap)
+
 ## v0.86.0 — 2026-12-29
 
 batch CT - H.264 screen streaming with OpenH264 (bundled source, zero-delay encode, TLS VideoFrame wire, decoded remote viewer, H.264/PNG badge)
+
+- `f3ba563` docs: refresh CHANGELOG.md (through v0.86.0)
 
 ## v0.85.1 — 2026-12-29
 
