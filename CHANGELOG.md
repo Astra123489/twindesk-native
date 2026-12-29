@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.61.0 — 2026-12-29
+
+batch BS - i18n phase 6: Notifications page in all 18 languages (36 keys), wrapped toolbar
+
 ## v0.60.0 — 2026-12-29
 
 batch BR - i18n phase 5: TwinDesk iPhone page in all 18 languages (27 keys)
+
+- `1cdc2d8` docs: refresh CHANGELOG.md (through v0.60.0)
 
 ## v0.59.0 — 2026-12-29
 
