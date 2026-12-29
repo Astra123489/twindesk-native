@@ -61,5 +61,9 @@ pub enum AppEvent {
     PhoneStreamFrame { width: usize, height: usize, rgba: Vec<u8> },
     /// The phone stream worker finished (error is set when it stopped because of a problem).
     PhoneStreamEnded { error: Option<String> },
+    /// One decoded RGBA frame from the scrcpy protocol stream.
+    ScrcpyFrame { width: usize, height: usize, rgba: Vec<u8> },
+    /// The scrcpy session ended (error is set when it stopped because of a problem).
+    ScrcpyEnded { error: Option<String> },
     TerminalDone { command: String, output: String, code: i32, remote: bool, ssh: bool },
 }

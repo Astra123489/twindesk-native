@@ -17,10 +17,16 @@ impl TwinDeskApp {
         let ready = selected.as_ref().map(|s| self.adb_devices.iter().any(|d| &d.serial == s && d.state == "device")).unwrap_or(false);
         let live = self.phone_live.load(Ordering::Relaxed);
         let streaming = self.phone_stream.is_some();
+        let scrcpy_on = self.scrcpy.is_some();
+        let sc_screen = self.scrcpy.as_ref().map(|s| s.screen);
         let mut start = false;
         let mut stop = false;
         let mut start_stream = false;
         let mut stop_stream = false;
+        let mut start_scrcpy = false;
+        let mut stop_scrcpy = false;
+        let mut sc_touch: Vec<(crate::services::scrcpy_server::TouchAction, u64, i32, i32, f32)> = Vec::new();
+        let mut sc_scroll: Option<(i32, i32, f32)> = None;
         let mut open_scrcpy = false;
         let mut tap_at: Option<(u32, u32)> = None;
         let mut key_ev: Option<i32> = None;
@@ -35,7 +41,8 @@ impl TwinDeskApp {
                     theme::section_title(ui, &p, tr("ui.mirror.title"), Some(tr("ui.mirror.subtitle")));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                    if streaming { theme::badge(ui, &p, &tr("ui.mirror.h264_badge").replace("{}", &self.phone_stream_frames.to_string()), p.good); }
+                    if scrcpy_on { theme::badge(ui, &p, &tr("ui.mirror.scrcpy_badge").replace("{}", &self.scrcpy_frames.to_string()), p.good); }
+                    else if streaming { theme::badge(ui, &p, &tr("ui.mirror.h264_badge").replace("{}", &self.phone_stream_frames.to_string()), p.good); }
                     else if live { theme::badge(ui, &p, &tr("ui.phone.live_badge").replace("{}", &self.phone_frames.to_string()), p.good); }
                     else { theme::badge(ui, &p, tr("ui.phone.live_preview"), p.faint); }
                 });
@@ -44,11 +51,17 @@ impl TwinDeskApp {
             ui.horizontal_wrapped(|ui| {
                 if !live && ready && theme::button(ui, &p, tr("ui.mirror.start"), true, false).clicked() { start = true; }
                 if live && theme::button(ui, &p, tr("ui.mirror.stop"), false, true).clicked() { stop = true; }
-                if ready && !streaming && theme::button(ui, &p, tr("ui.mirror.h264_start"), true, false).on_hover_text(tr("ui.mirror.h264_hint")).clicked() { start_stream = true; }
+                if ready && !streaming && !scrcpy_on && theme::button(ui, &p, tr("ui.mirror.h264_start"), false, false).on_hover_text(tr("ui.mirror.h264_hint")).clicked() { start_stream = true; }
                 if streaming && theme::button(ui, &p, tr("ui.mirror.h264_stop"), false, true).clicked() { stop_stream = true; }
+                if ready && !scrcpy_on && theme::button(ui, &p, tr("ui.mirror.scrcpy_start"), true, false).on_hover_text(tr("ui.mirror.scrcpy_hint")).clicked() { start_scrcpy = true; }
+                if scrcpy_on && theme::button(ui, &p, tr("ui.mirror.scrcpy_stop"), false, true).clicked() { stop_scrcpy = true; }
                 if ready && theme::button(ui, &p, tr("ui.mirror.scrcpy_open"), false, false).on_hover_text(tr("ui.phone.mirror_scrcpy_hint")).clicked() { open_scrcpy = true; }
             });
             if let Some((ok, msg)) = &self.phone_stream_msg {
+                ui.add_space(3.0);
+                ui.add(egui::Label::new(RichText::new(msg).size(11.5).color(if *ok { p.good } else { p.bad })).wrap());
+            }
+            if let Some((ok, msg)) = &self.scrcpy_msg {
                 ui.add_space(3.0);
                 ui.add(egui::Label::new(RichText::new(msg).size(11.5).color(if *ok { p.good } else { p.bad })).wrap());
             }
@@ -66,14 +79,63 @@ impl TwinDeskApp {
                 ui.set_width(ui.available_width());
                 ui.label(RichText::new(tr("ui.phone.not_ready")).size(12.5).color(p.warn));
             });
-        } else if let Some((tex, (w, h))) = self.phone_stream_tex.clone().map(|t| (t, self.phone_stream_info.map(|i| (i.0, i.1)).unwrap_or((1, 1)))).or_else(|| self.phone_tex.clone().map(|t| (t, self.phone_tex_info.map(|i| (i.0, i.1)).unwrap_or((1, 1))))) {
+        } else if let Some((tex, (w, h))) = self.scrcpy_tex.clone().map(|t| (t, self.scrcpy_info.map(|i| (i.0, i.1)).unwrap_or((1, 1))))
+            .or_else(|| self.phone_stream_tex.clone().map(|t| (t, self.phone_stream_info.map(|i| (i.0, i.1)).unwrap_or((1, 1)))))
+            .or_else(|| self.phone_tex.clone().map(|t| (t, self.phone_tex_info.map(|i| (i.0, i.1)).unwrap_or((1, 1)))))
+        {
             let avail = (ui.available_width() - 8.0).min(520.0);
             let scale = (avail / w as f32).min(520.0 / h.max(1) as f32).min(1.0);
             let size = egui::vec2(w as f32 * scale, h as f32 * scale);
             theme::card_frame(&p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                let resp = ui.add(egui::Image::new((tex.id(), size)).sense(egui::Sense::click()));
-                if resp.clicked() {
+                let resp = ui.add(egui::Image::new((tex.id(), size)).sense(if sc_screen.is_some() { egui::Sense::click_and_drag() } else { egui::Sense::click() }));
+                if let Some((dw, dh)) = sc_screen {
+                    // scrcpy control mode: real touch events (mouse drag = touch drag, two fingers = pinch,
+                    // wheel = scroll message) sent over the scrcpy control socket.
+                    use crate::services::scrcpy_server::TouchAction;
+                    let r = resp.rect;
+                    let map = |pos: egui::Pos2| -> (i32, i32) {
+                        let nx = ((pos.x - r.left()) / r.width().max(1.0)).clamp(0.0, 1.0);
+                        let ny = ((pos.y - r.top()) / r.height().max(1.0)).clamp(0.0, 1.0);
+                        ((nx * dw as f32) as i32, (ny * dh as f32) as i32)
+                    };
+                    let touches: Vec<(u64, egui::TouchPhase, egui::Pos2)> = ui.input(|i| i.events.iter().filter_map(|e| match e {
+                        egui::Event::Touch { id, phase, pos, .. } => Some((id.0 + 1, *phase, *pos)),
+                        _ => None,
+                    }).collect());
+                    for (pid, phase, pos) in &touches {
+                        let (x, y) = map(*pos);
+                        let (act, pressure) = match phase {
+                            egui::TouchPhase::Start => (TouchAction::Down, 1.0),
+                            egui::TouchPhase::Move => (TouchAction::Move, 1.0),
+                            egui::TouchPhase::End | egui::TouchPhase::Cancel => (TouchAction::Up, 0.0),
+                        };
+                        sc_touch.push((act, *pid, x, y, pressure));
+                    }
+                    if touches.is_empty() {
+                        let pos = resp.interact_pointer_pos().or_else(|| ui.input(|i| i.pointer.latest_pos()));
+                        if let Some(pos) = pos {
+                            let (x, y) = map(pos);
+                            if resp.drag_started() {
+                                sc_touch.push((TouchAction::Down, 0, x, y, 1.0));
+                            } else if resp.dragged() {
+                                sc_touch.push((TouchAction::Move, 0, x, y, 1.0));
+                            } else if resp.drag_stopped() {
+                                sc_touch.push((TouchAction::Up, 0, x, y, 0.0));
+                            } else if resp.clicked() {
+                                sc_touch.push((TouchAction::Down, 0, x, y, 1.0));
+                                sc_touch.push((TouchAction::Up, 0, x, y, 0.0));
+                            }
+                        }
+                    }
+                    if resp.hovered() {
+                        let dy = ui.input(|i| i.smooth_scroll_delta.y);
+                        if dy.abs() > 1.0 {
+                            let (x, y) = resp.interact_pointer_pos().map(map).unwrap_or((dw as i32 / 2, dh as i32 / 2));
+                            sc_scroll = Some((x, y, (dy / 120.0).clamp(-1.0, 1.0)));
+                        }
+                    }
+                } else if resp.clicked() {
                     if let Some(pos) = resp.interact_pointer_pos() {
                         let r = resp.rect;
                         let nx = ((pos.x - r.left()) / r.width()).clamp(0.0, 1.0);
@@ -133,6 +195,33 @@ impl TwinDeskApp {
         });
 
         if goto_phone { self.page = Page::Phone; }
+        if start_scrcpy {
+            if let (Some(pb), Some(serial)) = (&path, &selected) {
+                self.scrcpy = None;
+                self.scrcpy_frames = 0;
+                self.scrcpy_tex = None;
+                let screen = adb::shell(pb, serial, "wm size").ok().and_then(|t| crate::services::phone_stream::parse_wm_size(&t)).unwrap_or((1080, 2400));
+                match crate::services::scrcpy_server::start(pb.clone(), serial.clone(), screen, 800, 4_000_000, 30, self.events_tx.clone(), ui.ctx().clone()) {
+                    Ok(sess) => {
+                        self.scrcpy_msg = Some((true, format!("{}: {}", tr("ui.mirror.scrcpy_start"), sess.device_name)));
+                        self.data.push_activity("phone", format!("scrcpy protocol stream started for {serial} ({})", sess.device_name));
+                        self.scrcpy = Some(sess);
+                        self.save();
+                    }
+                    Err(e) => self.scrcpy_msg = Some((false, e)),
+                }
+            }
+        }
+        if stop_scrcpy {
+            if let Some(sess) = self.scrcpy.take() { sess.stop(); }
+            self.scrcpy_tex = None;
+            self.scrcpy_frames = 0;
+            self.scrcpy_msg = Some((true, tr("ui.mirror.scrcpy_stop").to_string()));
+        }
+        if let Some(sess) = &self.scrcpy {
+            for (act, pid, x, y, pressure) in &sc_touch { sess.touch(*act, *pid, *x, *y, *pressure); }
+            if let Some((x, y, v)) = sc_scroll { sess.scroll(x, y, 0.0, v); }
+        }
         if start_stream {
             if let (Some(pb), Some(serial)) = (&path, &selected) {
                 self.phone_stream = None;

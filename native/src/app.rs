@@ -246,6 +246,11 @@ pub struct TwinDeskApp {
     pub(crate) pf_local_rename: Option<(String, String)>,
     pub(crate) pf_local_new: String,
     pub(crate) phone_rename: Option<(String, String)>,
+    pub(crate) scrcpy: Option<crate::services::scrcpy_server::ScrcpySession>,
+    pub(crate) scrcpy_tex: Option<egui::TextureHandle>,
+    pub(crate) scrcpy_info: Option<(u32, u32, i64)>,
+    pub(crate) scrcpy_frames: u32,
+    pub(crate) scrcpy_msg: Option<(bool, String)>,
     pub(crate) phone_stream: Option<crate::services::phone_stream::PhoneStream>,
     pub(crate) phone_stream_tex: Option<egui::TextureHandle>,
     pub(crate) phone_stream_info: Option<(u32, u32, i64)>,
@@ -483,7 +488,7 @@ impl TwinDeskApp {
             media_path: "/sdcard/DCIM/Camera/".into(), media_files: Vec::new(), media_msg: None, media_preview: None, papps_list: Vec::new(), papps_query: String::new(), papps_msg: None, papps_confirm_uninstall: None, apps_list: Vec::new(), apps_query: String::new(), apps_scanned: false, mount_phone_folder: "/sdcard/DCIM/Camera/".into(), mount_dir: String::new(), mount_letter: "X".into(), mount_msg: None, mount_mapped: None, mount_loaded: false, msg_number: String::new(), msg_text: String::new(), msg_msgs: Vec::new(), msg_thread: None, msg_msg: None, plugin_script_confirm: None, gamepad_forward: false, pad_seen: None, pad_prev_buttons: 0, pad_pos: (0.5, 0.5), pad_last: None, pad_wheel_last: None, smb_shares: Vec::new(), smb_msg: None, smb_remove_confirm: None, smb_shares_loaded: false, audio_msg: None, calls_log: Vec::new(), calls_msg: None, camera_list: Vec::new(), camera_loaded: false, camera_msg: None, kvm_elevated: None, kvm_msg: None, unlock_pin: String::new(), unlock_msg: None, aov_info: Vec::new(), aov_msg: None, aov_loaded: false, aov_bright: "128".into(), aov_rotate: None,
             pf_phone_path: "/sdcard/".into(), pf_phone_files: Vec::new(), pf_phone_msg: None, pf_phone_confirm: None, pf_phone_rename: None, pf_phone_new: String::new(), pf_local_path: String::new(), pf_local_entries: Vec::new(), pf_local_msg: None, pf_local_confirm: None, pf_local_rename: None, pf_local_new: String::new(),
             phone_path: "/sdcard/".into(), phone_files: Vec::new(), phone_files_msg: None, phone_confirm_delete: None, phone_new_folder: String::new(), phone_rename: None,
-            phone_live, phone_live_serial, phone_frames: 0, phone_stream: None, phone_stream_tex: None, phone_stream_info: None, phone_stream_frames: 0, phone_stream_msg: None,
+            phone_live, phone_live_serial, phone_frames: 0, phone_stream: None, phone_stream_tex: None, phone_stream_info: None, phone_stream_frames: 0, phone_stream_msg: None, scrcpy: None, scrcpy_tex: None, scrcpy_info: None, scrcpy_frames: 0, scrcpy_msg: None,
             last_ip: platform::local_ip(), tray, icon_tex, opts: Options { hidden: opts.hidden, ..opts },
             frames: 0, screenshot_taken: false, quitting: false,
         };
@@ -849,6 +854,28 @@ impl TwinDeskApp {
                     self.data.push_activity("clipboard", "Clipboard text from TwinDesk Web / Local API");
                     self.save();
                     self.toast("Clipboard set from TwinDesk Web");
+                }
+                AppEvent::ScrcpyFrame { width, height, rgba } => {
+                    let img = egui::ColorImage::from_rgba_unmultiplied([width, height], &rgba);
+                    let ctx = self.events_ctx();
+                    self.scrcpy_tex = Some(ctx.load_texture("scrcpy-stream", img, egui::TextureOptions::LINEAR));
+                    self.scrcpy_info = Some((width as u32, height as u32, now_ms()));
+                    self.scrcpy_frames = self.scrcpy_frames.wrapping_add(1);
+                    if self.scrcpy_frames == 1 {
+                        self.data.push_activity("phone", format!("scrcpy stream running ({width}×{height}, hardware H.264)"));
+                        self.save();
+                    }
+                }
+                AppEvent::ScrcpyEnded { error } => {
+                    self.scrcpy = None;
+                    self.scrcpy_msg = Some(match &error {
+                        Some(e) => (false, e.clone()),
+                        None => (true, "scrcpy stream stopped".to_string()),
+                    });
+                    if error.is_some() {
+                        self.scrcpy_tex = None;
+                    }
+                    self.scrcpy_frames = 0;
                 }
                 AppEvent::PhoneStreamFrame { width, height, rgba } => {
                     let img = egui::ColorImage::from_rgba_unmultiplied([width, height], &rgba);

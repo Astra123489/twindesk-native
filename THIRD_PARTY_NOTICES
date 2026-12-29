@@ -170,6 +170,14 @@ npm dependencies (installed by npm, not included in this repository)
 ws (MIT), Electron (MIT), electron-builder (MIT), @electron/packager (BSD-2-Clause) and their
 dependencies (MIT, ISC, BSD, BlueOak-1.0.0 and Apache-2.0 licenses, all compatible with GPL-3.0).
 
+scrcpy server (scrcpy-server v2.7)
+----------------------------------
+Source:  https://github.com/Genymobile/scrcpy (release v2.7, scrcpy-server-v2.7, unchanged)
+Used in: native/assets/scrcpy-server-v2.7, embedded in the binary and pushed to the phone over ADB
+         for the scrcpy protocol mirroring mode (video stream + control messages)
+License: Apache-2.0 — Copyright (C) 2018 Genymobile (https://www.apache.org/licenses/LICENSE-2.0)
+
+
 OpenH264 (via the openh264 Rust crate 0.9.10)
 ---------------------------------------------
 Source:  https://github.com/cisco/openh264 (bundled source built by openh264-sys2 at compile time)

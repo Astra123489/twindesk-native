@@ -15,6 +15,7 @@ pub mod plugin_store;
 pub mod pointer;
 pub mod rezume;
 pub mod scrcpy;
+pub mod scrcpy_server;
 pub mod shell_integration;
 pub mod gamepad;
 pub mod smb;
