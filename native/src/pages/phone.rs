@@ -320,6 +320,7 @@ impl TwinDeskApp {
                     ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                         theme::badge(ui, &p, tr("ui.phone.adb_files_badge"), p.good);
                         if theme::button(ui, &p, tr("ui.phone.upload"), true, false).clicked() { upload_file = true; }
+                        if theme::button(ui, &p, tr("ui.pfiles.title"), false, false).clicked() { self.page = crate::pages::Page::PhoneFiles; }
                     });
                 });
                 ui.add_space(4.0);

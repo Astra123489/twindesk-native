@@ -110,7 +110,7 @@ impl TwinDeskApp {
             ui.horizontal_wrapped(|ui| {
                 for (page, key) in [
                     (Page::Files, "ui.overview.go_files"), (Page::Drop, "ui.overview.go_drop"), (Page::Screen, "ui.overview.go_screen"),
-                    (Page::Activity, "ui.overview.go_activity"), (Page::Connection, "ui.overview.go_connection"), (Page::Devices, "ui.overview.go_devices"),
+                    (Page::PhoneFiles, "ui.pfiles.title"), (Page::Activity, "ui.overview.go_activity"), (Page::Connection, "ui.overview.go_connection"), (Page::Devices, "ui.overview.go_devices"),
                 ] {
                     if theme::button(ui, &p, tr(key), false, false).clicked() {
                         goto = Some(page);

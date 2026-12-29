@@ -38,6 +38,14 @@ impl TwinDeskApp {
             ui.label(RichText::new(format!("⚠ {err}")).size(12.5).color(p.warn));
             ui.add_space(6.0);
         }
+        ui.horizontal_wrapped(|ui| {
+            if theme::button(ui, &p, tr("ui.diag.copy_firewall"), false, false).on_hover_text(tr("ui.diag.firewall_hint")).clicked() {
+                let txt = crate::services::shell_integration::firewall_script(self.data.settings.udp_port, self.data.settings.tcp_port, self.data.settings.udp_lane_port);
+                self.copy_text(&txt, false);
+                self.toast("Firewall commands copied — run them in an elevated prompt");
+            }
+        });
+        ui.add_space(4.0);
 
         // This computer
         theme::card_frame(&p).show(ui, |ui| {
