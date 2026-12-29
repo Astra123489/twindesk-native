@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.94.0 — 2026-12-29
+
+microphone sharing (cpal input -> stereo 48 kHz -> Opus -> Wire::AudioFrame) with Audio page toggle; mount auto-sync every 15 s while a drive letter is mapped
+
 ## v0.93.0 — 2026-12-29
 
 sandboxed JavaScript plugin actions (Boa engine, log/notify only, loop+recursion limits), Mesh manager Restart as admin (remote UAC)
+
+- `edfa786` docs: refresh CHANGELOG.md (through v0.93.0)
 
 ## v0.92.0 — 2026-12-29
 
