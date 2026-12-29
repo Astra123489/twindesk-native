@@ -10,6 +10,8 @@ use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText,
 impl TwinDeskApp {
     pub(crate) fn page_cursor(&mut self, ui: &mut Ui) {
         let p = self.p;
+        let ui_lang = self.data.settings.language.clone();
+        let tr = |key: &str| crate::services::i18n_ui::tr(&ui_lang, key);
         let active = self.net.active();
         let actives = self.net.actives();
         let input_target = self.route_peer("input");
@@ -34,7 +36,7 @@ impl TwinDeskApp {
         // Pointer map + sharing controls
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Pointer map", Some("Where each connected computer's cursor is right now (normalised over its primary screen), plus the sharing switches. Positions are only broadcast while Share pointer position is on."));
+            theme::section_title(ui, &p, tr("ui.cursor.pointer_map"), Some("Where each connected computer's cursor is right now (normalised over its primary screen), plus the sharing switches. Positions are only broadcast while Share pointer position is on."));
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
                 let mut sp = self.data.settings.share_pointer;
@@ -43,7 +45,7 @@ impl TwinDeskApp {
                     self.data.push_activity("multi", if sp { "Pointer position sharing on" } else { "Pointer position sharing off" });
                     self.save();
                 }
-                ui.label(RichText::new("Share pointer position").size(12.5).color(p.text));
+                ui.label(RichText::new(tr("ui.cursor.share_pointer")).size(12.5).color(p.text));
                 ui.add_space(10.0);
                 let mut ph = self.data.settings.pointer_handoff;
                 if theme::toggle(ui, &p, &mut ph, true) {
@@ -52,7 +54,7 @@ impl TwinDeskApp {
                     self.data.push_activity("multi", if ph { "Pointer handoff on (experimental)" } else { "Pointer handoff off" });
                     self.save();
                 }
-                ui.label(RichText::new("Handoff at edges (experimental)").size(12.5).color(p.text));
+                ui.label(RichText::new(tr("ui.cursor.handoff")).size(12.5).color(p.text));
             });
             ui.add_space(6.0);
             let map_w = (ui.available_width() - 4.0).min(760.0);
@@ -97,7 +99,7 @@ impl TwinDeskApp {
             // Consent on this computer
             theme::card_frame(&p).show(&mut cols[0], |ui| {
                 ui.set_width(ui.available_width());
-                theme::section_title(ui, &p, "Control this computer", Some("Whether the connected computer may move the mouse, click, scroll, press keys and type text here."));
+                theme::section_title(ui, &p, tr("ui.cursor.control_this"), Some("Whether the connected computer may move the mouse, click, scroll, press keys and type text here."));
                 ui.add_space(4.0);
                 let mut allow = self.data.settings.allow_remote_control;
                 if theme::toggle(ui, &p, &mut allow, true) {
@@ -106,14 +108,14 @@ impl TwinDeskApp {
                     self.data.push_activity("screen", if allow { "Remote control allowed" } else { "Remote control turned off" });
                     self.save();
                 }
-                ui.label(RichText::new(if self.data.settings.allow_remote_control { "Allowed — the connected computer can control mouse and keyboard here." } else { "Off — input from the connected computer is ignored." }).size(12.5).color(if self.data.settings.allow_remote_control { p.warn } else { p.muted }));
+                ui.label(RichText::new(if self.data.settings.allow_remote_control { format!("{} — the connected computer can control mouse and keyboard here.", tr("ui.cursor.allowed")) } else { format!("{} — input from the connected computer is ignored.", tr("ui.cursor.blocked")) }).size(12.5).color(if self.data.settings.allow_remote_control { p.warn } else { p.muted }));
                 ui.add_space(4.0);
                 ui.label(RichText::new("Keys: typed text, Enter, Esc, Tab, arrows, Ctrl+A/C/V, Alt+Tab, F-keys. Incoming input is routed over the TLS peer session.").size(11.5).color(p.faint));
             });
             // Control the other computer
             theme::card_frame(&p).show(&mut cols[1], |ui| {
                 ui.set_width(ui.available_width());
-                theme::section_title(ui, &p, "Control the other computer", Some("Send clicks, pointer moves, wheel, keys and typed text to the routed input computer."));
+                theme::section_title(ui, &p, tr("ui.cursor.control_other"), Some("Send clicks, pointer moves, wheel, keys and typed text to the routed input computer."));
                 ui.add_space(4.0);
                 let mut ctl = self.remote_control;
                 if theme::toggle(ui, &p, &mut ctl, true) {
@@ -122,8 +124,8 @@ impl TwinDeskApp {
                 ui.label(RichText::new(if self.remote_control { "Control remote is on — use the Screen page preview, touchpad-style clicks and key buttons." } else { "Off — turn on to interact with the remote preview on the Screen page." }).size(12.5).color(if self.remote_control { p.accent } else { p.muted }));
                 ui.add_space(4.0);
                 ui.horizontal_wrapped(|ui| {
-                    if theme::button(ui, &p, "Open Screen", false, false).clicked() { self.page = Page::Screen; }
-                    if theme::button(ui, &p, "Open Mesh routing", false, false).clicked() { self.page = Page::Mesh; }
+                    if theme::button(ui, &p, tr("ui.cursor.open_screen"), false, false).clicked() { self.page = Page::Screen; }
+                    if theme::button(ui, &p, tr("ui.cursor.open_routing"), false, false).clicked() { self.page = Page::Mesh; }
                     if !actives.is_empty() {
                         ui.label(RichText::new(format!("{} active link(s)", actives.len())).size(11.5).color(p.faint));
                     }
