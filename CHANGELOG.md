@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.60.0 — 2026-12-29
+
+batch BR - i18n phase 5: TwinDesk iPhone page in all 18 languages (27 keys)
+
 ## v0.59.0 — 2026-12-29
 
 batch BQ - i18n phase 4: Diagnostics page in all 18 languages (38 keys)
+
+- `25e117c` docs: refresh CHANGELOG.md (through v0.59.0)
 
 ## v0.58.0 — 2026-12-29
 
