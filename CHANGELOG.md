@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.70.0 — 2026-12-29
+
+batch CB - i18n phase 14: Terminal page in all 18 languages (63 keys)
+
 ## v0.69.0 — 2026-12-29
 
 batch CA - i18n phase 13: TwinDesk Web page in all 18 languages (60 keys)
+
+- `2411b61` docs: refresh CHANGELOG.md (through v0.69.0)
 
 ## v0.68.0 — 2026-12-29
 
