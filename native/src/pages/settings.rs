@@ -39,6 +39,8 @@ impl TwinDeskApp {
                 if theme::button(ui, &p, "Reset Home layout", false, false).clicked() { maint = Some("home"); }
                 if theme::button(ui, &p, "Reset routing", false, false).clicked() { maint = Some("routes"); }
                 if theme::button(ui, &p, "Copy profile summary", false, false).clicked() { maint = Some("summary"); }
+                if theme::button(ui, &p, "Backup profile…", false, false).on_hover_text("Save a copy of this profile's data.json (encrypted entries stay encrypted)").clicked() { maint = Some("backup"); }
+                if theme::button(ui, &p, "Restore profile…", false, true).on_hover_text("Replace this profile's data with a backup file; the app should be restarted afterwards").clicked() { maint = Some("restore"); }
             });
             ui.add_space(4.0);
             ui.label(RichText::new(format!("Profile '{}' · {} clipboard · {} notifications · {} activity · {} transfers · {} Drop · {} plugins", self.paths.profile, self.data.clipboard.len(), self.data.notifications.len(), self.data.activity.len(), self.data.transfers.len(), self.data.drop_messages.len(), self.plugins.len())).size(11.5).color(p.faint));
@@ -473,6 +475,36 @@ impl TwinDeskApp {
                     self.data.push_activity("multi", "Routing overrides reset");
                     self.save();
                     self.toast("Routing reset to automatic");
+                }
+                "backup" => {
+                    if let Some(dest) = rfd::FileDialog::new().set_title("Save TwinDesk profile backup").add_filter("JSON backup", &["json"]).set_file_name(format!("twindesk-backup-{}.json", self.paths.profile)).save_file() {
+                        let res = if self.paths.data_file.is_file() {
+                            std::fs::copy(&self.paths.data_file, &dest).map(|_| ()).map_err(|e| e.to_string())
+                        } else {
+                            self.save();
+                            std::fs::copy(&self.paths.data_file, &dest).map(|_| ()).map_err(|e| e.to_string())
+                        };
+                        match res {
+                            Ok(_) => { self.toast(format!("Backup saved: {}", dest.display())); }
+                            Err(e) => { self.toast(format!("Backup failed: {e}")); }
+                        }
+                    }
+                }
+                "restore" => {
+                    if let Some(src) = rfd::FileDialog::new().set_title("Choose a TwinDesk profile backup").add_filter("JSON backup", &["json"]).pick_file() {
+                        match std::fs::read_to_string(&src).map_err(|e| e.to_string()).and_then(|t| crate::store::validate_backup(&t)) {
+                            Ok(backup) => {
+                                self.data = backup;
+                                self.screen_share.store(self.data.settings.screen_share, std::sync::atomic::Ordering::Relaxed);
+                                self.pointer_handoff.store(self.data.settings.pointer_handoff, std::sync::atomic::Ordering::Relaxed);
+                                self.sync_web_tokens();
+                                if let Some(w) = &self.web { w.set_enabled(self.data.settings.web_enabled); }
+                                self.save();
+                                self.toast("Profile restored — restart TwinDesk Native to apply every setting");
+                            }
+                            Err(e) => { self.toast(format!("Restore failed: {e}")); }
+                        }
+                    }
                 }
                 "summary" => {
                     let v = serde_json::json!({

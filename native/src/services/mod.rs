@@ -8,6 +8,7 @@ pub mod keys;
 pub mod mcp;
 pub mod notify;
 pub mod pointer;
+pub mod rezume;
 pub mod ssh;
 pub mod terminal;
 pub mod updater;

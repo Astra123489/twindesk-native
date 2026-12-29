@@ -120,6 +120,19 @@ pub fn save(paths: &Paths, data: &StoreData) -> Result<(), String> {
     Ok(())
 }
 
+/// Validate a profile backup JSON document (as written by "Backup profile…").
+pub fn validate_backup(json: &str) -> Result<StoreData, String> {
+    let v: serde_json::Value = serde_json::from_str(json).map_err(|e| format!("Not a valid JSON backup: {e}"))?;
+    if !v.is_object() {
+        return Err("Backup must be a JSON object".into());
+    }
+    if !v.get("settings").map(|s| s.is_object()).unwrap_or(false) {
+        return Err("Backup has no settings object — is this a TwinDesk Native profile?".into());
+    }
+    let data: StoreData = serde_json::from_value(v).map_err(|e| format!("Backup could not be read: {e}"))?;
+    Ok(data)
+}
+
 pub fn make_device_id() -> String {
     let mut h = std::collections::hash_map::DefaultHasher::new();
     hostname().hash(&mut h);
@@ -180,6 +193,25 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("tdn-store-{tag}-{}", now_ms()));
         std::fs::create_dir_all(&dir).unwrap();
         Paths { data_file: dir.join("data.json"), received_default: dir.join("received"), dir, profile: "test".into() }
+    }
+
+    #[test]
+    fn validate_backup_accepts_profiles_and_rejects_garbage() {
+        let mut data = StoreData::default();
+        data.device_id = "tdn-backup-test".into();
+        data.settings.device_name = "Backup PC".into();
+        data.add_clip("backup item", "This PC", 50);
+        let js = serde_json::to_string(&data).unwrap();
+        let back = validate_backup(&js).unwrap();
+        assert_eq!(back.device_id, "tdn-backup-test");
+        assert_eq!(back.settings.device_name, "Backup PC");
+        assert_eq!(back.clipboard.len(), 1);
+        // Minimal old backup with only settings still loads with defaults.
+        let min = validate_backup("{\"settings\":{}}").unwrap();
+        assert_eq!(min.clipboard.len(), 0);
+        assert!(validate_backup("not json").is_err());
+        assert!(validate_backup("[]").is_err());
+        assert!(validate_backup("{\"device_id\":\"x\"}").unwrap_err().contains("settings"));
     }
 
     #[test]

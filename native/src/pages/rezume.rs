@@ -55,14 +55,14 @@ impl TwinDeskApp {
                     self.data.settings.rezume_auto = auto;
                     self.save();
                 }
-                ui.label(RichText::new("Auto-offer copied links").size(12.5).color(if self.data.settings.rezume_enabled { p.text } else { p.faint }));
+                ui.label(RichText::new("Auto-offer copied links & files").size(12.5).color(if self.data.settings.rezume_enabled { p.text } else { p.faint }));
                 ui.label(RichText::new("When a computer is connected, copying an http/https link offers it automatically. Off by default; turn ReZume on first.").size(11.5).color(p.muted));
             });
             ui.add_space(4.0);
             egui::Frame::new().fill(p.inset).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(10)).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.label(RichText::new("How the native handoff works").size(12.5).color(p.text).strong());
-                ui.label(RichText::new("Share sends one explicit offer: a copied http/https link, else a copied existing file path, else this window's title. With Auto-offer copied links on, copying a link sends it automatically. Only the last offer is kept, and the other side must click Open here (links and existing files only). Automatic browser-tab/document detection with UI Automation is still planned.").size(12.0).color(p.muted));
+                ui.label(RichText::new("Share sends one explicit offer: a copied http/https link, else a copied existing file path, else this window's title. With Auto-offer copied links & files on, copying a link sends it automatically. Only the last offer is kept, and the other side must click Open here (links and existing files only). Automatic browser-tab/document detection with UI Automation is still planned.").size(12.0).color(p.muted));
             });
         });
         ui.add_space(12.0);
