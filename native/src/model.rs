@@ -266,6 +266,9 @@ pub struct WebClient {
     pub token: String,
     #[serde(default)]
     pub created_at: i64,
+    /// Read-only browsers may view status/screen/files but cannot Drop, set clipboard or upload.
+    #[serde(default)]
+    pub read_only: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -568,7 +571,7 @@ mod tests {
     #[test]
     fn settings_roundtrip_keeps_new_fields() {
         let mut st = Settings::default();
-        st.web_clients.push(WebClient { name: "iPhone".into(), token: "abc".into(), created_at: 42 });
+        st.web_clients.push(WebClient { name: "iPhone".into(), token: "abc".into(), created_at: 42, read_only: false });
         st.shared_folders.push("C:/Share".into());
         st.home_hidden.push("activity".into());
         st.route_files = "peer-a".into();

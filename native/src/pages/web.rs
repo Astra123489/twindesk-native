@@ -23,6 +23,7 @@ impl TwinDeskApp {
         let mut revoke_client: Option<usize> = None;
         let mut copy_client_url: Option<String> = None;
         let mut revoke_all_clients = false;
+        let mut toggle_readonly: Option<usize> = None;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -102,9 +103,11 @@ impl TwinDeskApp {
                     ui.label(RichText::new(format!("{}… · {}", &c.token.chars().take(4).collect::<String>(), fmt_ago(c.created_at))).size(11.0).color(p.faint).monospace());
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if theme::small_button(ui, &p, "Revoke").clicked() { revoke_client = Some(i); }
+                        if theme::small_button(ui, &p, if c.read_only { "Allow writes" } else { "Make read-only" }).on_hover_text("Read-only browsers can view the status page, screen snapshot and files but cannot Drop, set the clipboard or upload").clicked() { toggle_readonly = Some(i); }
                         if theme::small_button(ui, &p, "Copy URL").clicked() {
                             copy_client_url = Some(format!("{scheme}://{}:{}?k={}", self.last_ip, port, c.token));
                         }
+                        theme::badge(ui, &p, if c.read_only { "READ-ONLY" } else { "FULL" }, if c.read_only { p.warn } else { p.good });
                     });
                 });
             }
@@ -167,7 +170,7 @@ impl TwinDeskApp {
             let name = self.web_client_name.trim().to_string();
             let name = if name.is_empty() { format!("Browser {}", self.data.settings.web_clients.len() + 1) } else { name };
             let token = format!("{}{}", crate::net::random_pairing_code(), crate::net::random_pairing_code());
-            self.data.settings.web_clients.push(WebClient { name: name.clone(), token, created_at: now_ms() });
+            self.data.settings.web_clients.push(WebClient { name: name.clone(), token, created_at: now_ms(), read_only: false });
             self.web_client_name.clear();
             self.sync_web_tokens();
             self.data.push_activity("web", format!("Web browser token added: {name}"));
@@ -189,6 +192,16 @@ impl TwinDeskApp {
                 self.data.push_activity("web", format!("Web browser token revoked: {}", c.name));
                 self.save();
                 self.toast(format!("Revoked '{}' — its URL stops working now", c.name));
+            }
+        }
+        if let Some(i) = toggle_readonly {
+            if let Some(c) = self.data.settings.web_clients.get_mut(i) {
+                c.read_only = !c.read_only;
+                let msg = if c.read_only { format!("'{}' is now read-only", c.name) } else { format!("'{}' can write again", c.name) };
+                self.sync_web_tokens();
+                self.data.push_activity("web", msg.clone());
+                self.save();
+                self.toast(msg);
             }
         }
         if let Some(u) = copy_client_url {

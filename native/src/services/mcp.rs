@@ -69,6 +69,16 @@ pub fn tools() -> Vec<Value> {
             }
         }),
         json!({
+            "name": "twindesk_plugins",
+            "description": "List plugin manifests (name, version, enabled) and their declarative actions.",
+            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false}
+        }),
+        json!({
+            "name": "twindesk_routes",
+            "description": "Show per-channel routing (files, terminal, input, drive): configured peer id and resolved target name.",
+            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false}
+        }),
+        json!({
             "name": "twindesk_clipboard",
             "description": "Put text on this computer's clipboard and sync it to the connected peer when clipboard sync is on.",
             "inputSchema": {
@@ -92,6 +102,8 @@ fn call_tool(params: &Value, call: Caller) -> Result<Value, (i32, String)> {
         "twindesk_peers" => ("GET", "/v1/peers", None),
         "twindesk_files" => ("GET", "/v1/files", None),
         "twindesk_activity" => ("GET", "/v1/activity", None),
+        "twindesk_plugins" => ("GET", "/v1/plugins", None),
+        "twindesk_routes" => ("GET", "/v1/routes", None),
         "twindesk_drop" | "twindesk_clipboard" => {
             if text_arg.is_empty() {
                 return Err((-32602, format!("Tool {name} needs a non-empty \"text\" argument")));
@@ -180,9 +192,11 @@ mod tests {
         let list = handle_line("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}", &stub).unwrap();
         let v: Value = serde_json::from_str(&list).unwrap();
         let names: Vec<String> = v["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap().to_string()).collect();
-        assert_eq!(names.len(), 6);
+        assert_eq!(names.len(), 8);
         assert!(names.contains(&"twindesk_status".to_string()));
         assert!(names.contains(&"twindesk_drop".to_string()));
+        assert!(names.contains(&"twindesk_plugins".to_string()));
+        assert!(names.contains(&"twindesk_routes".to_string()));
         // Notification gets no reply.
         assert!(handle_line("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}", &stub).is_none());
         // Ping and unknown method.
@@ -198,6 +212,10 @@ mod tests {
         let v: Value = serde_json::from_str(&status).unwrap();
         assert_eq!(v["result"]["isError"], false);
         assert!(v["result"]["content"][0]["text"].as_str().unwrap().contains("/v1/status"));
+        let plugins = handle_line("{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"twindesk_plugins\",\"arguments\":{}}}", &stub).unwrap();
+        assert!(plugins.contains("/v1/plugins"));
+        let routes = handle_line("{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":{\"name\":\"twindesk_routes\",\"arguments\":{}}}", &stub).unwrap();
+        assert!(routes.contains("/v1/routes"));
         let drop = handle_line("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"twindesk_drop\",\"arguments\":{\"text\":\"hello\"}}}", &stub).unwrap();
         let v: Value = serde_json::from_str(&drop).unwrap();
         assert!(v["result"]["content"][0]["text"].as_str().unwrap().contains("/v1/drop"));

@@ -314,6 +314,51 @@ impl TwinDeskApp {
         if let Some(w) = &self.web {
             let tokens: Vec<String> = self.data.settings.web_clients.iter().filter(|c| !c.token.is_empty()).map(|c| c.token.clone()).collect();
             w.set_valid_tokens(tokens);
+            let ro: Vec<String> = self.data.settings.web_clients.iter().filter(|c| !c.token.is_empty() && c.read_only).map(|c| c.token.clone()).collect();
+            w.set_read_only_tokens(ro);
+        }
+    }
+
+    /// Snapshot pushed to the Local API once per second (status, peers, files, plugins, routes).
+    pub(crate) fn build_api_snapshot(&self) -> crate::net::api::ApiSnapshot {
+        let act: Vec<(String, String, i64)> = self.data.activity.iter().take(10).map(|x| (x.kind.clone(), x.text.clone(), x.ts)).collect();
+        let primary = self.net.active().map(|x| x.id).unwrap_or_default();
+        let peers: Vec<ApiPeer> = self.net.actives().into_iter().map(|x| ApiPeer { id: x.id.clone(), name: x.name, address: x.address, primary: x.id == primary }).collect();
+        let peer_name = self.net.active().map(|a| a.name).unwrap_or_default();
+        let done = self.data.transfers.iter().filter(|t| t.status == "done").count();
+        let rdir = self.paths.received_dir(&self.data);
+        let mut rfiles: Vec<(String, u64)> = std::fs::read_dir(&rdir).ok().map(|rd| rd.filter_map(|e| e.ok()).filter_map(|e| {
+            let md = e.metadata().ok()?;
+            if md.is_file() { Some((e.file_name().to_string_lossy().to_string(), md.len())) } else { None }
+        }).collect()).unwrap_or_default();
+        rfiles.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()));
+        rfiles.truncate(100);
+        let plugins: Vec<crate::net::api::ApiPlugin> = self.plugins.iter().map(|m| crate::net::api::ApiPlugin {
+            name: m.name.clone(),
+            version: m.version.clone(),
+            enabled: m.enabled,
+            actions: m.actions.iter().map(|a| (crate::services::plugins::action_label(a), a.kind.clone())).collect(),
+        }).collect();
+        let routes = [
+            self.data.settings.route_files.clone(),
+            self.data.settings.route_terminal.clone(),
+            self.data.settings.route_input.clone(),
+            self.data.settings.route_drive.clone(),
+        ];
+        let resolved: Vec<String> = ["files", "terminal", "input", "drive"].iter().map(|ch| self.route_peer(ch).map(|a| a.name).unwrap_or_default()).collect();
+        crate::net::api::ApiSnapshot {
+            name: self.data.settings.device_name.clone(),
+            peer: peer_name,
+            peers,
+            clipboard: self.data.clipboard.len(),
+            transfers_done: done,
+            activity: act,
+            received_files: rfiles,
+            language: self.data.settings.language.clone(),
+            encrypt: self.data.settings.clipboard_encrypt,
+            plugins,
+            routes,
+            resolved_routes: [resolved.first().cloned().unwrap_or_default(), resolved.get(1).cloned().unwrap_or_default(), resolved.get(2).cloned().unwrap_or_default(), resolved.get(3).cloned().unwrap_or_default()],
         }
     }
 
@@ -1337,19 +1382,7 @@ impl eframe::App for TwinDeskApp {
                 w.update(&self.data.settings.device_name, &peer, self.data.clipboard.len(), done, activity, clip_preview, rdir.clone(), rfiles.clone());
             }
             if let Some(a) = &self.api {
-                let act: Vec<(String, String, i64)> = self.data.activity.iter().take(10).map(|x| (x.kind.clone(), x.text.clone(), x.ts)).collect();
-                let primary = self.net.active().map(|x| x.id).unwrap_or_default();
-                let peers: Vec<ApiPeer> = self.net.actives().into_iter().map(|x| ApiPeer { id: x.id.clone(), name: x.name, address: x.address, primary: x.id == primary }).collect();
-                let peer_name = self.net.active().map(|a| a.name).unwrap_or_default();
-                let done = self.data.transfers.iter().filter(|t| t.status == "done").count();
-                let rdir = self.paths.received_dir(&self.data);
-                let mut rfiles: Vec<(String, u64)> = std::fs::read_dir(&rdir).ok().map(|rd| rd.filter_map(|e| e.ok()).filter_map(|e| {
-                    let md = e.metadata().ok()?;
-                    if md.is_file() { Some((e.file_name().to_string_lossy().to_string(), md.len())) } else { None }
-                }).collect()).unwrap_or_default();
-                rfiles.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()));
-                rfiles.truncate(100);
-                a.update(&self.data.settings.device_name, &peer_name, peers, self.data.clipboard.len(), done, act, rfiles);
+                a.update(self.build_api_snapshot());
             }
             if !self.update_auto_done && self.data.settings.update_auto_check && !self.data.settings.update_url.trim().is_empty() {
                 self.update_auto_done = true;
@@ -1390,19 +1423,7 @@ impl eframe::App for TwinDeskApp {
                 w.update(&self.data.settings.device_name, &peer, self.data.clipboard.len(), done, activity, clip_preview, rdir.clone(), rfiles.clone());
             }
             if let Some(a) = &self.api {
-                let act: Vec<(String, String, i64)> = self.data.activity.iter().take(10).map(|x| (x.kind.clone(), x.text.clone(), x.ts)).collect();
-                let primary = self.net.active().map(|x| x.id).unwrap_or_default();
-                let peers: Vec<ApiPeer> = self.net.actives().into_iter().map(|x| ApiPeer { id: x.id.clone(), name: x.name, address: x.address, primary: x.id == primary }).collect();
-                let peer_name = self.net.active().map(|a| a.name).unwrap_or_default();
-                let done = self.data.transfers.iter().filter(|t| t.status == "done").count();
-                let rdir = self.paths.received_dir(&self.data);
-                let mut rfiles: Vec<(String, u64)> = std::fs::read_dir(&rdir).ok().map(|rd| rd.filter_map(|e| e.ok()).filter_map(|e| {
-                    let md = e.metadata().ok()?;
-                    if md.is_file() { Some((e.file_name().to_string_lossy().to_string(), md.len())) } else { None }
-                }).collect()).unwrap_or_default();
-                rfiles.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()));
-                rfiles.truncate(100);
-                a.update(&self.data.settings.device_name, &peer_name, peers, self.data.clipboard.len(), done, act, rfiles);
+                a.update(self.build_api_snapshot());
             }
             if !self.update_auto_done && self.data.settings.update_auto_check && !self.data.settings.update_url.trim().is_empty() {
                 self.update_auto_done = true;

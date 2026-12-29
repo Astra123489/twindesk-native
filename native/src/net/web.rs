@@ -14,6 +14,7 @@ pub struct WebShared {
     pub enabled: bool,
     pub token: String,
     pub valid_tokens: Vec<String>,
+    pub read_only_tokens: Vec<String>,
     pub name: String,
     pub peer: String,
     pub clipboard: usize,
@@ -41,6 +42,7 @@ impl WebHandle {
     pub fn set_enabled(&self, on: bool) { self.shared.lock().unwrap().enabled = on; }
     pub fn set_token(&self, token: &str) { self.shared.lock().unwrap().token = token.to_string(); }
     pub fn set_valid_tokens(&self, tokens: Vec<String>) { self.shared.lock().unwrap().valid_tokens = tokens; }
+    pub fn set_read_only_tokens(&self, tokens: Vec<String>) { self.shared.lock().unwrap().read_only_tokens = tokens; }
     #[allow(dead_code)]
     pub fn enabled(&self) -> bool { self.shared.lock().unwrap().enabled }
     pub fn requests(&self) -> u64 { self.shared.lock().unwrap().requests }
@@ -150,6 +152,13 @@ fn handle_client<S: Read + Write>(shared: Arc<Mutex<WebShared>>, mut stream: S, 
     }
     body.truncate(content_length);
     let body_text = String::from_utf8_lossy(&body).to_string();
+    if method == "POST" && token_role(&shared, &query) == Some(true) {
+        let body = "{\"ok\":false,\"error\":\"This browser token is read-only\"}";
+        let resp = format!("HTTP/1.1 403 Forbidden\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\r\n{body}", body.len());
+        let _ = stream.write_all(resp.as_bytes());
+        let _ = stream.flush();
+        return;
+    }
     if method == "POST" && (path == "/api/drop" || path == "/api/clipboard") {
         let json_resp = |ok: bool, msg: &str, code: &str| -> String {
             let body = serde_json::json!({"ok": ok, "message": msg}).to_string();
@@ -393,12 +402,31 @@ fn token_ok(shared: &Arc<Mutex<WebShared>>, query: &str) -> bool {
     query.split('&').any(|kv| kv.strip_prefix("k=").map(|v| v == s.token || s.valid_tokens.iter().any(|t| t == v)).unwrap_or(false))
 }
 
+/// Some(true) when the token is valid but read-only; Some(false) for full access; None when invalid.
+fn token_role(shared: &Arc<Mutex<WebShared>>, query: &str) -> Option<bool> {
+    let s = shared.lock().unwrap();
+    let tok = query.split('&').find_map(|kv| kv.strip_prefix("k="))?;
+    if s.token.is_empty() {
+        return Some(false);
+    }
+    if tok == s.token {
+        return Some(false);
+    }
+    if s.valid_tokens.iter().any(|t| t == tok) {
+        return Some(s.read_only_tokens.iter().any(|t| t == tok));
+    }
+    None
+}
+
 fn page_login() -> String {
     "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>TwinDesk Native Web</title></head><body style=\"font-family:Segoe UI,sans-serif;background:#0c1118;color:#e9eef6;padding:32px\"><div style=\"max-width:480px;margin:0 auto\"><h1>TwinDesk <span style=\"color:#0a84ff\">Web</span></h1><p style=\"color:#8d9aae\">This page is protected. Scan the QR code on the computer's TwinDesk iPhone page, or paste the full address with its token.</p><form method=\"get\" action=\"/\"><input name=\"k\" placeholder=\"Access token\" style=\"width:100%;box-sizing:border-box;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:10px;font:inherit\"><button type=\"submit\" style=\"margin-top:8px;background:#0a84ff;color:white;border:0;border-radius:9px;padding:9px 16px;font-weight:600\">Open</button></form></div></body></html>".to_string()
 }
 
 /// Pure request router so it can be unit-tested without sockets.
 pub fn build_response(shared: &Arc<Mutex<WebShared>>, method: &str, path: &str, query: &str, body: &str) -> (&'static str, &'static str, String) {
+    if method == "POST" && token_role(shared, query) == Some(true) {
+        return ("403 Forbidden", "application/json; charset=utf-8", "{\"ok\":false,\"error\":\"This browser token is read-only\"}".to_string());
+    }
     let token_ok_now = token_ok(shared, query);
     {
         let mut s = shared.lock().unwrap();
@@ -501,7 +529,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("tdn-web-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let _ = std::fs::write(dir.join("hello file.txt"), b"hi from received");
-        Arc::new(Mutex::new(WebShared { enabled, token: "tok".into(), valid_tokens: Vec::new(), name: "PC".into(), peer: "Laptop".into(), clipboard: 3, transfers_done: 2, clip_preview: vec!["hello".into()], received_dir: dir, received_files: vec![("hello file.txt".into(), 16)], activity: vec!["Connected".into()], requests: 0, drops: 0, clips: 0, uploads: 0, downloads: 0, port: 47810 }))
+        Arc::new(Mutex::new(WebShared { enabled, token: "tok".into(), valid_tokens: Vec::new(), read_only_tokens: Vec::new(), name: "PC".into(), peer: "Laptop".into(), clipboard: 3, transfers_done: 2, clip_preview: vec!["hello".into()], received_dir: dir, received_files: vec![("hello file.txt".into(), 16)], activity: vec!["Connected".into()], requests: 0, drops: 0, clips: 0, uploads: 0, downloads: 0, port: 47810 }))
     }
 
     #[test]
@@ -566,6 +594,31 @@ mod tests {
         let (st, _, _) = build_response(&off, "GET", "/", "k=tok", "");
         assert_eq!(st, "503 Service Unavailable");
         assert_eq!(off.lock().unwrap().requests, 0);
+    }
+
+    #[test]
+    fn read_only_token_can_read_but_not_write() {
+        let sh = snap(true);
+        {
+            let mut st = sh.lock().unwrap();
+            st.valid_tokens = vec!["ro".into(), "rw".into()];
+            st.read_only_tokens = vec!["ro".into()];
+        }
+        assert_eq!(token_role(&sh, "k=ro"), Some(true));
+        assert_eq!(token_role(&sh, "k=rw"), Some(false));
+        assert_eq!(token_role(&sh, "k=tok"), Some(false));
+        assert_eq!(token_role(&sh, "k=nope"), None);
+        let (st, _, _) = build_response(&sh, "GET", "/api/status", "k=ro", "");
+        assert_eq!(st, "200 OK");
+        let (st, _, body) = build_response(&sh, "POST", "/drop", "k=ro", "body=hello");
+        assert_eq!(st, "403 Forbidden");
+        assert!(body.contains("read-only"));
+        let (st, _, _) = build_response(&sh, "POST", "/clipboard", "k=ro", "body=x");
+        assert_eq!(st, "403 Forbidden");
+        let (st, _, _) = build_response(&sh, "POST", "/drop", "k=rw", "body=hello");
+        assert_eq!(st, "303 See Other");
+        let (st, _, _) = build_response(&sh, "POST", "/drop", "k=tok", "body=hello");
+        assert_eq!(st, "303 See Other");
     }
 
     #[test]

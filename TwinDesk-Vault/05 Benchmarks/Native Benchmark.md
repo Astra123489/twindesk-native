@@ -5,7 +5,7 @@ tags: ["twindesk", "benchmark", "native", "ram"]
 
 # Native Benchmark
 
-**Date:** 2026-12-28 · **Version:** 0.23.0 · **Binary:** `native/target/release/twindesk-native.exe` (5.2 MB) · **Stack:** Rust 1.98.1 + eframe/egui 0.38.1 (glow), release `opt-level="s"`, `lto="thin"`, stripped.
+**Date:** 2026-12-28 · **Version:** 0.24.0 · **Binary:** `native/target/release/twindesk-native.exe` (5.2 MB) · **Stack:** Rust 1.98.1 + eframe/egui 0.38.1 (glow), release `opt-level="s"`, `lto="thin"`, stripped.
 
 **Machine:** same as [[05 Benchmarks/Electron Baseline]] (i5-10400, 16 GB, RTX 3050, Windows 10 Pro 19045).
 

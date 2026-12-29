@@ -17,6 +17,33 @@ pub struct ApiPeer {
     pub primary: bool,
 }
 
+#[derive(Default, Clone, Debug)]
+pub struct ApiPlugin {
+    pub name: String,
+    pub version: String,
+    pub enabled: bool,
+    /// (label, kind) pairs for the plugin's declarative actions.
+    pub actions: Vec<(String, String)>,
+}
+
+#[derive(Default, Clone)]
+pub struct ApiSnapshot {
+    pub name: String,
+    pub peer: String,
+    pub peers: Vec<ApiPeer>,
+    pub clipboard: usize,
+    pub transfers_done: usize,
+    pub activity: Vec<(String, String, i64)>,
+    pub received_files: Vec<(String, u64)>,
+    pub language: String,
+    pub encrypt: bool,
+    pub plugins: Vec<ApiPlugin>,
+    /// Configured route peer ids: files, terminal, input, drive (empty = auto).
+    pub routes: [String; 4],
+    /// Resolved target peer names for the same four channels.
+    pub resolved_routes: [String; 4],
+}
+
 #[derive(Default)]
 pub struct ApiShared {
     pub enabled: bool,
@@ -28,6 +55,11 @@ pub struct ApiShared {
     pub transfers_done: usize,
     pub activity: Vec<(String, String, i64)>,
     pub received_files: Vec<(String, u64)>,
+    pub language: String,
+    pub encrypt: bool,
+    pub plugins: Vec<ApiPlugin>,
+    pub routes: [String; 4],
+    pub resolved_routes: [String; 4],
     pub requests: u64,
     pub drops: u64,
     pub clips: u64,
@@ -45,25 +77,20 @@ impl ApiHandle {
     pub fn set_token(&self, token: &str) { self.shared.lock().unwrap().token = token.to_string(); }
     pub fn requests(&self) -> u64 { self.shared.lock().unwrap().requests }
 
-    #[allow(clippy::too_many_arguments)]
-    pub fn update(
-        &self,
-        name: &str,
-        peer: &str,
-        peers: Vec<ApiPeer>,
-        clipboard: usize,
-        transfers_done: usize,
-        activity: Vec<(String, String, i64)>,
-        received_files: Vec<(String, u64)>,
-    ) {
+    pub fn update(&self, snap: ApiSnapshot) {
         let mut s = self.shared.lock().unwrap();
-        s.name = name.to_string();
-        s.peer = peer.to_string();
-        s.peers = peers;
-        s.clipboard = clipboard;
-        s.transfers_done = transfers_done;
-        s.activity = activity;
-        s.received_files = received_files;
+        s.name = snap.name;
+        s.peer = snap.peer;
+        s.peers = snap.peers;
+        s.clipboard = snap.clipboard;
+        s.transfers_done = snap.transfers_done;
+        s.activity = snap.activity;
+        s.received_files = snap.received_files;
+        s.language = snap.language;
+        s.encrypt = snap.encrypt;
+        s.plugins = snap.plugins;
+        s.routes = snap.routes;
+        s.resolved_routes = snap.resolved_routes;
     }
 }
 
@@ -228,7 +255,26 @@ pub fn build_api_response(
             "requests": st.requests,
             "drops": st.drops,
             "clips": st.clips,
+            "language": st.language,
+            "encryption_at_rest": st.encrypt,
+            "plugins": st.plugins.len(),
         })),
+        ("GET", "/v1/plugins") => {
+            let plugins: Vec<serde_json::Value> = st.plugins.iter().map(|m| {
+                let actions: Vec<serde_json::Value> = m.actions.iter().map(|(label, kind)| serde_json::json!({"label": label, "kind": kind})).collect();
+                serde_json::json!({"name": m.name, "version": m.version, "enabled": m.enabled, "actions": actions})
+            }).collect();
+            j("200 OK", serde_json::json!({"ok": true, "plugins": plugins}))
+        }
+        ("GET", "/v1/routes") => {
+            let channels = ["files", "terminal", "input", "drive"];
+            let routes: Vec<serde_json::Value> = channels.iter().enumerate().map(|(i, ch)| serde_json::json!({
+                "channel": ch,
+                "peer_id": st.routes.get(i).cloned().unwrap_or_default(),
+                "target": st.resolved_routes.get(i).cloned().unwrap_or_default(),
+            })).collect();
+            j("200 OK", serde_json::json!({"ok": true, "routes": routes}))
+        }
         ("GET", "/v1/peers") => {
             let peers: Vec<serde_json::Value> = st.peers.iter().map(|p| serde_json::json!({
                 "id": p.id, "name": p.name, "address": p.address, "primary": p.primary
@@ -259,7 +305,7 @@ pub fn build_api_response(
                 j("400 Bad Request", serde_json::json!({"ok": false, "error": "Expected JSON {\"text\": \"...\"}"}))
             }
         }
-        (_, "/v1/status") | (_, "/v1/peers") | (_, "/v1/files") | (_, "/v1/activity") | (_, "/v1/drop") | (_, "/v1/clipboard") => {
+        (_, "/v1/status") | (_, "/v1/peers") | (_, "/v1/files") | (_, "/v1/activity") | (_, "/v1/drop") | (_, "/v1/clipboard") | (_, "/v1/plugins") | (_, "/v1/routes") => {
             j("405 Method Not Allowed", serde_json::json!({"ok": false, "error": "Method not allowed for this endpoint"}))
         }
         _ => j("404 Not Found", serde_json::json!({"ok": false, "error": "Unknown endpoint"})),
@@ -281,6 +327,11 @@ mod tests {
             transfers_done: 2,
             activity: vec![("files".into(), "Sent a.txt".into(), 1000)],
             received_files: vec![("a.txt".into(), 12)],
+            language: "en".into(),
+            encrypt: true,
+            plugins: vec![ApiPlugin { name: "Demo".into(), version: "1.0".into(), enabled: true, actions: vec![("Copy hi".into(), "copy_text".into())] }],
+            routes: ["".into(), "p1".into(), "".into(), "".into()],
+            resolved_routes: ["Laptop".into(), "Laptop".into(), "Laptop".into(), "".into()],
             port: 47811,
             ..Default::default()
         }))
@@ -314,6 +365,9 @@ mod tests {
         assert_eq!(v["peers"], 1);
         assert_eq!(v["clipboard"], 3);
         assert_eq!(v["files"], 1);
+        assert_eq!(v["language"], "en");
+        assert_eq!(v["encryption_at_rest"], true);
+        assert_eq!(v["plugins"], 1);
         let (st, _, body) = build_api_response(&sh, "GET", "/v1/peers", "", "", Some("tok123"));
         assert_eq!(st, "200 OK");
         assert!(body.contains("10.0.0.2:47801"));
@@ -323,6 +377,31 @@ mod tests {
         let (st, _, body) = build_api_response(&sh, "GET", "/v1/activity", "", "", Some("tok123"));
         assert_eq!(st, "200 OK");
         assert!(body.contains("Sent a.txt"));
+    }
+
+    #[test]
+    fn api_plugins_and_routes() {
+        let sh = shared(true);
+        let (st, _, body) = build_api_response(&sh, "GET", "/v1/plugins", "", "", Some("tok123"));
+        assert_eq!(st, "200 OK");
+        let v: serde_json::Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(v["plugins"][0]["name"], "Demo");
+        assert_eq!(v["plugins"][0]["enabled"], true);
+        assert_eq!(v["plugins"][0]["actions"][0]["label"], "Copy hi");
+        assert_eq!(v["plugins"][0]["actions"][0]["kind"], "copy_text");
+        let (st, _, body) = build_api_response(&sh, "GET", "/v1/routes", "", "", Some("tok123"));
+        assert_eq!(st, "200 OK");
+        let v: serde_json::Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(v["routes"].as_array().unwrap().len(), 4);
+        assert_eq!(v["routes"][0]["channel"], "files");
+        assert_eq!(v["routes"][0]["target"], "Laptop");
+        assert_eq!(v["routes"][1]["peer_id"], "p1");
+        assert_eq!(v["routes"][3]["target"], "");
+        // Auth still applies to the new endpoints.
+        let (st, _, _) = build_api_response(&sh, "GET", "/v1/plugins", "", "", None);
+        assert_eq!(st, "401 Unauthorized");
+        let (st, _, _) = build_api_response(&sh, "POST", "/v1/routes", "", "", Some("tok123"));
+        assert_eq!(st, "405 Method Not Allowed");
     }
 
     #[test]
