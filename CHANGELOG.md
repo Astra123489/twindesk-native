@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.88.0 — 2026-12-29
+
+batch CV - scrcpy server protocol v2.7 (bundled server, hardware H.264 stream, touch/scroll/keycode/text control, real touch drag + two-finger pinch + wheel scroll)
+
 ## v0.87.0 — 2026-12-29
 
 batch CU - in-app H.264 phone mirroring (ADB screenrecord -> access-unit splitter -> OpenH264 decoder -> live texture, auto-restart, tap-to-tap)
+
+- `1891232` docs: refresh CHANGELOG.md (through v0.87.0)
 
 ## v0.86.0 — 2026-12-29
 
