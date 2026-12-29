@@ -242,6 +242,46 @@ pub fn parse_notify_json(body: &str) -> Result<(String, String, String), String>
     Ok((kind, title.chars().take(200).collect(), text.chars().take(1000).collect()))
 }
 
+/// Build a /v1/input JSON body from CLI arguments: input <key|text|click|rclick|move|drag|wheel> [args…].
+pub fn cli_input_json(args: &[String]) -> Result<String, String> {
+    let cmd = args.first().map(|s| s.to_lowercase()).unwrap_or_default();
+    let rest = &args[1.min(args.len())..];
+    let num = |i: usize, what: &str| -> Result<f64, String> {
+        rest.get(i).and_then(|v| v.parse::<f64>().ok()).ok_or_else(|| format!("input {cmd} needs a numeric {what}"))
+    };
+    let payload = match cmd.as_str() {
+        "key" | "text" => {
+            let v = rest.join(" ");
+            if v.trim().is_empty() { return Err(format!("input {cmd} needs a value")); }
+            serde_json::json!({"kind": cmd, "value": v})
+        }
+        "click" | "rclick" | "move" => {
+            let kind = if cmd == "rclick" { "click_right" } else if cmd == "click" { "click_left" } else { "move" };
+            serde_json::json!({"kind": kind, "x": num(0, "x")?, "y": num(1, "y")?})
+        }
+        "drag" => serde_json::json!({"kind": "drag", "x": num(0, "x1")?, "y": num(1, "y1")?, "value": format!("{},{}", num(2, "x2")?, num(3, "y2")?)}),
+        "wheel" => {
+            let d = rest.first().and_then(|v| v.parse::<i32>().ok()).ok_or_else(|| "input wheel needs a numeric delta (e.g. -120)".to_string())?;
+            serde_json::json!({"kind": "wheel", "value": d.to_string()})
+        }
+        other => return Err(format!("Unknown input command: '{other}' (use key, text, click, rclick, move, drag, wheel)")),
+    };
+    Ok(payload.to_string())
+}
+
+/// Build a /v1/notify JSON body from CLI arguments: notify <title> <body…>.
+pub fn cli_notify_json(args: &[String]) -> Result<String, String> {
+    if args.len() < 2 {
+        return Err("notify needs a title and a body: notify <title> <body…>".into());
+    }
+    let title = args[0].trim();
+    let body = args[1..].join(" ");
+    if title.is_empty() || body.trim().is_empty() {
+        return Err("notify needs a non-empty title and body".into());
+    }
+    Ok(serde_json::json!({"title": title, "body": body.trim()}).to_string())
+}
+
 /// Extract the trimmed "text" field from a JSON body like {"text":"..."}.
 pub fn json_text(body: &str) -> Option<String> {
     let v: serde_json::Value = serde_json::from_str(body).ok()?;
@@ -471,6 +511,30 @@ mod tests {
         let (st, _, _) = build_api_response(&sh, "GET", "/v1/input", "", "", Some("tok123"));
         assert_eq!(st, "405 Method Not Allowed");
         assert_eq!(sh.lock().unwrap().inputs, 4);
+    }
+
+    #[test]
+    fn cli_payload_builders() {
+        let a = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(serde_json::from_str::<serde_json::Value>(&cli_input_json(&a(&["key", "ctrl", "+", "a"])).unwrap()).unwrap()["kind"], "key");
+        assert_eq!(serde_json::from_str::<serde_json::Value>(&cli_input_json(&a(&["text", "hello", "world"])).unwrap()).unwrap()["value"], "hello world");
+        let v: serde_json::Value = serde_json::from_str(&cli_input_json(&a(&["click", "0.25", "0.75"])).unwrap()).unwrap();
+        assert_eq!(v["kind"], "click_left");
+        assert!((v["x"].as_f64().unwrap() - 0.25).abs() < 1e-9);
+        assert_eq!(serde_json::from_str::<serde_json::Value>(&cli_input_json(&a(&["rclick", "0.5", "0.5"])).unwrap()).unwrap()["kind"], "click_right");
+        let v: serde_json::Value = serde_json::from_str(&cli_input_json(&a(&["drag", "0.1", "0.2", "0.8", "0.9"])).unwrap()).unwrap();
+        assert_eq!(v["kind"], "drag");
+        assert_eq!(v["value"], "0.8,0.9");
+        assert_eq!(serde_json::from_str::<serde_json::Value>(&cli_input_json(&a(&["wheel", "-120"])).unwrap()).unwrap()["value"], "-120");
+        assert!(cli_input_json(&a(&["click", "x", "0.5"])).is_err());
+        assert!(cli_input_json(&a(&["key"])).is_err());
+        assert!(cli_input_json(&a(&["nope"])).is_err());
+        assert!(cli_input_json(&a(&["wheel"])).is_err());
+        let n: serde_json::Value = serde_json::from_str(&cli_notify_json(&a(&["Build done", "All", "green"])).unwrap()).unwrap();
+        assert_eq!(n["title"], "Build done");
+        assert_eq!(n["body"], "All green");
+        assert!(cli_notify_json(&a(&["Only title"])).is_err());
+        assert!(cli_notify_json(&a(&["Title", "  "])).is_err());
     }
 
     #[test]

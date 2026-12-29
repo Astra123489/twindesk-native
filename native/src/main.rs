@@ -64,7 +64,8 @@ fn usage() {
            --screenshot <path>  Save a PNG of the first rendered frame, then exit\n\
            --exit-after <secs>  Exit automatically after N seconds (benchmarking)\n\
            --api <cmd>          Call the running app's local API: status, peers, files, activity,\n\
-                                drop <text>, clipboard <text> (Local API must be on)\n\
+                                drop <text>, clipboard <text>, notify <title> <body…>,\n\
+                                input key|text|click|rclick|move|drag|wheel … (Local API must be on)\n\
            --mcp                Run the MCP stdio server (JSON-RPC) exposing the local API as tools\n\
            --check-update <t>   Check an update manifest (http://, file:// or local path); exit 0 up to date, 3 newer, 1 error\n\
            --set-encryption <on|off>  Re-encrypt or decrypt the profile's data.json (DPAPI) and exit\n\
@@ -114,9 +115,18 @@ fn api_client(profile: &str, args: &[String]) -> i32 {
         Some("activity") => ("GET", "/v1/activity".into(), None),
         Some("drop") => ("POST", "/v1/drop".into(), Some(serde_json::json!({"text": args[1..].join(" ")}).to_string())),
         Some("clipboard") => ("POST", "/v1/clipboard".into(), Some(serde_json::json!({"text": args[1..].join(" ")}).to_string())),
+        Some("notify") => match net::api::cli_notify_json(&args[1..]) {
+            Ok(b) => ("POST", "/v1/notify".into(), Some(b)),
+            Err(e) => { eprintln!("{e}"); return 2; }
+        },
+        Some("input") => match net::api::cli_input_json(&args[1..]) {
+            Ok(b) => ("POST", "/v1/input".into(), Some(b)),
+            Err(e) => { eprintln!("{e}"); return 2; }
+        },
         other => {
             eprintln!("Unknown --api command: {}", other.unwrap_or("(none)"));
-            eprintln!("Use one of: status, peers, files, activity, drop <text>, clipboard <text>");
+            eprintln!("Use one of: status, peers, files, activity, drop <text>, clipboard <text>, notify <title> <body…>,");
+            eprintln!("  input key <combo> | text <text…> | click <x> <y> | rclick <x> <y> | move <x> <y> | drag <x1> <y1> <x2> <y2> | wheel <delta>");
             return 2;
         }
     };
