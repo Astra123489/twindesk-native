@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.92.0 — 2026-12-29
+
+web companion H.264 live video (/screen.h264 + WebCodecs), scrcpy start_app launch on virtual display, shared-sound mute + volume slider, control-socket write timeout
+
 ## v0.91.0 — 2026-12-29
 
 sound sharing between computers (WASAPI loopback -> Opus 96 kb/s -> Wire::AudioFrame over TLS -> cpal playback), Audio page toggles and packet counters
+
+- `914f9ff` docs: refresh CHANGELOG.md (through v0.91.0)
 
 ## v0.90.0 — 2026-12-29
 
