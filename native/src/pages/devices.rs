@@ -7,6 +7,8 @@ use eframe::egui::{Align, Layout, RichText, Ui};
 impl TwinDeskApp {
     pub(crate) fn page_devices(&mut self, ui: &mut Ui) {
         let p = self.p;
+        let ui_lang = self.data.settings.language.clone();
+        let tr = |key: &str| crate::services::i18n_ui::tr(&ui_lang, key);
         let active = self.net.active();
         let paired = self.net.paired();
         let mut disconnect = false;
@@ -17,11 +19,11 @@ impl TwinDeskApp {
             None => {
                 theme::card_frame(&p).show(ui, |ui| {
                     ui.set_width(ui.available_width());
-                    ui.label(theme::strong("No device connected", 17.0, p.text));
+                    ui.label(theme::strong(tr("ui.dev.no_device"), 17.0, p.text));
                     ui.add_space(4.0);
-                    ui.label(RichText::new("Pair another computer running TwinDesk Native, then its Overview will appear here. Phones, browsers and upstream Electron peers are not supported yet.").size(13.0).color(p.muted));
+                    ui.add(egui::Label::new(RichText::new(tr("ui.dev.empty_hint")).size(13.0).color(p.muted)).wrap());
                     ui.add_space(10.0);
-                    if theme::button(ui, &p, "Go to Connection", true, false).clicked() {
+                    if theme::button(ui, &p, tr("ui.dev.go_connect"), true, false).clicked() {
                         self.page = Page::Connection;
                     }
                 });
@@ -31,38 +33,38 @@ impl TwinDeskApp {
                     ui.set_width(ui.available_width());
                     ui.horizontal(|ui| {
                         ui.vertical(|ui| {
-                            ui.label(RichText::new("CONNECTED COMPUTER").size(10.5).color(p.faint).strong());
+                            ui.label(RichText::new(tr("ui.dev.connected_label")).size(10.5).color(p.faint).strong());
                             ui.label(theme::strong(a.name.clone(), 24.0, p.text));
-                            ui.label(RichText::new(format!("{} · connected {}s ago", a.address, a.since.elapsed().as_secs())).size(12.5).color(p.muted));
+                            ui.label(RichText::new(tr("ui.dev.connected_since").replacen("{}", a.address.as_str(), 1).replacen("{}", &a.since.elapsed().as_secs().to_string(), 1)).size(12.5).color(p.muted));
                         });
                         ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                            theme::badge(ui, &p, "ONLINE", p.good);
+                            theme::badge(ui, &p, tr("ui.dev.online"), p.good);
                         });
                     });
                     ui.add_space(10.0);
                     ui.horizontal_wrapped(|ui| {
-                        if theme::button(ui, &p, "Open Drop", true, false).clicked() {
+                        if theme::button(ui, &p, tr("ui.dev.open_drop"), true, false).clicked() {
                             self.page = Page::Drop;
                         }
-                        if theme::button(ui, &p, "Send files", false, false).clicked() {
+                        if theme::button(ui, &p, tr("ui.dev.send_files"), false, false).clicked() {
                             self.page = Page::Files;
                         }
-                        if theme::button(ui, &p, "Send latest clipboard", false, false).clicked() {
+                        if theme::button(ui, &p, tr("ui.dev.send_clip"), false, false).clicked() {
                             send_clip = true;
                         }
-                        if theme::button(ui, &p, "Copy active links", false, false).clicked() {
+                        if theme::button(ui, &p, tr("ui.dev.copy_links"), false, false).clicked() {
                     let txt = self.net.actives().iter().map(|x| format!("{} — {}", x.name, x.address)).collect::<Vec<_>>().join("\n");
                     if txt.is_empty() { self.toast("No active links"); } else { self.copy_text(&txt, false); self.toast("Active links copied"); }
                 }
-                if theme::button(ui, &p, "Copy permissions", false, false).clicked() {
+                if theme::button(ui, &p, tr("ui.dev.copy_perms"), false, false).clicked() {
                             let txt = format!("TwinDesk Native — sharing with {}\nClipboard: {}\nDrop: on\nFiles: on\nIn-app notifications: {}\nRemote screen: planned\nMouse/keyboard: planned\nAudio/camera: planned\nPhone calls/texts: planned", a.name, self.data.settings.clipboard_sync, self.data.settings.notifications_enabled);
                             self.copy_text(&txt, false);
                             self.toast("Permissions copied");
                         }
-                        if theme::button(ui, &p, "Disconnect", false, true).clicked() {
+                        if theme::button(ui, &p, tr("ui.dev.disconnect"), false, true).clicked() {
                             disconnect = true;
                         }
-                        if theme::button(ui, &p, "Copy overview", false, false).clicked() {
+                        if theme::button(ui, &p, tr("ui.dev.copy_overview"), false, false).clicked() {
                             let txt = format!("TwinDesk Native — connected device\nName: {}\nAddress: {}\nPaired: {}\nClipboard items: {}\nTransfers done: {}\nUnread notifications: {}", a.name, a.address, paired.len(), self.data.clipboard.len(), self.data.transfers.iter().filter(|t| t.status == "done").count(), self.data.unread_notifications());
                             self.copy_text(&txt, false);
                             self.toast("Device overview copied");
@@ -73,19 +75,22 @@ impl TwinDeskApp {
 
                 theme::card_frame(&p).show(ui, |ui| {
                     ui.set_width(ui.available_width());
-                    theme::section_title(ui, &p, "What is shared with this computer", Some("Native v0.1 only implements the first four rows. Everything else is on the roadmap."));
+                    theme::section_title(ui, &p, tr("ui.dev.shared_title"), Some(tr("ui.dev.shared_sub")));
+                    let working = tr("ui.dev.status_working");
+                    let p5 = tr("ui.dev.status_planned5");
+                    let p6 = tr("ui.dev.status_planned6");
                     let rows: [(&str, bool, &str); 11] = [
-                        ("Clipboard (text)", self.data.settings.clipboard_sync, "Working"),
-                        ("Drop (messages & links)", true, "Working"),
-                        ("Files (chunked transfer)", true, "Working"),
-                        ("In-app notifications", self.data.settings.notifications_enabled, "Working"),
-                        ("Remote screen", false, "Planned · phase 4"),
-                        ("Mouse & keyboard sharing", false, "Planned · phase 4"),
-                        ("Remote terminal (SSH)", false, "Planned · phase 4"),
-                        ("Audio, microphone & camera", false, "Planned · phase 5"),
-                        ("Phone calls, texts & notifications", false, "Planned · phase 5"),
-                        ("ReZume & Deck", false, "Planned · phase 5"),
-                        ("Mesh managers & Login/UAC", false, "Planned · phase 6"),
+                        (tr("ui.dev.row_clip"), self.data.settings.clipboard_sync, working),
+                        (tr("ui.dev.row_drop"), true, working),
+                        (tr("ui.dev.row_files"), true, working),
+                        (tr("ui.dev.row_notif"), self.data.settings.notifications_enabled, working),
+                        (tr("ui.dev.row_screen"), true, working),
+                        (tr("ui.dev.row_mouse"), true, working),
+                        (tr("ui.dev.row_terminal"), true, working),
+                        (tr("ui.dev.row_rezume"), true, working),
+                        (tr("ui.dev.row_audio"), false, p5),
+                        (tr("ui.dev.row_phone"), false, p5),
+                        (tr("ui.dev.row_mesh"), false, p6),
                     ];
                     for (name, on, note) in rows {
                         ui.horizontal(|ui| {
@@ -118,14 +123,14 @@ impl TwinDeskApp {
             let peer_notes = self.data.notifications.iter().filter(|n| n.source != "This PC").count();
             theme::card_frame(&p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                theme::section_title(ui, &p, "Overview at a glance", Some("What has moved between this computer and the connected one in this profile."));
+                theme::section_title(ui, &p, tr("ui.dev.overview_title"), Some(tr("ui.dev.overview_sub")));
                 ui.columns(5, |cols| {
                     for (i, (label, value, col)) in [
-                        ("CLIPBOARD FROM PEER", clips_from_peer.to_string(), p.accent),
-                        ("DROP MESSAGES", drops.to_string(), p.warn),
-                        ("FILES SENT", sent.to_string(), p.good),
-                        ("FILES RECEIVED", recv.to_string(), p.good),
-                        ("NOTIFICATIONS", notes.to_string(), p.muted),
+                        (tr("ui.dev.kpi_clip"), clips_from_peer.to_string(), p.accent),
+                        (tr("ui.dev.kpi_drops"), drops.to_string(), p.warn),
+                        (tr("ui.dev.kpi_sent"), sent.to_string(), p.good),
+                        (tr("ui.dev.kpi_recv"), recv.to_string(), p.good),
+                        (tr("ui.dev.kpi_notes"), notes.to_string(), p.muted),
                     ].iter().enumerate() {
                         cols[i].vertical_centered(|c| {
                             c.label(RichText::new(*label).size(9.5).color(p.faint).strong());
@@ -136,11 +141,11 @@ impl TwinDeskApp {
                 ui.add_space(8.0);
                 ui.columns(5, |cols| {
                     for (i, (label, value, col)) in [
-                        ("DATA SENT", crate::model::fmt_bytes(bytes_sent), p.good),
-                        ("DATA RECEIVED", crate::model::fmt_bytes(bytes_recv), p.good),
-                        ("ACTIVE LINKS", links.to_string(), p.accent),
-                        ("SESSION UPTIME", uptime, p.accent),
-                        ("FROM PEERS", peer_notes.to_string(), p.muted),
+                        (tr("ui.dev.kpi_data_sent"), crate::model::fmt_bytes(bytes_sent), p.good),
+                        (tr("ui.dev.kpi_data_recv"), crate::model::fmt_bytes(bytes_recv), p.good),
+                        (tr("ui.dev.kpi_links"), links.to_string(), p.accent),
+                        (tr("ui.dev.kpi_uptime"), uptime, p.accent),
+                        (tr("ui.dev.kpi_from_peers"), peer_notes.to_string(), p.muted),
                     ].iter().enumerate() {
                         cols[i].vertical_centered(|c| {
                             c.label(RichText::new(*label).size(9.5).color(p.faint).strong());
@@ -149,7 +154,7 @@ impl TwinDeskApp {
                     }
                 });
                 ui.add_space(4.0);
-                ui.label(RichText::new(format!("Last activity: {}", last_act)).size(11.0).color(p.faint));
+                ui.label(RichText::new(tr("ui.dev.last_activity").replace("{}", last_act.as_str())).size(11.0).color(p.faint));
             });
             ui.add_space(12.0);
         }
@@ -157,20 +162,20 @@ impl TwinDeskApp {
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
-                theme::section_title(ui, &p, "All paired computers", None);
+                theme::section_title(ui, &p, tr("ui.dev.paired_title"), None);
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if !paired.is_empty() && theme::button(ui, &p, "Copy list", false, false).clicked() {
+                    if !paired.is_empty() && theme::button(ui, &p, tr("ui.dev.copy_list"), false, false).clicked() {
                         let txt = paired.iter().map(|x| format!("{} — {}", x.name, x.endpoint())).collect::<Vec<_>>().join("\n");
                         self.copy_text(&txt, false);
                         self.toast("Paired list copied");
                     }
-                    if !paired.is_empty() && theme::button(ui, &p, "Copy names", false, false).clicked() {
+                    if !paired.is_empty() && theme::button(ui, &p, tr("ui.dev.copy_names"), false, false).clicked() {
                         let txt = paired.iter().map(|x| x.name.clone()).collect::<Vec<_>>().join(", ");
                         self.copy_text(&txt, false);
                         self.toast("Paired names copied");
                     }
                     if let Some(first) = self.net.actives().first() {
-                        if theme::button(ui, &p, "Copy primary", false, false).clicked() {
+                        if theme::button(ui, &p, tr("ui.dev.copy_primary"), false, false).clicked() {
                             let txt = format!("{} — {}", first.name, first.address);
                             self.copy_text(&txt, false);
                             self.toast("Primary link copied");
@@ -179,17 +184,17 @@ impl TwinDeskApp {
                 });
             });
             if paired.is_empty() {
-                ui.label(RichText::new("None yet.").size(13.0).color(p.muted));
+                ui.label(RichText::new(tr("ui.dev.none_yet")).size(13.0).color(p.muted));
             }
             for peer in &paired {
                 ui.horizontal(|ui| {
                     ui.vertical(|ui| {
                         ui.spacing_mut().item_spacing.y = 0.0;
                         ui.label(theme::strong(peer.name.clone(), 13.5, p.text));
-                        ui.label(RichText::new(format!("{} · paired {}", peer.endpoint(), crate::services::i18n_time::fmt_ago(&self.data.settings.language, peer.paired_at))).size(11.5).color(p.muted));
+                        ui.label(RichText::new(tr("ui.dev.paired_at").replacen("{}", peer.endpoint().as_str(), 1).replacen("{}", &crate::services::i18n_time::fmt_ago(&ui_lang, peer.paired_at), 1)).size(11.5).color(p.muted));
                     });
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if theme::button(ui, &p, "Forget", false, true).clicked() {
+                        if theme::button(ui, &p, tr("ui.dev.forget"), false, true).clicked() {
                             forget = Some(peer.id.clone());
                         }
                     });
