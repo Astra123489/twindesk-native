@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.50.0 — 2026-12-29
+
+batch BG - Cursor & Input page labels in all 18 languages (pointer map, sharing, handoff, control cards)
+
 ## v0.49.0 — 2026-12-29
 
 batch BF - Local API POST /v1/input + twindesk_input MCP tool (10 tools), input-kind hint includes drag
+
+- `ae2e02a` docs: refresh CHANGELOG.md (through v0.49.0)
 
 ## v0.48.0 — 2026-12-29
 
