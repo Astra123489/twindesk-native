@@ -303,6 +303,9 @@ impl TwinDeskApp {
                 if theme::button(ui, &p, "Open Cursor & Input", false, false).clicked() {
                     self.page = Page::Cursor;
                 }
+                if theme::button(ui, &p, "Open Deck", false, false).clicked() {
+                    self.page = Page::Deck;
+                }
             });
         });
     }
