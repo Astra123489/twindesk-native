@@ -43,9 +43,9 @@ impl TwinDeskApp {
             theme::card_frame(&p).show(&mut cols[0], |ui| {
                 ui.set_width(ui.available_width());
                 ui.label(RichText::new(tr("ui.deck.send_drop")).size(16.0).color(p.text).strong());
-                ui.label(RichText::new("Text or link to the connected computer").size(11.5).color(p.muted));
+                ui.label(RichText::new(tr("ui.deck.drop_hint")).size(11.5).color(p.muted));
                 ui.add_space(4.0);
-                ui.add(egui::TextEdit::multiline(&mut self.deck_drop).desired_rows(2).hint_text("Type here…").desired_width(ui.available_width()).margin(Margin::symmetric(10, 8)));
+                ui.add(egui::TextEdit::multiline(&mut self.deck_drop).desired_rows(2).hint_text(tr("ui.deck.type_here")).desired_width(ui.available_width()).margin(Margin::symmetric(10, 8)));
                 ui.add_space(4.0);
                 let can = !self.deck_drop.trim().is_empty() && active.is_some();
                 if ui.add_enabled(can, egui::Button::new(RichText::new(tr("ui.deck.send_drop")).size(14.0).color(p.on_accent).strong()).fill(p.accent).corner_radius(CornerRadius::same(10)).min_size(egui::vec2(ui.available_width(), 40.0))).clicked() {
@@ -56,9 +56,9 @@ impl TwinDeskApp {
             theme::card_frame(&p).show(&mut cols[1], |ui| {
                 ui.set_width(ui.available_width());
                 ui.label(RichText::new(tr("ui.deck.send_clip")).size(16.0).color(p.text).strong());
-                ui.label(RichText::new("Puts text on this clipboard and syncs it to the peer").size(11.5).color(p.muted));
+                ui.label(RichText::new(tr("ui.deck.clip_hint")).size(11.5).color(p.muted));
                 ui.add_space(4.0);
-                ui.add(egui::TextEdit::multiline(&mut self.deck_clip).desired_rows(2).hint_text("Text to copy…").desired_width(ui.available_width()).margin(Margin::symmetric(10, 8)));
+                ui.add(egui::TextEdit::multiline(&mut self.deck_clip).desired_rows(2).hint_text(tr("ui.deck.clip_ph")).desired_width(ui.available_width()).margin(Margin::symmetric(10, 8)));
                 ui.add_space(4.0);
                 let can = !self.deck_clip.trim().is_empty();
                 if ui.add_enabled(can, egui::Button::new(RichText::new(tr("ui.deck.copy_sync")).size(14.0).color(p.on_accent).strong()).fill(p.accent).corner_radius(CornerRadius::same(10)).min_size(egui::vec2(ui.available_width(), 40.0))).clicked() {
@@ -73,7 +73,7 @@ impl TwinDeskApp {
             theme::card_frame(&p).show(&mut cols[0], |ui| {
                 ui.set_width(ui.available_width());
                 ui.label(RichText::new(tr("ui.deck.share_screen")).size(15.0).color(p.text).strong());
-                ui.label(RichText::new("Send ~1 fps preview frames over TLS").size(11.0).color(p.muted));
+                ui.label(RichText::new(tr("ui.deck.screen_hint")).size(11.0).color(p.muted));
                 ui.add_space(4.0);
                 let mut on = self.data.settings.screen_share;
                 if theme::toggle(ui, &p, &mut on, true) {
@@ -90,7 +90,7 @@ impl TwinDeskApp {
             theme::card_frame(&p).show(&mut cols[1], |ui| {
                 ui.set_width(ui.available_width());
                 ui.label(RichText::new(tr("ui.deck.allow_rc")).size(15.0).color(p.text).strong());
-                ui.label(RichText::new("Let the connected computer control mouse & keyboard here").size(11.0).color(p.muted));
+                ui.label(RichText::new(tr("ui.deck.rc_hint")).size(11.0).color(p.muted));
                 ui.add_space(4.0);
                 let mut on = self.data.settings.allow_remote_control;
                 if theme::toggle(ui, &p, &mut on, true) {
@@ -105,7 +105,7 @@ impl TwinDeskApp {
             theme::card_frame(&p).show(&mut cols[2], |ui| {
                 ui.set_width(ui.available_width());
                 ui.label(RichText::new(tr("ui.deck.web")).size(15.0).color(p.text).strong());
-                ui.label(RichText::new("Browser companion on your network").size(11.0).color(p.muted));
+                ui.label(RichText::new(tr("ui.deck.web_hint")).size(11.0).color(p.muted));
                 ui.add_space(4.0);
                 let mut on = self.data.settings.web_enabled;
                 if theme::toggle(ui, &p, &mut on, true) {
@@ -127,7 +127,7 @@ impl TwinDeskApp {
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
                     ui.label(RichText::new(tr("ui.deck.flick")).size(15.0).color(p.text).strong());
-                    ui.label(RichText::new("Pick files and send them straight to the connected computer").size(11.0).color(p.muted));
+                    ui.label(RichText::new(tr("ui.deck.flick_hint")).size(11.0).color(p.muted));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     let can = active.is_some();
@@ -138,7 +138,7 @@ impl TwinDeskApp {
             });
         });
         ui.add_space(8.0);
-        ui.label(RichText::new("Quick Deck puts the most-used actions in one place with large touch targets. Upstream Deck tiles, phone-as-second-screen and custom tile layouts are still planned.").size(11.5).color(p.faint));
+        ui.label(RichText::new(tr("ui.deck.subtitle")).size(11.5).color(p.faint));
 
         if send_drop {
             let text = self.deck_drop.trim().to_string();

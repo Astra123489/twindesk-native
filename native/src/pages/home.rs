@@ -29,6 +29,8 @@ fn card_label(id: &str) -> &'static str {
 impl TwinDeskApp {
     pub(crate) fn page_home(&mut self, ui: &mut Ui) {
         let p = self.p;
+        let ui_lang = self.data.settings.language.clone();
+        let tr = |key: &str| crate::services::i18n_ui::tr(&ui_lang, key);
         let cards = if self.data.settings.home_cards.is_empty() { default_home_cards() } else { self.data.settings.home_cards.clone() };
         let hidden = self.data.settings.home_hidden.clone();
         let mut act: Option<HomeAct> = None;
@@ -89,7 +91,7 @@ impl TwinDeskApp {
         if self.home_edit && hidden.len() >= total {
             theme::card_frame(&p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(RichText::new("All Home cards are hidden.").size(13.5).color(p.text));
+                ui.label(RichText::new(tr("ui.home.all_hidden")).size(13.5).color(p.text));
                 if theme::button(ui, &p, "Restore default cards", true, false).clicked() {
                     act = Some(HomeAct::Reset);
                 }
@@ -196,6 +198,8 @@ impl TwinDeskApp {
     }
 
     fn home_card_stats(&mut self, ui: &mut Ui) {
+        let ui_lang = self.data.settings.language.clone();
+        let tr = |key: &str| crate::services::i18n_ui::tr(&ui_lang, key);
         let p = self.p;
         let active = self.net.active();
         let active_count = self.net.actives().len();
@@ -214,7 +218,7 @@ impl TwinDeskApp {
                 ui.label(theme::strong(active.as_ref().map(|a| a.name.clone()).unwrap_or_else(|| "No device".into()), 20.0, p.text));
                 ui.label(RichText::new(if active_count > 1 { format!("{active_count} connected · {} paired · native v1", paired.len()) } else if active.is_some() { format!("{} paired · native v1", paired.len()) } else if paired.is_empty() { "Pair a computer in Connection".into() } else { format!("{} paired, none connected", paired.len()) }).size(12.0).color(p.muted));
                 ui.add_space(6.0);
-                if ui.add(egui::Button::new(RichText::new("Open Connection →").size(12.5).color(p.accent)).fill(Color32::TRANSPARENT).stroke(Stroke::NONE)).clicked() {
+                if ui.add(egui::Button::new(RichText::new(tr("ui.home.open_conn")).size(12.5).color(p.accent)).fill(Color32::TRANSPARENT).stroke(Stroke::NONE)).clicked() {
                     self.page = Page::Connection;
                 }
             });
@@ -225,7 +229,7 @@ impl TwinDeskApp {
                 ui.label(theme::strong(format!("{clip_count} items"), 20.0, p.text));
                 ui.label(RichText::new(format!("{pinned} pinned · {images} images · text sync {}", if self.data.settings.clipboard_sync { "on" } else { "off" })).size(12.0).color(p.muted));
                 ui.add_space(6.0);
-                if ui.add(egui::Button::new(RichText::new("Open Clipboard →").size(12.5).color(p.accent)).fill(Color32::TRANSPARENT).stroke(Stroke::NONE)).clicked() {
+                if ui.add(egui::Button::new(RichText::new(tr("ui.home.open_clip")).size(12.5).color(p.accent)).fill(Color32::TRANSPARENT).stroke(Stroke::NONE)).clicked() {
                     self.page = Page::Clipboard;
                 }
             });
@@ -236,7 +240,7 @@ impl TwinDeskApp {
                 ui.label(theme::strong(format!("{transfers_done} transfers"), 20.0, p.text));
                 ui.label(RichText::new(format!("{transfers_active} active · {unread} unread notifications")).size(12.0).color(p.muted));
                 ui.add_space(6.0);
-                if ui.add(egui::Button::new(RichText::new("Open File Sharing →").size(12.5).color(p.accent)).fill(Color32::TRANSPARENT).stroke(Stroke::NONE)).clicked() {
+                if ui.add(egui::Button::new(RichText::new(tr("ui.home.open_files")).size(12.5).color(p.accent)).fill(Color32::TRANSPARENT).stroke(Stroke::NONE)).clicked() {
                     self.page = Page::Files;
                 }
             });
@@ -310,6 +314,8 @@ impl TwinDeskApp {
     }
 
     fn home_card_peers(&mut self, ui: &mut Ui) {
+        let ui_lang = self.data.settings.language.clone();
+        let tr = |key: &str| crate::services::i18n_ui::tr(&ui_lang, key);
         let p = self.p;
         let active = self.net.active();
         let paired = self.net.paired();
@@ -321,7 +327,7 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             theme::section_title(ui, &p, crate::services::i18n_ui::tr(&self.data.settings.language, "ui.home.paired_nearby"), Some("Native TwinDesk instances on this LAN. Upstream Electron, phone apps and browsers are not compatible yet."));
             if paired.is_empty() && discovered.is_empty() {
-                ui.label(RichText::new("Nothing here yet. Turn on Allow pairing on both computers, then connect by address.").size(13.0).color(p.muted));
+                ui.label(RichText::new(tr("ui.home.nothing")).size(13.0).color(p.muted));
             }
             for peer in paired.iter() {
                 ui.horizontal(|ui| {
@@ -402,6 +408,8 @@ impl TwinDeskApp {
     }
 
     fn home_card_activity(&mut self, ui: &mut Ui) {
+        let ui_lang = self.data.settings.language.clone();
+        let tr = |key: &str| crate::services::i18n_ui::tr(&ui_lang, key);
         let p = self.p;
         let activity: Vec<ActivityItem> = self.data.activity.iter().take(6).cloned().collect();
         theme::card_frame(&p).show(ui, |ui| {
@@ -409,13 +417,13 @@ impl TwinDeskApp {
             ui.horizontal(|ui| {
                 theme::section_title(ui, &p, crate::services::i18n_ui::tr(&self.data.settings.language, "ui.home.recent_activity"), None);
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui.add(egui::Button::new(RichText::new("View all →").size(12.0).color(p.accent)).fill(Color32::TRANSPARENT).stroke(Stroke::NONE)).clicked() {
+                    if ui.add(egui::Button::new(RichText::new(tr("ui.home.view_all")).size(12.0).color(p.accent)).fill(Color32::TRANSPARENT).stroke(Stroke::NONE)).clicked() {
                         self.page = Page::Notifications;
                     }
                 });
             });
             if activity.is_empty() {
-                ui.label(RichText::new("No activity yet. Connect a device or copy something.").size(13.0).color(p.muted));
+                ui.label(RichText::new(tr("ui.home.no_activity")).size(13.0).color(p.muted));
             }
             for item in activity {
                 ui.horizontal(|ui| {
