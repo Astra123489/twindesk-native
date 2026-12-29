@@ -175,6 +175,8 @@ pub struct TwinDeskApp {
     pub(crate) phone_files: Vec<crate::services::adb::AdbFile>,
     pub(crate) phone_files_msg: Option<(bool, String)>,
     pub(crate) phone_confirm_delete: Option<String>,
+    pub(crate) phone_new_folder: String,
+    pub(crate) phone_rename: Option<(String, String)>,
     pub(crate) phone_live: Arc<AtomicBool>,
     pub(crate) phone_live_serial: Arc<std::sync::Mutex<Option<String>>>,
     pub(crate) phone_frames: u32,
@@ -354,7 +356,7 @@ impl TwinDeskApp {
             adb_devices: Vec::new(), adb_msg: None, adb_path, phone_addr: String::new(), phone_notif_seen: std::collections::HashSet::new(), deck_drop: String::new(), deck_clip: String::new(), plugin_store: Vec::new(), plugin_store_msg: None, phone_apps: Vec::new(), phone_apps_msg: None, phone_url: String::new(), phone_reboot_confirm: false, phone_uninstall_confirm: None, phone_png: None, rezume_browser_url: None, kb_mods: 0, kb_text: String::new(),
             phone_pair_addr: String::new(), phone_pair_code: String::new(), phone_type_text: String::new(), clip_query: String::new(), notif_unread_only: false, drop_query: String::new(), drive_trash_confirm: false, notif_query: String::new(), notif_source: String::new(), web_client_name: String::new(), smb_share_name: crate::services::smb::DEFAULT_SHARE.to_string(), target_peer: None, update_check: None, update_running: false, update_auto_done: false, update_download: None, update_downloading: false, confirm_install_update: false,
             adb_selected: None, adb_info: Vec::new(), phone_tex: None, phone_tex_info: None,
-            phone_path: "/sdcard/".into(), phone_files: Vec::new(), phone_files_msg: None, phone_confirm_delete: None,
+            phone_path: "/sdcard/".into(), phone_files: Vec::new(), phone_files_msg: None, phone_confirm_delete: None, phone_new_folder: String::new(), phone_rename: None,
             phone_live, phone_live_serial, phone_frames: 0,
             last_ip: platform::local_ip(), tray, icon_tex, opts: Options { hidden: opts.hidden, ..opts },
             frames: 0, screenshot_taken: false, quitting: false,
@@ -730,6 +732,42 @@ impl TwinDeskApp {
                     self.data.push_activity("files", format!("Uploaded {name} from Web ({})", fmt_bytes(size)));
                     self.save();
                     self.toast(format!("Uploaded {name} to Received"));
+                }
+                AppEvent::ApiSendFiles { paths, flick } => {
+                    let mut added = 0usize;
+                    let mut folders = 0usize;
+                    let mut existing: Vec<PathBuf> = Vec::new();
+                    for raw in &paths {
+                        let pb = PathBuf::from(raw);
+                        if !pb.exists() { continue; }
+                        if flick && self.connected() {
+                            if pb.is_dir() {
+                                self.send_folder_to_peer(pb);
+                                folders += 1;
+                            } else {
+                                existing.push(pb);
+                            }
+                        } else if !self.pending_files.contains(&pb) {
+                            self.pending_files.push(pb);
+                            added += 1;
+                        }
+                    }
+                    if folders > 0 {
+                        self.data.push_activity("files", format!("Sent {folders} folder(s) from the shell"));
+                    }
+                    let flicked = existing.len();
+                    if !existing.is_empty() {
+                        self.flick_files(existing);
+                        self.data.push_activity("files", format!("Flicked {flicked} item(s) from the shell"));
+                        self.toast(format!("Flicking {flicked} item(s) to the connected computer"));
+                    }
+                    if added > 0 {
+                        self.save_pending();
+                        self.data.push_activity("files", format!("Queued {added} item(s) from the shell"));
+                        self.toast(format!("Added {added} item(s) to the File Shelf"));
+                    } else if flicked == 0 && folders == 0 && paths.is_empty() {
+                        self.toast("No files to send");
+                    }
                 }
                 AppEvent::ApiNotify { kind, title, body } => {
                     if self.data.settings.notifications_enabled {

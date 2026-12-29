@@ -256,6 +256,114 @@ pub fn remove(adb: &Path, serial: &str, remote: &str) -> Result<String, String> 
 }
 
 
+/// Validate a single file or folder name typed for the phone (no path separators or traversal).
+pub fn valid_entry_name(name: &str) -> bool {
+    let n = name.trim();
+    if n.is_empty() || n.len() > 128 || n == "." || n == ".." {
+        return false;
+    }
+    !n.chars().any(|c| c == '/' || c == '\\' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|' || (c as u32) < 0x20)
+}
+
+/// Only allow writes under the shared storage (/sdcard or /storage/emulated/0) so the helper cannot touch system paths.
+pub fn is_writable_remote_dir(remote: &str) -> bool {
+    let r = remote.trim();
+    if !r.starts_with('/') || r.contains("..") {
+        return false;
+    }
+    let lower = r.to_lowercase();
+    lower.starts_with("/sdcard") || lower.starts_with("/storage/emulated/0")
+}
+
+/// Create a folder on the phone with `mkdir -p -- <path>` (shared storage only).
+pub fn mkdir(adb: &Path, serial: &str, remote: &str) -> Result<String, String> {
+    if !is_writable_remote_dir(remote) {
+        return Err("Can only create folders in the phone's shared storage".into());
+    }
+    let cmd = format!("mkdir -p -- {}", shell_quote(remote.trim()));
+    let out = Command::new(adb).args(["-s", serial, "shell", &cmd]).output().map_err(|e| format!("adb could not run: {e}"))?;
+    let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)).trim().to_string();
+    if out.status.success() { Ok(text) } else { Err(if text.is_empty() { "adb mkdir failed".into() } else { text }) }
+}
+
+/// Rename a file or folder on the phone with `mv -- <from> <to>` (shared storage only).
+pub fn rename(adb: &Path, serial: &str, from: &str, new_name: &str) -> Result<String, String> {
+    let f = from.trim();
+    if !is_safe_remote_delete(f) || !is_writable_remote_dir(f) {
+        return Err("Refusing to rename that path (safety check)".into());
+    }
+    if !valid_entry_name(new_name) {
+        return Err("Enter a valid name without / \\ : * ? \" < > |".into());
+    }
+    let dir = f.rsplit_once('/').map(|(d, _)| d).unwrap_or("/sdcard");
+    let to = remote_join(dir, new_name.trim());
+    if to == f {
+        return Ok(String::new());
+    }
+    let cmd = format!("mv -- {} {}", shell_quote(f), shell_quote(&to));
+    let out = Command::new(adb).args(["-s", serial, "shell", &cmd]).output().map_err(|e| format!("adb could not run: {e}"))?;
+    let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)).trim().to_string();
+    if out.status.success() { Ok(text) } else { Err(if text.is_empty() { "adb mv failed".into() } else { text }) }
+}
+
+/// Collect files below `dir` recursively (relative paths), capped at `limit`.
+pub fn collect_folder_files(dir: &Path, limit: usize) -> Vec<(String, std::path::PathBuf)> {
+    fn walk(base: &Path, dir: &Path, rel: &str, limit: usize, out: &mut Vec<(String, std::path::PathBuf)>) {
+        let rd = match std::fs::read_dir(dir) { Ok(r) => r, Err(_) => return };
+        let mut entries: Vec<_> = rd.flatten().collect();
+        entries.sort_by_key(|e| e.file_name());
+        for e in entries {
+            if out.len() >= limit { return; }
+            let name = e.file_name().to_string_lossy().to_string();
+            if name.starts_with('.') { continue; }
+            let p = e.path();
+            let child_rel = if rel.is_empty() { name } else { format!("{rel}/{name}") };
+            if p.is_dir() {
+                walk(base, &p, &child_rel, limit, out);
+            } else if p.is_file() {
+                out.push((child_rel, p));
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(dir, dir, "", limit, &mut out);
+    out
+}
+
+/// Push a local folder's files into a phone folder (recursive, up to 200 files). Returns (pushed, first error).
+pub fn push_folder(adb: &Path, serial: &str, local_dir: &Path, remote_root: &str) -> Result<(usize, String), String> {
+    if !local_dir.is_dir() {
+        return Err("Not a folder".into());
+    }
+    if !is_writable_remote_dir(remote_root) {
+        return Err("Can only upload into the phone's shared storage".into());
+    }
+    let files = collect_folder_files(local_dir, 200);
+    if files.is_empty() {
+        return Err("That folder has no files to send".into());
+    }
+    let root_name = local_dir.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "folder".into());
+    let target_root = remote_join(remote_root.trim(), &root_name);
+    let mut pushed = 0usize;
+    let mut first_err = String::new();
+    let mut made: std::collections::HashSet<String> = std::collections::HashSet::new();
+    for (rel, path) in &files {
+        let (sub, _) = match rel.rsplit_once('/') { Some((d, f)) => (d.to_string(), f.to_string()), None => (String::new(), rel.clone()) };
+        let remote_dir = if sub.is_empty() { target_root.clone() } else { format!("{target_root}/{sub}") };
+        if made.insert(remote_dir.clone()) {
+            if let Err(e) = mkdir(adb, serial, &remote_dir) {
+                if first_err.is_empty() { first_err = e; }
+                continue;
+            }
+        }
+        match push(adb, serial, path, &remote_dir) {
+            Ok(_) => pushed += 1,
+            Err(e) => { if first_err.is_empty() { first_err = e; } }
+        }
+    }
+    Ok((pushed, first_err))
+}
+
 /// Validate inputs for `adb pair <ip:port> <code>`.
 pub fn validate_pair_input(addr: &str, code: &str) -> Result<(), String> {
     let a = addr.trim();
@@ -661,5 +769,43 @@ mod tests {
         assert!(validate_pair_input("192.168.1.40:37123", "12").is_err());
         assert_eq!(escape_input_text("hello world"), "hello%sworld");
         assert_eq!(escape_input_text("a\nb"), "ab");
+    }
+
+    #[test]
+    fn phone_entry_names_and_writable_paths() {
+        assert!(valid_entry_name("Notes"));
+        assert!(valid_entry_name("My photo (1).jpg"));
+        assert!(!valid_entry_name(""));
+        assert!(!valid_entry_name("   "));
+        assert!(!valid_entry_name("."));
+        assert!(!valid_entry_name(".."));
+        assert!(!valid_entry_name("a/b"));
+        assert!(!valid_entry_name("a\\b"));
+        assert!(!valid_entry_name("bad:name"));
+        assert!(!valid_entry_name("line\nbreak"));
+        assert!(!valid_entry_name(&"x".repeat(129)));
+        assert!(is_writable_remote_dir("/sdcard/"));
+        assert!(is_writable_remote_dir("/sdcard/DCIM/Camera"));
+        assert!(is_writable_remote_dir("/storage/emulated/0/Download"));
+        assert!(!is_writable_remote_dir("/system/app"));
+        assert!(!is_writable_remote_dir("/sdcard/../data"));
+        assert!(!is_writable_remote_dir("relative/dir"));
+    }
+
+    #[test]
+    fn collects_folder_files_recursively_with_limit() {
+        let dir = std::env::temp_dir().join(format!("tdn-adb-collect-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("sub/deep")).unwrap();
+        std::fs::write(dir.join("a.txt"), b"a").unwrap();
+        std::fs::write(dir.join(".hidden"), b"h").unwrap();
+        std::fs::write(dir.join("sub/b.txt"), b"b").unwrap();
+        std::fs::write(dir.join("sub/deep/c.txt"), b"c").unwrap();
+        let all = collect_folder_files(&dir, 200);
+        let names: Vec<&str> = all.iter().map(|(r, _)| r.as_str()).collect();
+        assert_eq!(names, vec!["a.txt", "sub/b.txt", "sub/deep/c.txt"]);
+        let capped = collect_folder_files(&dir, 2);
+        assert_eq!(capped.len(), 2);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

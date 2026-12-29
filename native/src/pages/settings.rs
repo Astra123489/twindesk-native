@@ -47,6 +47,9 @@ impl TwinDeskApp {
                 if theme::button(ui, &p, "Backup profile…", false, false).on_hover_text("Save a copy of this profile's data.json (encrypted entries stay encrypted)").clicked() { maint = Some("backup"); }
                 if theme::button(ui, &p, "Restore profile…", false, true).on_hover_text("Replace this profile's data with a backup file; the app should be restarted afterwards").clicked() { maint = Some("restore"); }
                 if theme::button(ui, &p, "Restart as administrator…", false, false).on_hover_text("Launch another copy of TwinDesk Native with a UAC prompt (needed for firewall or SSH server changes)").clicked() { maint = Some("elevate"); }
+                let menu_on = crate::services::shell_integration::is_explorer_menu_installed();
+                let menu_label = if menu_on { crate::services::i18n_ui::tr(&ui_lang, "ui.settings.explorer_remove") } else { crate::services::i18n_ui::tr(&ui_lang, "ui.settings.explorer_install") };
+                if theme::button(ui, &p, menu_label, false, false).on_hover_text(crate::services::i18n_ui::tr(&ui_lang, "ui.settings.explorer_hint")).clicked() { maint = Some("explorer"); }
             });
             ui.add_space(4.0);
             ui.label(RichText::new(format!("Profile '{}' · {} clipboard · {} notifications · {} activity · {} transfers · {} Drop · {} plugins", self.paths.profile, self.data.clipboard.len(), self.data.notifications.len(), self.data.activity.len(), self.data.transfers.len(), self.data.drop_messages.len(), self.plugins.len())).size(11.5).color(p.faint));
@@ -599,6 +602,19 @@ impl TwinDeskApp {
         }
         if let Some(what) = maint {
             match what {
+                "explorer" => {
+                    let on = crate::services::shell_integration::is_explorer_menu_installed();
+                    let exe = std::env::current_exe().unwrap_or_else(|_| std::path::PathBuf::from("twindesk-native.exe"));
+                    match crate::services::shell_integration::set_explorer_menu(&exe, !on) {
+                        Ok(_) => {
+                            let msg = if on { "Explorer menu removed" } else { "Explorer menu installed — right-click a file → Send with TwinDesk" };
+                            self.data.push_activity("general", msg);
+                            self.save();
+                            self.toast(msg);
+                        }
+                        Err(e) => self.toast(format!("Explorer menu failed: {e}")),
+                    }
+                }
                 "activity" => { self.data.activity.clear(); self.save(); self.toast("Activity log cleared"); }
                 "transfers" => { self.data.transfers.clear(); self.save(); self.toast("Transfer history cleared"); }
                 "drop" => { self.data.drop_messages.clear(); self.data.push_activity("drop", "Drop conversation cleared (Settings)"); self.save(); self.toast("Drop conversation cleared"); }

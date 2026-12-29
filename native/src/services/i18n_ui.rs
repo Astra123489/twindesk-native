@@ -879,6 +879,19 @@ const EN: &[(&str, &str)] = table![
     ("ui.roadmap.ny5_body", "Notchie, AI agents, crossing animations, key mapping, automations, LocalSend and themes. Local API, MCP server, CLI and declarative plugin manifests work today."),
     ("ui.roadmap.ny6_title", "Calls & messages"),
     ("ui.roadmap.ny6_body", "TwinDesk calling, SMS and chat apps, contact sync and call audio between computers and phones."),
+    ("ui.phone.new_folder", "New folder"),
+    ("ui.phone.new_folder_hint", "Folder name on the phone…"),
+    ("ui.phone.create", "Create"),
+    ("ui.phone.rename", "Rename"),
+    ("ui.phone.rename_hint", "New name…"),
+    ("ui.phone.save", "Save"),
+    ("ui.phone.push_folder", "Send folder…"),
+    ("ui.phone.push_folder_hint", "Pick a computer folder and push all its files recursively (max 200) into the current phone folder"),
+    ("ui.settings.explorer_install", "Install Explorer menu"),
+    ("ui.settings.explorer_remove", "Remove Explorer menu"),
+    ("ui.settings.explorer_hint", "Adds “Send with TwinDesk” to the right-click menu for files and folders (current user only). Right-click a file → Send with TwinDesk queues it on the File Shelf of the running app."),
+    ("ui.diag.copy_firewall", "Copy firewall commands"),
+    ("ui.diag.firewall_hint", "Windows Firewall rules for discovery (UDP), peer sessions (TCP) and the tdv2 UDP lane. Run them in an elevated Command Prompt."),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -1749,6 +1762,19 @@ const DE: &[(&str, &str)] = table![
     ("ui.roadmap.ny5_body", "Notchie, KI-Agenten, Überblendanimationen, Tastenbelegung, Automatisierungen, LocalSend und Designs. Lokale API, MCP-Server, CLI und deklarative Plugin-Manifeste funktionieren bereits."),
     ("ui.roadmap.ny6_title", "Anrufe & Nachrichten"),
     ("ui.roadmap.ny6_body", "TwinDesk-Anrufe, SMS- und Chat-Apps, Kontaktsynchronisierung und Anrufaudio zwischen Computern und Telefonen."),
+    ("ui.phone.new_folder", "Neuer Ordner"),
+    ("ui.phone.new_folder_hint", "Ordnername auf dem Telefon…"),
+    ("ui.phone.create", "Erstellen"),
+    ("ui.phone.rename", "Umbenennen"),
+    ("ui.phone.rename_hint", "Neuer Name…"),
+    ("ui.phone.save", "Speichern"),
+    ("ui.phone.push_folder", "Ordner senden…"),
+    ("ui.phone.push_folder_hint", "Wähle einen Computer-Ordner und lade alle seine Dateien rekursiv (max. 200) in den aktuellen Telefonordner hoch"),
+    ("ui.settings.explorer_install", "Explorer-Menü installieren"),
+    ("ui.settings.explorer_remove", "Explorer-Menü entfernen"),
+    ("ui.settings.explorer_hint", "Fügt „Mit TwinDesk senden“ zum Rechtsklick-Menü für Dateien und Ordner hinzu (nur aktueller Benutzer). Rechtsklick auf eine Datei → Mit TwinDesk senden legt sie auf dem Dateiregal der laufenden App ab."),
+    ("ui.diag.copy_firewall", "Firewall-Befehle kopieren"),
+    ("ui.diag.firewall_hint", "Windows-Firewall-Regeln für Erkennung (UDP), Peer-Sitzungen (TCP) und die tdv2-UDP-Lane. In einer Eingabeaufforderung als Administrator ausführen."),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -2619,6 +2645,19 @@ const ES: &[(&str, &str)] = table![
     ("ui.roadmap.ny5_body", "Notchie, agentes de IA, animaciones de cruce, mapeo de teclas, automatizaciones, LocalSend y temas. La API local, el servidor MCP, la CLI y los manifiestos de plugins declarativos ya funcionan."),
     ("ui.roadmap.ny6_title", "Llamadas y mensajes"),
     ("ui.roadmap.ny6_body", "Llamadas de TwinDesk, apps de SMS y chat, sincronización de contactos y audio de llamadas entre ordenadores y teléfonos."),
+    ("ui.phone.new_folder", "Carpeta nueva"),
+    ("ui.phone.new_folder_hint", "Nombre de la carpeta en el teléfono…"),
+    ("ui.phone.create", "Crear"),
+    ("ui.phone.rename", "Renombrar"),
+    ("ui.phone.rename_hint", "Nuevo nombre…"),
+    ("ui.phone.save", "Guardar"),
+    ("ui.phone.push_folder", "Enviar carpeta…"),
+    ("ui.phone.push_folder_hint", "Elige una carpeta del ordenador y sube todos sus archivos de forma recursiva (máx. 200) a la carpeta actual del teléfono"),
+    ("ui.settings.explorer_install", "Instalar menú del Explorador"),
+    ("ui.settings.explorer_remove", "Quitar menú del Explorador"),
+    ("ui.settings.explorer_hint", "Añade «Enviar con TwinDesk» al menú contextual de archivos y carpetas (solo usuario actual). Clic derecho en un archivo → Enviar con TwinDesk lo coloca en el Estante de archivos de la app en ejecución."),
+    ("ui.diag.copy_firewall", "Copiar comandos de firewall"),
+    ("ui.diag.firewall_hint", "Reglas de Windows Firewall para descubrimiento (UDP), sesiones entre pares (TCP) y el carril UDP tdv2. Ejecútalas en un símbolo del sistema elevado."),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -3489,6 +3528,19 @@ const FR: &[(&str, &str)] = table![
     ("ui.roadmap.ny5_body", "Notchie, agents IA, animations de passage, mappage de touches, automatisations, LocalSend et thèmes. L'API locale, le serveur MCP, la CLI et les manifestes de plugins déclaratifs fonctionnent déjà."),
     ("ui.roadmap.ny6_title", "Appels et messages"),
     ("ui.roadmap.ny6_body", "Appels TwinDesk, applis SMS et chat, synchronisation des contacts et audio des appels entre ordinateurs et téléphones."),
+    ("ui.phone.new_folder", "Nouveau dossier"),
+    ("ui.phone.new_folder_hint", "Nom du dossier sur le téléphone…"),
+    ("ui.phone.create", "Créer"),
+    ("ui.phone.rename", "Renommer"),
+    ("ui.phone.rename_hint", "Nouveau nom…"),
+    ("ui.phone.save", "Enregistrer"),
+    ("ui.phone.push_folder", "Envoyer un dossier…"),
+    ("ui.phone.push_folder_hint", "Choisissez un dossier de l'ordinateur et envoyez tous ses fichiers récursivement (max 200) dans le dossier actuel du téléphone"),
+    ("ui.settings.explorer_install", "Installer le menu Explorateur"),
+    ("ui.settings.explorer_remove", "Retirer le menu Explorateur"),
+    ("ui.settings.explorer_hint", "Ajoute « Envoyer avec TwinDesk » au menu contextuel des fichiers et dossiers (utilisateur actuel uniquement). Clic droit sur un fichier → Envoyer avec TwinDesk le place sur l'Étagère de fichiers de l'app en cours."),
+    ("ui.diag.copy_firewall", "Copier les commandes de pare-feu"),
+    ("ui.diag.firewall_hint", "Règles Windows Firewall pour la découverte (UDP), les sessions pair (TCP) et la voie UDP tdv2. Exécutez-les dans une invite de commandes élevée."),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -4359,6 +4411,19 @@ const IT: &[(&str, &str)] = table![
     ("ui.roadmap.ny5_body", "Notchie, agenti IA, animazioni di passaggio, mappatura tasti, automazioni, LocalSend e temi. API locale, server MCP, CLI e manifest di plugin dichiarativi funzionano già."),
     ("ui.roadmap.ny6_title", "Chiamate e messaggi"),
     ("ui.roadmap.ny6_body", "Chiamate TwinDesk, app SMS e chat, sincronizzazione contatti e audio delle chiamate tra computer e telefoni."),
+    ("ui.phone.new_folder", "Nuova cartella"),
+    ("ui.phone.new_folder_hint", "Nome della cartella sul telefono…"),
+    ("ui.phone.create", "Crea"),
+    ("ui.phone.rename", "Rinomina"),
+    ("ui.phone.rename_hint", "Nuovo nome…"),
+    ("ui.phone.save", "Salva"),
+    ("ui.phone.push_folder", "Invia cartella…"),
+    ("ui.phone.push_folder_hint", "Scegli una cartella del computer e carica tutti i suoi file in modo ricorsivo (max 200) nella cartella attuale del telefono"),
+    ("ui.settings.explorer_install", "Installa menu di Esplora file"),
+    ("ui.settings.explorer_remove", "Rimuovi menu di Esplora file"),
+    ("ui.settings.explorer_hint", "Aggiunge «Invia con TwinDesk» al menu contestuale di file e cartelle (solo utente attuale). Clic destro su un file → Invia con TwinDesk lo mette sullo Scaffale file dell'app in esecuzione."),
+    ("ui.diag.copy_firewall", "Copia comandi firewall"),
+    ("ui.diag.firewall_hint", "Regole di Windows Firewall per individuazione (UDP), sessioni peer (TCP) e la corsia UDP tdv2. Eseguile in un prompt dei comandi con privilegi elevati."),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -5229,6 +5294,19 @@ const PT: &[(&str, &str)] = table![
     ("ui.roadmap.ny5_body", "Notchie, agentes de IA, animações de passagem, mapeamento de teclas, automações, LocalSend e temas. API local, servidor MCP, CLI e manifestos de plugins declarativos já funcionam."),
     ("ui.roadmap.ny6_title", "Chamadas e mensagens"),
     ("ui.roadmap.ny6_body", "Chamadas TwinDesk, apps de SMS e chat, sincronização de contactos e áudio de chamadas entre computadores e telemóveis."),
+    ("ui.phone.new_folder", "Nova pasta"),
+    ("ui.phone.new_folder_hint", "Nome da pasta no telemóvel…"),
+    ("ui.phone.create", "Criar"),
+    ("ui.phone.rename", "Mudar nome"),
+    ("ui.phone.rename_hint", "Novo nome…"),
+    ("ui.phone.save", "Guardar"),
+    ("ui.phone.push_folder", "Enviar pasta…"),
+    ("ui.phone.push_folder_hint", "Escolha uma pasta do computador e envie todos os seus ficheiros recursivamente (máx. 200) para a pasta atual do telemóvel"),
+    ("ui.settings.explorer_install", "Instalar menu do Explorador"),
+    ("ui.settings.explorer_remove", "Remover menu do Explorador"),
+    ("ui.settings.explorer_hint", "Adiciona «Enviar com TwinDesk» ao menu de contexto de ficheiros e pastas (apenas utilizador atual). Clique direito num ficheiro → Enviar com TwinDesk coloca-o na Prateleira de ficheiros da app em execução."),
+    ("ui.diag.copy_firewall", "Copiar comandos de firewall"),
+    ("ui.diag.firewall_hint", "Regras da Firewall do Windows para descoberta (UDP), sessões de pares (TCP) e a faixa UDP tdv2. Execute-as numa linha de comandos elevada."),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -6099,6 +6177,19 @@ const NL: &[(&str, &str)] = table![
     ("ui.roadmap.ny5_body", "Notchie, AI-agenten, overgangsanimaties, toetsindeling, automatiseringen, LocalSend en thema's. Lokale API, MCP-server, CLI en declaratieve plugin-manifesten werken al."),
     ("ui.roadmap.ny6_title", "Oproepen & berichten"),
     ("ui.roadmap.ny6_body", "TwinDesk-gesprekken, sms- en chatapps, contactsynchronisatie en gespreksaudio tussen computers en telefoons."),
+    ("ui.phone.new_folder", "Nieuwe map"),
+    ("ui.phone.new_folder_hint", "Mapnaam op de telefoon…"),
+    ("ui.phone.create", "Maken"),
+    ("ui.phone.rename", "Naam wijzigen"),
+    ("ui.phone.rename_hint", "Nieuwe naam…"),
+    ("ui.phone.save", "Opslaan"),
+    ("ui.phone.push_folder", "Map sturen…"),
+    ("ui.phone.push_folder_hint", "Kies een computermap en upload al haar bestanden recursief (max. 200) naar de huidige telefoonmap"),
+    ("ui.settings.explorer_install", "Verkenner-menu installeren"),
+    ("ui.settings.explorer_remove", "Verkenner-menu verwijderen"),
+    ("ui.settings.explorer_hint", "Voegt „Verzenden met TwinDesk“ toe aan het rechtermuisknopmenu voor bestanden en mappen (alleen huidige gebruiker). Rechtsklik op een bestand → Verzenden met TwinDesk zet het op de Bestandsplank van de draaiende app."),
+    ("ui.diag.copy_firewall", "Firewall-opdrachten kopiëren"),
+    ("ui.diag.firewall_hint", "Windows Firewall-regels voor detectie (UDP), peer-sessies (TCP) en de tdv2 UDP-lane. Voer ze uit in een verhoogde opdrachtprompt."),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -6969,6 +7060,19 @@ const RU: &[(&str, &str)] = table![
     ("ui.roadmap.ny5_body", "Notchie, ИИ-агенты, анимации перехода, переназначение клавиш, автоматизации, LocalSend и темы. Локальный API, MCP-сервер, CLI и декларативные манифесты плагинов уже работают."),
     ("ui.roadmap.ny6_title", "Звонки и сообщения"),
     ("ui.roadmap.ny6_body", "Звонки TwinDesk, приложения SMS и чатов, синхронизация контактов и звук звонков между компьютерами и телефонами."),
+    ("ui.phone.new_folder", "Новая папка"),
+    ("ui.phone.new_folder_hint", "Имя папки на телефоне…"),
+    ("ui.phone.create", "Создать"),
+    ("ui.phone.rename", "Переименовать"),
+    ("ui.phone.rename_hint", "Новое имя…"),
+    ("ui.phone.save", "Сохранить"),
+    ("ui.phone.push_folder", "Отправить папку…"),
+    ("ui.phone.push_folder_hint", "Выберите папку на компьютере и загрузите все её файлы рекурсивно (до 200) в текущую папку телефона"),
+    ("ui.settings.explorer_install", "Установить меню Проводника"),
+    ("ui.settings.explorer_remove", "Удалить меню Проводника"),
+    ("ui.settings.explorer_hint", "Добавляет «Отправить через TwinDesk» в контекстное меню файлов и папок (только текущий пользователь). Правый клик по файлу → Отправить через TwinDesk кладёт его на Полку файлов запущенного приложения."),
+    ("ui.diag.copy_firewall", "Копировать команды брандмауэра"),
+    ("ui.diag.firewall_hint", "Правила брандмауэра Windows для обнаружения (UDP), сеансов с пирами (TCP) и UDP-канала tdv2. Выполните их в командной строке от имени администратора."),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -7839,6 +7943,19 @@ const TR: &[(&str, &str)] = table![
     ("ui.roadmap.ny5_body", "Notchie, yapay zeka ajanları, geçiş animasyonları, tuş eşleme, otomasyonlar, LocalSend ve temalar. Yerel API, MCP sunucusu, CLI ve bildirimsel eklenti bildirimleri bugün çalışıyor."),
     ("ui.roadmap.ny6_title", "Aramalar ve mesajlar"),
     ("ui.roadmap.ny6_body", "TwinDesk aramaları, SMS ve sohbet uygulamaları, kişi eşitleme ve bilgisayarlar ile telefonlar arasında arama sesi."),
+    ("ui.phone.new_folder", "Yeni klasör"),
+    ("ui.phone.new_folder_hint", "Telefondaki klasör adı…"),
+    ("ui.phone.create", "Oluştur"),
+    ("ui.phone.rename", "Yeniden adlandır"),
+    ("ui.phone.rename_hint", "Yeni ad…"),
+    ("ui.phone.save", "Kaydet"),
+    ("ui.phone.push_folder", "Klasör gönder…"),
+    ("ui.phone.push_folder_hint", "Bir bilgisayar klasörü seçin ve tüm dosyalarını özyinelemeli olarak (en fazla 200) geçerli telefon klasörüne yükleyin"),
+    ("ui.settings.explorer_install", "Gezgin menüsünü yükle"),
+    ("ui.settings.explorer_remove", "Gezgin menüsünü kaldır"),
+    ("ui.settings.explorer_hint", "Dosyalar ve klasörler için sağ tık menüsüne «TwinDesk ile gönder» ekler (yalnızca geçerli kullanıcı). Bir dosyaya sağ tıklayın → TwinDesk ile gönder, onu çalışan uygulamanın Dosya Rafına koyar."),
+    ("ui.diag.copy_firewall", "Güvenlik duvarı komutlarını kopyala"),
+    ("ui.diag.firewall_hint", "Keşif (UDP), eş oturumları (TCP) ve tdv2 UDP hattı için Windows Güvenlik Duvarı kuralları. Yükseltilmiş bir komut isteminde çalıştırın."),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -8709,6 +8826,19 @@ const ZH: &[(&str, &str)] = table![
     ("ui.roadmap.ny5_body", "Notchie、AI 智能体、穿越动画、按键映射、自动化、LocalSend 和主题。本地 API、MCP 服务器、CLI 和声明式插件清单现已可用。"),
     ("ui.roadmap.ny6_title", "通话与消息"),
     ("ui.roadmap.ny6_body", "TwinDesk 通话、短信与聊天应用、联系人同步以及电脑与手机之间的通话音频。"),
+    ("ui.phone.new_folder", "新建文件夹"),
+    ("ui.phone.new_folder_hint", "手机上的文件夹名称…"),
+    ("ui.phone.create", "创建"),
+    ("ui.phone.rename", "重命名"),
+    ("ui.phone.rename_hint", "新名称…"),
+    ("ui.phone.save", "保存"),
+    ("ui.phone.push_folder", "发送文件夹…"),
+    ("ui.phone.push_folder_hint", "选择电脑上的文件夹，并将其中的所有文件递归上传（最多 200 个）到当前手机文件夹"),
+    ("ui.settings.explorer_install", "安装资源管理器菜单"),
+    ("ui.settings.explorer_remove", "移除资源管理器菜单"),
+    ("ui.settings.explorer_hint", "将“用 TwinDesk 发送”添加到文件和文件夹的右键菜单（仅当前用户）。右键单击文件 → 用 TwinDesk 发送，会将其加入正在运行的应用的文件架。"),
+    ("ui.diag.copy_firewall", "复制防火墙命令"),
+    ("ui.diag.firewall_hint", "用于发现（UDP）、对端会话（TCP）和 tdv2 UDP 通道的 Windows 防火墙规则。请在提升权限的命令提示符中运行。"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -9579,6 +9709,19 @@ const JA: &[(&str, &str)] = table![
     ("ui.roadmap.ny5_body", "Notchie、AI エージェント、クロッシング アニメーション、キー マッピング、自動化、LocalSend、テーマ。ローカル API、MCP サーバー、CLI、宣言型プラグイン マニフェストは現在利用できます。"),
     ("ui.roadmap.ny6_title", "通話とメッセージ"),
     ("ui.roadmap.ny6_body", "TwinDesk 通話、SMS とチャット アプリ、連絡先同期、コンピューターとスマートフォン間の通話オーディオ。"),
+    ("ui.phone.new_folder", "新しいフォルダー"),
+    ("ui.phone.new_folder_hint", "スマートフォン上のフォルダー名…"),
+    ("ui.phone.create", "作成"),
+    ("ui.phone.rename", "名前を変更"),
+    ("ui.phone.rename_hint", "新しい名前…"),
+    ("ui.phone.save", "保存"),
+    ("ui.phone.push_folder", "フォルダーを送信…"),
+    ("ui.phone.push_folder_hint", "コンピューターのフォルダーを選び、そのすべてのファイルを再帰的に（最大 200 件）現在のスマートフォン フォルダーへアップロードします"),
+    ("ui.settings.explorer_install", "エクスプローラー メニューをインストール"),
+    ("ui.settings.explorer_remove", "エクスプローラー メニューを削除"),
+    ("ui.settings.explorer_hint", "ファイルとフォルダーの右クリック メニューに「TwinDesk で送信」を追加します（現在のユーザーのみ）。ファイルを右クリック → TwinDesk で送信 すると、実行中のアプリのファイル シェルフに追加されます。"),
+    ("ui.diag.copy_firewall", "ファイアウォール コマンドをコピー"),
+    ("ui.diag.firewall_hint", "検出 (UDP)、ピア セッション (TCP)、tdv2 UDP レーン用の Windows ファイアウォール規則です。管理者として実行したコマンド プロンプトで実行してください。"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -10449,6 +10592,19 @@ const KO: &[(&str, &str)] = table![
     ("ui.roadmap.ny5_body", "Notchie, AI 에이전트, 전환 애니메이션, 키 매핑, 자동화, LocalSend, 테마. 로컬 API, MCP 서버, CLI, 선언적 플러그인 매니페스트는 현재 작동합니다."),
     ("ui.roadmap.ny6_title", "통화 및 메시지"),
     ("ui.roadmap.ny6_body", "TwinDesk 통화, SMS 및 채팅 앱, 연락처 동기화, 컴퓨터와 휴대폰 간 통화 오디오."),
+    ("ui.phone.new_folder", "새 폴더"),
+    ("ui.phone.new_folder_hint", "휴대폰의 폴더 이름…"),
+    ("ui.phone.create", "만들기"),
+    ("ui.phone.rename", "이름 바꾸기"),
+    ("ui.phone.rename_hint", "새 이름…"),
+    ("ui.phone.save", "저장"),
+    ("ui.phone.push_folder", "폴더 보내기…"),
+    ("ui.phone.push_folder_hint", "컴퓨터 폴더를 선택하고 그 안의 모든 파일을 재귀적으로(최대 200개) 현재 휴대폰 폴더에 업로드합니다"),
+    ("ui.settings.explorer_install", "탐색기 메뉴 설치"),
+    ("ui.settings.explorer_remove", "탐색기 메뉴 제거"),
+    ("ui.settings.explorer_hint", "파일과 폴더의 오른쪽 클릭 메뉴에 “TwinDesk로 보내기”를 추가합니다(현재 사용자만). 파일을 오른쪽 클릭 → TwinDesk로 보내기 를 선택하면 실행 중인 앱의 파일 선반에 추가됩니다."),
+    ("ui.diag.copy_firewall", "방화벽 명령 복사"),
+    ("ui.diag.firewall_hint", "검색(UDP), 피어 세션(TCP), tdv2 UDP 레인용 Windows 방화벽 규칙입니다. 관리자 권한 명령 프롬프트에서 실행하세요."),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -11319,6 +11475,19 @@ const HI: &[(&str, &str)] = table![
     ("ui.roadmap.ny5_body", "Notchie, AI एजेंट, क्रॉसिंग एनिमेशन, की मैपिंग, ऑटोमेशन, LocalSend और थीम। लोकल API, MCP सर्वर, CLI और घोषणात्मक प्लगइन मैनिफ़ेस्ट अभी काम करते हैं।"),
     ("ui.roadmap.ny6_title", "कॉल और संदेश"),
     ("ui.roadmap.ny6_body", "TwinDesk कॉलिंग, SMS और चैट ऐप, संपर्क सिंक और कंप्यूटर व फ़ोन के बीच कॉल ऑडियो।"),
+    ("ui.phone.new_folder", "नया फ़ोल्डर"),
+    ("ui.phone.new_folder_hint", "फ़ोन पर फ़ोल्डर का नाम…"),
+    ("ui.phone.create", "बनाएँ"),
+    ("ui.phone.rename", "नाम बदलें"),
+    ("ui.phone.rename_hint", "नया नाम…"),
+    ("ui.phone.save", "सहेजें"),
+    ("ui.phone.push_folder", "फ़ोल्डर भेजें…"),
+    ("ui.phone.push_folder_hint", "कंप्यूटर का एक फ़ोल्डर चुनें और उसकी सभी फ़ाइलें पुनरावर्ती रूप से (अधिकतम 200) वर्तमान फ़ोन फ़ोल्डर में अपलोड करें"),
+    ("ui.settings.explorer_install", "Explorer मेन्यू इंस्टॉल करें"),
+    ("ui.settings.explorer_remove", "Explorer मेन्यू हटाएँ"),
+    ("ui.settings.explorer_hint", "फ़ाइलों और फ़ोल्डरों के राइट-क्लिक मेन्यू में “TwinDesk से भेजें” जोड़ता है (केवल वर्तमान उपयोगकर्ता)। फ़ाइल पर राइट-क्लिक करें → TwinDesk से भेजें उसे चल रहे ऐप के फ़ाइल शेल्फ़ में रखता है।"),
+    ("ui.diag.copy_firewall", "फ़ायरवॉल कमांड कॉपी करें"),
+    ("ui.diag.firewall_hint", "खोज (UDP), पीयर सत्र (TCP) और tdv2 UDP लेन के लिए Windows फ़ायरवॉल नियम। इन्हें उन्नत कमांड प्रॉम्प्ट में चलाएँ।"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -12189,6 +12358,19 @@ const ID: &[(&str, &str)] = table![
     ("ui.roadmap.ny5_body", "Notchie, agen AI, animasi lintas, pemetaan tombol, otomasi, LocalSend, dan tema. API lokal, server MCP, CLI, dan manifes plugin deklaratif sudah berfungsi."),
     ("ui.roadmap.ny6_title", "Panggilan & pesan"),
     ("ui.roadmap.ny6_body", "Panggilan TwinDesk, aplikasi SMS dan obrolan, sinkron kontak, dan audio panggilan antara komputer dan ponsel."),
+    ("ui.phone.new_folder", "Folder baru"),
+    ("ui.phone.new_folder_hint", "Nama folder di ponsel…"),
+    ("ui.phone.create", "Buat"),
+    ("ui.phone.rename", "Ganti nama"),
+    ("ui.phone.rename_hint", "Nama baru…"),
+    ("ui.phone.save", "Simpan"),
+    ("ui.phone.push_folder", "Kirim folder…"),
+    ("ui.phone.push_folder_hint", "Pilih folder komputer dan unggah semua filenya secara rekursif (maks. 200) ke folder ponsel saat ini"),
+    ("ui.settings.explorer_install", "Pasang menu Explorer"),
+    ("ui.settings.explorer_remove", "Hapus menu Explorer"),
+    ("ui.settings.explorer_hint", "Menambahkan «Kirim dengan TwinDesk» ke menu klik kanan untuk file dan folder (hanya pengguna saat ini). Klik kanan file → Kirim dengan TwinDesk menaruhnya di Rak File aplikasi yang sedang berjalan."),
+    ("ui.diag.copy_firewall", "Salin perintah firewall"),
+    ("ui.diag.firewall_hint", "Aturan Windows Firewall untuk penemuan (UDP), sesi peer (TCP), dan jalur UDP tdv2. Jalankan di prompt perintah yang ditingkatkan."),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -13059,6 +13241,19 @@ const PL: &[(&str, &str)] = table![
     ("ui.roadmap.ny5_body", "Notchie, agenci AI, animacje przejść, mapowanie klawiszy, automatyzacje, LocalSend i motywy. Lokalne API, serwer MCP, CLI i deklaratywne manifesty wtyczek już działają."),
     ("ui.roadmap.ny6_title", "Połączenia i wiadomości"),
     ("ui.roadmap.ny6_body", "Połączenia TwinDesk, aplikacje SMS i czatu, synchronizacja kontaktów i dźwięk połączeń między komputerami a telefonami."),
+    ("ui.phone.new_folder", "Nowy folder"),
+    ("ui.phone.new_folder_hint", "Nazwa folder w telefonie…"),
+    ("ui.phone.create", "Utwórz"),
+    ("ui.phone.rename", "Zmień nazwę"),
+    ("ui.phone.rename_hint", "Nowa nazwa…"),
+    ("ui.phone.save", "Zapisz"),
+    ("ui.phone.push_folder", "Wyślij folder…"),
+    ("ui.phone.push_folder_hint", "Wybierz folder komputera i wyślij wszystkie jego pliki rekurencyjnie (maks. 200) do bieżącego folderu telefonu"),
+    ("ui.settings.explorer_install", "Zainstaluj menu Eksploratora"),
+    ("ui.settings.explorer_remove", "Usuń menu Eksploratora"),
+    ("ui.settings.explorer_hint", "Dodaje «Wyślij przez TwinDesk» do menu kontekstowego plików i folderów (tylko bieżący użytkownik). Kliknij prawym na plik → Wyślij przez TwinDesk umieszcza go na Półce plików działającej aplikacji."),
+    ("ui.diag.copy_firewall", "Kopiuj polecenia zapory"),
+    ("ui.diag.firewall_hint", "Reguły zapory Windows dla wykrywania (UDP), sesji peera (TCP) i linii UDP tdv2. Uruchom je w wierszu poleceń z podwyższonymi uprawnieniami."),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -13929,6 +14124,19 @@ const SV: &[(&str, &str)] = table![
     ("ui.roadmap.ny5_body", "Notchie, AI-agenter, övergångsanimationer, tangentmappning, automatiseringar, LocalSend och teman. Lokalt API, MCP-server, CLI och deklarativa tilläggsmanifest fungerar redan."),
     ("ui.roadmap.ny6_title", "Samtal och meddelanden"),
     ("ui.roadmap.ny6_body", "TwinDesk-samtal, SMS- och chattappar, kontaktsynk och samtalsljud mellan datorer och telefoner."),
+    ("ui.phone.new_folder", "Ny mapp"),
+    ("ui.phone.new_folder_hint", "Mappnamn på telefonen…"),
+    ("ui.phone.create", "Skapa"),
+    ("ui.phone.rename", "Byt namn"),
+    ("ui.phone.rename_hint", "Nytt namn…"),
+    ("ui.phone.save", "Spara"),
+    ("ui.phone.push_folder", "Skicka mapp…"),
+    ("ui.phone.push_folder_hint", "Välj en datormapp och ladda upp alla dess filer rekursivt (max 200) till telefonens aktuella mapp"),
+    ("ui.settings.explorer_install", "Installera Utforskaren-meny"),
+    ("ui.settings.explorer_remove", "Ta bort Utforskaren-meny"),
+    ("ui.settings.explorer_hint", "Lägger till «Skicka med TwinDesk» i högerklicksmenyn för filer och mappar (endast aktuell användare). Högerklicka på en fil → Skicka med TwinDesk lägger den i den körande appens filhylla."),
+    ("ui.diag.copy_firewall", "Kopiera brandväggskommandon"),
+    ("ui.diag.firewall_hint", "Windows Firewall-regler för upptäckt (UDP), peer-sessioner (TCP) och tdv2 UDP-banan. Kör dem i en upphöjd kommandotolk."),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -14799,6 +15007,19 @@ const UK: &[(&str, &str)] = table![
     ("ui.roadmap.ny5_body", "Notchie, ШІ-агенти, анімації переходу, перепризначення клавіш, автоматизації, LocalSend і теми. Локальний API, MCP-сервер, CLI і декларативні маніфести плагінів вже працюють."),
     ("ui.roadmap.ny6_title", "Дзвінки та повідомлення"),
     ("ui.roadmap.ny6_body", "Дзвінки TwinDesk, застосунки SMS і чатів, синхронізація контактів і звук дзвінків між комп'ютерами й телефонами."),
+    ("ui.phone.new_folder", "Нова папка"),
+    ("ui.phone.new_folder_hint", "Назва папки на телефоні…"),
+    ("ui.phone.create", "Створити"),
+    ("ui.phone.rename", "Перейменувати"),
+    ("ui.phone.rename_hint", "Нова назва…"),
+    ("ui.phone.save", "Зберегти"),
+    ("ui.phone.push_folder", "Надіслати папку…"),
+    ("ui.phone.push_folder_hint", "Виберіть папку на комп'ютері й вивантажте всі її файли рекурсивно (до 200) до поточної папки телефону"),
+    ("ui.settings.explorer_install", "Встановити меню Провідника"),
+    ("ui.settings.explorer_remove", "Видалити меню Провідника"),
+    ("ui.settings.explorer_hint", "Додає «Надіслати через TwinDesk» до контекстного меню файлів і папок (лише поточний користувач). Правий клік на файлі → Надіслати через TwinDesk кладе його на Полицю файлів запущеного застосунку."),
+    ("ui.diag.copy_firewall", "Копіювати команди брандмауера"),
+    ("ui.diag.firewall_hint", "Правила брандмауера Windows для виявлення (UDP), сеансів із пірами (TCP) і UDP-каналу tdv2. Виконайте їх у командному рядку від імені адміністратора."),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -15669,6 +15890,19 @@ const VI: &[(&str, &str)] = table![
     ("ui.roadmap.ny5_body", "Notchie, tác nhân AI, hiệu ứng chuyển cảnh, ánh xạ phím, tự động hóa, LocalSend và giao diện. API cục bộ, máy chủ MCP, CLI và bảng kê plugin khai báo đã hoạt động."),
     ("ui.roadmap.ny6_title", "Cuộc gọi & tin nhắn"),
     ("ui.roadmap.ny6_body", "Cuộc gọi TwinDesk, ứng dụng SMS và trò chuyện, đồng bộ danh bạ và âm thanh cuộc gọi giữa máy tính và điện thoại."),
+    ("ui.phone.new_folder", "Thư mục mới"),
+    ("ui.phone.new_folder_hint", "Tên thư mục trên điện thoại…"),
+    ("ui.phone.create", "Tạo"),
+    ("ui.phone.rename", "Đổi tên"),
+    ("ui.phone.rename_hint", "Tên mới…"),
+    ("ui.phone.save", "Lưu"),
+    ("ui.phone.push_folder", "Gửi thư mục…"),
+    ("ui.phone.push_folder_hint", "Chọn một thư mục trên máy tính và tải lên đệ quy tất cả tệp bên trong (tối đa 200) vào thư mục hiện tại trên điện thoại"),
+    ("ui.settings.explorer_install", "Cài menu Explorer"),
+    ("ui.settings.explorer_remove", "Gỡ menu Explorer"),
+    ("ui.settings.explorer_hint", "Thêm “Gửi bằng TwinDesk” vào menu chuột phải cho tệp và thư mục (chỉ người dùng hiện tại). Chuột phải vào tệp → Gửi bằng TwinDesk sẽ đưa tệp vào Kệ tệp của ứng dụng đang chạy."),
+    ("ui.diag.copy_firewall", "Sao chép lệnh tường lửa"),
+    ("ui.diag.firewall_hint", "Quy tắc Windows Firewall cho khám phá (UDP), phiên ngang hàng (TCP) và làn UDP tdv2. Hãy chạy chúng trong dấu nhắc lệnh nâng cao."),
 ];
 
 fn table(lang: &str) -> &'static [(&'static str, &'static str)] {
@@ -15704,10 +15938,10 @@ mod tests {
 
     #[test]
     fn every_language_has_every_ui_label() {
-        assert_eq!(EN.len(), 878);
+        assert_eq!(EN.len(), 891);
         for (code, _) in crate::services::i18n::LANGS {
             let t = table(code);
-            assert_eq!(t.len(), 878, "language {code} has {} labels", t.len());
+            assert_eq!(t.len(), 891, "language {code} has {} labels", t.len());
             for (key, _) in EN {
                 let v = tr(code, key);
                 assert!(!v.is_empty(), "missing {key} for {code}");
@@ -15735,7 +15969,7 @@ mod tests {
         assert_eq!(tr("zh", "ui.deck.flick"), "快传文件");
         assert_eq!(tr("fr", "ui.deck.copy_sync"), "Copier et synchroniser");
         // Drop page
-        assert_eq!(key_count(), 878);
+        assert_eq!(key_count(), 891);
         assert_eq!(tr("en", "ui.drop.send"), "Send");
         assert_eq!(tr("de", "ui.drop.send"), "Senden");
         assert_eq!(tr("zh", "ui.drop.empty_connected"), "还没有消息。打个招呼或粘贴一个链接吧。");

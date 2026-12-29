@@ -51,6 +51,8 @@ pub enum AppEvent {
     UpdateDownloaded(Result<crate::services::updater::DownloadReport, String>),
     PointerHanded { to: String },
     ApiNotify { kind: String, title: String, body: String },
+    /// POST /v1/files/send: local paths to queue on the File Shelf (or Flick straight away).
+    ApiSendFiles { paths: Vec<String>, flick: bool },
     PhoneFrame(Vec<u8>),
     TerminalDone { command: String, output: String, code: i32, remote: bool, ssh: bool },
 }

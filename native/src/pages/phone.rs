@@ -48,6 +48,9 @@ impl TwinDeskApp {
         let mut upload_file = false;
         let mut delete_file: Option<String> = None;
         let mut cancel_delete = false;
+        let mut new_folder = false;
+        let mut rename_to: Option<(String, String)> = None;
+        let mut push_folder = false;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -326,6 +329,18 @@ impl TwinDeskApp {
                     if theme::button(ui, &p, tr("ui.phone.browse"), true, false).clicked() || enter { browse = true; }
                     if theme::button(ui, &p, tr("ui.phone.up"), false, false).clicked() { go_up = true; }
                 });
+                ui.add_space(2.0);
+                ui.horizontal_wrapped(|ui| {
+                    let resp = ui.add(egui::TextEdit::singleline(&mut self.phone_new_folder).hint_text(tr("ui.phone.new_folder_hint")).desired_width(190.0).margin(Margin::symmetric(8, 6)));
+                    let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                    let can_create = ready && adb::valid_entry_name(&self.phone_new_folder);
+                    if ui.add_enabled(can_create, egui::Button::new(RichText::new(tr("ui.phone.create")).size(12.0).color(if can_create { p.on_accent } else { p.faint }).strong()).fill(if can_create { p.accent } else { p.card_hi }).stroke(if can_create { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 26.0))).clicked() || (enter && can_create) {
+                        new_folder = true;
+                    }
+                    if ready && theme::button(ui, &p, tr("ui.phone.push_folder"), false, false).on_hover_text(tr("ui.phone.push_folder_hint")).clicked() {
+                        push_folder = true;
+                    }
+                });
                 if let Some((ok, msg)) = &self.phone_files_msg {
                     ui.add_space(4.0);
                     ui.add(egui::Label::new(RichText::new(msg).size(12.0).color(if *ok { p.good } else { p.bad })).wrap());
@@ -347,10 +362,21 @@ impl TwinDeskApp {
                                 if self.phone_confirm_delete.as_deref() == Some(f.name.as_str()) {
                                     if theme::button(ui, &p, tr("ui.phone.confirm_delete"), false, true).clicked() { delete_file = Some(f.name.clone()); }
                                     if theme::small_button(ui, &p, tr("ui.files.cancel")).clicked() { cancel_delete = true; }
+                                } else if self.phone_rename.as_ref().map(|(n, _)| n == &f.name).unwrap_or(false) {
+                                    if theme::small_button(ui, &p, tr("ui.phone.save")).clicked() {
+                                        if let Some((n, v)) = self.phone_rename.take() {
+                                            if adb::valid_entry_name(&v) && v.trim() != n { rename_to = Some((n, v.trim().to_string())); } else { self.phone_files_msg = Some((false, "Enter a valid new name (letters, digits, spaces; no / \\ : * ?)".into())); }
+                                        }
+                                    }
+                                    if theme::small_button(ui, &p, tr("ui.files.cancel")).clicked() { self.phone_rename = None; }
+                                    if let Some((_, v)) = self.phone_rename.as_mut() {
+                                        ui.add(egui::TextEdit::singleline(v).hint_text(tr("ui.phone.rename_hint")).desired_width(150.0).margin(Margin::symmetric(6, 4)));
+                                    }
                                 } else {
                                     if f.is_dir {
                                         if theme::small_button(ui, &p, tr("ui.files.open")).clicked() { open_dir = Some(f.name.clone()); }
                                     } else if theme::small_button(ui, &p, tr("ui.phone.pull")).clicked() { pull_file = Some(f.name.clone()); }
+                                    if theme::small_button(ui, &p, tr("ui.phone.rename")).clicked() { self.phone_rename = Some((f.name.clone(), f.name.clone())); }
                                     if theme::small_button(ui, &p, tr("ui.clip.delete")).clicked() { self.phone_confirm_delete = Some(f.name.clone()); }
                                 }
                             });
@@ -398,6 +424,7 @@ impl TwinDeskApp {
             self.phone_files.clear();
             self.phone_files_msg = None;
             self.phone_confirm_delete = None;
+            self.phone_rename = None;
         }
         if go_up {
             let trimmed = self.phone_path.trim_end_matches('/');
@@ -730,6 +757,61 @@ impl TwinDeskApp {
                     }
                     if !last_err.is_empty() {
                         self.phone_files_msg = Some((false, last_err));
+                    }
+                }
+            }
+        }
+        if new_folder {
+            if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
+                let name = self.phone_new_folder.trim().to_string();
+                let remote = adb::remote_join(&self.phone_path, &name);
+                match adb::mkdir(pb, serial, &remote) {
+                    Ok(_) => {
+                        self.data.push_activity("files", format!("Created folder {name} on phone"));
+                        self.save();
+                        self.phone_files_msg = Some((true, format!("Created folder {name}")));
+                        self.toast(format!("Created folder {name} on phone"));
+                        self.phone_new_folder.clear();
+                        browse = true;
+                    }
+                    Err(e) => self.phone_files_msg = Some((false, e)),
+                }
+            }
+        }
+        if let Some((from, to)) = rename_to {
+            if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
+                let remote = adb::remote_join(&self.phone_path, &from);
+                match adb::rename(pb, serial, &remote, &to) {
+                    Ok(_) => {
+                        self.data.push_activity("files", format!("Renamed {from} to {to} on phone"));
+                        self.save();
+                        self.phone_files_msg = Some((true, format!("Renamed {from} to {to}")));
+                        self.toast(format!("Renamed to {to} on phone"));
+                        self.phone_rename = None;
+                        browse = true;
+                    }
+                    Err(e) => self.phone_files_msg = Some((false, e)),
+                }
+            }
+        }
+        if push_folder {
+            if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
+                if let Some(dir) = rfd::FileDialog::new().set_title("Choose a folder to send to the phone").pick_folder() {
+                    let folder_name = dir.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "folder".into());
+                    match adb::push_folder(pb, serial, &dir, &self.phone_path) {
+                        Ok((pushed, first_err)) => {
+                            if pushed > 0 {
+                                self.data.push_activity("files", format!("Sent folder {folder_name} to phone ({pushed} file(s))"));
+                                self.save();
+                                self.phone_files_msg = Some((true, format!("Sent {pushed} file(s) from {folder_name} to {}", self.phone_path)));
+                                self.toast(format!("Sent {pushed} file(s) to phone"));
+                                browse = true;
+                            }
+                            if !first_err.is_empty() {
+                                self.phone_files_msg = Some((false, first_err));
+                            }
+                        }
+                        Err(e) => self.phone_files_msg = Some((false, e)),
                     }
                 }
             }

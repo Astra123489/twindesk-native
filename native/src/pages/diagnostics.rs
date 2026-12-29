@@ -63,6 +63,11 @@ impl TwinDeskApp {
                     self.copy_text(&txt, false);
                     self.toast("Local API URL copied");
                 }
+                if theme::button(ui, &p, tr("ui.diag.copy_firewall"), false, false).on_hover_text(tr("ui.diag.firewall_hint")).clicked() {
+                    let txt = crate::services::shell_integration::firewall_script(self.data.settings.udp_port, self.data.settings.tcp_port, self.data.settings.udp_lane_port);
+                    self.copy_text(&txt, false);
+                    self.toast("Firewall commands copied — run them in an elevated prompt");
+                }
                 if theme::button(ui, &p, tr("ui.diag.test_toast"), false, false).clicked() { test_toast = true; }
                 if theme::button(ui, &p, tr("ui.diag.open_data"), false, false).clicked() { open_data = true; }
                 if theme::button(ui, &p, tr("ui.diag.open_app"), false, false).clicked() {

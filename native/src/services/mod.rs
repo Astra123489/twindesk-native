@@ -14,6 +14,7 @@ pub mod plugin_store;
 pub mod pointer;
 pub mod rezume;
 pub mod scrcpy;
+pub mod shell_integration;
 pub mod smb;
 pub mod ssh;
 pub mod terminal;

@@ -74,6 +74,7 @@ pub struct ApiShared {
     pub clips: u64,
     pub notifies: u64,
     pub inputs: u64,
+    pub sends: u64,
     pub port: u16,
 }
 
@@ -204,6 +205,11 @@ fn handle_client(shared: Arc<Mutex<ApiShared>>, mut stream: std::net::TcpStream,
                 let _ = events.send(AppEvent::WebInput { kind, x, y, value });
                 ctx.request_repaint();
             }
+        } else if path == "/v1/files/send" {
+            if let Ok((paths, flick)) = parse_send_files_json(&body_text) {
+                let _ = events.send(AppEvent::ApiSendFiles { paths, flick });
+                ctx.request_repaint();
+            }
         } else if let Some(text) = json_text(&body_text) {
             if path == "/v1/drop" {
                 let _ = events.send(AppEvent::WebDrop(text.chars().take(2000).collect()));
@@ -293,6 +299,24 @@ pub fn cli_notify_json(args: &[String]) -> Result<String, String> {
         return Err("notify needs a non-empty title and body".into());
     }
     Ok(serde_json::json!({"title": title, "body": body.trim()}).to_string())
+}
+
+/// Validate a POST /v1/files/send body: {"paths": ["C:/a.txt", ...], "flick": true|false}.
+pub fn parse_send_files_json(body: &str) -> Result<(Vec<String>, bool), String> {
+    let v: serde_json::Value = serde_json::from_str(body).map_err(|_| "Expected a JSON body".to_string())?;
+    let arr = v.get("paths").and_then(|x| x.as_array()).ok_or_else(|| "send needs a \"paths\" array".to_string())?;
+    let mut paths: Vec<String> = Vec::new();
+    for item in arr {
+        let p = item.as_str().unwrap_or("").trim().to_string();
+        if p.is_empty() { continue; }
+        if !paths.contains(&p) { paths.push(p); }
+        if paths.len() >= 50 { break; }
+    }
+    if paths.is_empty() {
+        return Err("send needs at least one non-empty path".into());
+    }
+    let flick = v.get("flick").and_then(|x| x.as_bool()).unwrap_or(false);
+    Ok((paths, flick))
 }
 
 /// Extract the trimmed "text" field from a JSON body like {"text":"..."}.
@@ -400,6 +424,15 @@ pub fn build_api_response(
             }
             Err(e) => j("400 Bad Request", serde_json::json!({"ok": false, "error": e})),
         },
+        ("POST", "/v1/files/send") => {
+            match parse_send_files_json(body) {
+                Ok((paths, _)) => {
+                    st.sends = st.sends.wrapping_add(1);
+                    j("200 OK", serde_json::json!({"ok": true, "queued": paths.len(), "message": "Files queued"}))
+                }
+                Err(e) => j("400 Bad Request", serde_json::json!({"ok": false, "error": e})),
+            }
+        }
         ("POST", "/v1/notify") => {
             match parse_notify_json(body) {
                 Ok(_) => {
@@ -409,7 +442,7 @@ pub fn build_api_response(
                 Err(e) => j("400 Bad Request", serde_json::json!({"ok": false, "error": e})),
             }
         }
-        (_, "/v1/status") | (_, "/v1/peers") | (_, "/v1/files") | (_, "/v1/activity") | (_, "/v1/drop") | (_, "/v1/clipboard") | (_, "/v1/plugins") | (_, "/v1/routes") | (_, "/v1/notify") | (_, "/v1/input") => {
+        (_, "/v1/status") | (_, "/v1/peers") | (_, "/v1/files") | (_, "/v1/files/send") | (_, "/v1/activity") | (_, "/v1/drop") | (_, "/v1/clipboard") | (_, "/v1/plugins") | (_, "/v1/routes") | (_, "/v1/notify") | (_, "/v1/input") => {
             j("405 Method Not Allowed", serde_json::json!({"ok": false, "error": "Method not allowed for this endpoint"}))
         }
         _ => j("404 Not Found", serde_json::json!({"ok": false, "error": "Unknown endpoint"})),
@@ -574,6 +607,24 @@ mod tests {
         assert_eq!(st, "401 Unauthorized");
         let (st, _, _) = build_api_response(&sh, "POST", "/v1/routes", "", "", Some("tok123"));
         assert_eq!(st, "405 Method Not Allowed");
+    }
+
+    #[test]
+    fn api_send_files_validation() {
+        let (paths, flick) = parse_send_files_json(r#"{"paths":["C:/a.txt","C:/a.txt","  ","C:/b.png"],"flick":true}"#).unwrap();
+        assert_eq!(paths, vec!["C:/a.txt".to_string(), "C:/b.png".to_string()]);
+        assert!(flick);
+        let (_, flick2) = parse_send_files_json(r#"{"paths":["C:/a.txt"]}"#).unwrap();
+        assert!(!flick2);
+        assert!(parse_send_files_json(r#"{"paths":[]}"#).is_err());
+        assert!(parse_send_files_json(r#"{"paths":["  "]}"#).is_err());
+        assert!(parse_send_files_json(r#"{"nope":1}"#).is_err());
+        let sh = shared(true);
+        let (st, _, body) = build_api_response(&sh, "POST", "/v1/files/send", "", r#"{"paths":["C:/a.txt"],"flick":true}"#, Some("tok123"));
+        assert_eq!(st, "200 OK");
+        assert!(body.contains("\"queued\":1"));
+        let (st, _, _) = build_api_response(&sh, "POST", "/v1/files/send", "", r#"{"paths":[]}"#, Some("tok123"));
+        assert_eq!(st, "400 Bad Request");
     }
 
     #[test]

@@ -72,6 +72,9 @@ fn usage() {
            --set-encryption <on|off>  Re-encrypt or decrypt the profile's data.json (DPAPI) and exit\n\
            --set-lane <on|off>  Turn the tdv2 UDP input lane on or off in the profile and exit\n\
            --set-pin <digits|off>  Set (4–12 digits) or remove the app-lock PIN in the profile and exit\n\
+           --send <path>        Queue a file (or folder) on the File Shelf of the running app; used by the Explorer context menu\n\
+           --flick              With --send: send immediately (Flick) when a computer is connected\n\
+           --firewall-cmd       Print the elevated netsh commands that allow TwinDesk through Windows Firewall and exit\n\
            --detect-url         Print the active browser tab URL ReZume would detect (Chromium browsers) and exit\n\
            --ssh-setup          Report SSH client/server/key state, create an ed25519 key if missing and print sshd setup commands\n\
            --download-update <t>  Check a manifest and download the newer payload into <profile>/updates/<version>/, verifying sha256\n\
@@ -180,6 +183,9 @@ fn main() {
     let mut dry_run = false;
     let mut api_args: Option<Vec<String>> = None;
     let mut udp_input: Option<(String, String)> = None;
+    let mut send_paths: Vec<String> = Vec::new();
+    let mut send_flick = false;
+    let mut firewall_cmd = false;
     let mut i = 0;
     while i < args.len() {
         match args[i].as_str() {
@@ -249,6 +255,17 @@ fn main() {
                     set_lane = Some(v.clone());
                 }
             }
+            "--send" => {
+                i += 1;
+                if let Some(v) = args.get(i) {
+                    send_paths.push(v.clone());
+                } else {
+                    eprintln!("--send expects a file or folder path");
+                    std::process::exit(2);
+                }
+            }
+            "--flick" => send_flick = true,
+            "--firewall-cmd" => firewall_cmd = true,
             "--set-encryption" => {
                 i += 1;
                 if let Some(v) = args.get(i) {
@@ -309,6 +326,69 @@ fn main() {
         match platform::foreground_browser_url_via_clipboard() {
             Some(u) => println!("{u}"),
             None => println!("(no browser URL detected — bring a Chromium browser tab to the front)"),
+        }
+        std::process::exit(0);
+    }
+    if firewall_cmd {
+        let paths = store::Paths::new(&opts.profile);
+        let data = store::load(&paths);
+        println!("{}", services::shell_integration::firewall_script(data.settings.udp_port, data.settings.tcp_port, data.settings.udp_lane_port));
+        std::process::exit(0);
+    }
+    if !send_paths.is_empty() {
+        let mut resolved: Vec<String> = Vec::new();
+        for raw in &send_paths {
+            let pb = std::path::PathBuf::from(raw);
+            if !pb.exists() {
+                eprintln!("Not found: {raw}");
+                continue;
+            }
+            let abs = std::fs::canonicalize(&pb).map(|p| p.to_string_lossy().to_string()).unwrap_or_else(|_| raw.clone());
+            let abs = abs.strip_prefix(r"\\?\").map(|s| s.to_string()).unwrap_or(abs);
+            if !resolved.contains(&abs) {
+                resolved.push(abs);
+            }
+        }
+        if resolved.is_empty() {
+            eprintln!("Nothing to send — the path(s) must exist");
+            std::process::exit(1);
+        }
+        let paths = store::Paths::new(&opts.profile);
+        let mut data = store::load(&paths);
+        let port = data.settings.local_api_port;
+        let token = data.settings.local_api_token.clone();
+        let body = serde_json::json!({"paths": resolved, "flick": send_flick}).to_string();
+        let mut delivered = false;
+        if let Ok(mut s) = std::net::TcpStream::connect(("127.0.0.1", port)) {
+            use std::io::{Read, Write};
+            let req = format!(
+                "POST /v1/files/send HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nAuthorization: Bearer {token}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            let _ = s.write_all(req.as_bytes());
+            let mut resp = String::new();
+            let _ = s.read_to_string(&mut resp);
+            if resp.lines().next().unwrap_or("").contains(" 200 ") {
+                println!("Sent {} item(s) to the running TwinDesk Native{}", resolved.len(), if send_flick { " (Flick)" } else { " (File Shelf)" });
+                delivered = true;
+            }
+        }
+        if !delivered {
+            // App not running (or Local API off): queue files in the profile so the next start shows them on the File Shelf.
+            let mut queued = 0usize;
+            for p in &resolved {
+                if std::path::Path::new(p).is_file() && !data.pending_files.contains(p) {
+                    data.pending_files.push(p.clone());
+                    queued += 1;
+                }
+            }
+            let _ = store::save(&paths, &data);
+            if queued > 0 {
+                println!("TwinDesk Native is not running — queued {queued} file(s) for the next start");
+                std::process::exit(0);
+            }
+            eprintln!("Could not reach the running app and no files could be queued (folders need the app running)");
+            std::process::exit(1);
         }
         std::process::exit(0);
     }
