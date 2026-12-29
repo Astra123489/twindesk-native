@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.100.2 — 2026-12-29
+
+activity-log localisation layer (ActivityItem key/args + display, push_activity_key; 17 core lines in 18 languages, 1604 keys)
+
 ## v0.100.1 — 2026-12-29
 
 honest re-scoping — activity-log localisation split into core/pages (5+5 pts), H.265 PC stream marked encoder-blocked (83%, 17/34)
+
+- `b99e1ca` docs: refresh CHANGELOG.md (through v0.100.1)
 
 ## v0.100.0 — 2026-12-29
 
