@@ -7,6 +7,8 @@ use eframe::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Stroke, 
 impl TwinDeskApp {
     pub(crate) fn page_explore(&mut self, ui: &mut Ui) {
         let p = self.p;
+        let ui_lang = self.data.settings.language.clone();
+        let tr = |key: &str| crate::services::i18n_ui::tr(&ui_lang, key);
         let counts = |st: &str| PAGES.iter().filter(|x| x.status == st).count();
         let (working, partial, planned) = (counts("working"), counts("partial"), counts("planned"));
         let total = PAGES.len();
@@ -14,17 +16,17 @@ impl TwinDeskApp {
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "TwinDesk feature catalogue", Some("Every canonical page extracted from upstream TwinDesk 3.6.3, with its native port status. This is the same data as the Obsidian vault's Feature Inventory and Parity Matrix."));
+            theme::section_title(ui, &p, tr("ui.explore.title"), Some(tr("ui.explore.subtitle")));
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
-                theme::badge(ui, &p, &format!("{total} PAGES CATALOGUED"), p.accent);
-                theme::badge(ui, &p, &format!("{working} WORKING"), p.good);
-                theme::badge(ui, &p, &format!("{partial} PARTIAL"), p.warn);
-                theme::badge(ui, &p, &format!("{planned} PLANNED"), p.faint);
+                theme::badge(ui, &p, &tr("ui.explore.badge_pages").replace("{}", &total.to_string()), p.accent);
+                theme::badge(ui, &p, &tr("ui.explore.badge_working").replace("{}", &working.to_string()), p.good);
+                theme::badge(ui, &p, &tr("ui.explore.badge_partial").replace("{}", &partial.to_string()), p.warn);
+                theme::badge(ui, &p, &tr("ui.explore.badge_planned").replace("{}", &planned.to_string()), p.faint);
             });
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Pages with a native equivalent").size(12.0).color(p.muted));
+                ui.label(RichText::new(tr("ui.explore.coverage")).size(12.0).color(p.muted));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     ui.label(RichText::new(format!("{:.0}%", pct)).size(12.0).color(p.text).strong());
                 });
@@ -36,8 +38,13 @@ impl TwinDeskApp {
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
-                ui.add(egui::TextEdit::singleline(&mut self.explore_query).hint_text("Filter pages: clipboard, calls, mesh, plugins…").desired_width(330.0).margin(Margin::symmetric(10, 8)));
-                for (key, label) in [("all", "All"), ("working", "Working"), ("partial", "Partial"), ("planned", "Planned")] {
+                ui.add(egui::TextEdit::singleline(&mut self.explore_query).hint_text(tr("ui.explore.search")).desired_width(330.0).margin(Margin::symmetric(10, 8)));
+                for (key, label) in [
+                    ("all", tr("ui.explore.filter_all")),
+                    ("working", tr("ui.explore.filter_working")),
+                    ("partial", tr("ui.explore.filter_partial")),
+                    ("planned", tr("ui.explore.filter_planned")),
+                ] {
                     let sel = self.explore_status == key;
                     let btn = egui::Button::new(RichText::new(label).size(12.5).color(if sel { p.on_accent } else { p.text }).strong())
                         .fill(if sel { p.accent } else { p.card_hi })
@@ -65,9 +72,9 @@ impl TwinDeskApp {
                 }
                 shown += 1;
                 let (col, label) = match page.status {
-                    "working" => (p.good, "WORKING"),
-                    "partial" => (p.warn, "PARTIAL"),
-                    _ => (p.faint, "PLANNED"),
+                    "working" => (p.good, tr("ui.explore.status_working")),
+                    "partial" => (p.warn, tr("ui.explore.status_partial")),
+                    _ => (p.faint, tr("ui.explore.status_planned")),
                 };
                 egui::Frame::new().fill(p.inset).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(10)).show(ui, |ui| {
                     ui.set_width(ui.available_width());
@@ -81,7 +88,7 @@ impl TwinDeskApp {
                             if !page.desc.is_empty() {
                                 ui.label(RichText::new(page.desc).size(12.0).color(p.muted));
                             }
-                            ui.label(RichText::new(format!("{} · {} labels · {} · phase {}", page.source, page.labels, if page.status == "planned" { "not yet ported" } else { page.note }, page.phase)).size(11.0).color(if page.status == "planned" { p.faint } else { p.muted }));
+                            ui.label(RichText::new(format!("{} · {} labels · {} · phase {}", page.source, page.labels, if page.status == "planned" { tr("ui.explore.not_ported") } else { page.note }, page.phase)).size(11.0).color(if page.status == "planned" { p.faint } else { p.muted }));
                         });
                         ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                             theme::badge(ui, &p, label, col);
@@ -91,10 +98,10 @@ impl TwinDeskApp {
                 ui.add_space(6.0);
             }
             if shown == 0 {
-                ui.label(RichText::new("No pages match that filter.").size(13.0).color(p.muted));
+                ui.label(RichText::new(tr("ui.explore.no_match")).size(13.0).color(p.muted));
             }
             ui.add_space(4.0);
-            ui.label(RichText::new("Full behaviour, every control label and source anchors live in TwinDesk-Vault/02 UI/Pages/ and 03 Features/. The native app cannot open .md links directly; open the vault in Obsidian.").size(11.5).color(p.faint));
+            ui.add(egui::Label::new(RichText::new(tr("ui.explore.footer")).size(11.5).color(p.faint)).wrap());
         });
     }
 }

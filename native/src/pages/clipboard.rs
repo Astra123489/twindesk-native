@@ -134,7 +134,7 @@ impl TwinDeskApp {
                                 let preview: String = item.text.replace('\n', " ⏎ ").chars().take(180).collect();
                                 ui.add(egui::Label::new(RichText::new(preview).size(13.0).color(p.text)).truncate());
                                 ui.horizontal(|ui| {
-                                    ui.label(RichText::new(format!("{} · {}", item.source, fmt_ago(item.ts))).size(11.0).color(p.faint));
+                                    ui.label(RichText::new(format!("{} · {}", item.source, crate::services::i18n_time::fmt_ago(&self.data.settings.language, item.ts))).size(11.0).color(p.faint));
                                     if item.kind == "image" {
                                         if item.image_png.is_some() {
                                             ui.label(RichText::new("· image (replayable)").size(11.0).color(p.good));

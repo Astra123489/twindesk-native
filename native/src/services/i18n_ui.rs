@@ -1,9 +1,10 @@
 // TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
 // Translated in-page labels in all 18 languages: Settings section titles, Home card headings,
 // Keyboard, Cursor & Input and Quick Deck labels, and the Drop, ReZume, Diagnostics, TwinDesk
-// iPhone, Notifications and Screen pages (buttons, search, empty states, composer, handoff cards,
-// system/network/memory cards, iPhone path cards, inbox/quiet-hours/activity cards, capture/remote
-// viewer cards and the Screen catalogue). The remaining in-page text across the other pages is still English.
+// iPhone, Notifications, Screen and Explore pages (buttons, search, empty states, composer, handoff
+// cards, system/network/memory cards, iPhone path cards, inbox/quiet-hours/activity cards,
+// capture/remote viewer cards, the Screen catalogue and the feature catalogue).
+// The remaining in-page text across the other pages is still English.
 
 macro_rules! table {
     ($(($k:literal, $v:literal)),* $(,)?) => { &[$(($k, $v)),*] };
@@ -244,6 +245,24 @@ const EN: &[(&str, &str)] = table![
     ("ui.screen.cat5_body", "Whole Android/iPhone screen or single apps in their own windows, with touch, mouse, keyboard and sound."),
     ("ui.screen.cat6_title", "Tablet as second screen"),
     ("ui.screen.cat6_body", "Mirror or Extend onto a phone/tablet; touch as mouse or touchpad mode."),
+    ("ui.explore.title", "TwinDesk feature catalogue"),
+    ("ui.explore.subtitle", "Every canonical page extracted from upstream TwinDesk 3.6.3, with its native port status. This is the same data as the Obsidian vault's Feature Inventory and Parity Matrix."),
+    ("ui.explore.badge_pages", "{} PAGES CATALOGUED"),
+    ("ui.explore.badge_working", "{} WORKING"),
+    ("ui.explore.badge_partial", "{} PARTIAL"),
+    ("ui.explore.badge_planned", "{} PLANNED"),
+    ("ui.explore.coverage", "Pages with a native equivalent"),
+    ("ui.explore.search", "Filter pages: clipboard, calls, mesh, plugins…"),
+    ("ui.explore.filter_all", "All"),
+    ("ui.explore.filter_working", "Working"),
+    ("ui.explore.filter_partial", "Partial"),
+    ("ui.explore.filter_planned", "Planned"),
+    ("ui.explore.status_working", "WORKING"),
+    ("ui.explore.status_partial", "PARTIAL"),
+    ("ui.explore.status_planned", "PLANNED"),
+    ("ui.explore.not_ported", "not yet ported"),
+    ("ui.explore.no_match", "No pages match that filter."),
+    ("ui.explore.footer", "Full behaviour, every control label and source anchors live in TwinDesk-Vault/02 UI/Pages/ and 03 Features/. The native app cannot open .md links directly; open the vault in Obsidian."),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -481,6 +500,24 @@ const DE: &[(&str, &str)] = table![
     ("ui.screen.cat5_body", "Ganzer Android-/iPhone-Bildschirm oder einzelne Apps in eigenen Fenstern, mit Touch, Maus, Tastatur und Ton."),
     ("ui.screen.cat6_title", "Tablet als zweiter Bildschirm"),
     ("ui.screen.cat6_body", "Spiegeln oder Erweitern auf Telefon/Tablet; Touch als Maus oder Touchpad-Modus."),
+    ("ui.explore.title", "TwinDesk-Funktionskatalog"),
+    ("ui.explore.subtitle", "Jede kanonische Seite aus Upstream TwinDesk 3.6.3 mit ihrem nativen Port-Status. Dieselben Daten wie Feature Inventory und Parity Matrix im Obsidian-Vault."),
+    ("ui.explore.badge_pages", "{} SEITEN KATALOGISIERT"),
+    ("ui.explore.badge_working", "{} FUNKTIONIERT"),
+    ("ui.explore.badge_partial", "{} TEILWEISE"),
+    ("ui.explore.badge_planned", "{} GEPLANT"),
+    ("ui.explore.coverage", "Seiten mit nativem Gegenstück"),
+    ("ui.explore.search", "Seiten filtern: Zwischenablage, Anrufe, Mesh, Plugins…"),
+    ("ui.explore.filter_all", "Alle"),
+    ("ui.explore.filter_working", "Funktioniert"),
+    ("ui.explore.filter_partial", "Teilweise"),
+    ("ui.explore.filter_planned", "Geplant"),
+    ("ui.explore.status_working", "FUNKTIONIERT"),
+    ("ui.explore.status_partial", "TEILWEISE"),
+    ("ui.explore.status_planned", "GEPLANT"),
+    ("ui.explore.not_ported", "noch nicht portiert"),
+    ("ui.explore.no_match", "Keine Seiten passen zu diesem Filter."),
+    ("ui.explore.footer", "Vollständiges Verhalten, jedes Bedienelement und alle Quellanker stehen in TwinDesk-Vault/02 UI/Pages/ und 03 Features/. Die native App kann .md-Links nicht direkt öffnen; öffne den Vault in Obsidian."),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -718,6 +755,24 @@ const ES: &[(&str, &str)] = table![
     ("ui.screen.cat5_body", "Toda la pantalla Android/iPhone o apps individuales en sus propias ventanas, con táctil, ratón, teclado y sonido."),
     ("ui.screen.cat6_title", "Tableta como segunda pantalla"),
     ("ui.screen.cat6_body", "Duplicar o extender en un teléfono/tableta; táctil como ratón o modo touchpad."),
+    ("ui.explore.title", "Catálogo de funciones de TwinDesk"),
+    ("ui.explore.subtitle", "Todas las páginas canónicas extraídas de upstream TwinDesk 3.6.3, con su estado de port nativo. Son los mismos datos que Feature Inventory y Parity Matrix del vault de Obsidian."),
+    ("ui.explore.badge_pages", "{} PÁGINAS CATALOGADAS"),
+    ("ui.explore.badge_working", "{} FUNCIONAN"),
+    ("ui.explore.badge_partial", "{} PARCIALES"),
+    ("ui.explore.badge_planned", "{} PLANIFICADAS"),
+    ("ui.explore.coverage", "Páginas con equivalente nativo"),
+    ("ui.explore.search", "Filtrar páginas: portapapeles, llamadas, mesh, plugins…"),
+    ("ui.explore.filter_all", "Todas"),
+    ("ui.explore.filter_working", "Funciona"),
+    ("ui.explore.filter_partial", "Parcial"),
+    ("ui.explore.filter_planned", "Planificada"),
+    ("ui.explore.status_working", "FUNCIONA"),
+    ("ui.explore.status_partial", "PARCIAL"),
+    ("ui.explore.status_planned", "PLANIFICADA"),
+    ("ui.explore.not_ported", "aún no portada"),
+    ("ui.explore.no_match", "Ninguna página coincide con ese filtro."),
+    ("ui.explore.footer", "El comportamiento completo, cada etiqueta de control y los anclajes de código están en TwinDesk-Vault/02 UI/Pages/ y 03 Features/. La app nativa no puede abrir enlaces .md directamente; abre el vault en Obsidian."),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -955,6 +1010,24 @@ const FR: &[(&str, &str)] = table![
     ("ui.screen.cat5_body", "Tout l'écran Android/iPhone ou des applications dans leurs propres fenêtres, avec tactile, souris, clavier et son."),
     ("ui.screen.cat6_title", "Tablette comme deuxième écran"),
     ("ui.screen.cat6_body", "Dupliquer ou étendre sur un téléphone/une tablette ; tactile en souris ou en mode pavé tactile."),
+    ("ui.explore.title", "Catalogue des fonctions TwinDesk"),
+    ("ui.explore.subtitle", "Chaque page canonique extraite d'upstream TwinDesk 3.6.3, avec son état de portage natif. Ce sont les mêmes données que Feature Inventory et Parity Matrix du coffre Obsidian."),
+    ("ui.explore.badge_pages", "{} PAGES CATALOGUÉES"),
+    ("ui.explore.badge_working", "{} FONCTIONNENT"),
+    ("ui.explore.badge_partial", "{} PARTIELLES"),
+    ("ui.explore.badge_planned", "{} PRÉVUES"),
+    ("ui.explore.coverage", "Pages avec un équivalent natif"),
+    ("ui.explore.search", "Filtrer les pages : presse-papiers, appels, mesh, plugins…"),
+    ("ui.explore.filter_all", "Toutes"),
+    ("ui.explore.filter_working", "Fonctionne"),
+    ("ui.explore.filter_partial", "Partielle"),
+    ("ui.explore.filter_planned", "Prévue"),
+    ("ui.explore.status_working", "FONCTIONNE"),
+    ("ui.explore.status_partial", "PARTIELLE"),
+    ("ui.explore.status_planned", "PRÉVUE"),
+    ("ui.explore.not_ported", "pas encore portée"),
+    ("ui.explore.no_match", "Aucune page ne correspond à ce filtre."),
+    ("ui.explore.footer", "Le comportement complet, chaque libellé de contrôle et les ancrages source se trouvent dans TwinDesk-Vault/02 UI/Pages/ et 03 Features/. L'application native ne peut pas ouvrir directement les liens .md ; ouvrez le coffre dans Obsidian."),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -1192,6 +1265,24 @@ const IT: &[(&str, &str)] = table![
     ("ui.screen.cat5_body", "Tutto lo schermo Android/iPhone o singole app in finestre proprie, con touch, mouse, tastiera e audio."),
     ("ui.screen.cat6_title", "Tablet come secondo schermo"),
     ("ui.screen.cat6_body", "Duplica o estendi su telefono/tablet; touch come mouse o modalità touchpad."),
+    ("ui.explore.title", "Catalogo funzioni TwinDesk"),
+    ("ui.explore.subtitle", "Ogni pagina canonica estratta da upstream TwinDesk 3.6.3, con il suo stato di port nativo. Sono gli stessi dati di Feature Inventory e Parity Matrix del vault Obsidian."),
+    ("ui.explore.badge_pages", "{} PAGINE CATALOGATE"),
+    ("ui.explore.badge_working", "{} FUNZIONANTI"),
+    ("ui.explore.badge_partial", "{} PARZIALI"),
+    ("ui.explore.badge_planned", "{} PIANIFICATE"),
+    ("ui.explore.coverage", "Pagine con equivalente nativo"),
+    ("ui.explore.search", "Filtra pagine: appunti, chiamate, mesh, plugin…"),
+    ("ui.explore.filter_all", "Tutte"),
+    ("ui.explore.filter_working", "Funzionante"),
+    ("ui.explore.filter_partial", "Parziale"),
+    ("ui.explore.filter_planned", "Pianificata"),
+    ("ui.explore.status_working", "FUNZIONANTE"),
+    ("ui.explore.status_partial", "PARZIALE"),
+    ("ui.explore.status_planned", "PIANIFICATA"),
+    ("ui.explore.not_ported", "non ancora portata"),
+    ("ui.explore.no_match", "Nessuna pagina corrisponde a quel filtro."),
+    ("ui.explore.footer", "Comportamento completo, ogni etichetta di controllo e gli ancoraggi al codice sono in TwinDesk-Vault/02 UI/Pages/ e 03 Features/. L'app nativa non può aprire direttamente i link .md; apri il vault in Obsidian."),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -1429,6 +1520,24 @@ const PT: &[(&str, &str)] = table![
     ("ui.screen.cat5_body", "Toda a tela Android/iPhone ou apps individuais em janelas próprias, com toque, mouse, teclado e som."),
     ("ui.screen.cat6_title", "Tablet como segunda tela"),
     ("ui.screen.cat6_body", "Duplicar ou estender em um celular/tablet; toque como mouse ou modo touchpad."),
+    ("ui.explore.title", "Catálogo de recursos do TwinDesk"),
+    ("ui.explore.subtitle", "Todas as páginas canônicas extraídas do upstream TwinDesk 3.6.3, com seu status de port nativo. São os mesmos dados de Feature Inventory e Parity Matrix do cofre Obsidian."),
+    ("ui.explore.badge_pages", "{} PÁGINAS CATALOGADAS"),
+    ("ui.explore.badge_working", "{} FUNCIONANDO"),
+    ("ui.explore.badge_partial", "{} PARCIAIS"),
+    ("ui.explore.badge_planned", "{} PLANEJADAS"),
+    ("ui.explore.coverage", "Páginas com equivalente nativo"),
+    ("ui.explore.search", "Filtrar páginas: área de transferência, chamadas, mesh, plugins…"),
+    ("ui.explore.filter_all", "Todas"),
+    ("ui.explore.filter_working", "Funcionando"),
+    ("ui.explore.filter_partial", "Parcial"),
+    ("ui.explore.filter_planned", "Planejada"),
+    ("ui.explore.status_working", "FUNCIONANDO"),
+    ("ui.explore.status_partial", "PARCIAL"),
+    ("ui.explore.status_planned", "PLANEJADA"),
+    ("ui.explore.not_ported", "ainda não portada"),
+    ("ui.explore.no_match", "Nenhuma página corresponde a esse filtro."),
+    ("ui.explore.footer", "O comportamento completo, cada rótulo de controle e as âncoras do código estão em TwinDesk-Vault/02 UI/Pages/ e 03 Features/. O app nativo não abre links .md diretamente; abra o cofre no Obsidian."),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -1666,6 +1775,24 @@ const NL: &[(&str, &str)] = table![
     ("ui.screen.cat5_body", "Het hele Android/iPhone-scherm of losse apps in eigen vensters, met touch, muis, toetsenbord en geluid."),
     ("ui.screen.cat6_title", "Tablet als tweede scherm"),
     ("ui.screen.cat6_body", "Dupliceren of uitbreiden naar telefoon/tablet; touch als muis of touchpadmodus."),
+    ("ui.explore.title", "TwinDesk-functiecatalogus"),
+    ("ui.explore.subtitle", "Elke canonieke pagina uit upstream TwinDesk 3.6.3, met de status van de native port. Dezelfde gegevens als Feature Inventory en Parity Matrix in de Obsidian-vault."),
+    ("ui.explore.badge_pages", "{} PAGINA'S GECATALOGISEERD"),
+    ("ui.explore.badge_working", "{} WERKT"),
+    ("ui.explore.badge_partial", "{} GEDEELTELIJK"),
+    ("ui.explore.badge_planned", "{} GEPLAND"),
+    ("ui.explore.coverage", "Pagina's met een native tegenhanger"),
+    ("ui.explore.search", "Pagina's filteren: klembord, gesprekken, mesh, plug-ins…"),
+    ("ui.explore.filter_all", "Alle"),
+    ("ui.explore.filter_working", "Werkt"),
+    ("ui.explore.filter_partial", "Gedeeltelijk"),
+    ("ui.explore.filter_planned", "Gepland"),
+    ("ui.explore.status_working", "WERKT"),
+    ("ui.explore.status_partial", "GEDEELTELIJK"),
+    ("ui.explore.status_planned", "GEPLAND"),
+    ("ui.explore.not_ported", "nog niet overgezet"),
+    ("ui.explore.no_match", "Geen pagina's gevonden voor dat filter."),
+    ("ui.explore.footer", "Volledig gedrag, elk bedieningselement en alle bronverwijzingen staan in TwinDesk-Vault/02 UI/Pages/ en 03 Features/. De native app kan .md-links niet direct openen; open de vault in Obsidian."),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -1903,6 +2030,24 @@ const RU: &[(&str, &str)] = table![
     ("ui.screen.cat5_body", "Весь экран Android/iPhone или отдельные приложения в собственных окнах, с касанием, мышью, клавиатурой и звуком."),
     ("ui.screen.cat6_title", "Планшет как второй экран"),
     ("ui.screen.cat6_body", "Дублирование или расширение на телефон/планшет; касание как мышь или режим тачпада."),
+    ("ui.explore.title", "Каталог функций TwinDesk"),
+    ("ui.explore.subtitle", "Все канонические страницы, извлечённые из upstream TwinDesk 3.6.3, с их статусом нативного порта. Те же данные, что в Feature Inventory и Parity Matrix в хранилище Obsidian."),
+    ("ui.explore.badge_pages", "{} СТРАНИЦ В КАТАЛОГЕ"),
+    ("ui.explore.badge_working", "{} РАБОТАЮТ"),
+    ("ui.explore.badge_partial", "{} ЧАСТИЧНО"),
+    ("ui.explore.badge_planned", "{} В ПЛАНАХ"),
+    ("ui.explore.coverage", "Страницы с нативным аналогом"),
+    ("ui.explore.search", "Фильтр страниц: буфер обмена, звонки, mesh, плагины…"),
+    ("ui.explore.filter_all", "Все"),
+    ("ui.explore.filter_working", "Работают"),
+    ("ui.explore.filter_partial", "Частично"),
+    ("ui.explore.filter_planned", "В планах"),
+    ("ui.explore.status_working", "РАБОТАЕТ"),
+    ("ui.explore.status_partial", "ЧАСТИЧНО"),
+    ("ui.explore.status_planned", "В ПЛАНАХ"),
+    ("ui.explore.not_ported", "ещё не перенесена"),
+    ("ui.explore.no_match", "Нет страниц по этому фильтру."),
+    ("ui.explore.footer", "Полное поведение, все подписи элементов и привязки к коду — в TwinDesk-Vault/02 UI/Pages/ и 03 Features/. Нативное приложение не открывает ссылки .md напрямую; откройте хранилище в Obsidian."),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -2140,6 +2285,24 @@ const TR: &[(&str, &str)] = table![
     ("ui.screen.cat5_body", "Tüm Android/iPhone ekranı veya tek tek uygulamalar kendi pencerelerinde; dokunma, fare, klavye ve sesle."),
     ("ui.screen.cat6_title", "İkinci ekran olarak tablet"),
     ("ui.screen.cat6_body", "Telefon/tablete yansıt veya genişlet; dokunma fare ya da dokunmatik yüzey modu olarak."),
+    ("ui.explore.title", "TwinDesk özellik kataloğu"),
+    ("ui.explore.subtitle", "Upstream TwinDesk 3.6.3'ten çıkarılan her kanonik sayfa ve yerel port durumu. Obsidian kasasındaki Feature Inventory ve Parity Matrix ile aynı veriler."),
+    ("ui.explore.badge_pages", "{} SAYFA KATALOGLANDI"),
+    ("ui.explore.badge_working", "{} ÇALIŞIYOR"),
+    ("ui.explore.badge_partial", "{} KISMİ"),
+    ("ui.explore.badge_planned", "{} PLANLANDI"),
+    ("ui.explore.coverage", "Yerel karşılığı olan sayfalar"),
+    ("ui.explore.search", "Sayfaları filtrele: pano, aramalar, mesh, eklentiler…"),
+    ("ui.explore.filter_all", "Tümü"),
+    ("ui.explore.filter_working", "Çalışıyor"),
+    ("ui.explore.filter_partial", "Kısmi"),
+    ("ui.explore.filter_planned", "Planlandı"),
+    ("ui.explore.status_working", "ÇALIŞIYOR"),
+    ("ui.explore.status_partial", "KISMİ"),
+    ("ui.explore.status_planned", "PLANLANDI"),
+    ("ui.explore.not_ported", "henüz aktarılmadı"),
+    ("ui.explore.no_match", "Bu filtreyle eşleşen sayfa yok."),
+    ("ui.explore.footer", "Tam davranış, her denetim etiketi ve kaynak bağlantıları TwinDesk-Vault/02 UI/Pages/ ve 03 Features/ içinde. Yerel uygulama .md bağlantılarını doğrudan açamaz; kasayı Obsidian'da açın."),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -2377,6 +2540,24 @@ const ZH: &[(&str, &str)] = table![
     ("ui.screen.cat5_body", "整个 Android/iPhone 屏幕或单个应用独立窗口，支持触控、鼠标、键盘和声音。"),
     ("ui.screen.cat6_title", "平板作为第二屏幕"),
     ("ui.screen.cat6_body", "镜像或扩展到手机/平板；触控可作鼠标或触控板模式。"),
+    ("ui.explore.title", "TwinDesk 功能目录"),
+    ("ui.explore.subtitle", "从上游 TwinDesk 3.6.3 提取的所有标准页面及其本机移植状态。与 Obsidian 库中的 Feature Inventory 和 Parity Matrix 为同一份数据。"),
+    ("ui.explore.badge_pages", "已收录 {} 个页面"),
+    ("ui.explore.badge_working", "{} 个可用"),
+    ("ui.explore.badge_partial", "{} 个部分可用"),
+    ("ui.explore.badge_planned", "{} 个计划中"),
+    ("ui.explore.coverage", "已有本机实现的页面"),
+    ("ui.explore.search", "筛选页面：剪贴板、通话、网格、插件…"),
+    ("ui.explore.filter_all", "全部"),
+    ("ui.explore.filter_working", "可用"),
+    ("ui.explore.filter_partial", "部分"),
+    ("ui.explore.filter_planned", "计划中"),
+    ("ui.explore.status_working", "可用"),
+    ("ui.explore.status_partial", "部分"),
+    ("ui.explore.status_planned", "计划中"),
+    ("ui.explore.not_ported", "尚未移植"),
+    ("ui.explore.no_match", "没有符合该筛选的页面。"),
+    ("ui.explore.footer", "完整行为、所有控件标签和源码锚点都在 TwinDesk-Vault/02 UI/Pages/ 和 03 Features/ 中。本机应用无法直接打开 .md 链接；请在 Obsidian 中打开该库。"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -2614,6 +2795,24 @@ const JA: &[(&str, &str)] = table![
     ("ui.screen.cat5_body", "Android/iPhone の画面全体、または個別アプリを専用ウィンドウで表示。タッチ、マウス、キーボード、音声に対応。"),
     ("ui.screen.cat6_title", "タブレットを第 2 画面に"),
     ("ui.screen.cat6_body", "スマートフォン/タブレットにミラーまたは拡張。タッチをマウスまたはタッチパッド モードとして使用。"),
+    ("ui.explore.title", "TwinDesk 機能カタログ"),
+    ("ui.explore.subtitle", "アップストリーム TwinDesk 3.6.3 から抽出したすべての正規ページと、そのネイティブ移植状況。Obsidian 保管庫の Feature Inventory と Parity Matrix と同じデータです。"),
+    ("ui.explore.badge_pages", "{} ページを収録"),
+    ("ui.explore.badge_working", "{} 動作中"),
+    ("ui.explore.badge_partial", "{} 一部"),
+    ("ui.explore.badge_planned", "{} 予定"),
+    ("ui.explore.coverage", "ネイティブ版があるページ"),
+    ("ui.explore.search", "ページを絞り込み: クリップボード、通話、メッシュ、プラグイン…"),
+    ("ui.explore.filter_all", "すべて"),
+    ("ui.explore.filter_working", "動作中"),
+    ("ui.explore.filter_partial", "一部"),
+    ("ui.explore.filter_planned", "予定"),
+    ("ui.explore.status_working", "動作中"),
+    ("ui.explore.status_partial", "一部"),
+    ("ui.explore.status_planned", "予定"),
+    ("ui.explore.not_ported", "未移植"),
+    ("ui.explore.no_match", "そのフィルターに一致するページはありません。"),
+    ("ui.explore.footer", "詳細な動作、すべてのコントロール ラベル、ソースの参照先は TwinDesk-Vault/02 UI/Pages/ と 03 Features/ にあります。ネイティブ アプリは .md リンクを直接開けないため、Obsidian で保管庫を開いてください。"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -2851,6 +3050,24 @@ const KO: &[(&str, &str)] = table![
     ("ui.screen.cat5_body", "Android/iPhone 화면 전체 또는 개별 앱을 별도 창으로, 터치·마우스·키보드·소리 지원."),
     ("ui.screen.cat6_title", "태블릿을 두 번째 화면으로"),
     ("ui.screen.cat6_body", "휴대폰/태블릿으로 미러 또는 확장, 터치를 마우스 또는 터치패드 모드로 사용."),
+    ("ui.explore.title", "TwinDesk 기능 카탈로그"),
+    ("ui.explore.subtitle", "업스트림 TwinDesk 3.6.3에서 추출한 모든 표준 페이지와 네이티브 이식 상태. Obsidian 보관소의 Feature Inventory 및 Parity Matrix와 같은 데이터입니다."),
+    ("ui.explore.badge_pages", "{}개 페이지 수록"),
+    ("ui.explore.badge_working", "{}개 작동"),
+    ("ui.explore.badge_partial", "{}개 부분"),
+    ("ui.explore.badge_planned", "{}개 예정"),
+    ("ui.explore.coverage", "네이티브 구현이 있는 페이지"),
+    ("ui.explore.search", "페이지 필터: 클립보드, 통화, 메시, 플러그인…"),
+    ("ui.explore.filter_all", "전체"),
+    ("ui.explore.filter_working", "작동"),
+    ("ui.explore.filter_partial", "부분"),
+    ("ui.explore.filter_planned", "예정"),
+    ("ui.explore.status_working", "작동"),
+    ("ui.explore.status_partial", "부분"),
+    ("ui.explore.status_planned", "예정"),
+    ("ui.explore.not_ported", "아직 이식되지 않음"),
+    ("ui.explore.no_match", "해당 필터와 일치하는 페이지가 없습니다."),
+    ("ui.explore.footer", "전체 동작, 모든 컨트롤 레이블, 소스 앵커는 TwinDesk-Vault/02 UI/Pages/ 및 03 Features/에 있습니다. 네이티브 앱은 .md 링크를 직접 열 수 없으므로 Obsidian에서 보관소를 여세요."),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -3088,6 +3305,24 @@ const HI: &[(&str, &str)] = table![
     ("ui.screen.cat5_body", "पूरी Android/iPhone स्क्रीन या अलग ऐप अपनी विंडो में, टच, माउस, कीबोर्ड और ध्वनि के साथ।"),
     ("ui.screen.cat6_title", "दूसरी स्क्रीन के रूप में टैबलेट"),
     ("ui.screen.cat6_body", "फ़ोन/टैबलेट पर मिरर या एक्सटेंड करें; टच को माउस या टचपैड मोड के रूप में।"),
+    ("ui.explore.title", "TwinDesk सुविधा कैटलॉग"),
+    ("ui.explore.subtitle", "अपस्ट्रीम TwinDesk 3.6.3 से निकाले गए सभी मानक पृष्ठ और उनकी नेटिव पोर्ट स्थिति। यही डेटा Obsidian वॉल्ट की Feature Inventory और Parity Matrix में है।"),
+    ("ui.explore.badge_pages", "{} पृष्ठ सूचीबद्ध"),
+    ("ui.explore.badge_working", "{} कार्यरत"),
+    ("ui.explore.badge_partial", "{} आंशिक"),
+    ("ui.explore.badge_planned", "{} नियोजित"),
+    ("ui.explore.coverage", "नेटिव समकक्ष वाले पृष्ठ"),
+    ("ui.explore.search", "पृष्ठ फ़िल्टर करें: क्लिपबोर्ड, कॉल, मेश, प्लगइन…"),
+    ("ui.explore.filter_all", "सभी"),
+    ("ui.explore.filter_working", "कार्यरत"),
+    ("ui.explore.filter_partial", "आंशिक"),
+    ("ui.explore.filter_planned", "नियोजित"),
+    ("ui.explore.status_working", "कार्यरत"),
+    ("ui.explore.status_partial", "आंशिक"),
+    ("ui.explore.status_planned", "नियोजित"),
+    ("ui.explore.not_ported", "अभी पोर्ट नहीं हुआ"),
+    ("ui.explore.no_match", "उस फ़िल्टर से कोई पृष्ठ मेल नहीं खाता।"),
+    ("ui.explore.footer", "पूरा व्यवहार, हर नियंत्रण लेबल और स्रोत एंकर TwinDesk-Vault/02 UI/Pages/ और 03 Features/ में हैं। नेटिव ऐप .md लिंक सीधे नहीं खोल सकता; वॉल्ट को Obsidian में खोलें।"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -3325,6 +3560,24 @@ const ID: &[(&str, &str)] = table![
     ("ui.screen.cat5_body", "Seluruh layar Android/iPhone atau aplikasi individual di jendelanya sendiri, dengan sentuh, mouse, keyboard, dan suara."),
     ("ui.screen.cat6_title", "Tablet sebagai layar kedua"),
     ("ui.screen.cat6_body", "Cermin atau perluas ke ponsel/tablet; sentuh sebagai mouse atau mode touchpad."),
+    ("ui.explore.title", "Katalog fitur TwinDesk"),
+    ("ui.explore.subtitle", "Setiap halaman kanonis yang diekstrak dari upstream TwinDesk 3.6.3, beserta status port native-nya. Data yang sama dengan Feature Inventory dan Parity Matrix di vault Obsidian."),
+    ("ui.explore.badge_pages", "{} HALAMAN TERKATALOG"),
+    ("ui.explore.badge_working", "{} BERFUNGSI"),
+    ("ui.explore.badge_partial", "{} SEBAGIAN"),
+    ("ui.explore.badge_planned", "{} DIRENCANAKAN"),
+    ("ui.explore.coverage", "Halaman dengan padanan native"),
+    ("ui.explore.search", "Filter halaman: papan klip, panggilan, mesh, plugin…"),
+    ("ui.explore.filter_all", "Semua"),
+    ("ui.explore.filter_working", "Berfungsi"),
+    ("ui.explore.filter_partial", "Sebagian"),
+    ("ui.explore.filter_planned", "Direncanakan"),
+    ("ui.explore.status_working", "BERFUNGSI"),
+    ("ui.explore.status_partial", "SEBAGIAN"),
+    ("ui.explore.status_planned", "DIRENCANAKAN"),
+    ("ui.explore.not_ported", "belum dialihkan"),
+    ("ui.explore.no_match", "Tidak ada halaman yang cocok dengan filter itu."),
+    ("ui.explore.footer", "Perilaku lengkap, setiap label kontrol, dan jangkar sumber ada di TwinDesk-Vault/02 UI/Pages/ dan 03 Features/. Aplikasi native tidak dapat membuka tautan .md langsung; buka vault di Obsidian."),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -3562,6 +3815,24 @@ const PL: &[(&str, &str)] = table![
     ("ui.screen.cat5_body", "Cały ekran Android/iPhone lub pojedyncze aplikacje w osobnych oknach, z dotykiem, myszą, klawiaturą i dźwiękiem."),
     ("ui.screen.cat6_title", "Tablet jako drugi ekran"),
     ("ui.screen.cat6_body", "Lustrz lub rozszerz na telefon/tablet; dotyk jako mysz lub tryb touchpada."),
+    ("ui.explore.title", "Katalog funkcji TwinDesk"),
+    ("ui.explore.subtitle", "Wszystkie kanoniczne strony wyodrębnione z upstream TwinDesk 3.6.3 wraz ze statusem natywnego portu. To te same dane co Feature Inventory i Parity Matrix w skarbcu Obsidian."),
+    ("ui.explore.badge_pages", "{} STRON W KATALOGU"),
+    ("ui.explore.badge_working", "{} DZIAŁA"),
+    ("ui.explore.badge_partial", "{} CZĘŚCIOWO"),
+    ("ui.explore.badge_planned", "{} PLANOWANE"),
+    ("ui.explore.coverage", "Strony z natywnym odpowiednikiem"),
+    ("ui.explore.search", "Filtruj strony: schowek, połączenia, mesh, wtyczki…"),
+    ("ui.explore.filter_all", "Wszystkie"),
+    ("ui.explore.filter_working", "Działa"),
+    ("ui.explore.filter_partial", "Częściowo"),
+    ("ui.explore.filter_planned", "Planowane"),
+    ("ui.explore.status_working", "DZIAŁA"),
+    ("ui.explore.status_partial", "CZĘŚCIOWO"),
+    ("ui.explore.status_planned", "PLANOWANE"),
+    ("ui.explore.not_ported", "jeszcze nie przeniesiona"),
+    ("ui.explore.no_match", "Żadna strona nie pasuje do tego filtra."),
+    ("ui.explore.footer", "Pełne zachowanie, każda etykieta kontrolki i odnośniki do kodu są w TwinDesk-Vault/02 UI/Pages/ i 03 Features/. Aplikacja natywna nie otwiera bezpośrednio linków .md; otwórz skarbiec w Obsidian."),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -3799,6 +4070,24 @@ const SV: &[(&str, &str)] = table![
     ("ui.screen.cat5_body", "Hela Android/iPhone-skärmen eller enskilda appar i egna fönster, med touch, mus, tangentbord och ljud."),
     ("ui.screen.cat6_title", "Surfplatta som andra skärm"),
     ("ui.screen.cat6_body", "Spegla eller utöka till telefon/surfplatta; touch som mus eller pekplatteläge."),
+    ("ui.explore.title", "TwinDesk-funktionskatalog"),
+    ("ui.explore.subtitle", "Varje kanonisk sida som extraherats från upstream TwinDesk 3.6.3, med dess inbyggda portstatus. Samma data som Feature Inventory och Parity Matrix i Obsidian-valvet."),
+    ("ui.explore.badge_pages", "{} SIDOR KATALOGFÖRDA"),
+    ("ui.explore.badge_working", "{} FUNGERAR"),
+    ("ui.explore.badge_partial", "{} DELVIS"),
+    ("ui.explore.badge_planned", "{} PLANERADE"),
+    ("ui.explore.coverage", "Sidor med en inbyggd motsvarighet"),
+    ("ui.explore.search", "Filtrera sidor: urklipp, samtal, mesh, insticksprogram…"),
+    ("ui.explore.filter_all", "Alla"),
+    ("ui.explore.filter_working", "Fungerar"),
+    ("ui.explore.filter_partial", "Delvis"),
+    ("ui.explore.filter_planned", "Planerad"),
+    ("ui.explore.status_working", "FUNGERAR"),
+    ("ui.explore.status_partial", "DELVIS"),
+    ("ui.explore.status_planned", "PLANERAD"),
+    ("ui.explore.not_ported", "inte porterad än"),
+    ("ui.explore.no_match", "Inga sidor matchar filtret."),
+    ("ui.explore.footer", "Fullt beteende, alla kontrolltexter och källhänvisningar finns i TwinDesk-Vault/02 UI/Pages/ och 03 Features/. Den inbyggda appen kan inte öppna .md-länkar direkt; öppna valvet i Obsidian."),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -4036,6 +4325,24 @@ const UK: &[(&str, &str)] = table![
     ("ui.screen.cat5_body", "Увесь екран Android/iPhone або окремі застосунки у власних вікнах, із дотиком, мишею, клавіатурою та звуком."),
     ("ui.screen.cat6_title", "Планшет як другий екран"),
     ("ui.screen.cat6_body", "Дублювання або розширення на телефон/планшет; дотик як миша або режим тачпада."),
+    ("ui.explore.title", "Каталог функцій TwinDesk"),
+    ("ui.explore.subtitle", "Усі канонічні сторінки, вилучені з upstream TwinDesk 3.6.3, з їхнім статусом нативного порту. Ті самі дані, що в Feature Inventory і Parity Matrix у сховищі Obsidian."),
+    ("ui.explore.badge_pages", "{} СТОРІНОК У КАТАЛОЗІ"),
+    ("ui.explore.badge_working", "{} ПРАЦЮЮТЬ"),
+    ("ui.explore.badge_partial", "{} ЧАСТКОВО"),
+    ("ui.explore.badge_planned", "{} У ПЛАНАХ"),
+    ("ui.explore.coverage", "Сторінки з нативним аналогом"),
+    ("ui.explore.search", "Фільтр сторінок: буфер обміну, дзвінки, mesh, плагіни…"),
+    ("ui.explore.filter_all", "Усі"),
+    ("ui.explore.filter_working", "Працюють"),
+    ("ui.explore.filter_partial", "Частково"),
+    ("ui.explore.filter_planned", "У планах"),
+    ("ui.explore.status_working", "ПРАЦЮЄ"),
+    ("ui.explore.status_partial", "ЧАСТКОВО"),
+    ("ui.explore.status_planned", "У ПЛАНАХ"),
+    ("ui.explore.not_ported", "ще не перенесена"),
+    ("ui.explore.no_match", "Немає сторінок за цим фільтром."),
+    ("ui.explore.footer", "Повна поведінка, усі підписи елементів і прив'язки до коду — у TwinDesk-Vault/02 UI/Pages/ і 03 Features/. Нативна програма не відкриває посилання .md напряму; відкрийте сховище в Obsidian."),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -4273,6 +4580,24 @@ const VI: &[(&str, &str)] = table![
     ("ui.screen.cat5_body", "Toàn bộ màn hình Android/iPhone hoặc từng ứng dụng trong cửa sổ riêng, với cảm ứng, chuột, bàn phím và âm thanh."),
     ("ui.screen.cat6_title", "Máy tính bảng làm màn hình thứ hai"),
     ("ui.screen.cat6_body", "Sao chép hoặc mở rộng sang điện thoại/máy tính bảng; cảm ứng như chuột hoặc chế độ bàn di chuột."),
+    ("ui.explore.title", "Danh mục tính năng TwinDesk"),
+    ("ui.explore.subtitle", "Mọi trang chuẩn được trích từ upstream TwinDesk 3.6.3, kèm trạng thái chuyển gốc. Cùng dữ liệu với Feature Inventory và Parity Matrix trong kho Obsidian."),
+    ("ui.explore.badge_pages", "{} TRANG ĐƯỢC ĐƯA VÀO DANH MỤC"),
+    ("ui.explore.badge_working", "{} HOẠT ĐỘNG"),
+    ("ui.explore.badge_partial", "{} MỘT PHẦN"),
+    ("ui.explore.badge_planned", "{} DỰ KIẾN"),
+    ("ui.explore.coverage", "Trang có bản gốc tương đương"),
+    ("ui.explore.search", "Lọc trang: bảng nhớ tạm, cuộc gọi, mesh, plugin…"),
+    ("ui.explore.filter_all", "Tất cả"),
+    ("ui.explore.filter_working", "Hoạt động"),
+    ("ui.explore.filter_partial", "Một phần"),
+    ("ui.explore.filter_planned", "Dự kiến"),
+    ("ui.explore.status_working", "HOẠT ĐỘNG"),
+    ("ui.explore.status_partial", "MỘT PHẦN"),
+    ("ui.explore.status_planned", "DỰ KIẾN"),
+    ("ui.explore.not_ported", "chưa được chuyển"),
+    ("ui.explore.no_match", "Không có trang nào khớp với bộ lọc đó."),
+    ("ui.explore.footer", "Hành vi đầy đủ, mọi nhãn điều khiển và liên kết mã nguồn nằm trong TwinDesk-Vault/02 UI/Pages/ và 03 Features/. Ứng dụng gốc không thể mở liên kết .md trực tiếp; hãy mở kho trong Obsidian."),
 ];
 
 fn table(lang: &str) -> &'static [(&'static str, &'static str)] {
@@ -4289,7 +4614,7 @@ pub fn key_count() -> usize { EN.len() }
 
 /// Human-readable list of what is translated so far (shown on the Settings → Language card).
 pub fn coverage() -> &'static str {
-    "navigation, page titles, page subtitles, Settings / Home / Keyboard / Cursor & Input / Quick Deck labels and the Drop, ReZume, Diagnostics, TwinDesk iPhone, Notifications and Screen pages"
+    "navigation, page titles, page subtitles, Settings / Home / Keyboard / Cursor & Input / Quick Deck labels and the Drop, ReZume, Diagnostics, TwinDesk iPhone, Notifications, Screen and Explore pages (plus relative timestamps everywhere)"
 }
 
 /// Translate an in-page label key, falling back to English.
@@ -4308,10 +4633,10 @@ mod tests {
 
     #[test]
     fn every_language_has_every_ui_label() {
-        assert_eq!(EN.len(), 245);
+        assert_eq!(EN.len(), 263);
         for (code, _) in crate::services::i18n::LANGS {
             let t = table(code);
-            assert_eq!(t.len(), 245, "language {code} has {} labels", t.len());
+            assert_eq!(t.len(), 263, "language {code} has {} labels", t.len());
             for (key, _) in EN {
                 let v = tr(code, key);
                 assert!(!v.is_empty(), "missing {key} for {code}");
@@ -4339,7 +4664,7 @@ mod tests {
         assert_eq!(tr("zh", "ui.deck.flick"), "快传文件");
         assert_eq!(tr("fr", "ui.deck.copy_sync"), "Copier et synchroniser");
         // Drop page
-        assert_eq!(key_count(), 245);
+        assert_eq!(key_count(), 263);
         assert_eq!(tr("en", "ui.drop.send"), "Send");
         assert_eq!(tr("de", "ui.drop.send"), "Senden");
         assert_eq!(tr("zh", "ui.drop.empty_connected"), "还没有消息。打个招呼或粘贴一个链接吧。");
@@ -4396,7 +4721,16 @@ mod tests {
         assert_eq!(tr("ko", "ui.screen.capture_failed"), "캡처 실패: {}");
         assert_eq!(tr("vi", "ui.screen.send_text"), "Gửi văn bản");
         assert_eq!(tr("xx", "ui.screen.refresh"), "Refresh capture");
-        // Every language translates the Drop, ReZume, Diagnostics, iPhone, Notifications and Screen pages, not just copies the English text.
+        // Explore page
+        assert_eq!(tr("en", "ui.explore.title"), "TwinDesk feature catalogue");
+        assert_eq!(tr("de", "ui.explore.title"), "TwinDesk-Funktionskatalog");
+        assert_eq!(tr("zh", "ui.explore.filter_all"), "全部");
+        assert_eq!(tr("fr", "ui.explore.not_ported"), "pas encore portée");
+        assert_eq!(tr("ja", "ui.explore.coverage"), "ネイティブ版があるページ");
+        assert_eq!(tr("ko", "ui.explore.badge_pages"), "{}개 페이지 수록");
+        assert_eq!(tr("vi", "ui.explore.no_match"), "Không có trang nào khớp với bộ lọc đó.");
+        assert_eq!(tr("xx", "ui.explore.title"), "TwinDesk feature catalogue");
+        // Every language translates the Drop, ReZume, Diagnostics, iPhone, Notifications, Screen and Explore pages, not just copies the English text.
         for (code, _) in crate::services::i18n::LANGS {
             if *code == "en" { continue; }
             assert_ne!(tr(code, "ui.drop.input_disabled"), "Connect a device first", "untranslated Drop hint for {code}");
@@ -4422,6 +4756,10 @@ mod tests {
             assert_ne!(tr(code, "ui.screen.send_text"), "Send text", "untranslated Screen send-text button for {code}");
             assert!(tr(code, "ui.screen.capture_failed").contains("{}"), "capture_failed placeholder lost for {code}");
             assert_eq!(tr(code, "ui.screen.preview").matches("{}").count(), 2, "preview placeholders lost for {code}");
+            assert_ne!(tr(code, "ui.explore.title"), "TwinDesk feature catalogue", "untranslated Explore title for {code}");
+            assert_ne!(tr(code, "ui.explore.not_ported"), "not yet ported", "untranslated Explore not-ported label for {code}");
+            assert_ne!(tr(code, "ui.explore.no_match"), "No pages match that filter.", "untranslated Explore empty state for {code}");
+            assert!(tr(code, "ui.explore.badge_pages").contains("{}"), "badge_pages placeholder lost for {code}");
             assert!(tr(code, "ui.notif.unread_badge").contains("{}"), "unread_badge placeholder lost for {code}");
             assert!(tr(code, "ui.notif.copy_code").contains("{}"), "copy_code placeholder lost for {code}");
         }

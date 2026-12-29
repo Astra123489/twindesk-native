@@ -1,6 +1,5 @@
 // TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
 use crate::app::TwinDeskApp;
-use crate::model::*;
 use crate::pages::Page;
 use crate::theme;
 use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText, Stroke, Ui, Vec2};
@@ -222,7 +221,7 @@ impl TwinDeskApp {
                             ui.label(theme::strong(peer.name.clone(), 13.5, p.text));
                             if is_active { theme::badge(ui, &p, "CONNECTED", p.good); }
                         });
-                        ui.label(RichText::new(format!("{} · paired {}", peer.endpoint(), fmt_ago(peer.paired_at))).size(11.5).color(p.muted));
+                        ui.label(RichText::new(format!("{} · paired {}", peer.endpoint(), crate::services::i18n_time::fmt_ago(&self.data.settings.language, peer.paired_at))).size(11.5).color(p.muted));
                     });
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if theme::button(ui, &p, "Forget", false, true).clicked() {

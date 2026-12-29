@@ -12,7 +12,7 @@ TwinDesk Native uses `0.MINOR.PATCH` while it is pre-1.0 (parity incomplete). Ve
 
 ## Current line
 
-- **0.63.0** — current minor release (Batch BU: i18n phase 7 — Screen page translated into all 18 languages (45 keys: capture card, remote screen card, controls, key/text row, Screen catalogue), wrapped long labels, 245 in-page keys per language).
+- **0.64.0** — current minor release (Batch BV: i18n phase 8 — Explore page translated into all 18 languages (18 keys), relative timestamps ("just now", "5m ago"…) localised on every page via the new `services/i18n_time.rs` (5 keys × 18 languages), ReZume offer time no longer reads "5m ago ago"; 263 in-page keys per language, 108 tests).
 - **Next expected minor:** `0.8.0` for the first substantive Batch D/E item (e.g., simultaneous multi-peer Mesh or real Android scrcpy/ANCS bridge). Small fixes ship as patch releases (e.g. `0.7.3`) only when batched.
 - **1.0.0** — reserved for complete parity: no `planned` rows in `TwinDesk-Vault/04 Migration/Parity Matrix.md`, plus end-to-end verification against real devices.
 

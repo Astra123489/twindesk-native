@@ -1,6 +1,5 @@
 // TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
 use crate::app::TwinDeskApp;
-use crate::model::*;
 use crate::pages::Page;
 use crate::theme;
 use eframe::egui::{Align, Layout, RichText, Ui};
@@ -115,7 +114,7 @@ impl TwinDeskApp {
                 let s = a.since.elapsed().as_secs();
                 if s >= 3600 { format!("{}h {}m", s / 3600, (s % 3600) / 60) } else if s >= 60 { format!("{}m {}s", s / 60, s % 60) } else { format!("{s}s") }
             }).unwrap_or_else(|| "—".into());
-            let last_act = self.data.activity.first().map(|a| format!("{} · {}", a.kind, fmt_ago(a.ts))).unwrap_or_else(|| "—".into());
+            let last_act = self.data.activity.first().map(|a| format!("{} · {}", a.kind, crate::services::i18n_time::fmt_ago(&self.data.settings.language, a.ts))).unwrap_or_else(|| "—".into());
             let peer_notes = self.data.notifications.iter().filter(|n| n.source != "This PC").count();
             theme::card_frame(&p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
@@ -187,7 +186,7 @@ impl TwinDeskApp {
                     ui.vertical(|ui| {
                         ui.spacing_mut().item_spacing.y = 0.0;
                         ui.label(theme::strong(peer.name.clone(), 13.5, p.text));
-                        ui.label(RichText::new(format!("{} · paired {}", peer.endpoint(), fmt_ago(peer.paired_at))).size(11.5).color(p.muted));
+                        ui.label(RichText::new(format!("{} · paired {}", peer.endpoint(), crate::services::i18n_time::fmt_ago(&self.data.settings.language, peer.paired_at))).size(11.5).color(p.muted));
                     });
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if theme::button(ui, &p, "Forget", false, true).clicked() {

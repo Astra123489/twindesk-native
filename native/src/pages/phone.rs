@@ -187,7 +187,7 @@ impl TwinDeskApp {
                     ui.add_space(8.0);
                     ui.horizontal_wrapped(|ui| {
                         theme::badge(ui, &p, &format!("{w}×{h} SNAPSHOT"), p.good);
-                        ui.label(RichText::new(format!("captured {}", fmt_ago(ts))).size(11.5).color(p.faint));
+                        ui.label(RichText::new(format!("captured {}", crate::services::i18n_time::fmt_ago(&self.data.settings.language, ts))).size(11.5).color(p.faint));
                     });
                     let max_w = (ui.available_width() - 4.0).min(420.0);
                     let scale = (max_w / w.max(1) as f32).min(1.0);

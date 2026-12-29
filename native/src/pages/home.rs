@@ -330,7 +330,7 @@ impl TwinDeskApp {
                     ui.vertical(|ui| {
                         ui.spacing_mut().item_spacing.y = 0.0;
                         ui.label(theme::strong(peer.name.clone(), 13.5, p.text));
-                        ui.label(RichText::new(format!("{} · paired {}", peer.endpoint(), fmt_ago(peer.paired_at))).size(11.5).color(p.muted));
+                        ui.label(RichText::new(format!("{} · paired {}", peer.endpoint(), crate::services::i18n_time::fmt_ago(&self.data.settings.language, peer.paired_at))).size(11.5).color(p.muted));
                     });
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if is_active {
@@ -427,7 +427,7 @@ impl TwinDeskApp {
                     ui.painter().circle_filled(r.center(), 3.0, col);
                     ui.label(RichText::new(item.text).size(13.0).color(p.text));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        ui.label(RichText::new(fmt_ago(item.ts)).size(11.5).color(p.faint));
+                        ui.label(RichText::new(crate::services::i18n_time::fmt_ago(&self.data.settings.language, item.ts)).size(11.5).color(p.faint));
                     });
                 });
             }

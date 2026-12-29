@@ -3,7 +3,6 @@
 // browser tab's URL is read from the Chromium address bar (Chrome/Edge/Brave/Vivaldi/Opera). Full
 // upstream UI Automation reading of arbitrary apps is still planned.
 use crate::app::TwinDeskApp;
-use crate::model::*;
 use crate::platform;
 use crate::theme;
 use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText, Stroke, Ui};
@@ -151,7 +150,7 @@ impl TwinDeskApp {
                     ui.horizontal_wrapped(|ui| {
                         theme::badge(ui, &p, txt, col);
                         theme::badge(ui, &p, &format!("FROM {}", o.from.to_uppercase()), p.faint);
-                        ui.label(RichText::new(format!("{} ago", fmt_ago(o.ts))).size(11.5).color(p.faint));
+                        ui.label(RichText::new(crate::services::i18n_time::fmt_ago(&ui_lang, o.ts)).size(11.5).color(p.faint));
                     });
                     ui.add_space(4.0);
                     ui.label(theme::strong(o.title.clone(), 15.0, p.text));

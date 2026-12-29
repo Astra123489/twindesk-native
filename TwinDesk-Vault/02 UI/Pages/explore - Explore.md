@@ -33,7 +33,7 @@ Explore TwinDesk
 
 ## Native TwinDesk status
 
-**Working** — Catalog page implemented natively; content is generated from the upstream inventory.
+**Working** — Catalog page implemented natively; content is generated from the upstream inventory. Page labels (badges, filters, status words, empty state, footer) translated into all 18 languages, and relative timestamps are localised everywhere in the app.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

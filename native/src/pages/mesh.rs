@@ -1,7 +1,6 @@
 // TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
 // Mesh (v0.4.5): topology overview + peer switching. Simultaneous N-peer mesh is still planned.
 use crate::app::TwinDeskApp;
-use crate::model::*;
 use crate::pages::Page;
 use crate::theme;
 use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText, Stroke, Ui};
@@ -249,7 +248,7 @@ impl TwinDeskApp {
                                 if is_active { theme::badge(ui, &p, "ACTIVE", p.good); }
                                 if !peer.cert_fp.is_empty() { theme::badge(ui, &p, "PINNED", p.faint); }
                             });
-                            ui.label(RichText::new(format!("{} · paired {}", peer.endpoint(), fmt_ago(peer.paired_at))).size(11.5).color(p.muted));
+                            ui.label(RichText::new(format!("{} · paired {}", peer.endpoint(), crate::services::i18n_time::fmt_ago(&self.data.settings.language, peer.paired_at))).size(11.5).color(p.muted));
                         });
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             if is_active {

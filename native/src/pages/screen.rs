@@ -1,6 +1,5 @@
 // TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
 use crate::app::TwinDeskApp;
-use crate::model::*;
 use crate::theme;
 use std::sync::atomic::Ordering;
 use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText, Stroke, Ui, Vec2};
@@ -55,7 +54,7 @@ impl TwinDeskApp {
                     theme::badge(ui, &p, &if mon == 1 { tr("ui.screen.monitor_one").replace("{}", &mon.to_string()) } else { tr("ui.screen.monitor_many").replace("{}", &mon.to_string()) }, p.faint);
                     theme::badge(ui, &p, &format!("{} ms", took), p.good);
                     theme::badge(ui, &p, &tr("ui.screen.preview").replacen("{}", &ow.to_string(), 1).replacen("{}", &oh.to_string(), 1), p.faint);
-                    ui.label(RichText::new(tr("ui.screen.captured").replace("{}", &fmt_ago(ts))).size(11.5).color(p.faint));
+                    ui.label(RichText::new(tr("ui.screen.captured").replace("{}", &crate::services::i18n_time::fmt_ago(&ui_lang, ts))).size(11.5).color(p.faint));
                 });
                 ui.add_space(8.0);
                 let max_w = (ui.available_width() - 4.0).min(980.0);
@@ -84,7 +83,7 @@ impl TwinDeskApp {
                     match (&active, &self.remote_info) {
                         (Some(a), Some((w, h, ts))) => {
                             theme::badge(ui, &p, &format!("{w}×{h} · {:.0} {}", self.remote_frames, tr("ui.screen.frames")), p.good);
-                            ui.label(RichText::new(tr("ui.screen.last_frame").replacen("{}", a.name.as_str(), 1).replacen("{}", &fmt_ago(*ts), 1)).size(11.5).color(p.faint));
+                            ui.label(RichText::new(tr("ui.screen.last_frame").replacen("{}", a.name.as_str(), 1).replacen("{}", &crate::services::i18n_time::fmt_ago(&ui_lang, *ts), 1)).size(11.5).color(p.faint));
                         }
                         (Some(_), None) => { theme::badge(ui, &p, tr("ui.screen.waiting_frames"), p.warn); }
                         _ => { theme::badge(ui, &p, tr("ui.screen.not_connected"), p.faint); }

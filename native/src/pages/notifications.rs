@@ -143,7 +143,7 @@ impl TwinDeskApp {
                             ui.add(egui::Label::new(RichText::new(n.body.clone()).size(12.5).color(p.muted)).wrap());
                         });
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            ui.label(RichText::new(fmt_ago(n.ts)).size(11.0).color(p.faint));
+                            ui.label(RichText::new(crate::services::i18n_time::fmt_ago(&ui_lang, n.ts)).size(11.0).color(p.faint));
                             if n.source != "This PC" {
                                 theme::badge(ui, &p, &n.source.to_uppercase(), p.accent);
                             }
