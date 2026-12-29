@@ -109,7 +109,7 @@ impl TwinDeskApp {
                         match crate::services::ssh::ensure_key(&ssh_dir) {
                             Ok(k) => {
                                 self.ssh_msg = Some((true, format!("{} — {}", if k.created { tr("ui.term.key_created") } else { tr("ui.term.key_exists") }, k.path.display())));
-                                self.data.push_activity("terminal", if k.created { "SSH ed25519 key created and authorized" } else { "SSH key checked" });
+                                self.data.push_activity_key("terminal", if k.created { "ui.act.ssh_key_created" } else { "ui.act.ssh_key_checked" }, &[]);
                                 self.save();
                             }
                             Err(e) => self.ssh_msg = Some((false, e)),
@@ -139,7 +139,7 @@ impl TwinDeskApp {
                 if theme::toggle(ui, &p, &mut allow, true) {
                     self.data.settings.allow_remote_terminal = allow;
                     self.net.set_allow_remote_terminal(allow);
-                    self.data.push_activity("terminal", if allow { "Remote commands allowed" } else { "Remote commands turned off" });
+                    self.data.push_activity_key("terminal", if allow { "ui.act.term_allowed" } else { "ui.act.term_off" }, &[]);
                     self.save();
                 }
                 ui.vertical(|ui| {

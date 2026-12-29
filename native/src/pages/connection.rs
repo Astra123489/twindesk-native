@@ -270,7 +270,7 @@ impl TwinDeskApp {
                 Act::Forget(id) => {
                     let list = self.net.forget(&id);
                     self.data.peers = list;
-                    self.data.push_activity("connection", "Forgot a paired computer");
+                    self.data.push_activity_key("connection", "ui.act.forgot_peer", &[]);
                     self.save();
                     self.toast(tr("ui.toast.paired_forgotten").to_string());
                 }

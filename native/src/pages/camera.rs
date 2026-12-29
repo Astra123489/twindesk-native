@@ -126,7 +126,7 @@ impl TwinDeskApp {
             match open_camera_app() {
                 Ok(_) => {
                     self.camera_msg = Some((true, tr("ui.camera.open_btn").to_string()));
-                    self.data.push_activity("general", "Opened the Windows Camera app");
+                    self.data.push_activity_key("general", "ui.act.camera_app", &[]);
                 }
                 Err(_) => self.camera_msg = Some((false, tr("ui.camera.open_fail").to_string())),
             }

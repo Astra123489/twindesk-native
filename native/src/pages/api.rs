@@ -44,7 +44,7 @@ impl TwinDeskApp {
                     if theme::toggle(ui, &p, &mut on, true) {
                         self.data.settings.local_api_enabled = on;
                         if let Some(a) = &self.api { a.set_enabled(on); }
-                        self.data.push_activity("api", if on { "Local API on (127.0.0.1)" } else { "Local API off" });
+                        self.data.push_activity_key("api", if on { "ui.act.api_on" } else { "ui.act.api_off" }, &[]);
                         self.save();
                     }
                     ui.label(RichText::new(tr("ui.api.toggle")).size(12.5).color(p.text));
@@ -288,7 +288,7 @@ impl TwinDeskApp {
             let token = format!("{}{}", crate::net::random_pairing_code(), crate::net::random_pairing_code());
             self.data.settings.local_api_token = token.clone();
             if let Some(a) = &self.api { a.set_token(&token); }
-            self.data.push_activity("api", "Local API token regenerated");
+            self.data.push_activity_key("api", "ui.act.api_token_regen", &[]);
             self.save();
             self.toast("New API token generated — update your scripts");
         }
@@ -309,7 +309,7 @@ impl TwinDeskApp {
             match crate::services::plugins::ensure_example(&self.paths.dir) {
                 Ok(_) => {
                     self.plugins = crate::services::plugins::scan(&self.paths.dir);
-                    self.data.push_activity("api", "Example plugin manifest written");
+                    self.data.push_activity_key("api", "ui.act.plugin_example", &[]);
                     self.save();
                     self.toast("Example plugin manifest added");
                 }
@@ -352,7 +352,7 @@ impl TwinDeskApp {
                 match crate::services::plugin_store::install_entry(&self.paths.dir, &e) {
                     Ok(_) => {
                         self.plugins = crate::services::plugins::scan(&self.paths.dir);
-                        self.data.push_activity("api", format!("Plugin installed from store: {} (disabled)", e.name));
+                        self.data.push_activity_key("api", "ui.act.plugin_installed", &[&e.name]);
                         self.save();
                         self.toast(format!("{} installed — enable it below to run its actions", e.name));
                     }
@@ -380,7 +380,7 @@ impl TwinDeskApp {
             match crate::services::plugins::set_enabled(&self.paths.dir, &name, enabled) {
                 Ok(_) => {
                     self.plugins = crate::services::plugins::scan(&self.paths.dir);
-                    self.data.push_activity("api", format!("Plugin {} {name}", if enabled { "enabled" } else { "disabled" }));
+                    self.data.push_activity_key("api", if enabled { "ui.act.plugin_enabled" } else { "ui.act.plugin_disabled" }, &[&name]);
                     self.save();
                     self.toast(format!("{name} {}", if enabled { "enabled" } else { "disabled" }));
                 }
@@ -391,7 +391,7 @@ impl TwinDeskApp {
             match crate::services::plugins::delete(&self.paths.dir, &name) {
                 Ok(_) => {
                     self.plugins = crate::services::plugins::scan(&self.paths.dir);
-                    self.data.push_activity("api", format!("Plugin manifest deleted: {name}"));
+                    self.data.push_activity_key("api", "ui.act.plugin_deleted", &[&name]);
                     self.save();
                     self.toast(format!("{name} manifest deleted"));
                 }
@@ -419,22 +419,22 @@ impl TwinDeskApp {
                             if let Err(e) = crate::platform::open_external(&url) {
                                 self.toast(format!("Could not open link: {e}"));
                             }
-                            self.data.push_activity("api", format!("Plugin {plugin}: opened {url}"));
+                            self.data.push_activity_key("api", "ui.act.plugin_opened", &[&plugin, &url]);
                         }
                         PluginEffect::CopyText(text) => {
                             self.copy_text(&text, true);
-                            self.data.push_activity("api", format!("Plugin {plugin}: copied text to the clipboard"));
+                            self.data.push_activity_key("api", "ui.act.plugin_copied", &[&plugin]);
                             self.toast("Plugin action copied text");
                         }
                         PluginEffect::DropText(text) => {
                             if self.connected() && self.net.send_drop(&text) {
                                 let peer = self.net.active().map(|a| a.name).unwrap_or_default();
                                 self.data.drop_messages.push(DropMessage { id: new_id("d"), text: text.clone(), ts: now_ms(), outgoing: true, peer: peer.clone() });
-                                self.data.push_activity("drop", format!("Drop sent by plugin {plugin} to {peer}"));
+                                self.data.push_activity_key("drop", "ui.act.plugin_drop_sent", &[&plugin, &peer]);
                                 self.toast("Drop sent by plugin");
                             } else {
                                 self.data.drop_messages.push(DropMessage { id: new_id("d"), text: text.clone(), ts: now_ms(), outgoing: false, peer: "Plugin".into() });
-                                self.data.push_activity("drop", format!("Drop from plugin {plugin} landed in this computer's inbox"));
+                                self.data.push_activity_key("drop", "ui.act.plugin_drop_inbox", &[&plugin]);
                                 self.toast("No computer connected — Drop saved in the inbox");
                             }
                             self.data.drop_messages.truncate(200);
@@ -460,11 +460,11 @@ impl TwinDeskApp {
                                         self.data.notify("info", title.clone(), text.clone());
                                         self.notify_os(title, text);
                                     }
-                                    self.data.push_activity("api", format!("Plugin {plugin} ran JavaScript {file} ({} line(s), {} notification(s))", out.output.lines().count(), out.notes.len()));
+                                    self.data.push_activity_key("api", "ui.act.plugin_js_ran", &[&plugin, &file, &out.output.lines().count().to_string(), &out.notes.len().to_string()]);
                                 }
                                 Err(e) => {
                                     self.toast(format!("{name}: {e}"));
-                                    self.data.push_activity("api", format!("Plugin {plugin} JavaScript {file} failed"));
+                                    self.data.push_activity_key("api", "ui.act.plugin_js_failed", &[&plugin, &file]);
                                 }
                             }
                         }
@@ -480,11 +480,11 @@ impl TwinDeskApp {
                                     let body = if out.is_empty() { empty_body } else { out.clone() };
                                     self.data.notify("info", format!("Plugin {plugin}: {name}"), body.clone());
                                     self.notify_os(&format!("Plugin {plugin}: {name}"), &body);
-                                    self.data.push_activity("api", format!("Plugin {plugin} ran script {file}"));
+                                    self.data.push_activity_key("api", "ui.act.plugin_script_ran", &[&plugin, &file]);
                                 }
                                 Err(e) => {
                                     self.toast(format!("{name}: {e}"));
-                                    self.data.push_activity("api", format!("Plugin {plugin} script {file} failed"));
+                                    self.data.push_activity_key("api", "ui.act.plugin_script_failed", &[&plugin, &file]);
                                 }
                             }
                         }

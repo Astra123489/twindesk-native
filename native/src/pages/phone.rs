@@ -682,7 +682,7 @@ impl TwinDeskApp {
                         if self.phone_notif_seen.len() > 800 {
                             self.phone_notif_seen.clear();
                         }
-                        self.data.push_activity("phone", format!("Mirrored {added} new phone notification(s) ({} active on the phone)", list.len()));
+                        self.data.push_activity_key("phone", "ui.act.mirrored_notifs", &[&added.to_string(), &list.len().to_string()]);
                         self.save();
                         self.adb_msg = Some((true, tr("ui.st.mirrored").replacen("{}", &added.to_string(), 1).replacen("{}", &list.len().to_string(), 1)));
                         if added > 0 {

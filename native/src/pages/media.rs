@@ -141,7 +141,7 @@ impl TwinDeskApp {
                         let size = std::fs::metadata(&local).map(|m| m.len()).unwrap_or(0);
                         self.data.transfers.insert(0, TransferRecord { id: new_id("f"), name: name.clone(), direction: "in".into(), bytes: size, total: size, status: "done".into(), path: local.to_string_lossy().to_string(), ts: now_ms(), error: String::new() });
                         self.data.transfers.truncate(50);
-                        self.data.push_activity("files", format!("Copied photo {name} from phone ({})", fmt_bytes(size)));
+                        self.data.push_activity_key("files", "ui.act.photo_copied", &[&name, &fmt_bytes(size)]);
                         self.save();
                         let msg = tr("ui.media.copied").replacen("{}", "1", 1).replacen("{}", &received_dir.to_string_lossy(), 1);
                         self.media_msg = Some((true, msg.clone()));
@@ -184,7 +184,7 @@ impl TwinDeskApp {
                     }
                 }
                 if copied > 0 {
-                    self.data.push_activity("files", format!("Copied {copied} photo/video file(s) from phone"));
+                    self.data.push_activity_key("files", "ui.act.photos_copied", &[&copied.to_string()]);
                     self.save();
                     let msg = tr("ui.media.copied").replacen("{}", &copied.to_string(), 1).replacen("{}", &received_dir.to_string_lossy(), 1);
                     self.media_msg = Some((true, msg.clone()));

@@ -149,7 +149,7 @@ impl TwinDeskApp {
                 ui.label(RichText::new(tr("ui.mesh.override_note")).size(11.5).color(p.faint));
             });
             if route_changed {
-                self.data.push_activity("multi", "Routing updated");
+                self.data.push_activity_key("multi", "ui.act.routing_updated", &[]);
                 self.save();
             }
             ui.add_space(12.0);
@@ -166,7 +166,7 @@ impl TwinDeskApp {
                         let mut sp = self.data.settings.share_pointer;
                         if theme::toggle(ui, &p, &mut sp, true) {
                             self.data.settings.share_pointer = sp;
-                            self.data.push_activity("multi", if sp { "Pointer position sharing on" } else { "Pointer position sharing off" });
+                            self.data.push_activity_key("multi", if sp { "ui.act.pointer_share_on" } else { "ui.act.pointer_share_off" }, &[]);
                             self.save();
                         }
                         ui.label(RichText::new(tr("ui.mesh.share_pointer")).size(12.5).color(p.text));
@@ -175,7 +175,7 @@ impl TwinDeskApp {
                         if theme::toggle(ui, &p, &mut ph, true) {
                             self.data.settings.pointer_handoff = ph;
                             self.pointer_handoff.store(ph, std::sync::atomic::Ordering::Relaxed);
-                            self.data.push_activity("multi", if ph { "Pointer handoff on (experimental)" } else { "Pointer handoff off" });
+                            self.data.push_activity_key("multi", if ph { "ui.act.handoff_on" } else { "ui.act.handoff_off" }, &[]);
                             self.save();
                         }
                         ui.label(RichText::new(tr("ui.mesh.handoff")).size(12.5).color(p.text));

@@ -43,7 +43,7 @@ impl TwinDeskApp {
                 let mut sp = self.data.settings.share_pointer;
                 if theme::toggle(ui, &p, &mut sp, true) {
                     self.data.settings.share_pointer = sp;
-                    self.data.push_activity("multi", if sp { "Pointer position sharing on" } else { "Pointer position sharing off" });
+                    self.data.push_activity_key("multi", if sp { "ui.act.pointer_share_on" } else { "ui.act.pointer_share_off" }, &[]);
                     self.save();
                 }
                 ui.label(RichText::new(tr("ui.cursor.share_pointer")).size(12.5).color(p.text));
@@ -52,7 +52,7 @@ impl TwinDeskApp {
                 if theme::toggle(ui, &p, &mut ph, true) {
                     self.data.settings.pointer_handoff = ph;
                     self.pointer_handoff.store(ph, std::sync::atomic::Ordering::Relaxed);
-                    self.data.push_activity("multi", if ph { "Pointer handoff on (experimental)" } else { "Pointer handoff off" });
+                    self.data.push_activity_key("multi", if ph { "ui.act.handoff_on" } else { "ui.act.handoff_off" }, &[]);
                     self.save();
                 }
                 ui.label(RichText::new(tr("ui.cursor.handoff")).size(12.5).color(p.text));
@@ -122,7 +122,7 @@ impl TwinDeskApp {
                 if theme::toggle(ui, &p, &mut on, true) {
                     self.data.settings.udp_lane_enabled = on;
                     if let Some(l) = &self.udp_lane { l.set_enabled(on); }
-                    self.data.push_activity("input", if on { "tdv2 UDP input lane on" } else { "tdv2 UDP input lane off" });
+                    self.data.push_activity_key("input", if on { "ui.act.lane_on" } else { "ui.act.lane_off" }, &[]);
                     self.save();
                 }
                 ui.label(RichText::new(tr("ui.cursor.enable_lane")).size(12.5).color(p.text));
@@ -174,7 +174,7 @@ impl TwinDeskApp {
             let tok = format!("{}{}", crate::net::random_pairing_code(), crate::net::random_pairing_code());
             self.data.settings.udp_lane_token = tok.clone();
             if let Some(l) = &self.udp_lane { l.set_token(&tok); }
-            self.data.push_activity("input", "tdv2 UDP lane token regenerated");
+            self.data.push_activity_key("input", "ui.act.lane_token_regen", &[]);
             self.save();
             self.toast(tr("ui.toast.lane_token_regen").to_string());
         }
@@ -185,7 +185,7 @@ impl TwinDeskApp {
                 let res = self.udp_lane.as_ref().ok_or_else(|| "lane is not running".to_string()).and_then(|l| l.send_test(&dest, "move", 0.5, 0.5, ""));
                 match res {
                     Ok(n) => {
-                        self.data.push_activity("input", format!("tdv2 UDP lane test datagram ({n} bytes) sent to {dest}"));
+                        self.data.push_activity_key("input", "ui.act.lane_test_sent", &[&n.to_string(), &dest]);
                         self.toast(tr("ui.toast.lane_test_sent").replacen("{}", &dest, 1));
                         self.save();
                     }
@@ -230,7 +230,7 @@ impl TwinDeskApp {
             self.gamepad_forward = pad_toggle;
             self.pad_prev_buttons = 0;
             self.pad_last = None;
-            self.data.push_activity("input", if pad_toggle { "Gamepad forwarding on" } else { "Gamepad forwarding off" });
+            self.data.push_activity_key("input", if pad_toggle { "ui.act.gamepad_on" } else { "ui.act.gamepad_off" }, &[]);
             self.save();
             self.toast(tr(if pad_toggle { "ui.toast.gamepad_on" } else { "ui.toast.gamepad_off" }).to_string());
         }
@@ -279,7 +279,7 @@ impl TwinDeskApp {
                 if theme::toggle(ui, &p, &mut allow, true) {
                     self.data.settings.allow_remote_control = allow;
                     self.net.set_allow_remote_control(allow);
-                    self.data.push_activity("screen", if allow { "Remote control allowed" } else { "Remote control turned off" });
+                    self.data.push_activity_key("screen", if allow { "ui.act.rc_allowed" } else { "ui.act.rc_off" }, &[]);
                     self.save();
                 }
                 ui.label(RichText::new(if self.data.settings.allow_remote_control { format!("{} — the connected computer can control mouse and keyboard here.", tr("ui.cursor.allowed")) } else { format!("{} — input from the connected computer is ignored.", tr("ui.cursor.blocked")) }).size(12.5).color(if self.data.settings.allow_remote_control { p.warn } else { p.muted }));

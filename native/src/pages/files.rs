@@ -530,7 +530,7 @@ impl TwinDeskApp {
             match crate::services::smb::create_share(&share_name_now, &received_dir) {
                 Ok(_) => {
                     self.smb_msg = Some((true, format!("{} {share_name_now}", tr("ui.files.shares_create"))));
-                    self.data.push_activity("files", format!("Created SMB share {share_name_now}"));
+                    self.data.push_activity_key("files", "ui.act.smb_created", &[&share_name_now]);
                     self.save();
                     if let Ok(list) = crate::services::smb::list_shares() { self.smb_shares = list; }
                 }
@@ -543,7 +543,7 @@ impl TwinDeskApp {
                 Ok(_) => {
                     self.smb_shares.retain(|(n, _)| n != &sname);
                     self.smb_msg = Some((true, format!("{} {sname}", tr("ui.files.remove"))));
-                    self.data.push_activity("files", format!("Removed SMB share {sname}"));
+                    self.data.push_activity_key("files", "ui.act.smb_removed", &[&sname]);
                     self.save();
                 }
                 Err(e) => self.smb_msg = Some((false, e)),
@@ -576,7 +576,7 @@ impl TwinDeskApp {
                 match std::fs::copy(&path, &target) {
                     Ok(_) => {
                         self.data.transfers.insert(0, TransferRecord { id, name: name.clone(), direction: "in".into(), bytes: total, total, status: "done".into(), path: target.to_string_lossy().to_string(), ts: now_ms(), error: String::new() });
-                        self.data.push_activity("files", format!("Copied {name} to Received (local test)"));
+                        self.data.push_activity_key("files", "ui.act.copied_local_test", &[&name]);
                         self.toast(tr("ui.toast.f_copied_received").replacen("{}", &name, 1));
                     }
                     Err(e) => {
@@ -592,7 +592,7 @@ impl TwinDeskApp {
             if let Some(dir) = rfd::FileDialog::new().set_title("Choose the TwinDesk Drive folder").pick_folder() {
                 self.data.settings.drive_dir = dir.to_string_lossy().to_string();
                 self.net.set_drive_dir(dir.clone());
-                self.data.push_activity("files", format!("Drive folder set: {}", dir.display()));
+                self.data.push_activity_key("files", "ui.act.drive_dir_set", &[&dir.display().to_string()]);
                 self.save();
                 self.toast(tr("ui.toast.f_drive_saved").to_string());
             }
@@ -608,7 +608,7 @@ impl TwinDeskApp {
                 let target = self.route_peer("drive").map(|a| a.id);
                 match self.net.start_drive_sync_to(target) {
                     Ok(_) => {
-                        self.data.push_activity("files", "Drive sync started (two-way manifest exchange)");
+                        self.data.push_activity_key("files", "ui.act.drive_sync_started", &[]);
                         self.save();
                         self.toast(tr("ui.toast.f_drive_started").to_string());
                     }
@@ -639,7 +639,7 @@ impl TwinDeskApp {
                     }
                 }
                 self.drive_trash_confirm = false;
-                self.data.push_activity("files", format!("Emptied Drive .trash ({removed} item(s))"));
+                self.data.push_activity_key("files", "ui.act.trash_emptied", &[&removed.to_string()]);
                 self.save();
                 self.toast(tr("ui.toast.f_trash_emptied").replacen("{}", &removed.to_string(), 1));
             }
@@ -701,7 +701,7 @@ impl TwinDeskApp {
             if let Some(dir) = dir {
                 let path = std::path::PathBuf::from(&dir);
                 if path.is_dir() {
-                    self.data.push_activity("files", format!("Shared folder send: {dir}"));
+                    self.data.push_activity_key("files", "ui.act.shared_folder_send", &[&dir]);
                     self.save();
                     self.send_folder_to_peer(path);
                 } else {

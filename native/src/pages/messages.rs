@@ -242,7 +242,7 @@ impl TwinDeskApp {
                     match adb::shell(pb, serial, &cmd) {
                         Ok(_) => {
                             self.msg_msg = Some((true, tr("ui.msg.sent").to_string()));
-                            self.data.push_activity("phone", format!("Opened the phone's messaging app for {number}"));
+                            self.data.push_activity_key("phone", "ui.act.sms_open", &[&number]);
                             self.save();
                             self.msg_text.clear();
                         }
@@ -260,7 +260,7 @@ impl TwinDeskApp {
                             Ok(_) => {
                                 self.msg_msgs.push(SmsMsg { address: addr.clone(), body: self.msg_text.trim().to_string(), date_ms: crate::model::now_ms(), outgoing: true });
                                 self.msg_msg = Some((true, tr("ui.msg.sent").to_string()));
-                                self.data.push_activity("phone", format!("Opened the phone's messaging app for {addr}"));
+                                self.data.push_activity_key("phone", "ui.act.sms_open", &[&addr]);
                                 self.save();
                                 self.msg_text.clear();
                             }

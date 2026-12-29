@@ -95,7 +95,7 @@ impl TwinDeskApp {
                 match adb::unlock_phone(pb, serial) {
                     Ok(_) => {
                         self.unlock_msg = Some((true, tr("ui.unlock.wake_done").to_string()));
-                        self.data.push_activity("phone", "Sent the unlock gesture to the phone");
+                        self.data.push_activity_key("phone", "ui.act.unlock_gesture", &[]);
                         self.save();
                     }
                     Err(e) => self.unlock_msg = Some((false, e)),
@@ -114,7 +114,7 @@ impl TwinDeskApp {
                     match result {
                         Ok(_) => {
                             self.unlock_msg = Some((true, tr("ui.unlock.pin_sent").to_string()));
-                            self.data.push_activity("phone", "Typed the phone PIN from TwinDesk");
+                            self.data.push_activity_key("phone", "ui.act.pin_typed", &[]);
                             self.save();
                             self.unlock_pin.clear();
                         }

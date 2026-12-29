@@ -29,7 +29,7 @@ impl TwinDeskApp {
                     if theme::toggle(ui, &p, &mut share, true) {
                         self.data.settings.screen_share = share;
                         self.screen_share.store(share, Ordering::Relaxed);
-                        self.data.push_activity("screen", if share { "Screen sharing on (preview ~1 fps over TLS)" } else { "Screen sharing off" });
+                        self.data.push_activity_key("screen", if share { "ui.act.screen_on" } else { "ui.act.screen_off" }, &[]);
                         self.save();
                     }
                     ui.label(RichText::new(tr("ui.screen.share")).size(12.5).color(p.muted));
@@ -40,7 +40,7 @@ impl TwinDeskApp {
                 if theme::toggle(ui, &p, &mut h264, true) {
                     self.data.settings.screen_h264 = h264;
                     self.screen_h264.store(h264, Ordering::Relaxed);
-                    self.data.push_activity("screen", if h264 { "Screen sharing switched to H.264 stream (OpenH264, up to 10 fps)" } else { "Screen sharing switched to PNG preview (~1 fps)" });
+                    self.data.push_activity_key("screen", if h264 { "ui.act.screen_h264_on" } else { "ui.act.screen_h264_off" }, &[]);
                     self.save();
                 }
                 ui.label(RichText::new(tr("ui.screen.h264_hint")).size(12.5).color(p.text));
@@ -110,7 +110,7 @@ impl TwinDeskApp {
                 if theme::toggle(ui, &p, &mut allow, true) {
                     self.data.settings.allow_remote_control = allow;
                     self.net.set_allow_remote_control(allow);
-                    self.data.push_activity("screen", if allow { "Remote control allowed" } else { "Remote control turned off" });
+                    self.data.push_activity_key("screen", if allow { "ui.act.rc_allowed" } else { "ui.act.rc_off" }, &[]);
                     self.save();
                 }
                 ui.add(egui::Label::new(RichText::new(tr("ui.screen.allow_control")).size(12.5).color(p.text)).wrap());

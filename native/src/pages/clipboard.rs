@@ -32,7 +32,7 @@ impl TwinDeskApp {
                     let mut on = self.data.settings.clipboard_sync;
                     if theme::toggle(ui, &p, &mut on, true) {
                         self.data.settings.clipboard_sync = on;
-                        self.data.push_activity("clipboard", if on { "Clipboard sync on" } else { "Clipboard sync off" });
+                        self.data.push_activity_key("clipboard", if on { "ui.act.clip_sync_on" } else { "ui.act.clip_sync_off" }, &[]);
                         self.save();
                     }
                 });
@@ -233,7 +233,7 @@ impl TwinDeskApp {
                                 let (w, h) = rgba.dimensions();
                                 match self.clip.set_image(w as usize, h as usize, rgba.as_raw()) {
                                     Ok(_) => {
-                                        self.data.push_activity("clipboard", format!("Image {w}×{h} copied from history"));
+                                        self.data.push_activity_key("clipboard", "ui.act.image_from_history", &[&w.to_string(), &h.to_string()]);
                                         self.save();
                                         self.toast(tr("ui.toast.image_copied").to_string());
                                     }

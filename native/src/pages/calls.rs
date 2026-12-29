@@ -188,7 +188,7 @@ impl TwinDeskApp {
                     match adb::shell(pb, serial, &dial_command(&number)) {
                         Ok(_) => {
                             self.calls_msg = Some((true, tr("ui.calls.dialed").to_string()));
-                            self.data.push_activity("phone", format!("Opened the phone's dialer for {number}"));
+                            self.data.push_activity_key("phone", "ui.act.dialer_open", &[&number]);
                             self.save();
                         }
                         Err(e) => self.calls_msg = Some((false, e)),

@@ -88,13 +88,13 @@ impl TwinDeskApp {
             }
             if let Some(pkg) = launch {
                 match adb::launch_app(pb, serial, &pkg) {
-                    Ok(_) => { self.papps_msg = Some((true, tr("ui.papps.launched").replace("{}", &pkg))); self.data.push_activity("phone", format!("Launched {pkg} on the phone")); self.save(); }
+                    Ok(_) => { self.papps_msg = Some((true, tr("ui.papps.launched").replace("{}", &pkg))); self.data.push_activity_key("phone", "ui.act.launched_phone", &[&pkg]); self.save(); }
                     Err(e) => self.papps_msg = Some((false, e)),
                 }
             }
             if let Some(pkg) = stop {
                 match adb::force_stop(pb, serial, &pkg) {
-                    Ok(_) => { self.papps_msg = Some((true, tr("ui.papps.stopped").replace("{}", &pkg))); self.data.push_activity("phone", format!("Force-stopped {pkg} on the phone")); self.save(); }
+                    Ok(_) => { self.papps_msg = Some((true, tr("ui.papps.stopped").replace("{}", &pkg))); self.data.push_activity_key("phone", "ui.act.forcestopped_phone", &[&pkg]); self.save(); }
                     Err(e) => self.papps_msg = Some((false, e)),
                 }
             }
@@ -104,7 +104,7 @@ impl TwinDeskApp {
                     Ok(_) => {
                         self.papps_list.retain(|x| x != &pkg);
                         self.papps_msg = Some((true, tr("ui.papps.uninstalled").replace("{}", &pkg)));
-                        self.data.push_activity("phone", format!("Uninstalled {pkg} from the phone"));
+                        self.data.push_activity_key("phone", "ui.act.uninstalled_phone", &[&pkg]);
                         self.save();
                     }
                     Err(e) => self.papps_msg = Some((false, e)),
@@ -114,7 +114,7 @@ impl TwinDeskApp {
                 match crate::services::scrcpy::launch(serial) {
                     Ok(exe) => {
                         self.papps_msg = Some((true, tr("ui.st.scrcpy_window").replacen("{}", &exe.display().to_string(), 1)));
-                        self.data.push_activity("phone", format!("Launched scrcpy window for {serial}"));
+                        self.data.push_activity_key("phone", "ui.act.scrcpy_window", &[serial.as_str()]);
                         self.save();
                     }
                     Err(_) => self.papps_msg = Some((false, tr("ui.papps.scrcpy_missing").to_string())),

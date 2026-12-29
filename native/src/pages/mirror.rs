@@ -65,7 +65,7 @@ impl TwinDeskApp {
                 let mut audio = self.data.settings.mirror_audio;
                 if theme::toggle(ui, &p, &mut audio, true) {
                     self.data.settings.mirror_audio = audio;
-                    self.data.push_activity("phone", if audio { "Phone audio on this computer enabled" } else { "Phone audio on this computer disabled" });
+                    self.data.push_activity_key("phone", if audio { "ui.act.phone_audio_on" } else { "ui.act.phone_audio_off" }, &[]);
                     self.save();
                 }
                 ui.label(RichText::new(tr("ui.mirror.audio_toggle")).size(12.5).color(p.text)).on_hover_text(tr("ui.mirror.audio_hint"));
@@ -80,7 +80,7 @@ impl TwinDeskApp {
                 let mut h265 = self.data.settings.mirror_h265;
                 if theme::toggle(ui, &p, &mut h265, true) {
                     self.data.settings.mirror_h265 = h265;
-                    self.data.push_activity("phone", if h265 { "H.265 (HEVC) mirroring enabled" } else { "H.265 (HEVC) mirroring disabled" });
+                    self.data.push_activity_key("phone", if h265 { "ui.act.h265_on" } else { "ui.act.h265_off" }, &[]);
                     self.save();
                 }
                 ui.label(RichText::new(tr("ui.mirror.h265_toggle")).size(12.5).color(p.text)).on_hover_text(tr("ui.mirror.h265_hint"));
@@ -242,8 +242,8 @@ impl TwinDeskApp {
                             VideoSource::VirtualDisplay(..) => tr("ui.mirror.vdisplay_btn"),
                         };
                         self.scrcpy_msg = Some((true, format!("{label}: {} · {}{audio_note}", sess.device_name, sess.codec)));
-                        let src_name = match source { VideoSource::Display => "screen", VideoSource::Camera => "camera", VideoSource::VirtualDisplay(..) => "virtual display" };
-                        self.data.push_activity("phone", format!("scrcpy {codec} stream started for {serial} ({}, {src_name})", sess.device_name));
+                        let src_name = match source { VideoSource::Display => tr("ui.act.src_screen"), VideoSource::Camera => tr("ui.act.src_camera"), VideoSource::VirtualDisplay(..) => tr("ui.act.src_vdisplay") };
+                        self.data.push_activity_key("phone", "ui.act.scrcpy_started", &[codec, serial.as_str(), sess.device_name.as_str(), src_name]);
                         self.scrcpy = Some(sess);
                         self.save();
                     }
@@ -266,7 +266,7 @@ impl TwinDeskApp {
                     self.scrcpy_msg = Some((false, tr("ui.mirror.app_need").to_string()));
                 } else if sess.start_app(&app) {
                     self.scrcpy_msg = Some((true, tr("ui.mirror.app_sent").replacen("{}", &app, 1)));
-                    self.data.push_activity("phone", format!("Asked the phone to open {app} (scrcpy)"));
+                    self.data.push_activity_key("phone", "ui.act.scrcpy_app", &[&app]);
                     self.save();
                 } else {
                     self.scrcpy_msg = Some((false, tr("ui.mirror.app_need").to_string()));
@@ -281,7 +281,7 @@ impl TwinDeskApp {
                 let screen = adb::shell(pb, serial, "wm size").ok().and_then(|t| crate::services::phone_stream::parse_wm_size(&t)).unwrap_or((1080, 2400));
                 self.phone_stream = Some(crate::services::phone_stream::start(pb.clone(), serial.clone(), screen, 4_000_000, self.events_tx.clone(), ui.ctx().clone()));
                 self.phone_stream_msg = Some((true, tr("ui.mirror.h264_start").to_string()));
-                self.data.push_activity("phone", format!("In-app H.264 phone stream started for {serial}"));
+                self.data.push_activity_key("phone", "ui.act.h264_started", &[serial.as_str()]);
                 self.save();
             }
         }
@@ -295,7 +295,7 @@ impl TwinDeskApp {
             if let Some(serial) = &selected {
                 self.phone_live.store(true, Ordering::Relaxed);
                 *self.phone_live_serial.lock().unwrap() = Some(serial.clone());
-                self.data.push_activity("phone", format!("Mirroring preview started for {serial}"));
+                self.data.push_activity_key("phone", "ui.act.preview_started", &[serial.as_str()]);
                 self.save();
             }
         }
@@ -306,7 +306,7 @@ impl TwinDeskApp {
         if let (Some(pb), Some(serial)) = (&path, &selected) {
             if open_scrcpy {
                 match crate::services::scrcpy::launch(serial) {
-                    Ok(exe) => { self.data.push_activity("phone", format!("Launched scrcpy window for {serial}")); self.save(); self.toast(format!("scrcpy started: {}", exe.display())); }
+                    Ok(exe) => { self.data.push_activity_key("phone", "ui.act.scrcpy_window", &[serial.as_str()]); self.save(); self.toast(format!("scrcpy started: {}", exe.display())); }
                     Err(_) => self.toast(tr("ui.mirror.no_scrcpy")),
                 }
             }

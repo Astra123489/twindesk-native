@@ -123,7 +123,7 @@ impl TwinDeskApp {
         }
         if let Some(path) = launch {
             match platform::open_external(&path) {
-                Ok(_) => self.data.push_activity("general", format!("Launched app {}", path.rsplit('\\').next().unwrap_or(&path))),
+                Ok(_) => self.data.push_activity_key("general", "ui.act.app_launched", &[path.rsplit('\\').next().unwrap_or(&path)]),
                 Err(e) => self.toast(format!("Could not launch the app: {e}")),
             }
         }

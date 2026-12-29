@@ -185,7 +185,7 @@ impl TwinDeskApp {
         }
         if clear_chat {
             self.data.drop_messages.clear();
-            self.data.push_activity("drop", "Drop conversation cleared locally");
+            self.data.push_activity_key("drop", "ui.act.drop_cleared_local", &[]);
             self.save();
             self.toast(tr("ui.toast.drop_cleared").to_string());
         }

@@ -41,7 +41,7 @@ impl TwinDeskApp {
                     if theme::toggle(ui, &p, &mut on, true) {
                         self.data.settings.web_enabled = on;
                         if let Some(w) = &self.web { w.set_enabled(on); }
-                        self.data.push_activity("web", if on { "TwinDesk Web on" } else { "TwinDesk Web off" });
+                        self.data.push_activity_key("web", if on { "ui.act.web_on" } else { "ui.act.web_off" }, &[]);
                         self.save();
                     }
                     ui.label(RichText::new(tr("ui.web.web_access")).size(12.5).color(p.text));
@@ -195,7 +195,7 @@ impl TwinDeskApp {
             self.data.settings.web_clients.push(WebClient { name: name.clone(), token, created_at: now_ms(), read_only: false });
             self.web_client_name.clear();
             self.sync_web_tokens();
-            self.data.push_activity("web", format!("Web browser token added: {name}"));
+            self.data.push_activity_key("web", "ui.act.web_token_added", &[&name]);
             self.save();
             self.toast(tr("ui.toast.web_browser_added").replacen("{}", &name, 1));
         }
@@ -203,7 +203,7 @@ impl TwinDeskApp {
             let n = self.data.settings.web_clients.len();
             self.data.settings.web_clients.clear();
             self.sync_web_tokens();
-            self.data.push_activity("web", format!("Revoked all {n} named Web browser token(s)"));
+            self.data.push_activity_key("web", "ui.act.web_tokens_revoked", &[&n.to_string()]);
             self.save();
             self.toast(tr("ui.toast.web_tokens_revoked").replacen("{}", &n.to_string(), 1));
         }
@@ -211,7 +211,7 @@ impl TwinDeskApp {
             if i < self.data.settings.web_clients.len() {
                 let c = self.data.settings.web_clients.remove(i);
                 self.sync_web_tokens();
-                self.data.push_activity("web", format!("Web browser token revoked: {}", c.name));
+                self.data.push_activity_key("web", "ui.act.web_token_revoked", &[&c.name]);
                 self.save();
                 self.toast(tr("ui.toast.web_client_revoked").replacen("{}", &c.name, 1));
             }
@@ -219,9 +219,11 @@ impl TwinDeskApp {
         if let Some(i) = toggle_readonly {
             if let Some(c) = self.data.settings.web_clients.get_mut(i) {
                 c.read_only = !c.read_only;
-                let msg = if c.read_only { format!("'{}' is now read-only", c.name) } else { format!("'{}' can write again", c.name) };
+                let key = if c.read_only { "ui.act.web_ro" } else { "ui.act.web_rw" };
+                let cname = c.name.clone();
+                let msg = tr(key).replacen("{}", &cname, 1);
                 self.sync_web_tokens();
-                self.data.push_activity("web", msg.clone());
+                self.data.push_activity_key("web", key, &[&cname]);
                 self.save();
                 self.toast(msg);
             }
@@ -243,7 +245,7 @@ impl TwinDeskApp {
             let token = format!("{}{}", crate::net::random_pairing_code(), crate::net::random_pairing_code());
             self.data.settings.web_token = token.clone();
             if let Some(w) = &self.web { w.set_token(&token); }
-            self.data.push_activity("web", "Web access token regenerated");
+            self.data.push_activity_key("web", "ui.act.web_token_regen", &[]);
             self.save();
             self.toast(tr("ui.toast.web_token_new").to_string());
         }

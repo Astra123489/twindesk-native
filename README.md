@@ -6,7 +6,7 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 |---|---|
 | `upstream/` | Clone of [InukaAsith/TwinDesk](https://github.com/InukaAsith/TwinDesk) (Windows package 3.6.3, GPL-3.0) — the reference source |
 | `TwinDesk-Vault/` | **Open this folder in Obsidian.** Complete feature vault: 46 page notes, 3,319 extracted UI strings, 16 feature deep-dives, architecture, parity matrix, roadmap, benchmarks, canvas, and `Progress.md` |
-| `native/` | Rust + `egui` single-process rewrite (`twindesk-native.exe`, 16.9 MB) |
+| `native/` | Rust + `egui` single-process rewrite (`twindesk-native.exe`, 17.0 MB) |
 | `reports/` | Measured RAM baselines, native benchmark, parity report |
 | `screenshots/` | Screenshots of all 13 native pages (1200×800) |
 | `tools/` | Reproducible scripts: inventory extraction, vault build, catalog sync, progress refresh; `remaining.json` is the honest punch list of everything still missing |
@@ -28,11 +28,11 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 | Working set, idle | 895.6 MB | **74.4 MB** | **−91.7% · 12.0× smaller** |
 | Private bytes, idle | 452.3 MB | **84.2 MB** | **−81.4% · 5.4× smaller** |
 | Processes | 8 | **1** | 8 → 1 |
-| Executable | 245.8 MB (+47 MB app) | **16.9 MB** | ~26× smaller |
+| Executable | 245.8 MB (+47 MB app) | **17.0 MB** | ~26× smaller |
 
 PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `reports/native_benchmark.md` and `TwinDesk-Vault/05 Benchmarks/RAM Reduction Estimate.md`.
 
-## What the native app does today (v0.100.5)
+## What the native app does today (v0.101.0)
 
 **Working / partial (44 feature areas of 46 catalogued pages — every catalogued page now has a native page):**
 - **Home** — dashboard with a customizable card deck (reorder / hide / show, Ctrl+E), quick actions, paired/nearby peers, live memory comparison
@@ -75,9 +75,9 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 - **Roadmap** — honest migration progress, same score as `Progress.md`: (shipped points + closed points) ÷ (shipped points + all points), read from `tools/remaining.json`, with the open punch list (area, title, effort 1–5, blocker) right under the headline; page labels in all 18 languages (phase status notes stay English)
 - **About** — licence, credits, live RAM comparison; page labels in all 18 languages (the GPL notice itself stays English)
 
-**Not yet ported — the punch list (17 open items, 17 closed; tracked in `tools/remaining.json`, shown on the Roadmap page and in `Progress.md`):** Android companion app and in-app SMS sending without the phone's app; ANCS over Bluetooth, iMessage, iOS app/signing and AirPlay; Bluetooth calling (HFP); a true driver-based live mount of phone storage; phone camera as a PC webcam (virtual-camera driver); H.265 for the PC-to-PC stream (needs an HEVC encoder) and DXGI/WGC capture with hardware encode; remote login/UAC screens (full KVM); the remaining activity-log lines emitted from the pages (23 of ~115 page call sites done) and the developer roadmap notes (English only); and the live checks that need a connected tablet (remaining ADB surface, scrcpy start-app, mount auto-sync). 14 of the 17 carry a blocker (hardware, driver, system service, another app or an encoder). Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
+**Not yet ported — the punch list (15 open items, 20 closed; tracked in `tools/remaining.json`, shown on the Roadmap page and in `Progress.md`):** Android companion app and in-app SMS sending without the phone's app; ANCS over Bluetooth, iMessage, iOS app/signing and AirPlay; Bluetooth calling (HFP); a true driver-based live mount of phone storage; phone camera as a PC webcam (virtual-camera driver); H.265 for the PC-to-PC stream (needs an HEVC encoder) and DXGI/WGC capture with hardware encode; remote login/UAC screens (full KVM); the developer roadmap notes (English only); and the live checks that need a connected tablet (remaining ADB surface, scrcpy start-app, mount auto-sync). 14 of the 15 carry a blocker (hardware, driver, system service, another app or an encoder). Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
 
-> **Honest status:** every one of the 46 catalogued pages has a native page (5 working, 41 partial, 0 planned) and the vault captures 100% of the upstream feature surface, but the native binary is **not a complete 1:1 replacement yet**. Progress is measured against an effort-weighted punch list (`tools/remaining.json`): **83% = (300 shipped + 32 closed) ÷ (300 shipped + 99 total) across 34 items — 17 items closed, 17 still open (67 effort points)**. The bar only reaches 100% when every item is closed and verified; only 3 of the open items are unblocked work (activity-log lines in core and pages, DXGI capture), 14 need hardware, a driver, a system service, another app or an encoder (flagged as `blocker` on the Roadmap page). Phase 3 (desktop feature parity) is complete.
+> **Honest status:** every one of the 46 catalogued pages has a native page (5 working, 41 partial, 0 planned) and the vault captures 100% of the upstream feature surface, but the native binary is **not a complete 1:1 replacement yet**. Progress is measured against an effort-weighted punch list (`tools/remaining.json`): **86% = (300 shipped + 42 closed) ÷ (300 shipped + 99 total) across 35 items — 20 items closed, 15 still open (57 effort points)**. The bar only reaches 100% when every item is closed and verified; only 1 of the open items is unblocked work (DXGI capture), 14 need hardware, a driver, a system service, another app or an encoder (flagged as `blocker` on the Roadmap page). Phases 2 and 3 are complete, and every in-app string, toast and activity line now follows the language picker.
 
 ## Native protocol (prototype)
 

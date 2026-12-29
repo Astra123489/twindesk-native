@@ -205,7 +205,7 @@ impl TwinDeskApp {
         if send_clip {
             if let Some(item) = self.data.clipboard.first().cloned() {
                 if self.net.send_clip(&item.text) {
-                    self.data.push_activity("clipboard", "Sent latest clipboard item");
+                    self.data.push_activity_key("clipboard", "ui.act.latest_clip_sent", &[]);
                     self.save();
                     self.toast(tr("ui.toast.latest_clip_sent").to_string());
                 }
@@ -218,7 +218,7 @@ impl TwinDeskApp {
         }
         if let Some(id) = forget {
             self.data.peers = self.net.forget(&id);
-            self.data.push_activity("connection", "Forgot a paired computer");
+            self.data.push_activity_key("connection", "ui.act.forgot_peer", &[]);
             self.save();
         }
     }

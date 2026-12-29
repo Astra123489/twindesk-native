@@ -92,7 +92,7 @@ impl TwinDeskApp {
             match platform::run_power_action("lock") {
                 Ok(_) => {
                     self.kvm_msg = Some((true, tr("ui.mm.lock").to_string()));
-                    self.data.push_activity("security", "Locked this computer");
+                    self.data.push_activity_key("security", "ui.act.pc_locked", &[]);
                     self.save();
                 }
                 Err(e) => self.kvm_msg = Some((false, e)),
@@ -102,7 +102,7 @@ impl TwinDeskApp {
             match platform::relaunch_elevated() {
                 Ok(_) => {
                     self.kvm_msg = Some((true, tr("ui.kvm.elevated_ok").to_string()));
-                    self.data.push_activity("security", "Started an elevated TwinDesk Native");
+                    self.data.push_activity_key("security", "ui.act.elevated_started", &[]);
                     self.save();
                 }
                 Err(_) => self.kvm_msg = Some((false, tr("ui.kvm.elevate_fail").to_string())),

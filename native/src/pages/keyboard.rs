@@ -137,7 +137,7 @@ impl TwinDeskApp {
         if let Some(spec) = send_key {
             if let Some(t) = self.route_peer("input") {
                 if self.net.send_remote_input_to(&t.id, "key", 0.0, 0.0, &spec) {
-                    self.data.push_activity("screen", format!("Key {spec} sent to {}", t.name));
+                    self.data.push_activity_key("screen", "ui.act.key_sent", &[&spec, &t.name]);
                     if self.kb_mods != 0 {
                         self.kb_mods = 0;
                     }
@@ -151,7 +151,7 @@ impl TwinDeskApp {
             let text = std::mem::take(&mut self.kb_text);
             if let Some(t) = self.route_peer("input") {
                 if self.net.send_remote_input_to(&t.id, "text", 0.0, 0.0, &text) {
-                    self.data.push_activity("screen", format!("Typed text sent to {}", t.name));
+                    self.data.push_activity_key("screen", "ui.act.text_sent", &[&t.name]);
                     self.save();
                 }
             } else {

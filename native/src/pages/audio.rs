@@ -149,7 +149,7 @@ impl TwinDeskApp {
             }
         });
         if share_changed || recv_changed {
-            self.data.push_activity("general", if share_changed { if self.data.settings.audio_share { "Sound sharing enabled" } else { "Sound sharing disabled" } } else if self.data.settings.audio_receive { "Receiving shared sound enabled" } else { "Receiving shared sound disabled" });
+            self.data.push_activity_key("general", if share_changed { if self.data.settings.audio_share { "ui.act.sound_share_on" } else { "ui.act.sound_share_off" } } else if self.data.settings.audio_receive { "ui.act.sound_recv_on" } else { "ui.act.sound_recv_off" }, &[]);
             self.save();
         }
         ui.add_space(12.0);
@@ -170,7 +170,7 @@ impl TwinDeskApp {
             match play_test_tone() {
                 Ok(_) => {
                     self.audio_msg = Some((true, tr("ui.audio.testing").to_string()));
-                    self.data.push_activity("general", "Played a test tone on this computer");
+                    self.data.push_activity_key("general", "ui.act.test_tone", &[]);
                 }
                 Err(_) => self.audio_msg = Some((false, tr("ui.audio.test_fail").to_string())),
             }

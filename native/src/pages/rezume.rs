@@ -51,7 +51,7 @@ impl TwinDeskApp {
                     if theme::toggle(ui, &p, &mut on, true) {
                         self.data.settings.rezume_enabled = on;
                         self.net.set_rezume_enabled(on);
-                        self.data.push_activity("rezume", if on { "ReZume on" } else { "ReZume off" });
+                        self.data.push_activity_key("rezume", if on { "ui.act.rezume_on" } else { "ui.act.rezume_off" }, &[]);
                         self.save();
                     }
                     ui.label(RichText::new(tr("ui.rezume.title")).size(12.5).color(p.text));
@@ -176,7 +176,7 @@ impl TwinDeskApp {
         if share {
             if let Some(a) = &active {
                 if self.net.send_rezume(&kind, &value, &label) {
-                    self.data.push_activity("rezume", format!("ReZume offer sent to {}: {label}", a.name));
+                    self.data.push_activity_key("rezume", "ui.act.rezume_sent", &[&a.name, &label]);
                     self.save();
                     self.toast(tr("ui.toast.rez_offer_sent").replacen("{}", &a.name, 1));
                 } else {
@@ -188,7 +188,7 @@ impl TwinDeskApp {
             if let Some(o) = &offer {
                 match platform::open_external(&o.value) {
                     Ok(_) => {
-                        self.data.push_activity("rezume", format!("Opened ReZume offer: {}", o.title));
+                        self.data.push_activity_key("rezume", "ui.act.rezume_opened", &[&o.title]);
                         self.save();
                     }
                     Err(e) => self.toast(e),

@@ -113,7 +113,7 @@ impl TwinDeskApp {
         if let Some(on) = toggle_allowed {
             self.data.settings.allow_mesh_manager = on;
             self.net.set_allow_mesh_manager(on);
-            self.data.push_activity("multi", if on { "Mesh manager actions allowed on this computer" } else { "Mesh manager actions turned off on this computer" });
+            self.data.push_activity_key("multi", if on { "ui.act.mm_allowed" } else { "ui.act.mm_off" }, &[]);
             self.save();
             self.toast(if on { "This computer now allows mesh manager actions" } else { "Mesh manager actions turned off" });
         }
@@ -133,7 +133,7 @@ impl TwinDeskApp {
                     self.mesh_power_pending = Some(id);
                     let msg = tr("ui.mm.sent").replacen("{}", &label, 1).replacen("{}", &peer_name, 1);
                     self.mesh_power_msg = Some((true, msg.clone()));
-                    self.data.push_activity("multi", format!("Asked {peer_name} to {action} (mesh manager)"));
+                    self.data.push_activity_key("multi", "ui.act.mm_asked", &[&peer_name, &action]);
                     self.save();
                     self.toast(msg);
                 }

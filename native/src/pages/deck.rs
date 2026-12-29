@@ -79,7 +79,7 @@ impl TwinDeskApp {
                 if theme::toggle(ui, &p, &mut on, true) {
                     self.data.settings.screen_share = on;
                     self.screen_share.store(on, std::sync::atomic::Ordering::Relaxed);
-                    self.data.push_activity("screen", if on { "Screen sharing on (from Deck)" } else { "Screen sharing off (from Deck)" });
+                    self.data.push_activity_key("screen", if on { "ui.act.screen_on_deck" } else { "ui.act.screen_off_deck" }, &[]);
                     self.save();
                 }
                 ui.label(RichText::new(if self.data.settings.screen_share { tr("ui.deck.sharing") } else { tr("ui.deck.off") }).size(12.0).color(if self.data.settings.screen_share { p.good } else { p.muted }));
@@ -96,7 +96,7 @@ impl TwinDeskApp {
                 if theme::toggle(ui, &p, &mut on, true) {
                     self.data.settings.allow_remote_control = on;
                     self.net.set_allow_remote_control(on);
-                    self.data.push_activity("screen", if on { "Remote control allowed (from Deck)" } else { "Remote control turned off (from Deck)" });
+                    self.data.push_activity_key("screen", if on { "ui.act.rc_allowed_deck" } else { "ui.act.rc_off_deck" }, &[]);
                     self.save();
                 }
                 ui.label(RichText::new(if self.data.settings.allow_remote_control { tr("ui.deck.control_allowed") } else { tr("ui.deck.off") }).size(12.0).color(if self.data.settings.allow_remote_control { p.warn } else { p.muted }));
@@ -111,7 +111,7 @@ impl TwinDeskApp {
                 if theme::toggle(ui, &p, &mut on, true) {
                     self.data.settings.web_enabled = on;
                     if let Some(w) = &self.web { w.set_enabled(on); }
-                    self.data.push_activity("web", if on { "TwinDesk Web on (from Deck)" } else { "TwinDesk Web off (from Deck)" });
+                    self.data.push_activity_key("web", if on { "ui.act.web_on_deck" } else { "ui.act.web_off_deck" }, &[]);
                     self.save();
                 }
                 ui.label(RichText::new(if self.data.settings.web_enabled { tr("ui.deck.web_on") } else { tr("ui.deck.web_off") }).size(12.0).color(if self.data.settings.web_enabled { p.good } else { p.muted }));
@@ -147,7 +147,7 @@ impl TwinDeskApp {
                 self.data.drop_messages.push(DropMessage { id: new_id("d"), text: text.clone(), ts: now_ms(), outgoing: true, peer: peer.clone() });
                 self.data.drop_messages.truncate(200);
                 self.deck_drop.clear();
-                self.data.push_activity("drop", format!("Drop sent from Deck to {peer}"));
+                self.data.push_activity_key("drop", "ui.act.drop_deck", &[&peer]);
                 self.save();
                 self.toast(tr("ui.toast.drop_sent").to_string());
             } else {
@@ -162,7 +162,7 @@ impl TwinDeskApp {
                 if self.data.settings.clipboard_sync && self.connected() {
                     self.net.send_clip(&trimmed);
                 }
-                self.data.push_activity("clipboard", "Clipboard text sent from Deck");
+                self.data.push_activity_key("clipboard", "ui.act.clip_deck", &[]);
                 self.save();
                 self.toast(tr("ui.toast.copied_synced").to_string());
             }

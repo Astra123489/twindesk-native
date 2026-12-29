@@ -95,7 +95,7 @@ impl TwinDeskApp {
                     let mut los = self.data.settings.lock_on_start;
                     if theme::toggle(ui, &p, &mut los, true) {
                         self.data.settings.lock_on_start = los;
-                        self.data.push_activity("security", if los { "Lock on start on" } else { "Lock on start off" });
+                        self.data.push_activity_key("security", if los { "ui.act.lock_start_on" } else { "ui.act.lock_start_off" }, &[]);
                         self.save();
                     }
                     ui.label(RichText::new(tr("ui.settings.lock_start")).size(12.5).color(p.text));
@@ -128,7 +128,7 @@ impl TwinDeskApp {
                 match crate::services::applock::set_pin(&new) {
                     Ok(hash) => {
                         self.data.settings.lock_pin_hash = hash;
-                        self.data.push_activity("security", if change_pin { "App lock PIN changed" } else { "App lock PIN set" });
+                        self.data.push_activity_key("security", if change_pin { "ui.act.pin_changed" } else { "ui.act.pin_set" }, &[]);
                         self.save();
                     }
                     Err(e) => result = Err(e),
@@ -154,7 +154,7 @@ impl TwinDeskApp {
                 self.lock_cur.clear();
                 self.lock_new.clear();
                 self.lock_new2.clear();
-                self.data.push_activity("security", "App lock PIN removed");
+                self.data.push_activity_key("security", "ui.act.pin_removed", &[]);
                 self.save();
                 self.lock_msg = Some((true, crate::services::i18n_ui::tr(&ui_lang, "ui.st.pin_removed").to_string()));
                 self.toast(crate::services::i18n_ui::tr(&ui_lang, "ui.st.t.pin_removed").to_string());
@@ -619,8 +619,9 @@ impl TwinDeskApp {
                     let exe = std::env::current_exe().unwrap_or_else(|_| std::path::PathBuf::from("twindesk-native.exe"));
                     match crate::services::shell_integration::set_explorer_menu(&exe, !on) {
                         Ok(_) => {
-                            let msg = if on { tr("ui.toast.s_menu_removed") } else { tr("ui.toast.s_menu_installed") };
-                            self.data.push_activity("general", msg);
+                            let key = if on { "ui.toast.s_menu_removed" } else { "ui.toast.s_menu_installed" };
+                            let msg = tr(key);
+                            self.data.push_activity_key("general", key, &[]);
                             self.save();
                             self.toast(msg.to_string());
                         }
@@ -629,14 +630,14 @@ impl TwinDeskApp {
                 }
                 "activity" => { self.data.activity.clear(); self.save(); self.toast(tr("ui.toast.s_cleared_activity").to_string()); }
                 "transfers" => { self.data.transfers.clear(); self.save(); self.toast(tr("ui.toast.s_cleared_transfers").to_string()); }
-                "drop" => { self.data.drop_messages.clear(); self.data.push_activity("drop", "Drop conversation cleared (Settings)"); self.save(); self.toast(tr("ui.toast.drop_cleared").to_string()); }
+                "drop" => { self.data.drop_messages.clear(); self.data.push_activity_key("drop", "ui.act.drop_cleared_settings", &[]); self.save(); self.toast(tr("ui.toast.drop_cleared").to_string()); }
                 "notifications" => { self.data.notifications.clear(); self.save(); self.toast(tr("ui.toast.s_cleared_notifs").to_string()); }
-                "clipboard" => { self.data.clipboard.clear(); self.data.push_activity("clipboard", "Clipboard history cleared (Settings)"); self.save(); self.toast(tr("ui.toast.history_cleared").to_string()); }
+                "clipboard" => { self.data.clipboard.clear(); self.data.push_activity_key("clipboard", "ui.act.clip_cleared_settings", &[]); self.save(); self.toast(tr("ui.toast.history_cleared").to_string()); }
                 "home" => { self.data.settings.home_cards = crate::model::default_home_cards(); self.data.settings.home_hidden.clear(); self.save(); self.toast(tr("ui.toast.s_home_reset").to_string()); }
                 "routes" => {
                     self.data.settings.route_files.clear(); self.data.settings.route_terminal.clear();
                     self.data.settings.route_input.clear(); self.data.settings.route_drive.clear();
-                    self.data.push_activity("multi", "Routing overrides reset");
+                    self.data.push_activity_key("multi", "ui.act.routes_reset", &[]);
                     self.save();
                     self.toast(tr("ui.toast.s_routing_reset").to_string());
                 }
