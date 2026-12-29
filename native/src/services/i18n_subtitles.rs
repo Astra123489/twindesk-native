@@ -32,6 +32,7 @@ const EN: &[(&str, &str)] = table![
     ("sub.keyboard", "Send keys, combos and typed text to the routed input computer — a virtual keyboard for touchscreens."),
     ("sub.activity", "Clipboard, notifications, files and calls, newest first."),
     ("sub.overview", "Your computer, the connected computers and the latest events on one screen."),
+    ("sub.pfiles", "Browse the phone’s storage and copy files both ways. No wireless debugging needed."),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -60,6 +61,7 @@ const DE: &[(&str, &str)] = table![
     ("sub.keyboard", "Tasten, Kombinationen und Text an den gerouteten Eingabe-Computer senden — eine virtuelle Tastatur für Touchscreens."),
     ("sub.activity", "Zwischenablage, Benachrichtigungen, Dateien und Anrufe, neueste zuerst."),
     ("sub.overview", "Dein Computer, die verbundenen Computer und die neuesten Ereignisse auf einem Bildschirm."),
+    ("sub.pfiles", "Telefonspeicher durchsuchen und Dateien in beide Richtungen kopieren. Kein kabelloses Debugging nötig."),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -88,6 +90,7 @@ const ES: &[(&str, &str)] = table![
     ("sub.keyboard", "Envía teclas, combinaciones y texto al equipo de entrada enrutado: un teclado virtual para pantallas táctiles."),
     ("sub.activity", "Portapapeles, notificaciones, archivos y llamadas, lo más reciente primero."),
     ("sub.overview", "Tu ordenador, los ordenadores conectados y los últimos eventos en una sola pantalla."),
+    ("sub.pfiles", "Explora el almacenamiento del teléfono y copia archivos en ambos sentidos. No hace falta depuración inalámbrica."),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -116,6 +119,7 @@ const FR: &[(&str, &str)] = table![
     ("sub.keyboard", "Envoyez touches, combinaisons et texte à l'ordinateur d'entrée routé — un clavier virtuel pour écrans tactiles."),
     ("sub.activity", "Presse-papiers, notifications, fichiers et appels, les plus récents d'abord."),
     ("sub.overview", "Votre ordinateur, les ordinateurs connectés et les derniers événements sur un seul écran."),
+    ("sub.pfiles", "Parcourez le stockage du téléphone et copiez des fichiers dans les deux sens. Aucun débogage sans fil nécessaire."),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -144,6 +148,7 @@ const IT: &[(&str, &str)] = table![
     ("sub.keyboard", "Invia tasti, combinazioni e testo al computer di input instradato — una tastiera virtuale per touchscreen."),
     ("sub.activity", "Appunti, notifiche, file e chiamate, i più recenti per primi."),
     ("sub.overview", "Il tuo computer, i computer connessi e gli ultimi eventi in un'unica schermata."),
+    ("sub.pfiles", "Sfoglia la memoria del telefono e copia file in entrambe le direzioni. Non serve il debug wireless."),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -172,6 +177,7 @@ const PT: &[(&str, &str)] = table![
     ("sub.keyboard", "Envie teclas, combinações e texto ao computador de entrada roteado — um teclado virtual para telas sensíveis ao toque."),
     ("sub.activity", "Área de transferência, notificações, ficheiros e chamadas, mais recentes primeiro."),
     ("sub.overview", "O seu computador, os computadores ligados e os eventos mais recentes num só ecrã."),
+    ("sub.pfiles", "Explore o armazenamento do telemóvel e copie ficheiros nos dois sentidos. Não é preciso depuração sem fios."),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -200,6 +206,7 @@ const NL: &[(&str, &str)] = table![
     ("sub.keyboard", "Stuur toetsen, combinaties en tekst naar de gerouteerde invoercomputer — een virtueel toetsenbord voor touchscreens."),
     ("sub.activity", "Klembord, meldingen, bestanden en oproepen, nieuwste eerst."),
     ("sub.overview", "Je computer, de verbonden computers en de nieuwste gebeurtenissen op één scherm."),
+    ("sub.pfiles", "Blader door de opslag van de telefoon en kopieer bestanden beide kanten op. Geen draadloos debuggen nodig."),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -228,6 +235,7 @@ const RU: &[(&str, &str)] = table![
     ("sub.keyboard", "Отправляйте клавиши, комбинации и текст на выбранный компьютер ввода — виртуальная клавиатура для сенсорных экранов."),
     ("sub.activity", "Буфер обмена, уведомления, файлы и звонки — сначала новые."),
     ("sub.overview", "Ваш компьютер, подключённые компьютеры и последние события на одном экране."),
+    ("sub.pfiles", "Просматривайте память телефона и копируйте файлы в обе стороны. Беспроводная отладка не нужна."),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -256,6 +264,7 @@ const TR: &[(&str, &str)] = table![
     ("sub.keyboard", "Tuşları, kombinasyonları ve metni yönlendirilen giriş bilgisayarına gönderin — dokunmatik ekranlar için sanal klavye."),
     ("sub.activity", "Pano, bildirimler, dosyalar ve aramalar, en yeni önce."),
     ("sub.overview", "Bilgisayarınız, bağlı bilgisayarlar ve son olaylar tek ekranda."),
+    ("sub.pfiles", "Telefonun depolamasına göz atın ve dosyaları iki yöne kopyalayın. Kablosuz hata ayıklama gerekmez."),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -284,6 +293,7 @@ const ZH: &[(&str, &str)] = table![
     ("sub.keyboard", "向路由的输入电脑发送按键、组合键和文字 —— 触控屏虚拟键盘。"),
     ("sub.activity", "剪贴板、通知、文件和通话，最新的在前。"),
     ("sub.overview", "你的电脑、已连接的电脑和最新事件，一屏尽览。"),
+    ("sub.pfiles", "浏览手机存储并在两个方向复制文件。无需无线调试。"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -312,6 +322,7 @@ const JA: &[(&str, &str)] = table![
     ("sub.keyboard", "ルーティングされた入力先コンピューターへキー・組み合わせ・文字を送信 — タッチスクリーン向け仮想キーボード。"),
     ("sub.activity", "クリップボード、通知、ファイル、通話を新しい順に。"),
     ("sub.overview", "このコンピューター、接続中のコンピューター、最新のイベントを 1 画面にまとめます。"),
+    ("sub.pfiles", "スマートフォンのストレージを閲覧し、ファイルを両方向にコピーします。ワイヤレス デバッグは不要です。"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -340,6 +351,7 @@ const KO: &[(&str, &str)] = table![
     ("sub.keyboard", "라우팅된 입력 컴퓨터로 키, 조합, 텍스트를 보내세요 — 터치스크린용 가상 키보드."),
     ("sub.activity", "클립보드, 알림, 파일, 통화를 최신순으로."),
     ("sub.overview", "이 컴퓨터, 연결된 컴퓨터, 최신 이벤트를 한 화면에 모았습니다."),
+    ("sub.pfiles", "휴대폰 저장소를 탐색하고 파일을 양방향으로 복사합니다. 무선 디버깅이 필요 없습니다."),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -368,6 +380,7 @@ const HI: &[(&str, &str)] = table![
     ("sub.keyboard", "रूट किए गए इनपुट कंप्यूटर पर कुंजियाँ, संयोजन और टेक्स्ट भेजें — टचस्क्रीन के लिए वर्चुअल कीबोर्ड।"),
     ("sub.activity", "क्लिपबोर्ड, सूचनाएँ, फ़ाइलें और कॉल, नवीनतम पहले।"),
     ("sub.overview", "आपका कंप्यूटर, जुड़े कंप्यूटर और नवीनतम घटनाएँ एक स्क्रीन पर।"),
+    ("sub.pfiles", "फ़ोन का स्टोरेज ब्राउज़ करें और फ़ाइलें दोनों दिशाओं में कॉपी करें। वायरलेस डीबगिंग की ज़रूरत नहीं।"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -396,6 +409,7 @@ const ID: &[(&str, &str)] = table![
     ("sub.keyboard", "Kirim tombol, kombinasi, dan teks ke komputer input yang dirutekan — keyboard virtual untuk layar sentuh."),
     ("sub.activity", "Papan klip, notifikasi, file, dan panggilan, terbaru lebih dulu."),
     ("sub.overview", "Komputer Anda, komputer yang terhubung, dan peristiwa terbaru dalam satu layar."),
+    ("sub.pfiles", "Jelajahi penyimpanan ponsel dan salin file ke dua arah. Tidak perlu debug nirkabel."),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -424,6 +438,7 @@ const PL: &[(&str, &str)] = table![
     ("sub.keyboard", "Wysyłaj klawisze, kombinacje i tekst do wskazanego komputera wejściowego — wirtualna klawiatura dla ekranów dotykowych."),
     ("sub.activity", "Schowek, powiadomienia, pliki i połączenia, najnowsze najpierw."),
     ("sub.overview", "Twój komputer, podłączone komputery i najnowsze zdarzenia na jednym ekranie."),
+    ("sub.pfiles", "Przeglądaj pamięć telefonu i kopiuj pliki w obie strony. Debugowanie bezprzewodowe nie jest potrzebne."),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -452,6 +467,7 @@ const SV: &[(&str, &str)] = table![
     ("sub.keyboard", "Skicka tangenter, kombinationer och text till den routade inmatningsdatorn — ett virtuellt tangentbord för pekskärmar."),
     ("sub.activity", "Urklipp, aviseringar, filer och samtal, nyaste först."),
     ("sub.overview", "Din dator, de anslutna datorerna och de senaste händelserna på en skärm."),
+    ("sub.pfiles", "Bläddra i telefonens lagring och kopiera filer åt båda håll. Ingen trådlös felsökning behövs."),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -480,6 +496,7 @@ const UK: &[(&str, &str)] = table![
     ("sub.keyboard", "Надсилайте клавіші, комбінації та текст на вибраний комп'ютер вводу — віртуальна клавіатура для сенсорних екранів."),
     ("sub.activity", "Буфер обміну, сповіщення, файли й дзвінки — спочатку нові."),
     ("sub.overview", "Ваш комп'ютер, підключені комп'ютери й останні події на одному екрані."),
+    ("sub.pfiles", "Переглядайте пам'ять телефону й копіюйте файли в обидва боки. Бездротове налагодження не потрібне."),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -508,6 +525,7 @@ const VI: &[(&str, &str)] = table![
     ("sub.keyboard", "Gửi phím, tổ hợp và văn bản tới máy nhận nhập liệu đã định tuyến — bàn phím ảo cho màn hình cảm ứng."),
     ("sub.activity", "Bảng nhớ tạm, thông báo, tệp và cuộc gọi, mới nhất trước."),
     ("sub.overview", "Máy tính của bạn, các máy tính đã kết nối và sự kiện mới nhất trên một màn hình."),
+    ("sub.pfiles", "Duyệt bộ nhớ điện thoại và sao chép tệp theo cả hai chiều. Không cần gỡ lỗi không dây."),
 ];
 
 fn sub_key(page: Page) -> &'static str {
@@ -519,6 +537,7 @@ fn sub_key(page: Page) -> &'static str {
         Page::Devices => "sub.devices",
         Page::Overview => "sub.overview",
         Page::Phone => "sub.phone",
+        Page::PhoneFiles => "sub.pfiles",
         Page::Drop => "sub.drop",
         Page::Screen => "sub.screen",
         Page::Cursor => "sub.cursor",
@@ -567,10 +586,10 @@ mod tests {
 
     #[test]
     fn every_language_has_every_subtitle() {
-        assert_eq!(table("en").len(), 25);
+        assert_eq!(table("en").len(), 26);
         for (code, _) in crate::services::i18n::LANGS {
             let tbl = table(code);
-            assert_eq!(tbl.len(), 25, "language {code} has {} subtitle entries", tbl.len());
+            assert_eq!(tbl.len(), 26, "language {code} has {} subtitle entries", tbl.len());
             for page in Page::all() {
                 let s = page_subtitle(page, code);
                 assert!(!s.is_empty(), "missing subtitle for {:?} in {code}", page);

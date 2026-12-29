@@ -939,6 +939,19 @@ const EN: &[(&str, &str)] = table![
     ("ui.overview.no_activity", "Nothing has happened yet."),
     ("ui.overview.open_activity", "Open Activity"),
     ("ui.overview.routes_label", "Routes"),
+    ("ui.pfiles.title", "Phone Files"),
+    ("ui.pfiles.subtitle", "Two-way file manager: browse the phone over ADB and a folder on this computer side by side, then copy files either way."),
+    ("ui.pfiles.phone_pane", "PHONE"),
+    ("ui.pfiles.pc_pane", "THIS COMPUTER"),
+    ("ui.pfiles.local_hint", "Computer folder path…"),
+    ("ui.pfiles.open", "Open"),
+    ("ui.pfiles.push", "Send to phone"),
+    ("ui.pfiles.pull_to_pc", "Copy to PC"),
+    ("ui.pfiles.empty_local", "This folder is empty."),
+    ("ui.pfiles.bad_local", "Cannot open that folder."),
+    ("ui.pfiles.no_device", "Select an Android device on the Phone page first."),
+    ("ui.pfiles.go_phone", "Go to Phone"),
+    ("ui.pfiles.dir_label", "folder"),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -1869,6 +1882,19 @@ const DE: &[(&str, &str)] = table![
     ("ui.overview.no_activity", "Noch ist nichts passiert."),
     ("ui.overview.open_activity", "Aktivität öffnen"),
     ("ui.overview.routes_label", "Routen"),
+    ("ui.pfiles.title", "Telefon-Dateien"),
+    ("ui.pfiles.subtitle", "Zwei-Wege-Dateimanager: Telefon über ADB und einen Ordner auf diesem Computer nebeneinander durchsuchen und Dateien in beide Richtungen kopieren."),
+    ("ui.pfiles.phone_pane", "TELEFON"),
+    ("ui.pfiles.pc_pane", "DIESER COMPUTER"),
+    ("ui.pfiles.local_hint", "Pfad des Computerordners…"),
+    ("ui.pfiles.open", "Öffnen"),
+    ("ui.pfiles.push", "An Telefon senden"),
+    ("ui.pfiles.pull_to_pc", "Auf PC kopieren"),
+    ("ui.pfiles.empty_local", "Dieser Ordner ist leer."),
+    ("ui.pfiles.bad_local", "Dieser Ordner kann nicht geöffnet werden."),
+    ("ui.pfiles.no_device", "Wähle zuerst auf der Seite Telefon ein Android-Gerät aus."),
+    ("ui.pfiles.go_phone", "Zum Telefon"),
+    ("ui.pfiles.dir_label", "Ordner"),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -2799,6 +2825,19 @@ const ES: &[(&str, &str)] = table![
     ("ui.overview.no_activity", "Aún no ha pasado nada."),
     ("ui.overview.open_activity", "Abrir Actividad"),
     ("ui.overview.routes_label", "Rutas"),
+    ("ui.pfiles.title", "Archivos del teléfono"),
+    ("ui.pfiles.subtitle", "Gestor de archivos bidireccional: explora el teléfono por ADB y una carpeta de este ordenador en paralelo, y copia archivos en ambos sentidos."),
+    ("ui.pfiles.phone_pane", "TELÉFONO"),
+    ("ui.pfiles.pc_pane", "ESTE ORDENADOR"),
+    ("ui.pfiles.local_hint", "Ruta de la carpeta del ordenador…"),
+    ("ui.pfiles.open", "Abrir"),
+    ("ui.pfiles.push", "Enviar al teléfono"),
+    ("ui.pfiles.pull_to_pc", "Copiar al PC"),
+    ("ui.pfiles.empty_local", "Esta carpeta está vacía."),
+    ("ui.pfiles.bad_local", "No se puede abrir esa carpeta."),
+    ("ui.pfiles.no_device", "Selecciona primero un dispositivo Android en la página Teléfono."),
+    ("ui.pfiles.go_phone", "Ir a Teléfono"),
+    ("ui.pfiles.dir_label", "carpeta"),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -3729,6 +3768,19 @@ const FR: &[(&str, &str)] = table![
     ("ui.overview.no_activity", "Il ne s'est encore rien passé."),
     ("ui.overview.open_activity", "Ouvrir Activité"),
     ("ui.overview.routes_label", "Routage"),
+    ("ui.pfiles.title", "Fichiers du téléphone"),
+    ("ui.pfiles.subtitle", "Gestionnaire de fichiers bidirectionnel : parcourez le téléphone via ADB et un dossier de cet ordinateur côte à côte, puis copiez des fichiers dans les deux sens."),
+    ("ui.pfiles.phone_pane", "TÉLÉPHONE"),
+    ("ui.pfiles.pc_pane", "CET ORDINATEUR"),
+    ("ui.pfiles.local_hint", "Chemin du dossier de l'ordinateur…"),
+    ("ui.pfiles.open", "Ouvrir"),
+    ("ui.pfiles.push", "Envoyer au téléphone"),
+    ("ui.pfiles.pull_to_pc", "Copier sur le PC"),
+    ("ui.pfiles.empty_local", "Ce dossier est vide."),
+    ("ui.pfiles.bad_local", "Impossible d'ouvrir ce dossier."),
+    ("ui.pfiles.no_device", "Sélectionnez d'abord un appareil Android sur la page Téléphone."),
+    ("ui.pfiles.go_phone", "Aller à Téléphone"),
+    ("ui.pfiles.dir_label", "dossier"),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -4659,6 +4711,19 @@ const IT: &[(&str, &str)] = table![
     ("ui.overview.no_activity", "Non è ancora successo nulla."),
     ("ui.overview.open_activity", "Apri Attività"),
     ("ui.overview.routes_label", "Rotte"),
+    ("ui.pfiles.title", "File del telefono"),
+    ("ui.pfiles.subtitle", "Gestore di file bidirezionale: sfoglia il telefono via ADB e una cartella di questo computer affiancati, poi copia i file in entrambe le direzioni."),
+    ("ui.pfiles.phone_pane", "TELEFONO"),
+    ("ui.pfiles.pc_pane", "QUESTO COMPUTER"),
+    ("ui.pfiles.local_hint", "Percorso della cartella del computer…"),
+    ("ui.pfiles.open", "Apri"),
+    ("ui.pfiles.push", "Invia al telefono"),
+    ("ui.pfiles.pull_to_pc", "Copia sul PC"),
+    ("ui.pfiles.empty_local", "Questa cartella è vuota."),
+    ("ui.pfiles.bad_local", "Impossibile aprire quella cartella."),
+    ("ui.pfiles.no_device", "Seleziona prima un dispositivo Android nella pagina Telefono."),
+    ("ui.pfiles.go_phone", "Vai a Telefono"),
+    ("ui.pfiles.dir_label", "cartella"),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -5589,6 +5654,19 @@ const PT: &[(&str, &str)] = table![
     ("ui.overview.no_activity", "Ainda não aconteceu nada."),
     ("ui.overview.open_activity", "Abrir Atividade"),
     ("ui.overview.routes_label", "Rotas"),
+    ("ui.pfiles.title", "Ficheiros do telemóvel"),
+    ("ui.pfiles.subtitle", "Gestor de ficheiros bidirecional: explore o telemóvel por ADB e uma pasta deste computador lado a lado e copie ficheiros nos dois sentidos."),
+    ("ui.pfiles.phone_pane", "TELEMÓVEL"),
+    ("ui.pfiles.pc_pane", "ESTE COMPUTADOR"),
+    ("ui.pfiles.local_hint", "Caminho da pasta do computador…"),
+    ("ui.pfiles.open", "Abrir"),
+    ("ui.pfiles.push", "Enviar para o telemóvel"),
+    ("ui.pfiles.pull_to_pc", "Copiar para o PC"),
+    ("ui.pfiles.empty_local", "Esta pasta está vazia."),
+    ("ui.pfiles.bad_local", "Não é possível abrir essa pasta."),
+    ("ui.pfiles.no_device", "Selecione primeiro um dispositivo Android na página Telemóvel."),
+    ("ui.pfiles.go_phone", "Ir para Telemóvel"),
+    ("ui.pfiles.dir_label", "pasta"),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -6519,6 +6597,19 @@ const NL: &[(&str, &str)] = table![
     ("ui.overview.no_activity", "Er is nog niets gebeurd."),
     ("ui.overview.open_activity", "Activiteit openen"),
     ("ui.overview.routes_label", "Routes"),
+    ("ui.pfiles.title", "Telefoonbestanden"),
+    ("ui.pfiles.subtitle", "Tweerichtingsbestandsbeheer: blader naast elkaar door de telefoon via ADB en een map op deze computer en kopieer bestanden beide kanten op."),
+    ("ui.pfiles.phone_pane", "TELEFOON"),
+    ("ui.pfiles.pc_pane", "DEZE COMPUTER"),
+    ("ui.pfiles.local_hint", "Pad van de computermap…"),
+    ("ui.pfiles.open", "Openen"),
+    ("ui.pfiles.push", "Naar telefoon sturen"),
+    ("ui.pfiles.pull_to_pc", "Naar pc kopiëren"),
+    ("ui.pfiles.empty_local", "Deze map is leeg."),
+    ("ui.pfiles.bad_local", "Kan die map niet openen."),
+    ("ui.pfiles.no_device", "Selecteer eerst een Android-apparaat op de pagina Telefoon."),
+    ("ui.pfiles.go_phone", "Naar Telefoon"),
+    ("ui.pfiles.dir_label", "map"),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -7449,6 +7540,19 @@ const RU: &[(&str, &str)] = table![
     ("ui.overview.no_activity", "Пока ничего не произошло."),
     ("ui.overview.open_activity", "Открыть «Активность»"),
     ("ui.overview.routes_label", "Маршруты"),
+    ("ui.pfiles.title", "Файлы телефона"),
+    ("ui.pfiles.subtitle", "Двусторонний файловый менеджер: просматривайте телефон через ADB и папку на этом компьютере рядом и копируйте файлы в обе стороны."),
+    ("ui.pfiles.phone_pane", "ТЕЛЕФОН"),
+    ("ui.pfiles.pc_pane", "ЭТОТ КОМПЬЮТЕР"),
+    ("ui.pfiles.local_hint", "Путь к папке на компьютере…"),
+    ("ui.pfiles.open", "Открыть"),
+    ("ui.pfiles.push", "Отправить на телефон"),
+    ("ui.pfiles.pull_to_pc", "Скопировать на ПК"),
+    ("ui.pfiles.empty_local", "Эта папка пуста."),
+    ("ui.pfiles.bad_local", "Не удаётся открыть эту папку."),
+    ("ui.pfiles.no_device", "Сначала выберите устройство Android на странице «Телефон»."),
+    ("ui.pfiles.go_phone", "К телефону"),
+    ("ui.pfiles.dir_label", "папка"),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -8379,6 +8483,19 @@ const TR: &[(&str, &str)] = table![
     ("ui.overview.no_activity", "Henüz bir şey olmadı."),
     ("ui.overview.open_activity", "Etkinliği aç"),
     ("ui.overview.routes_label", "Rotalar"),
+    ("ui.pfiles.title", "Telefon dosyaları"),
+    ("ui.pfiles.subtitle", "İki yönlü dosya yöneticisi: telefonu ADB üzerinden ve bu bilgisayardaki bir klasörü yan yana gezin, dosyaları iki yöne kopyalayın."),
+    ("ui.pfiles.phone_pane", "TELEFON"),
+    ("ui.pfiles.pc_pane", "BU BİLGİSAYAR"),
+    ("ui.pfiles.local_hint", "Bilgisayar klasörü yolu…"),
+    ("ui.pfiles.open", "Aç"),
+    ("ui.pfiles.push", "Telefona gönder"),
+    ("ui.pfiles.pull_to_pc", "PC'ye kopyala"),
+    ("ui.pfiles.empty_local", "Bu klasör boş."),
+    ("ui.pfiles.bad_local", "Bu klasör açılamıyor."),
+    ("ui.pfiles.no_device", "Önce Telefon sayfasında bir Android cihaz seçin."),
+    ("ui.pfiles.go_phone", "Telefona git"),
+    ("ui.pfiles.dir_label", "klasör"),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -9309,6 +9426,19 @@ const ZH: &[(&str, &str)] = table![
     ("ui.overview.no_activity", "还没有发生任何事情。"),
     ("ui.overview.open_activity", "打开活动"),
     ("ui.overview.routes_label", "路由"),
+    ("ui.pfiles.title", "手机文件"),
+    ("ui.pfiles.subtitle", "双向文件管理器：并排浏览通过 ADB 连接的手机和本机文件夹，并在两个方向复制文件。"),
+    ("ui.pfiles.phone_pane", "手机"),
+    ("ui.pfiles.pc_pane", "本机"),
+    ("ui.pfiles.local_hint", "电脑文件夹路径…"),
+    ("ui.pfiles.open", "打开"),
+    ("ui.pfiles.push", "发送到手机"),
+    ("ui.pfiles.pull_to_pc", "复制到电脑"),
+    ("ui.pfiles.empty_local", "此文件夹为空。"),
+    ("ui.pfiles.bad_local", "无法打开该文件夹。"),
+    ("ui.pfiles.no_device", "请先在“手机”页面选择 Android 设备。"),
+    ("ui.pfiles.go_phone", "前往手机"),
+    ("ui.pfiles.dir_label", "文件夹"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -10239,6 +10369,19 @@ const JA: &[(&str, &str)] = table![
     ("ui.overview.no_activity", "まだ何も起きていません。"),
     ("ui.overview.open_activity", "アクティビティを開く"),
     ("ui.overview.routes_label", "ルート"),
+    ("ui.pfiles.title", "スマートフォンのファイル"),
+    ("ui.pfiles.subtitle", "双方向ファイル マネージャー: ADB 経由のスマートフォンとこのコンピューターのフォルダーを並べて閲覧し、ファイルを両方向にコピーします。"),
+    ("ui.pfiles.phone_pane", "スマートフォン"),
+    ("ui.pfiles.pc_pane", "このコンピューター"),
+    ("ui.pfiles.local_hint", "コンピューターのフォルダー パス…"),
+    ("ui.pfiles.open", "開く"),
+    ("ui.pfiles.push", "スマートフォンへ送る"),
+    ("ui.pfiles.pull_to_pc", "PC へコピー"),
+    ("ui.pfiles.empty_local", "このフォルダーは空です。"),
+    ("ui.pfiles.bad_local", "そのフォルダーを開けません。"),
+    ("ui.pfiles.no_device", "先に [スマートフォン] ページで Android デバイスを選択してください。"),
+    ("ui.pfiles.go_phone", "スマートフォンへ"),
+    ("ui.pfiles.dir_label", "フォルダー"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -11169,6 +11312,19 @@ const KO: &[(&str, &str)] = table![
     ("ui.overview.no_activity", "아직 아무 일도 없었습니다."),
     ("ui.overview.open_activity", "활동 열기"),
     ("ui.overview.routes_label", "경로"),
+    ("ui.pfiles.title", "휴대폰 파일"),
+    ("ui.pfiles.subtitle", "양방향 파일 관리자: ADB를 통한 휴대폰과 이 컴퓨터의 폴더를 나란히 탐색하고 양방향으로 파일을 복사하세요."),
+    ("ui.pfiles.phone_pane", "휴대폰"),
+    ("ui.pfiles.pc_pane", "이 컴퓨터"),
+    ("ui.pfiles.local_hint", "컴퓨터 폴더 경로…"),
+    ("ui.pfiles.open", "열기"),
+    ("ui.pfiles.push", "휴대폰으로 보내기"),
+    ("ui.pfiles.pull_to_pc", "PC로 복사"),
+    ("ui.pfiles.empty_local", "이 폴더는 비어 있습니다."),
+    ("ui.pfiles.bad_local", "그 폴더를 열 수 없습니다."),
+    ("ui.pfiles.no_device", "먼저 휴대폰 페이지에서 Android 기기를 선택하세요."),
+    ("ui.pfiles.go_phone", "휴대폰으로 이동"),
+    ("ui.pfiles.dir_label", "폴더"),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -12099,6 +12255,19 @@ const HI: &[(&str, &str)] = table![
     ("ui.overview.no_activity", "अभी कुछ नहीं हुआ है।"),
     ("ui.overview.open_activity", "गतिविधि खोलें"),
     ("ui.overview.routes_label", "रूट"),
+    ("ui.pfiles.title", "फ़ोन फ़ाइलें"),
+    ("ui.pfiles.subtitle", "दोतरफ़ा फ़ाइल प्रबंधक: ADB से फ़ोन और इस कंप्यूटर के फ़ोल्डर को साथ-साथ ब्राउज़ करें, फिर फ़ाइलें दोनों दिशाओं में कॉपी करें।"),
+    ("ui.pfiles.phone_pane", "फ़ोन"),
+    ("ui.pfiles.pc_pane", "यह कंप्यूटर"),
+    ("ui.pfiles.local_hint", "कंप्यूटर फ़ोल्डर पथ…"),
+    ("ui.pfiles.open", "खोलें"),
+    ("ui.pfiles.push", "फ़ोन पर भेजें"),
+    ("ui.pfiles.pull_to_pc", "PC पर कॉपी करें"),
+    ("ui.pfiles.empty_local", "यह फ़ोल्डर ख़ाली है।"),
+    ("ui.pfiles.bad_local", "यह फ़ोल्डर नहीं खुल सकता।"),
+    ("ui.pfiles.no_device", "पहले फ़ोन पृष्ठ पर Android डिवाइस चुनें।"),
+    ("ui.pfiles.go_phone", "फ़ोन पर जाएँ"),
+    ("ui.pfiles.dir_label", "फ़ोल्डर"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -13029,6 +13198,19 @@ const ID: &[(&str, &str)] = table![
     ("ui.overview.no_activity", "Belum ada yang terjadi."),
     ("ui.overview.open_activity", "Buka Aktivitas"),
     ("ui.overview.routes_label", "Rute"),
+    ("ui.pfiles.title", "File ponsel"),
+    ("ui.pfiles.subtitle", "Pengelola file dua arah: jelajahi ponsel lewat ADB dan folder di komputer ini berdampingan, lalu salin file ke dua arah."),
+    ("ui.pfiles.phone_pane", "PONSEL"),
+    ("ui.pfiles.pc_pane", "KOMPUTER INI"),
+    ("ui.pfiles.local_hint", "Jalur folder komputer…"),
+    ("ui.pfiles.open", "Buka"),
+    ("ui.pfiles.push", "Kirim ke ponsel"),
+    ("ui.pfiles.pull_to_pc", "Salin ke PC"),
+    ("ui.pfiles.empty_local", "Folder ini kosong."),
+    ("ui.pfiles.bad_local", "Tidak dapat membuka folder itu."),
+    ("ui.pfiles.no_device", "Pilih perangkat Android di halaman Ponsel terlebih dahulu."),
+    ("ui.pfiles.go_phone", "Ke Ponsel"),
+    ("ui.pfiles.dir_label", "folder"),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -13959,6 +14141,19 @@ const PL: &[(&str, &str)] = table![
     ("ui.overview.no_activity", "Jeszcze nic się nie stało."),
     ("ui.overview.open_activity", "Otwórz Aktywność"),
     ("ui.overview.routes_label", "Trasy"),
+    ("ui.pfiles.title", "Pliki telefonu"),
+    ("ui.pfiles.subtitle", "Dwukierunkowy menedżer plików: przeglądaj telefon przez ADB i folder na tym komputerze obok siebie, a potem kopiuj pliki w obie strony."),
+    ("ui.pfiles.phone_pane", "TELEFON"),
+    ("ui.pfiles.pc_pane", "TEN KOMPUTER"),
+    ("ui.pfiles.local_hint", "Ścieżka folderu komputera…"),
+    ("ui.pfiles.open", "Otwórz"),
+    ("ui.pfiles.push", "Wyślij do telefonu"),
+    ("ui.pfiles.pull_to_pc", "Kopiuj na PC"),
+    ("ui.pfiles.empty_local", "Ten folder jest pusty."),
+    ("ui.pfiles.bad_local", "Nie można otworzyć tego folderu."),
+    ("ui.pfiles.no_device", "Najpierw wybierz urządzenie Android na stronie Telefon."),
+    ("ui.pfiles.go_phone", "Przejdź do Telefonu"),
+    ("ui.pfiles.dir_label", "folder"),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -14889,6 +15084,19 @@ const SV: &[(&str, &str)] = table![
     ("ui.overview.no_activity", "Inget har hänt än."),
     ("ui.overview.open_activity", "Öppna Aktivitet"),
     ("ui.overview.routes_label", "Rutter"),
+    ("ui.pfiles.title", "Telefonfiler"),
+    ("ui.pfiles.subtitle", "Tvåvägs filhanterare: bläddra i telefonen via ADB och en mapp på den här datorn sida vid sida och kopiera filer åt båda håll."),
+    ("ui.pfiles.phone_pane", "TELEFON"),
+    ("ui.pfiles.pc_pane", "DEN HÄR DATORN"),
+    ("ui.pfiles.local_hint", "Sökväg till datormappen…"),
+    ("ui.pfiles.open", "Öppna"),
+    ("ui.pfiles.push", "Skicka till telefonen"),
+    ("ui.pfiles.pull_to_pc", "Kopiera till datorn"),
+    ("ui.pfiles.empty_local", "Den här mappen är tom."),
+    ("ui.pfiles.bad_local", "Kan inte öppna mappen."),
+    ("ui.pfiles.no_device", "Välj först en Android-enhet på sidan Telefon."),
+    ("ui.pfiles.go_phone", "Gå till Telefon"),
+    ("ui.pfiles.dir_label", "mapp"),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -15819,6 +16027,19 @@ const UK: &[(&str, &str)] = table![
     ("ui.overview.no_activity", "Поки нічого не сталося."),
     ("ui.overview.open_activity", "Відкрити «Активність»"),
     ("ui.overview.routes_label", "Маршрути"),
+    ("ui.pfiles.title", "Файли телефону"),
+    ("ui.pfiles.subtitle", "Двосторонній файловий менеджер: переглядайте телефон через ADB і папку на цьому комп'ютері поруч і копіюйте файли в обидва боки."),
+    ("ui.pfiles.phone_pane", "ТЕЛЕФОН"),
+    ("ui.pfiles.pc_pane", "ЦЕЙ КОМП'ЮТЕР"),
+    ("ui.pfiles.local_hint", "Шлях до папки на комп'ютері…"),
+    ("ui.pfiles.open", "Відкрити"),
+    ("ui.pfiles.push", "Надіслати на телефон"),
+    ("ui.pfiles.pull_to_pc", "Скопіювати на ПК"),
+    ("ui.pfiles.empty_local", "Ця папка порожня."),
+    ("ui.pfiles.bad_local", "Не вдається відкрити цю папку."),
+    ("ui.pfiles.no_device", "Спершу виберіть пристрій Android на сторінці «Телефон»."),
+    ("ui.pfiles.go_phone", "До телефону"),
+    ("ui.pfiles.dir_label", "папка"),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -16749,6 +16970,19 @@ const VI: &[(&str, &str)] = table![
     ("ui.overview.no_activity", "Chưa có gì xảy ra."),
     ("ui.overview.open_activity", "Mở Hoạt động"),
     ("ui.overview.routes_label", "Định tuyến"),
+    ("ui.pfiles.title", "Tệp điện thoại"),
+    ("ui.pfiles.subtitle", "Trình quản lý tệp hai chiều: duyệt điện thoại qua ADB và một thư mục trên máy tính này cạnh nhau, rồi sao chép tệp theo cả hai chiều."),
+    ("ui.pfiles.phone_pane", "ĐIỆN THOẠI"),
+    ("ui.pfiles.pc_pane", "MÁY TÍNH NÀY"),
+    ("ui.pfiles.local_hint", "Đường dẫn thư mục máy tính…"),
+    ("ui.pfiles.open", "Mở"),
+    ("ui.pfiles.push", "Gửi tới điện thoại"),
+    ("ui.pfiles.pull_to_pc", "Sao chép vào PC"),
+    ("ui.pfiles.empty_local", "Thư mục này trống."),
+    ("ui.pfiles.bad_local", "Không thể mở thư mục đó."),
+    ("ui.pfiles.no_device", "Trước tiên hãy chọn thiết bị Android ở trang Điện thoại."),
+    ("ui.pfiles.go_phone", "Đến Điện thoại"),
+    ("ui.pfiles.dir_label", "thư mục"),
 ];
 
 fn table(lang: &str) -> &'static [(&'static str, &'static str)] {
@@ -16784,10 +17018,10 @@ mod tests {
 
     #[test]
     fn every_language_has_every_ui_label() {
-        assert_eq!(EN.len(), 938);
+        assert_eq!(EN.len(), 951);
         for (code, _) in crate::services::i18n::LANGS {
             let t = table(code);
-            assert_eq!(t.len(), 938, "language {code} has {} labels", t.len());
+            assert_eq!(t.len(), 951, "language {code} has {} labels", t.len());
             for (key, _) in EN {
                 let v = tr(code, key);
                 assert!(!v.is_empty(), "missing {key} for {code}");
@@ -16815,7 +17049,7 @@ mod tests {
         assert_eq!(tr("zh", "ui.deck.flick"), "快传文件");
         assert_eq!(tr("fr", "ui.deck.copy_sync"), "Copier et synchroniser");
         // Drop page
-        assert_eq!(key_count(), 938);
+        assert_eq!(key_count(), 951);
         assert_eq!(tr("en", "ui.drop.send"), "Send");
         assert_eq!(tr("de", "ui.drop.send"), "Senden");
         assert_eq!(tr("zh", "ui.drop.empty_connected"), "还没有消息。打个招呼或粘贴一个链接吧。");

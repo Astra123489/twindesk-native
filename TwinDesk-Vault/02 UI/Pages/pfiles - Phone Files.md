@@ -4,13 +4,13 @@ id: "pfiles"
 title: "Phone Files"
 group: "Devices"
 source: "upstream/shared/ui-pfiles.js#L16"
-native_status: "planned"
+native_status: "working"
 tags: ["twindesk", "page", "devices"]
 ---
 
 # Phone Files (`pfiles`)
 
-> **Group:** Devices · **Source:** `upstream/shared/ui-pfiles.js` line 16 · **Native status:** `planned`
+> **Group:** Devices · **Source:** `upstream/shared/ui-pfiles.js` line 16 · **Native status:** `working`
 
 ## What it is
 
@@ -36,7 +36,7 @@ Browse the phone’s storage and copy files both ways. No wireless debugging nee
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Working** — Native Phone Files page: two-pane two-way file manager — phone storage over ADB on the left (path bar, Browse/Up, new folder, inline rename, two-step delete, Copy to PC, Open folder, Send folder… into the current phone folder) and a folder on this computer on the right (path bar, Open/Up, new folder, inline rename, delete files with confirmation, Send to phone, Open folder). Copies are recorded in the transfer list and activity log. Page labels in all 18 languages.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

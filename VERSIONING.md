@@ -12,7 +12,7 @@ TwinDesk Native uses `0.MINOR.PATCH` while it is pre-1.0 (parity incomplete). Ve
 
 ## Current line
 
-- **0.77.0** — current minor release (Batch CI: new Overview page — desk counters, connected computers with routed-channel badges, quick jumps and recent events (catalogued page planned → working, 4 working / 20 partial / 22 planned); ecosystem: MCP `twindesk_send_files` tool (11 tools), `--api send <path…> [--flick]`, `GET /v1/activity?kind=&q=` filters; 26 new labels × 18 languages; 117 tests).
+- **0.78.0** — current minor release (Batch CJ: new Phone Files page — two-pane two-way file manager (phone storage over ADB ↔ a folder on this computer) with new folder, inline rename, guarded delete, Copy to PC, Send to phone and Send folder…; catalogued page planned → working (5 working / 20 partial / 21 planned); 13 new labels × 18 languages; 118 tests).
 - **Next expected minor:** `0.8.0` for the first substantive Batch D/E item (e.g., simultaneous multi-peer Mesh or real Android scrcpy/ANCS bridge). Small fixes ship as patch releases (e.g. `0.7.3`) only when batched.
 - **1.0.0** — reserved for complete parity: no `planned` rows in `TwinDesk-Vault/04 Migration/Parity Matrix.md`, plus end-to-end verification against real devices.
 

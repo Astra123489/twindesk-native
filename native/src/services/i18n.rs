@@ -44,6 +44,7 @@ const EN: &[(&str, &str)] = table![
     ("page.keyboard", "Keyboard"),
     ("page.activity", "Activity"),
     ("page.overview", "Overview"),
+    ("page.pfiles", "Phone Files"),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -61,6 +62,7 @@ const DE: &[(&str, &str)] = table![
     ("page.keyboard", "Tastatur"),
     ("page.activity", "Aktivität"),
     ("page.overview", "Übersicht"),
+    ("page.pfiles", "Telefon-Dateien"),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -78,6 +80,7 @@ const ES: &[(&str, &str)] = table![
     ("page.keyboard", "Teclado"),
     ("page.activity", "Actividad"),
     ("page.overview", "Resumen"),
+    ("page.pfiles", "Archivos del teléfono"),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -95,6 +98,7 @@ const FR: &[(&str, &str)] = table![
     ("page.keyboard", "Clavier"),
     ("page.activity", "Activité"),
     ("page.overview", "Aperçu"),
+    ("page.pfiles", "Fichiers du téléphone"),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -112,6 +116,7 @@ const IT: &[(&str, &str)] = table![
     ("page.keyboard", "Tastiera"),
     ("page.activity", "Attività"),
     ("page.overview", "Panoramica"),
+    ("page.pfiles", "File del telefono"),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -129,6 +134,7 @@ const PT: &[(&str, &str)] = table![
     ("page.keyboard", "Teclado"),
     ("page.activity", "Atividade"),
     ("page.overview", "Visão geral"),
+    ("page.pfiles", "Ficheiros do telemóvel"),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -146,6 +152,7 @@ const NL: &[(&str, &str)] = table![
     ("page.keyboard", "Toetsenbord"),
     ("page.activity", "Activiteit"),
     ("page.overview", "Overzicht"),
+    ("page.pfiles", "Telefoonbestanden"),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -163,6 +170,7 @@ const RU: &[(&str, &str)] = table![
     ("page.keyboard", "Клавиатура"),
     ("page.activity", "Активность"),
     ("page.overview", "Обзор"),
+    ("page.pfiles", "Файлы телефона"),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -180,6 +188,7 @@ const TR: &[(&str, &str)] = table![
     ("page.keyboard", "Klavye"),
     ("page.activity", "Etkinlik"),
     ("page.overview", "Genel bakış"),
+    ("page.pfiles", "Telefon dosyaları"),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -197,6 +206,7 @@ const ZH: &[(&str, &str)] = table![
     ("page.keyboard", "键盘"),
     ("page.activity", "活动"),
     ("page.overview", "概览"),
+    ("page.pfiles", "手机文件"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -214,6 +224,7 @@ const JA: &[(&str, &str)] = table![
     ("page.keyboard", "キーボード"),
     ("page.activity", "アクティビティ"),
     ("page.overview", "概要"),
+    ("page.pfiles", "スマートフォンのファイル"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -231,6 +242,7 @@ const KO: &[(&str, &str)] = table![
     ("page.keyboard", "키보드"),
     ("page.activity", "활동"),
     ("page.overview", "개요"),
+    ("page.pfiles", "휴대폰 파일"),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -248,6 +260,7 @@ const HI: &[(&str, &str)] = table![
     ("page.keyboard", "कीबोर्ड"),
     ("page.activity", "गतिविधि"),
     ("page.overview", "अवलोकन"),
+    ("page.pfiles", "फ़ोन फ़ाइलें"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -265,6 +278,7 @@ const ID: &[(&str, &str)] = table![
     ("page.keyboard", "Keyboard"),
     ("page.activity", "Aktivitas"),
     ("page.overview", "Ikhtisar"),
+    ("page.pfiles", "File ponsel"),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -282,6 +296,7 @@ const PL: &[(&str, &str)] = table![
     ("page.keyboard", "Klawiatura"),
     ("page.activity", "Aktywność"),
     ("page.overview", "Przegląd"),
+    ("page.pfiles", "Pliki telefonu"),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -299,6 +314,7 @@ const SV: &[(&str, &str)] = table![
     ("page.keyboard", "Tangentbord"),
     ("page.activity", "Aktivitet"),
     ("page.overview", "Översikt"),
+    ("page.pfiles", "Telefonfiler"),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -316,6 +332,7 @@ const UK: &[(&str, &str)] = table![
     ("page.keyboard", "Клавіатура"),
     ("page.activity", "Активність"),
     ("page.overview", "Огляд"),
+    ("page.pfiles", "Файли телефону"),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -333,6 +350,7 @@ const VI: &[(&str, &str)] = table![
     ("page.keyboard", "Bàn phím"),
     ("page.activity", "Hoạt động"),
     ("page.overview", "Tổng quan"),
+    ("page.pfiles", "Tệp điện thoại"),
 ];
 
 fn table(lang: &str) -> &'static [(&'static str, &'static str)] {
@@ -399,6 +417,7 @@ pub fn page_key(page: Page) -> &'static str {
         Page::Devices => "page.devices",
         Page::Overview => "page.overview",
         Page::Phone => "page.phone",
+        Page::PhoneFiles => "page.pfiles",
         Page::Drop => "page.drop",
         Page::Screen => "page.screen",
         Page::Cursor => "page.cursor",

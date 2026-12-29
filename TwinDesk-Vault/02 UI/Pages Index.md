@@ -39,7 +39,7 @@ All 46 canonical page registrations found in the Windows renderer, grouped as in
 | [[02 UI/Pages/ios-messages - Messages\|Messages]] | `ios-messages` | `planned` | 73 | `shared/ui-messages.js:645` |
 | [[02 UI/Pages/mirror - Mirroring\|Mirroring]] | `mirror` | `planned` | 93 | `shared/ui-mirror.js:27` |
 | [[02 UI/Pages/papps - Apps\|Apps]] | `papps` | `planned` | 93 | `shared/ui-mirror.js:184` |
-| [[02 UI/Pages/pfiles - Phone Files\|Phone Files]] | `pfiles` | `planned` | 51 | `shared/ui-pfiles.js:16` |
+| [[02 UI/Pages/pfiles - Phone Files\|Phone Files]] | `pfiles` | `working` | 51 | `shared/ui-pfiles.js:16` |
 | [[02 UI/Pages/remote - Remote\|Remote]] | `remote` | `planned` | 24 | `shared/ui-remote.js:15` |
 | [[02 UI/Pages/rezume - ReZume\|ReZume]] | `rezume` | `partial` | 75 | `shared/ui-rezume.js:93` |
 

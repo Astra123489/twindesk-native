@@ -28,6 +28,7 @@ fn parse_page(s: &str) -> Option<Page> {
         "explore" | "catalog" => Some(Page::Explore),
         "devices" | "device" => Some(Page::Devices),
         "overview" => Some(Page::Overview),
+        "pfiles" | "phone-files" => Some(Page::PhoneFiles),
         "phone" | "android" => Some(Page::Phone),
         "drop" => Some(Page::Drop),
         "screen" | "mac-pc" | "pc-mac" => Some(Page::Screen),
