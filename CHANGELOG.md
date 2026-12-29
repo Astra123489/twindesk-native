@@ -2,9 +2,16 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.42.0 — 2026-12-29
+
+batch AY - phone force-stop + open link on phone over ADB, refreshed benchmark (74.4 MB WS / 84.2 MB private)
+
 ## v0.41.0 — 2026-12-29
 
 batch AX - Android app list & launch over ADB on Phone page
+
+- `6974291` docs: phone catalogue status includes app list/launch, unlock and scrcpy launcher
+- `6d10311` docs: refresh CHANGELOG.md (through v0.41.0)
 
 ## v0.40.0 — 2026-12-29
 
