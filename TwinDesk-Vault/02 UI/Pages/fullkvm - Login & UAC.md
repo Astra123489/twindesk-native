@@ -4,13 +4,13 @@ id: "fullkvm"
 title: "Login & UAC"
 group: "System"
 source: "upstream/shared/ui-fullkvm.js#L158"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "system"]
 ---
 
 # Login & UAC (`fullkvm`)
 
-> **Group:** System · **Source:** `upstream/shared/ui-fullkvm.js` line 158 · **Native status:** `planned`
+> **Group:** System · **Source:** `upstream/shared/ui-fullkvm.js` line 158 · **Native status:** `partial`
 
 ## What it is
 
@@ -39,7 +39,7 @@ The mouse and keyboard on the lock screen, admin prompts and the login screen.
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native Login & UAC page: shows whether this session runs as administrator (whoami /groups integrity level), locks this computer (LockWorkStation) and restarts elevated through UAC; typing at the Windows login screen, answering UAC prompts remotely and secure-desktop capture/input remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

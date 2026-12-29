@@ -41,6 +41,11 @@ const EN: &[(&str, &str)] = table![
     ("sub.apps", "Launch apps on this computer from the Start menu."),
     ("sub.mount", "The phone's storage as a drive in Explorer, through ADB: the cable (USB debugging) or wireless debugging."),
     ("sub.messages", "Read and send your phone's texts here."),
+    ("sub.audio", "Hear one computer on the other — test tone now, sound sharing later."),
+    ("sub.calls", "Your phone's call log over ADB and a shortcut to the dialer."),
+    ("sub.camera", "Cameras on this computer and the camera/controller bridge."),
+    ("sub.fullkvm", "Lock this computer and restart as administrator; remote login and UAC later."),
+    ("sub.biounlock", "Wake and unlock the phone from here over ADB."),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -78,6 +83,11 @@ const DE: &[(&str, &str)] = table![
     ("sub.apps", "Apps auf diesem Computer über das Startmenü starten."),
     ("sub.mount", "Der Telefonspeicher als Laufwerk im Explorer, über ADB: per Kabel (USB-Debugging) oder kabelloses Debugging."),
     ("sub.messages", "SMS deines Telefons hier lesen und senden."),
+    ("sub.audio", "Den Ton des einen Computers auf dem anderen hören — Testton jetzt, Tonfreigabe später."),
+    ("sub.calls", "Das Anrufprotokoll deines Telefons über ADB und eine Kurzwahl zum Wählfeld."),
+    ("sub.camera", "Kameras auf diesem Computer und die Kamera-/Controller-Brücke."),
+    ("sub.fullkvm", "Diesen Computer sperren und als Administrator neu starten; Remote-Anmeldung und UAC später."),
+    ("sub.biounlock", "Das Telefon von hier über ADB aufwecken und entsperren."),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -115,6 +125,11 @@ const ES: &[(&str, &str)] = table![
     ("sub.apps", "Inicia apps de este ordenador desde el menú Inicio."),
     ("sub.mount", "El almacenamiento del teléfono como unidad en el Explorador, por ADB: cable (depuración USB) o depuración inalámbrica."),
     ("sub.messages", "Lee y envía los mensajes de tu teléfono aquí."),
+    ("sub.audio", "Escucha un ordenador en el otro: tono de prueba ahora, compartir sonido más adelante."),
+    ("sub.calls", "El registro de llamadas de tu teléfono por ADB y un acceso al marcador."),
+    ("sub.camera", "Cámaras en este ordenador y el puente de cámara y mandos."),
+    ("sub.fullkvm", "Bloquea este ordenador y reinícialo como administrador; inicio de sesión remoto y UAC más adelante."),
+    ("sub.biounlock", "Despierta y desbloquea el teléfono desde aquí por ADB."),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -152,6 +167,11 @@ const FR: &[(&str, &str)] = table![
     ("sub.apps", "Lancez les applis de cet ordinateur depuis le menu Démarrer."),
     ("sub.mount", "Le stockage du téléphone comme lecteur dans l'Explorateur, via ADB : câble (débogage USB) ou débogage sans fil."),
     ("sub.messages", "Lisez et envoyez les SMS de votre téléphone ici."),
+    ("sub.audio", "Entendez un ordinateur sur l'autre — son de test maintenant, partage du son plus tard."),
+    ("sub.calls", "Le journal d'appels de votre téléphone via ADB et un raccourci vers le clavier."),
+    ("sub.camera", "Caméras sur cet ordinateur et le pont caméra/manette."),
+    ("sub.fullkvm", "Verrouillez cet ordinateur et redémarrez en administrateur ; connexion à distance et UAC plus tard."),
+    ("sub.biounlock", "Réveillez et déverrouillez le téléphone d'ici via ADB."),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -189,6 +209,11 @@ const IT: &[(&str, &str)] = table![
     ("sub.apps", "Avvia le app di questo computer dal menu Start."),
     ("sub.mount", "La memoria del telefono come unità in Esplora file, via ADB: cavo (debug USB) o debug wireless."),
     ("sub.messages", "Leggi e invia gli SMS del telefono da qui."),
+    ("sub.audio", "Ascolta un computer sull'altro: tono di prova ora, condivisione audio più avanti."),
+    ("sub.calls", "Il registro chiamate del telefono via ADB e una scorciatoia al tastierino."),
+    ("sub.camera", "Fotocamere su questo computer e il ponte fotocamera/controller."),
+    ("sub.fullkvm", "Blocca questo computer e riavvialo come amministratore; accesso remoto e UAC più avanti."),
+    ("sub.biounlock", "Sveglia e sblocca il telefono da qui via ADB."),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -226,6 +251,11 @@ const PT: &[(&str, &str)] = table![
     ("sub.apps", "Inicie apps deste computador a partir do menu Iniciar."),
     ("sub.mount", "O armazenamento do telemóvel como unidade no Explorador, por ADB: cabo (depuração USB) ou depuração sem fios."),
     ("sub.messages", "Leia e envie as mensagens do telemóvel aqui."),
+    ("sub.audio", "Ouça um computador no outro — tom de teste agora, compartilhamento de som depois."),
+    ("sub.calls", "O registro de chamadas do telefone via ADB e um atalho para o discador."),
+    ("sub.camera", "Câmeras neste computador e a ponte de câmera e controle."),
+    ("sub.fullkvm", "Bloqueie este computador e reinicie como administrador; logon remoto e UAC depois."),
+    ("sub.biounlock", "Acorde e desbloqueie o telefone daqui via ADB."),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -263,6 +293,11 @@ const NL: &[(&str, &str)] = table![
     ("sub.apps", "Start apps op deze computer vanuit het Startmenu."),
     ("sub.mount", "De telefoonopslag als schijf in Verkenner, via ADB: kabel (USB-debugging) of draadloos debuggen."),
     ("sub.messages", "Lees en verstuur de sms'jes van je telefoon hier."),
+    ("sub.audio", "Hoor de ene computer op de andere — nu een testtoon, geluid delen later."),
+    ("sub.calls", "De gespreksgeschiedenis van je telefoon via ADB en een snelkoppeling naar het toetsenblok."),
+    ("sub.camera", "Camera's op deze computer en de camera-/controllerbrug."),
+    ("sub.fullkvm", "Deze computer vergrendelen en opnieuw starten als administrator; aanmelding op afstand en UAC later."),
+    ("sub.biounlock", "Wek de telefoon hier vandaan via ADB en ontgrendel hem."),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -300,6 +335,11 @@ const RU: &[(&str, &str)] = table![
     ("sub.apps", "Запускайте приложения этого компьютера из меню «Пуск»."),
     ("sub.mount", "Память телефона как диск в Проводнике через ADB: кабель (отладка USB) или беспроводная отладка."),
     ("sub.messages", "Читайте и отправляйте SMS телефона здесь."),
+    ("sub.audio", "Слышать один компьютер на другом — тестовый тон сейчас, обмен звуком позже."),
+    ("sub.calls", "Журнал звонков телефона через ADB и быстрый переход к набору номера."),
+    ("sub.camera", "Камеры на этом компьютере и мост для камер и контроллеров."),
+    ("sub.fullkvm", "Заблокировать компьютер и перезапустить от администратора; удалённый вход и UAC позже."),
+    ("sub.biounlock", "Будите и разблокируйте телефон отсюда через ADB."),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -337,6 +377,11 @@ const TR: &[(&str, &str)] = table![
     ("sub.apps", "Bu bilgisayardaki uygulamaları Başlat menüsünden başlatın."),
     ("sub.mount", "Telefonun depolaması Gezgin'de sürücü olarak, ADB üzerinden: kablo (USB hata ayıklama) veya kablosuz hata ayıklama."),
     ("sub.messages", "Telefonunun mesajlarını burada okuyun ve gönderin."),
+    ("sub.audio", "Bir bilgisayarın sesini diğerinde duyun — şimdi test tonu, sonra ses paylaşımı."),
+    ("sub.calls", "Telefonunuzun arama kaydı ADB üzerinden ve tuş takımına kısayol."),
+    ("sub.camera", "Bu bilgisayardaki kameralar ve kamera/kumanda köprüsü."),
+    ("sub.fullkvm", "Bu bilgisayarı kilitleyin ve yönetici olarak yeniden başlatın; uzaktan oturum açma ve UAC sonra."),
+    ("sub.biounlock", "Telefonu buradan ADB üzerinden uyandırın ve kilidini açın."),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -374,6 +419,11 @@ const ZH: &[(&str, &str)] = table![
     ("sub.apps", "从开始菜单启动本机应用。"),
     ("sub.mount", "通过 ADB 将手机存储作为资源管理器中的驱动器：数据线（USB 调试）或无线调试。"),
     ("sub.messages", "在此读取和发送手机短信。"),
+    ("sub.audio", "在一台电脑上听另一台的声音——现在可播放测试音，声音共享稍后。"),
+    ("sub.calls", "通过 ADB 读取手机通话记录，并提供拨号快捷方式。"),
+    ("sub.camera", "本机摄像头和摄像头/手柄桥接。"),
+    ("sub.fullkvm", "锁定本机并以管理员身份重启；远程登录和 UAC 稍后。"),
+    ("sub.biounlock", "从这里通过 ADB 唤醒并解锁手机。"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -411,6 +461,11 @@ const JA: &[(&str, &str)] = table![
     ("sub.apps", "このコンピューターのアプリを [スタート] メニューから起動します。"),
     ("sub.mount", "ADB 経由でスマートフォンのストレージをエクスプローラーのドライブとして: ケーブル (USB デバッグ) またはワイヤレス デバッグ。"),
     ("sub.messages", "スマートフォンの SMS をここで読み取り、送信します。"),
+    ("sub.audio", "一方のコンピューターの音をもう一方で聞く — 今はテスト音、音声共有は今後。"),
+    ("sub.calls", "ADB 経由で電話の通話履歴を表示し、ダイヤルへの近道を提供します。"),
+    ("sub.camera", "このコンピューターのカメラとカメラ／コントローラー連携。"),
+    ("sub.fullkvm", "このコンピューターをロックし、管理者として再起動します。リモート ログインと UAC は今後。"),
+    ("sub.biounlock", "ここから ADB 経由で電話を起こしてロック解除します。"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -448,6 +503,11 @@ const KO: &[(&str, &str)] = table![
     ("sub.apps", "이 컴퓨터의 앱을 시작 메뉴에서 실행합니다."),
     ("sub.mount", "ADB를 통해 휴대폰 저장소를 탐색기의 드라이브로: 케이블(USB 디버깅) 또는 무선 디버깅."),
     ("sub.messages", "휴대폰 문자를 여기에서 읽고 보냅니다."),
+    ("sub.audio", "한 컴퓨터의 소리를 다른 컴퓨터에서 듣습니다 — 지금은 테스트음, 소리 공유는 나중에."),
+    ("sub.calls", "ADB로 휴대폰 통화 기록을 읽고 다이얼러 바로가기를 제공합니다."),
+    ("sub.camera", "이 컴퓨터의 카메라와 카메라/컨트롤러 연결."),
+    ("sub.fullkvm", "이 컴퓨터를 잠그고 관리자로 다시 시작합니다. 원격 로그인과 UAC는 나중에."),
+    ("sub.biounlock", "여기서 ADB로 휴대폰을 깨우고 잠금을 해제합니다."),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -485,6 +545,11 @@ const HI: &[(&str, &str)] = table![
     ("sub.apps", "इस कंप्यूटर के ऐप स्टार्ट मेन्यू से लॉन्च करें।"),
     ("sub.mount", "ADB के ज़रिए फ़ोन का स्टोरेज Explorer में ड्राइव के रूप में: केबल (USB डीबगिंग) या वायरलेस डीबगिंग।"),
     ("sub.messages", "अपने फ़ोन के संदेश यहाँ पढ़ें और भेजें।"),
+    ("sub.audio", "एक कंप्यूटर की आवाज़ दूसरे पर सुनें — अभी टेस्ट टोन, ध्वनि साझा बाद में।"),
+    ("sub.calls", "ADB से फ़ोन का कॉल लॉग और डायलर शॉर्टकट।"),
+    ("sub.camera", "इस कंप्यूटर के कैमरे और कैमरा/कंट्रोलर ब्रिज।"),
+    ("sub.fullkvm", "इस कंप्यूटर को लॉक करें और व्यवस्थापक के रूप में पुनः आरंभ करें; दूरस्थ लॉगिन और UAC बाद में।"),
+    ("sub.biounlock", "यहाँ से ADB द्वारा फ़ोन जगाएँ और अनलॉक करें।"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -522,6 +587,11 @@ const ID: &[(&str, &str)] = table![
     ("sub.apps", "Jalankan aplikasi komputer ini dari menu Mulai."),
     ("sub.mount", "Penyimpanan ponsel sebagai drive di Explorer, lewat ADB: kabel (debug USB) atau debug nirkabel."),
     ("sub.messages", "Baca dan kirim SMS ponsel Anda di sini."),
+    ("sub.audio", "Dengar suara satu komputer di komputer lain — nada uji sekarang, berbagi suara nanti."),
+    ("sub.calls", "Log panggilan ponsel lewat ADB dan pintasan dialer."),
+    ("sub.camera", "Kamera di komputer ini dan jembatan kamera/pengontrol."),
+    ("sub.fullkvm", "Kunci komputer ini dan mulai ulang sebagai administrator; logon jarak jauh dan UAC nanti."),
+    ("sub.biounlock", "Bangunkan dan buka kunci ponsel dari sini lewat ADB."),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -559,6 +629,11 @@ const PL: &[(&str, &str)] = table![
     ("sub.apps", "Uruchamiaj aplikacje tego komputera z menu Start."),
     ("sub.mount", "Pamięć telefonu jako dysk w Eksploratorze, przez ADB: kabel (debugowanie USB) lub debugowanie bezprzewodowe."),
     ("sub.messages", "Czytaj i wysyłaj SMS-y telefonu tutaj."),
+    ("sub.audio", "Słysz dźwięk jednego komputera na drugim — teraz ton testowy, udostępnianie dźwięku później."),
+    ("sub.calls", "Dziennik połączeń telefonu przez ADB i skrót do dialera."),
+    ("sub.camera", "Kamery na tym komputerze i most kamery/kontrolera."),
+    ("sub.fullkvm", "Zablokuj ten komputer i uruchom ponownie jako administrator; zdalne logowanie i UAC później."),
+    ("sub.biounlock", "Wybudź i odblokuj telefon stąd przez ADB."),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -596,6 +671,11 @@ const SV: &[(&str, &str)] = table![
     ("sub.apps", "Starta appar på den här datorn från Start-menyn."),
     ("sub.mount", "Telefonens lagring som en enhet i Utforskaren, via ADB: kabel (USB-felsökning) eller trådlös felsökning."),
     ("sub.messages", "Läs och skicka telefonens sms här."),
+    ("sub.audio", "Hör en dator på den andra — testton nu, ljuddelning senare."),
+    ("sub.calls", "Telefonens samtalslogg via ADB och en genväg till nummerknappen."),
+    ("sub.camera", "Kameror på den här datorn och kamerahandkontrollsbryggan."),
+    ("sub.fullkvm", "Lås den här datorn och starta om som administratör; fjärrinloggning och UAC senare."),
+    ("sub.biounlock", "Väck och lås upp telefonen härifrån via ADB."),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -633,6 +713,11 @@ const UK: &[(&str, &str)] = table![
     ("sub.apps", "Запускайте застосунки цього комп'ютера з меню «Пуск»."),
     ("sub.mount", "Пам'ять телефону як диск у Провіднику через ADB: кабель (налагодження USB) або бездротове налагодження."),
     ("sub.messages", "Читайте й надсилайте SMS телефону тут."),
+    ("sub.audio", "Чути один комп'ютер на іншому — тестовий тон зараз, обмін звуком пізніше."),
+    ("sub.calls", "Журнал дзвінків телефону через ADB і ярлик до набору номера."),
+    ("sub.camera", "Камери на цьому комп'ютері та міст для камер і контролерів."),
+    ("sub.fullkvm", "Заблокувати цей комп'ютер і перезапустити від адміністратора; віддалений вхід і UAC пізніше."),
+    ("sub.biounlock", "Розбудіть і розблокуйте телефон звідси через ADB."),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -670,6 +755,11 @@ const VI: &[(&str, &str)] = table![
     ("sub.apps", "Khởi chạy ứng dụng của máy tính này từ menu Bắt đầu."),
     ("sub.mount", "Bộ nhớ điện thoại thành ổ đĩa trong Explorer, qua ADB: cáp (gỡ lỗi USB) hoặc gỡ lỗi không dây."),
     ("sub.messages", "Đọc và gửi tin nhắn của điện thoại tại đây."),
+    ("sub.audio", "Nghe âm thanh của máy này trên máy kia — âm thử ngay, chia sẻ âm thanh sau."),
+    ("sub.calls", "Nhật ký cuộc gọi của điện thoại qua ADB và lối tắt bàn phím quay số."),
+    ("sub.camera", "Camera trên máy này và cầu nối camera/tay điều khiển."),
+    ("sub.fullkvm", "Khóa máy này và khởi động lại với quyền quản trị; đăng nhập từ xa và UAC sẽ có sau."),
+    ("sub.biounlock", "Đánh thức và mở khóa điện thoại từ đây qua ADB."),
 ];
 
 fn sub_key(page: Page) -> &'static str {
@@ -701,6 +791,11 @@ fn sub_key(page: Page) -> &'static str {
         Page::Mount => "sub.mount",
         Page::Messages => "sub.messages",
         Page::Apps => "sub.apps",
+        Page::Calls => "sub.calls",
+        Page::Camera => "sub.camera",
+        Page::Biounlock => "sub.biounlock",
+        Page::Audio => "sub.audio",
+        Page::Fullkvm => "sub.fullkvm",
         Page::Iphone => "sub.iossign",
         Page::Terminal => "sub.terminal",
         Page::Roadmap => "sub.roadmap",
@@ -738,10 +833,10 @@ mod tests {
 
     #[test]
     fn every_language_has_every_subtitle() {
-        assert_eq!(table("en").len(), 34);
+        assert_eq!(table("en").len(), 39);
         for (code, _) in crate::services::i18n::LANGS {
             let tbl = table(code);
-            assert_eq!(tbl.len(), 34, "language {code} has {} subtitle entries", tbl.len());
+            assert_eq!(tbl.len(), 39, "language {code} has {} subtitle entries", tbl.len());
             for page in Page::all() {
                 let s = page_subtitle(page, code);
                 assert!(!s.is_empty(), "missing subtitle for {:?} in {code}", page);

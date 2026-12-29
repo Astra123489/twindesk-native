@@ -4,13 +4,13 @@ id: "calls"
 title: "Calls"
 group: "Devices"
 source: "upstream/shared/ui-calls.js#L205"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "devices"]
 ---
 
 # Calls (`calls`)
 
-> **Group:** Devices · **Source:** `upstream/shared/ui-calls.js` line 205 · **Native status:** `planned`
+> **Group:** Devices · **Source:** `upstream/shared/ui-calls.js` line 205 · **Native status:** `partial`
 
 ## What it is
 
@@ -30,7 +30,7 @@ Answer and make your phone’s calls here.
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native Calls page: reads the phone's call log over ADB (content query content://call_log/calls, incoming/outgoing/missed glyphs, duration, clear notice when Android denies access) and opens the phone's dialer with a number prefilled (am start DIAL tel:). Answering/placing calls over Bluetooth, call notifications and contact sync remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

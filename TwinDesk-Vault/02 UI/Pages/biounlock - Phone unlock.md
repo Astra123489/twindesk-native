@@ -4,13 +4,13 @@ id: "biounlock"
 title: "Phone unlock"
 group: "System"
 source: "upstream/shared/ui-fullkvm.js#L324"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "system"]
 ---
 
 # Phone unlock (`biounlock`)
 
-> **Group:** System · **Source:** `upstream/shared/ui-fullkvm.js` line 324 · **Native status:** `planned`
+> **Group:** System · **Source:** `upstream/shared/ui-fullkvm.js` line 324 · **Native status:** `partial`
 
 ## What it is
 
@@ -43,7 +43,7 @@ Unlock and sign in to this computer with the phone’s fingerprint or Face ID.
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native Phone unlock page: wakes the phone and sends the unlock swipe (ADB keyevent/swipe), types a digits-only PIN and presses Enter over ADB; biometric unlock from the PC, trusted-device keep-unlocked and remote lock remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

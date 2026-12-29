@@ -21,7 +21,7 @@ Complete inventory of the **46 canonical page registrations** found in the Windo
 | 5 | [[02 UI/Pages/phone - Phone\|Phone]] | `phone` | Devices | Phone page (opened from the phone tile above Overview): the connected phone, its screen in a | 89 | `partial` |
 | 6 | [[02 UI/Pages/ancs-home - Home\|Home]] | `ancs-home` | Devices | The iPhone's Home while only its Bluetooth is used (ANCS mode, Windows and Linux): its battery, how it's | 25 | `planned` |
 | 7 | [[02 UI/Pages/ios-papps - Apps\|Apps]] | `ios-papps` | Devices | Open this computer’s apps on the iPhone or iPad. | 22 | `planned` |
-| 8 | [[02 UI/Pages/calls - Calls\|Calls]] | `calls` | Devices | Answer and make your phone’s calls here. | 162 | `planned` |
+| 8 | [[02 UI/Pages/calls - Calls\|Calls]] | `calls` | Devices | Answer and make your phone’s calls here. | 162 | `partial` |
 | 9 | [[02 UI/Pages/ios-calls - Calls\|Calls]] | `ios-calls` | Devices | Answer and make your iPhone’s calls here, over Bluetooth. | 162 | `planned` |
 | 10 | [[02 UI/Pages/deck - Deck\|Deck]] | `deck` | Devices | Tiles on your phone that run shortcuts, media, sound, windows and more on this computer. | 233 | `partial` |
 | 11 | [[02 UI/Pages/android-overview - Overview\|Overview]] | `android-overview` | Devices | Overview of an Android phone (Mac, PC and Linux), in Overview's place while one is connected; its | 48 | `planned` |
@@ -43,8 +43,8 @@ Complete inventory of the **46 canonical page registrations** found in the Windo
 | 27 | [[02 UI/Pages/keyboard - Keyboard\|Keyboard]] | `keyboard` | Screen & Input | Type on whichever computer the pointer is on. | 19 | `partial` |
 | 28 | [[02 UI/Pages/mac-pc - Receive screen\|Receive screen]] | `mac-pc` | Screen & Input | See the other computer’s screen in a window here. | 32 | `partial` |
 | 29 | [[02 UI/Pages/pc-mac - Share screen\|Share screen]] | `pc-mac` | Screen & Input | See {me} in a window on the other computer. | 64 | `partial` |
-| 30 | [[02 UI/Pages/camera - Camera & Controller\|Camera & Controller]] | `camera` | Screen & Input | The other device’s camera here, and as a camera other apps can pick. A controller shared between computers. | 81 | `planned` |
-| 31 | [[02 UI/Pages/audio - Audio\|Audio]] | `audio` | Share | Hear one computer on the other. | 11 | `planned` |
+| 30 | [[02 UI/Pages/camera - Camera & Controller\|Camera & Controller]] | `camera` | Screen & Input | The other device’s camera here, and as a camera other apps can pick. A controller shared between computers. | 81 | `partial` |
+| 31 | [[02 UI/Pages/audio - Audio\|Audio]] | `audio` | Share | Hear one computer on the other. | 11 | `partial` |
 | 32 | [[02 UI/Pages/clipboard - Clipboard\|Clipboard]] | `clipboard` | Share | Copy on one computer, paste on the other. | 51 | `partial` |
 | 33 | [[02 UI/Pages/files - File Sharing\|File Sharing]] | `files` | Share | Send files and folders between your devices, or share a folder. | 75 | `partial` |
 | 34 | [[02 UI/Pages/notifications - Notifications\|Notifications]] | `notifications` | Share | See one computer’s notifications on the other. | 29 | `partial` |
@@ -57,15 +57,15 @@ Complete inventory of the **46 canonical page registrations** found in the Windo
 | 41 | [[02 UI/Pages/about - About\|About]] | `about` | System | About tab (same cards on all three apps): the app icon and version, update checks, the | 51 | `working` |
 | 42 | [[02 UI/Pages/general - General\|General]] | `general` | System | General tab, in sections: Startup (start with Windows, received files), Appearance (the switching | 141 | `partial` |
 | 43 | [[02 UI/Pages/debug - Debug\|Debug]] | `debug` | System | Status, logs, screenshots and diagnostics of any device | 74 | `partial` |
-| 44 | [[02 UI/Pages/fullkvm - Login & UAC\|Login & UAC]] | `fullkvm` | System | The mouse and keyboard on the lock screen, admin prompts and the login screen. | 94 | `planned` |
-| 45 | [[02 UI/Pages/biounlock - Phone unlock\|Phone unlock]] | `biounlock` | System | Unlock and sign in to this computer with the phone’s fingerprint or Face ID. | 94 | `planned` |
+| 44 | [[02 UI/Pages/fullkvm - Login & UAC\|Login & UAC]] | `fullkvm` | System | The mouse and keyboard on the lock screen, admin prompts and the login screen. | 94 | `partial` |
+| 45 | [[02 UI/Pages/biounlock - Phone unlock\|Phone unlock]] | `biounlock` | System | Unlock and sign in to this computer with the phone’s fingerprint or Face ID. | 94 | `partial` |
 | 46 | [[02 UI/Pages/iossign - TwinDesk iPhone\|TwinDesk iPhone]] | `iossign` | System | Install TwinDesk on an iPhone or iPad from {computer} and keep it from expiring, signed with your own Apple ID. | 160 | `partial` |
 
 ## Native coverage at a glance
 
 - **Working native equivalents:** 5 / 46
-- **Partial native equivalents:** 28 / 46
-- **Planned (catalogued, not yet ported):** 13 / 46
+- **Partial native equivalents:** 33 / 46
+- **Planned (catalogued, not yet ported):** 8 / 46
 
 > [!warning] Honest parity statement
 > The native app is a working low-RAM core, **not a complete 1:1 replacement** for TwinDesk 3.6.3. Everything is catalogued, but phone bridges, remote screen/input transport, audio, camera, Mesh, plugins and OS integrations still need to be ported. See [[04 Migration/Parity Matrix]].

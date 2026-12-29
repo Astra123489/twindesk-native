@@ -4,6 +4,10 @@ pub mod about;
 pub mod activity;
 pub mod api;
 pub mod apps;
+pub mod audio;
+pub mod biounlock;
+pub mod calls;
+pub mod camera;
 pub mod clipboard;
 pub mod connection;
 pub mod cursor;
@@ -12,6 +16,7 @@ pub mod deck;
 pub mod diagnostics;
 pub mod drop;
 pub mod explore;
+pub mod fullkvm;
 pub mod files;
 pub mod home;
 pub mod iphone;
@@ -52,11 +57,16 @@ pub enum Page {
     Media,
     Mount,
     Messages,
+    Calls,
+    Camera,
+    Biounlock,
     Drop,
     Screen,
     Cursor,
     Keyboard,
     Apps,
+    Audio,
+    Fullkvm,
     Clipboard,
     Files,
     Notifications,
@@ -77,11 +87,11 @@ pub enum Page {
 
 pub const NAV_GROUPS: &[(&str, &[Page])] = &[
     ("Start", &[Page::Home, Page::Deck, Page::Connection, Page::Explore]),
-    ("Devices", &[Page::Overview, Page::Devices, Page::Phone, Page::PhoneFiles, Page::Papps, Page::Mirror, Page::Media, Page::Mount, Page::Messages, Page::Remote, Page::Drop]),
+    ("Devices", &[Page::Overview, Page::Devices, Page::Phone, Page::PhoneFiles, Page::Papps, Page::Mirror, Page::Media, Page::Mount, Page::Messages, Page::Calls, Page::Camera, Page::Biounlock, Page::Remote, Page::Drop]),
     ("Screen & Input", &[Page::Screen, Page::Cursor, Page::Keyboard, Page::Apps]),
-    ("Share", &[Page::Clipboard, Page::Files, Page::Notifications, Page::Activity, Page::Rezume, Page::Terminal]),
+    ("Share", &[Page::Clipboard, Page::Files, Page::Notifications, Page::Activity, Page::Rezume, Page::Terminal, Page::Audio]),
     ("Web & Mesh", &[Page::Web, Page::Api, Page::Mesh, Page::MeshManager, Page::Iphone, Page::Roadmap]),
-    ("System", &[Page::Debug, Page::Settings, Page::About]),
+    ("System", &[Page::Fullkvm, Page::Debug, Page::Settings, Page::About]),
 ];
 
 impl Page {
@@ -92,7 +102,7 @@ impl Page {
         match self {
             Page::Home => "home", Page::Deck => "deck", Page::Connection => "connection", Page::Explore => "explore",
             Page::Devices => "devices", Page::Overview => "overview", Page::Phone => "phone", Page::PhoneFiles => "pfiles", Page::Drop => "drop", Page::Screen => "screen", Page::Cursor => "cursor", Page::Keyboard => "keyboard",
-            Page::Clipboard => "clipboard", Page::Files => "files", Page::Notifications => "notifications", Page::Activity => "activity", Page::Rezume => "rezume", Page::Web => "web", Page::Api => "api", Page::Mesh => "multi", Page::MeshManager => "meshmgr", Page::Iphone => "iossign", Page::Remote => "remote", Page::Papps => "papps", Page::Mirror => "mirror", Page::Media => "media", Page::Mount => "mount", Page::Messages => "messages", Page::Apps => "apps",
+            Page::Clipboard => "clipboard", Page::Files => "files", Page::Notifications => "notifications", Page::Activity => "activity", Page::Rezume => "rezume", Page::Web => "web", Page::Api => "api", Page::Mesh => "multi", Page::MeshManager => "meshmgr", Page::Iphone => "iossign", Page::Remote => "remote", Page::Papps => "papps", Page::Mirror => "mirror", Page::Media => "media", Page::Mount => "mount", Page::Messages => "messages", Page::Apps => "apps", Page::Calls => "calls", Page::Camera => "camera", Page::Biounlock => "biounlock", Page::Audio => "audio", Page::Fullkvm => "fullkvm",
             Page::Terminal => "terminal", Page::Roadmap => "roadmap", Page::Debug => "debug", Page::Settings => "general", Page::About => "about",
         }
     }
@@ -100,7 +110,7 @@ impl Page {
         match self {
             Page::Home => "Home", Page::Deck => "Deck", Page::Connection => "Connection", Page::Explore => "Explore",
             Page::Devices => "Devices", Page::Overview => "Overview", Page::Phone => "Phone", Page::PhoneFiles => "Phone Files", Page::Drop => "Drop", Page::Screen => "Screen", Page::Cursor => "Cursor & Input", Page::Keyboard => "Keyboard",
-            Page::Clipboard => "Clipboard", Page::Files => "File Sharing", Page::Notifications => "Notifications", Page::Activity => "Activity", Page::Rezume => "ReZume", Page::Web => "TwinDesk Web", Page::Api => "Local API", Page::Mesh => "Mesh", Page::MeshManager => "Mesh manager", Page::Iphone => "TwinDesk iPhone", Page::Remote => "Remote", Page::Papps => "Apps", Page::Mirror => "Mirroring", Page::Media => "Photos", Page::Mount => "Mount", Page::Messages => "Messages", Page::Apps => "Start Apps",
+            Page::Clipboard => "Clipboard", Page::Files => "File Sharing", Page::Notifications => "Notifications", Page::Activity => "Activity", Page::Rezume => "ReZume", Page::Web => "TwinDesk Web", Page::Api => "Local API", Page::Mesh => "Mesh", Page::MeshManager => "Mesh manager", Page::Iphone => "TwinDesk iPhone", Page::Remote => "Remote", Page::Papps => "Apps", Page::Mirror => "Mirroring", Page::Media => "Photos", Page::Mount => "Mount", Page::Messages => "Messages", Page::Apps => "Start Apps", Page::Calls => "Calls", Page::Camera => "Camera & Controller", Page::Biounlock => "Phone unlock", Page::Audio => "Audio", Page::Fullkvm => "Login & UAC",
             Page::Terminal => "Terminal", Page::Roadmap => "Roadmap", Page::Debug => "Diagnostics", Page::Settings => "Settings", Page::About => "About",
         }
     }
@@ -134,6 +144,11 @@ impl Page {
             Page::Mount => "Mirror the phone's storage into a folder and map it as a drive letter.",
             Page::Messages => "Send and read your phone's texts over ADB.",
             Page::Apps => "Launch apps installed on this computer from the Start menu.",
+            Page::Calls => "Your phone's call log over ADB and a shortcut to the dialer.",
+            Page::Camera => "Cameras on this computer and the camera/controller bridge.",
+            Page::Biounlock => "Wake and unlock the phone from here over ADB.",
+            Page::Audio => "Hear one computer on the other — test tone now, sound sharing later.",
+            Page::Fullkvm => "Lock this computer and restart as administrator; remote login and UAC later.",
             Page::Iphone => "Join an iPhone or iPad — QR to TwinDesk Web now; ANCS and the app are planned.",
             Page::Terminal => "Run commands on this computer or the connected one.",
             Page::Roadmap => "TwinDesk Web, Mesh, phones and the road ahead.",
@@ -146,7 +161,7 @@ impl Page {
         match self {
             Page::Home => "⌂", Page::Deck => "▦", Page::Connection => "⇄", Page::Explore => "✦", Page::Devices => "▣", Page::Overview => "◨", Page::Phone => "▯", Page::PhoneFiles => "⇅",
             Page::Drop => "✉", Page::Screen => "▤", Page::Cursor => "⌖", Page::Keyboard => "⌨", Page::Clipboard => "❐", Page::Files => "⇧",
-            Page::Notifications => "●", Page::Activity => "◷", Page::Rezume => "↪", Page::Web => "◍", Page::Api => "⌗", Page::Mesh => "⁂", Page::MeshManager => "◈", Page::Iphone => "◉", Page::Remote => "◫", Page::Papps => "▦", Page::Mirror => "▣", Page::Media => "▨", Page::Mount => "▥", Page::Messages => "◪", Page::Apps => "◩", Page::Terminal => ">_", Page::Roadmap => "◎",
+            Page::Notifications => "●", Page::Activity => "◷", Page::Rezume => "↪", Page::Web => "◍", Page::Api => "⌗", Page::Mesh => "⁂", Page::MeshManager => "◈", Page::Iphone => "◉", Page::Remote => "◫", Page::Papps => "▦", Page::Mirror => "▣", Page::Media => "▨", Page::Mount => "▥", Page::Messages => "◪", Page::Apps => "◩", Page::Calls => "◐", Page::Camera => "◒", Page::Biounlock => "◖", Page::Audio => "◕", Page::Fullkvm => "◓", Page::Terminal => ">_", Page::Roadmap => "◎",
             Page::Debug => "✚", Page::Settings => "⚙", Page::About => "ⓘ",
         }
     }
@@ -180,6 +195,11 @@ impl Page {
             Page::Mount => Color32::from_rgb(0x5e, 0x9b, 0xff),
             Page::Messages => Color32::from_rgb(0x30, 0xd1, 0x58),
             Page::Apps => Color32::from_rgb(0x30, 0xb0, 0xc7),
+            Page::Calls => Color32::from_rgb(0x30, 0xd1, 0x58),
+            Page::Camera => Color32::from_rgb(0xff, 0x37, 0x5f),
+            Page::Biounlock => Color32::from_rgb(0xbf, 0x5a, 0xf2),
+            Page::Audio => Color32::from_rgb(0x30, 0xb0, 0xc7),
+            Page::Fullkvm => Color32::from_rgb(0x64, 0xd2, 0xff),
             Page::Iphone => Color32::from_rgb(0xff, 0x37, 0x5f),
             Page::Terminal => Color32::from_rgb(0x30, 0xd1, 0x58),
             Page::Roadmap => Color32::from_rgb(0xbf, 0x5a, 0xf2),

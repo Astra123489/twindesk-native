@@ -4,13 +4,13 @@ id: "audio"
 title: "Audio"
 group: "Share"
 source: "upstream/windows/ui-audio.js#L6"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "share"]
 ---
 
 # Audio (`audio`)
 
-> **Group:** Share · **Source:** `upstream/windows/ui-audio.js` line 6 · **Native status:** `planned`
+> **Group:** Share · **Source:** `upstream/windows/ui-audio.js` line 6 · **Native status:** `partial`
 
 ## What it is
 
@@ -29,7 +29,7 @@ Hear one computer on the other.
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native Audio page: plays a short test tone on this computer's default output to check the speakers; capturing and sending this computer's sound, playing the other computer's sound with mute and volume, and microphone sharing remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

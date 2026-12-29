@@ -53,6 +53,11 @@ const EN: &[(&str, &str)] = table![
     ("page.apps", "Start Apps"),
     ("page.mount", "Mount"),
     ("page.messages", "Messages"),
+    ("page.audio", "Audio"),
+    ("page.calls", "Calls"),
+    ("page.camera", "Camera & Controller"),
+    ("page.fullkvm", "Login & UAC"),
+    ("page.biounlock", "Phone unlock"),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -79,6 +84,11 @@ const DE: &[(&str, &str)] = table![
     ("page.apps", "Start-Apps"),
     ("page.mount", "Einbinden"),
     ("page.messages", "Nachrichten"),
+    ("page.audio", "Audio"),
+    ("page.calls", "Anrufe"),
+    ("page.camera", "Kamera & Controller"),
+    ("page.fullkvm", "Anmeldung & UAC"),
+    ("page.biounlock", "Telefon entsperren"),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -105,6 +115,11 @@ const ES: &[(&str, &str)] = table![
     ("page.apps", "Apps de inicio"),
     ("page.mount", "Montar"),
     ("page.messages", "Mensajes"),
+    ("page.audio", "Audio"),
+    ("page.calls", "Llamadas"),
+    ("page.camera", "Cámara y mando"),
+    ("page.fullkvm", "Inicio de sesión y UAC"),
+    ("page.biounlock", "Desbloqueo del teléfono"),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -131,6 +146,11 @@ const FR: &[(&str, &str)] = table![
     ("page.apps", "Applis Démarrer"),
     ("page.mount", "Monter"),
     ("page.messages", "Messages"),
+    ("page.audio", "Audio"),
+    ("page.calls", "Appels"),
+    ("page.camera", "Caméra et manette"),
+    ("page.fullkvm", "Connexion et UAC"),
+    ("page.biounlock", "Déverrouillage du téléphone"),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -157,6 +177,11 @@ const IT: &[(&str, &str)] = table![
     ("page.apps", "App Start"),
     ("page.mount", "Monta"),
     ("page.messages", "Messaggi"),
+    ("page.audio", "Audio"),
+    ("page.calls", "Chiamate"),
+    ("page.camera", "Fotocamera e controller"),
+    ("page.fullkvm", "Accesso e UAC"),
+    ("page.biounlock", "Sblocco del telefono"),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -183,6 +208,11 @@ const PT: &[(&str, &str)] = table![
     ("page.apps", "Apps Iniciar"),
     ("page.mount", "Montar"),
     ("page.messages", "Mensagens"),
+    ("page.audio", "Áudio"),
+    ("page.calls", "Chamadas"),
+    ("page.camera", "Câmera e controle"),
+    ("page.fullkvm", "Logon e UAC"),
+    ("page.biounlock", "Desbloqueio do telefone"),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -209,6 +239,11 @@ const NL: &[(&str, &str)] = table![
     ("page.apps", "Startmenu-apps"),
     ("page.mount", "Koppelen"),
     ("page.messages", "Berichten"),
+    ("page.audio", "Audio"),
+    ("page.calls", "Gesprekken"),
+    ("page.camera", "Camera en controller"),
+    ("page.fullkvm", "Aanmelding en UAC"),
+    ("page.biounlock", "Telefoon ontgrendelen"),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -235,6 +270,11 @@ const RU: &[(&str, &str)] = table![
     ("page.apps", "Приложения «Пуск»"),
     ("page.mount", "Монтирование"),
     ("page.messages", "Сообщения"),
+    ("page.audio", "Звук"),
+    ("page.calls", "Звонки"),
+    ("page.camera", "Камера и контроллер"),
+    ("page.fullkvm", "Вход и UAC"),
+    ("page.biounlock", "Разблокировка телефона"),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -261,6 +301,11 @@ const TR: &[(&str, &str)] = table![
     ("page.apps", "Başlat uygulamaları"),
     ("page.mount", "Bağla"),
     ("page.messages", "Mesajlar"),
+    ("page.audio", "Ses"),
+    ("page.calls", "Aramalar"),
+    ("page.camera", "Kamera ve kumanda"),
+    ("page.fullkvm", "Oturum açma ve UAC"),
+    ("page.biounlock", "Telefon kilidini açma"),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -287,6 +332,11 @@ const ZH: &[(&str, &str)] = table![
     ("page.apps", "开始菜单应用"),
     ("page.mount", "挂载"),
     ("page.messages", "消息"),
+    ("page.audio", "音频"),
+    ("page.calls", "通话"),
+    ("page.camera", "摄像头与控制器"),
+    ("page.fullkvm", "登录与 UAC"),
+    ("page.biounlock", "手机解锁"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -313,6 +363,11 @@ const JA: &[(&str, &str)] = table![
     ("page.apps", "スタートメニュー"),
     ("page.mount", "マウント"),
     ("page.messages", "メッセージ"),
+    ("page.audio", "オーディオ"),
+    ("page.calls", "通話"),
+    ("page.camera", "カメラとコントローラー"),
+    ("page.fullkvm", "ログインと UAC"),
+    ("page.biounlock", "電話のロック解除"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -339,6 +394,11 @@ const KO: &[(&str, &str)] = table![
     ("page.apps", "시작 메뉴 앱"),
     ("page.mount", "마운트"),
     ("page.messages", "메시지"),
+    ("page.audio", "오디오"),
+    ("page.calls", "통화"),
+    ("page.camera", "카메라 및 컨트롤러"),
+    ("page.fullkvm", "로그인 및 UAC"),
+    ("page.biounlock", "휴대폰 잠금 해제"),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -365,6 +425,11 @@ const HI: &[(&str, &str)] = table![
     ("page.apps", "स्टार्ट ऐप्स"),
     ("page.mount", "माउंट"),
     ("page.messages", "संदेश"),
+    ("page.audio", "ऑडियो"),
+    ("page.calls", "कॉल"),
+    ("page.camera", "कैमरा और कंट्रोलर"),
+    ("page.fullkvm", "लॉगिन और UAC"),
+    ("page.biounlock", "फ़ोन अनलॉक"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -391,6 +456,11 @@ const ID: &[(&str, &str)] = table![
     ("page.apps", "Aplikasi Mulai"),
     ("page.mount", "Pasang"),
     ("page.messages", "Pesan"),
+    ("page.audio", "Audio"),
+    ("page.calls", "Panggilan"),
+    ("page.camera", "Kamera dan pengontrol"),
+    ("page.fullkvm", "Masuk dan UAC"),
+    ("page.biounlock", "Buka kunci ponsel"),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -417,6 +487,11 @@ const PL: &[(&str, &str)] = table![
     ("page.apps", "Aplikacje Start"),
     ("page.mount", "Montuj"),
     ("page.messages", "Wiadomości"),
+    ("page.audio", "Dźwięk"),
+    ("page.calls", "Połączenia"),
+    ("page.camera", "Kamera i kontroler"),
+    ("page.fullkvm", "Logowanie i UAC"),
+    ("page.biounlock", "Odblokowanie telefonu"),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -443,6 +518,11 @@ const SV: &[(&str, &str)] = table![
     ("page.apps", "Startappar"),
     ("page.mount", "Montera"),
     ("page.messages", "Meddelanden"),
+    ("page.audio", "Ljud"),
+    ("page.calls", "Samtal"),
+    ("page.camera", "Kamera och handkontroll"),
+    ("page.fullkvm", "Inloggning och UAC"),
+    ("page.biounlock", "Lås upp telefonen"),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -469,6 +549,11 @@ const UK: &[(&str, &str)] = table![
     ("page.apps", "Програми «Пуск»"),
     ("page.mount", "Монтування"),
     ("page.messages", "Повідомлення"),
+    ("page.audio", "Звук"),
+    ("page.calls", "Дзвінки"),
+    ("page.camera", "Камера та контролер"),
+    ("page.fullkvm", "Вхід і UAC"),
+    ("page.biounlock", "Розблокування телефону"),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -495,6 +580,11 @@ const VI: &[(&str, &str)] = table![
     ("page.apps", "Ứng dụng Bắt đầu"),
     ("page.mount", "Gắn"),
     ("page.messages", "Tin nhắn"),
+    ("page.audio", "Âm thanh"),
+    ("page.calls", "Cuộc gọi"),
+    ("page.camera", "Camera và tay điều khiển"),
+    ("page.fullkvm", "Đăng nhập và UAC"),
+    ("page.biounlock", "Mở khóa điện thoại"),
 ];
 
 fn table(lang: &str) -> &'static [(&'static str, &'static str)] {
@@ -582,6 +672,11 @@ pub fn page_key(page: Page) -> &'static str {
         Page::Mount => "page.mount",
         Page::Messages => "page.messages",
         Page::Apps => "page.apps",
+        Page::Calls => "page.calls",
+        Page::Camera => "page.camera",
+        Page::Biounlock => "page.biounlock",
+        Page::Audio => "page.audio",
+        Page::Fullkvm => "page.fullkvm",
         Page::Iphone => "page.iossign",
         Page::Terminal => "page.terminal",
         Page::Roadmap => "page.roadmap",

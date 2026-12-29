@@ -4,13 +4,13 @@ id: "camera"
 title: "Camera & Controller"
 group: "Screen & Input"
 source: "upstream/shared/ui-camera.js#L86"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "screen-input"]
 ---
 
 # Camera & Controller (`camera`)
 
-> **Group:** Screen & Input · **Source:** `upstream/shared/ui-camera.js` line 86 · **Native status:** `planned`
+> **Group:** Screen & Input · **Source:** `upstream/shared/ui-camera.js` line 86 · **Native status:** `partial`
 
 ## What it is
 
@@ -39,7 +39,7 @@ The other device’s camera here, and as a camera other apps can pick. A control
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native Camera & Controller page: lists cameras on this computer (PowerShell Get-PnpDevice -Class Camera), Refresh, and opens the Windows Camera app; sharing this camera, viewing another device's camera and gamepad/controller mapping remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

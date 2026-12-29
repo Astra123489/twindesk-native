@@ -25,7 +25,7 @@ All 46 canonical page registrations found in the Windows renderer, grouped as in
 | [[02 UI/Pages/phone - Phone\|Phone]] | `phone` | `partial` | 89 | `windows/ui-phone.js:7` |
 | [[02 UI/Pages/ancs-home - Home\|Home]] | `ancs-home` | `planned` | 25 | `shared/ui-ancs-home.js:13` |
 | [[02 UI/Pages/ios-papps - Apps\|Apps]] | `ios-papps` | `planned` | 22 | `shared/ui-apps-share.js:96` |
-| [[02 UI/Pages/calls - Calls\|Calls]] | `calls` | `planned` | 162 | `shared/ui-calls.js:205` |
+| [[02 UI/Pages/calls - Calls\|Calls]] | `calls` | `partial` | 162 | `shared/ui-calls.js:205` |
 | [[02 UI/Pages/ios-calls - Calls\|Calls]] | `ios-calls` | `planned` | 162 | `shared/ui-calls.js:594` |
 | [[02 UI/Pages/deck - Deck\|Deck]] | `deck` | `partial` | 233 | `shared/ui-deck.js:35` |
 | [[02 UI/Pages/android-overview - Overview\|Overview]] | `android-overview` | `planned` | 48 | `shared/ui-device-android.js:38` |
@@ -52,13 +52,13 @@ All 46 canonical page registrations found in the Windows renderer, grouped as in
 | [[02 UI/Pages/keyboard - Keyboard\|Keyboard]] | `keyboard` | `partial` | 19 | `windows/ui-keyboard.js:7` |
 | [[02 UI/Pages/mac-pc - Receive screen\|Receive screen]] | `mac-pc` | `partial` | 32 | `windows/ui-receive.js:8` |
 | [[02 UI/Pages/pc-mac - Share screen\|Share screen]] | `pc-mac` | `partial` | 64 | `windows/ui-share.js:6` |
-| [[02 UI/Pages/camera - Camera & Controller\|Camera & Controller]] | `camera` | `planned` | 81 | `shared/ui-camera.js:86` |
+| [[02 UI/Pages/camera - Camera & Controller\|Camera & Controller]] | `camera` | `partial` | 81 | `shared/ui-camera.js:86` |
 
 ## Share (6)
 
 | Page | ID | Native | Controls captured | Source |
 |---|---|---|---|---|
-| [[02 UI/Pages/audio - Audio\|Audio]] | `audio` | `planned` | 11 | `windows/ui-audio.js:6` |
+| [[02 UI/Pages/audio - Audio\|Audio]] | `audio` | `partial` | 11 | `windows/ui-audio.js:6` |
 | [[02 UI/Pages/clipboard - Clipboard\|Clipboard]] | `clipboard` | `partial` | 51 | `windows/ui-clipboard.js:6` |
 | [[02 UI/Pages/files - File Sharing\|File Sharing]] | `files` | `partial` | 75 | `windows/ui-files.js:8` |
 | [[02 UI/Pages/notifications - Notifications\|Notifications]] | `notifications` | `partial` | 29 | `windows/ui-notifs.js:7` |
@@ -81,6 +81,6 @@ All 46 canonical page registrations found in the Windows renderer, grouped as in
 | [[02 UI/Pages/about - About\|About]] | `about` | `working` | 51 | `windows/ui-about.js:6` |
 | [[02 UI/Pages/general - General\|General]] | `general` | `partial` | 141 | `windows/ui-general.js:8` |
 | [[02 UI/Pages/debug - Debug\|Debug]] | `debug` | `partial` | 74 | `shared/ui-debug.js:13` |
-| [[02 UI/Pages/fullkvm - Login & UAC\|Login & UAC]] | `fullkvm` | `planned` | 94 | `shared/ui-fullkvm.js:158` |
-| [[02 UI/Pages/biounlock - Phone unlock\|Phone unlock]] | `biounlock` | `planned` | 94 | `shared/ui-fullkvm.js:324` |
+| [[02 UI/Pages/fullkvm - Login & UAC\|Login & UAC]] | `fullkvm` | `partial` | 94 | `shared/ui-fullkvm.js:158` |
+| [[02 UI/Pages/biounlock - Phone unlock\|Phone unlock]] | `biounlock` | `partial` | 94 | `shared/ui-fullkvm.js:324` |
 | [[02 UI/Pages/iossign - TwinDesk iPhone\|TwinDesk iPhone]] | `iossign` | `partial` | 160 | `shared/ui-ios-sign.js:86` |
