@@ -35,7 +35,7 @@ Pick up where you left off on your other device.
 
 ## Native TwinDesk status
 
-**Partial** — Native ReZume page: explicit handoff of a copied http/https link, an existing file path, or the foreground window title; last offer stored, Open here (links/files), Copy, Dismiss, opt-in; Auto-offer copied links & files sends http/https links and existing file paths automatically when enabled and connected. Page labels (handoff cards, kind badges, offer actions, Share button) translated into all 18 languages. Automatic browser-tab/document detection via UI Automation and mesh partner selection remain.
+**Partial** — Native ReZume page: explicit handoff of a copied http/https link, an existing file path, or the foreground window title; last offer stored, Open here (links/files), Copy, Dismiss, opt-in; Auto-offer copied links & files sends http/https links and existing file paths automatically when enabled and connected. Page labels (handoff cards, kind badges, offer actions, Share button) translated into all 18 languages. Active browser-tab capture: a 3-second countdown button reads the foreground browser's address bar (Ctrl+L / Ctrl+C, clipboard restored, Esc) in Chrome, Edge, Firefox/Zen, Brave, Vivaldi and Opera and offers the URL as a link (a side-effect-free OmniboxView fast path is tried first). Reading arbitrary apps/documents via UI Automation and mesh partner selection remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

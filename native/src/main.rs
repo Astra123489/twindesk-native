@@ -72,6 +72,7 @@ fn usage() {
            --set-encryption <on|off>  Re-encrypt or decrypt the profile's data.json (DPAPI) and exit\n\
            --set-lane <on|off>  Turn the tdv2 UDP input lane on or off in the profile and exit\n\
            --set-pin <digits|off>  Set (4–12 digits) or remove the app-lock PIN in the profile and exit\n\
+           --detect-url         Print the active browser tab URL ReZume would detect (Chromium browsers) and exit\n\
            --ssh-setup          Report SSH client/server/key state, create an ed25519 key if missing and print sshd setup commands\n\
            --download-update <t>  Check a manifest and download the newer payload into <profile>/updates/<version>/, verifying sha256\n\
            --gen-update-key     Generate an Ed25519 update-signing key pair (seed + public key, hex)\n\
@@ -175,6 +176,7 @@ fn main() {
     let mut gen_update_key = false;
     let mut install_target: Option<String> = None;
     let mut print_web_url = false;
+    let mut detect_url = false;
     let mut dry_run = false;
     let mut api_args: Option<Vec<String>> = None;
     let mut udp_input: Option<(String, String)> = None;
@@ -215,6 +217,7 @@ fn main() {
             "--gen-update-key" => gen_update_key = true,
             "--dry-run" => dry_run = true,
             "--web-url" => print_web_url = true,
+            "--detect-url" => detect_url = true,
             "--install-update" => {
                 i += 1;
                 if let Some(v) = args.get(i) {
@@ -298,6 +301,17 @@ fn main() {
     }
 
     // CLI modes run after all flags are parsed so --profile works in any position.
+    if detect_url {
+        if std::env::var("TDN_URL_DEBUG").is_ok() {
+            eprintln!("foreground process: {:?}", platform::foreground_process_name());
+            eprintln!("foreground title: {:?}", platform::foreground_window_title());
+        }
+        match platform::foreground_browser_url_via_clipboard() {
+            Some(u) => println!("{u}"),
+            None => println!("(no browser URL detected — bring a Chromium browser tab to the front)"),
+        }
+        std::process::exit(0);
+    }
     if print_web_url {
         let paths = store::Paths::new(&opts.profile);
         let data = store::load(&paths);

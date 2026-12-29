@@ -1,6 +1,7 @@
 // TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
-// ReZume: hand off a link, file or window title to the connected computer. Native v0.3.3 offers are explicit;
-// full upstream UI Automation / browser-tab reading is still planned.
+// ReZume: hand off a link, file or window title to the connected computer. Explicit offers; the active
+// browser tab's URL is read from the Chromium address bar (Chrome/Edge/Brave/Vivaldi/Opera). Full
+// upstream UI Automation reading of arbitrary apps is still planned.
 use crate::app::TwinDeskApp;
 use crate::model::*;
 use crate::platform;
@@ -16,10 +17,16 @@ impl TwinDeskApp {
         let offer = self.data.rezume_offer.clone();
         let title = platform::foreground_window_title().unwrap_or_default();
         let fg_proc = platform::foreground_process_name().unwrap_or_default();
-        // What would be shared: a copied http(s) link wins, then an existing local path, then the window title.
+        // What would be shared: a copied http(s) link wins, then the active browser tab's URL
+        // (Chromium address bar), then an existing local path, then the window title.
         let clip = self.data.clipboard.iter().find(|c| c.kind == "text").map(|c| c.text.trim().to_string()).unwrap_or_default();
+        let browser_url = self.rezume_browser_url.clone();
+        let mut from_browser = false;
         let (kind, value, label) = if clip.starts_with("http://") || clip.starts_with("https://") {
             ("link".to_string(), clip.clone(), if title.is_empty() { clip.clone() } else { title.clone() })
+        } else if let Some(url) = browser_url {
+            from_browser = true;
+            ("link".to_string(), url.clone(), if title.is_empty() { url } else { title.clone() })
         } else if !clip.is_empty() && std::path::Path::new(&clip).exists() {
             let name = std::path::Path::new(&clip).file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| clip.clone());
             ("file".to_string(), clip.clone(), name)
@@ -29,6 +36,7 @@ impl TwinDeskApp {
             ("none".to_string(), String::new(), String::new())
         };
         let mut share = false;
+        let mut capture_browser = false;
         let mut open_offer = false;
         let mut copy_offer = false;
         let mut dismiss = false;
@@ -80,6 +88,7 @@ impl TwinDeskApp {
                     _ => (p.faint, tr("ui.rezume.kind_none")),
                 };
                 theme::badge(ui, &p, txt, col);
+                if from_browser { theme::badge(ui, &p, tr("ui.rezume.kind_browser"), p.accent); }
                 if !fg_proc.is_empty() { theme::badge(ui, &p, &format!("APP · {}", fg_proc.to_uppercase()), p.faint); }
             });
             ui.add_space(4.0);
@@ -88,7 +97,9 @@ impl TwinDeskApp {
             } else {
                 ui.label(theme::strong(label.clone(), 15.0, p.text));
                 ui.add(egui::Label::new(RichText::new(value.clone()).size(12.0).color(p.muted).monospace()).wrap());
-                if kind == "title" {
+                if from_browser {
+                    ui.add(egui::Label::new(RichText::new(tr("ui.rezume.browser_hint")).size(11.5).color(p.faint)).wrap());
+                } else if kind == "title" {
                     ui.add(egui::Label::new(RichText::new(tr("ui.rezume.title_hint")).size(11.5).color(p.faint)).wrap());
                 }
             }
@@ -113,10 +124,14 @@ impl TwinDeskApp {
                         self.toast(format!("Could not open: {e}"));
                     }
                 }
+                if theme::button(ui, &p, tr("ui.rezume.capture_btn"), false, false).on_hover_text(tr("ui.rezume.capture_hint")).clicked() {
+                    capture_browser = true;
+                }
                 if active.is_some() && !self.data.settings.rezume_enabled {
                     ui.add(egui::Label::new(RichText::new(tr("ui.rezume.turn_on_first")).size(11.5).color(p.warn)).wrap());
                 }
             });
+            ui.add(egui::Label::new(RichText::new(tr("ui.rezume.capture_hint")).size(11.0).color(p.faint)).wrap());
         });
         ui.add_space(12.0);
 
@@ -155,6 +170,10 @@ impl TwinDeskApp {
             }
         });
 
+        if capture_browser {
+            let c = ui.ctx().clone();
+            self.start_browser_capture(&c);
+        }
         if share {
             if let Some(a) = &active {
                 if self.net.send_rezume(&kind, &value, &label) {

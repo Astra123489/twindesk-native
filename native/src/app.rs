@@ -145,6 +145,8 @@ pub struct TwinDeskApp {
     pub(crate) phone_reboot_confirm: bool,
     pub(crate) phone_uninstall_confirm: Option<String>,
     pub(crate) phone_png: Option<Vec<u8>>,
+    /// URL captured from the active browser tab for ReZume (session only).
+    pub(crate) rezume_browser_url: Option<String>,
     pub(crate) kb_mods: u8,
     pub(crate) kb_text: String,
     pub(crate) phone_pair_addr: String,
@@ -349,7 +351,7 @@ impl TwinDeskApp {
             explore_query: String::new(), explore_status: "all".into(), toast: None, show_licenses: false,
             home_edit: false, term_remote: false, term_ssh: false, term_pending_remote: None, flick_anim: None,
             remote_control: false, remote_text: String::new(), remote_move_at: None, remote_drag: None, ssh_status: None, ssh_msg: None, peer_pointers: std::collections::HashMap::new(), pointer_handoff, handoff_target,
-            adb_devices: Vec::new(), adb_msg: None, adb_path, phone_addr: String::new(), phone_notif_seen: std::collections::HashSet::new(), deck_drop: String::new(), deck_clip: String::new(), plugin_store: Vec::new(), plugin_store_msg: None, phone_apps: Vec::new(), phone_apps_msg: None, phone_url: String::new(), phone_reboot_confirm: false, phone_uninstall_confirm: None, phone_png: None, kb_mods: 0, kb_text: String::new(),
+            adb_devices: Vec::new(), adb_msg: None, adb_path, phone_addr: String::new(), phone_notif_seen: std::collections::HashSet::new(), deck_drop: String::new(), deck_clip: String::new(), plugin_store: Vec::new(), plugin_store_msg: None, phone_apps: Vec::new(), phone_apps_msg: None, phone_url: String::new(), phone_reboot_confirm: false, phone_uninstall_confirm: None, phone_png: None, rezume_browser_url: None, kb_mods: 0, kb_text: String::new(),
             phone_pair_addr: String::new(), phone_pair_code: String::new(), phone_type_text: String::new(), clip_query: String::new(), notif_unread_only: false, drop_query: String::new(), drive_trash_confirm: false, notif_query: String::new(), notif_source: String::new(), web_client_name: String::new(), smb_share_name: crate::services::smb::DEFAULT_SHARE.to_string(), target_peer: None, update_check: None, update_running: false, update_auto_done: false, update_download: None, update_downloading: false, confirm_install_update: false,
             adb_selected: None, adb_info: Vec::new(), phone_tex: None, phone_tex_info: None,
             phone_path: "/sdcard/".into(), phone_files: Vec::new(), phone_files_msg: None, phone_confirm_delete: None,
@@ -748,6 +750,20 @@ impl TwinDeskApp {
                         self.data.push_activity("web", format!("Notification from TwinDesk Web: {title}"));
                         self.save();
                     }
+                }
+                AppEvent::BrowserUrl(res) => {
+                    match res {
+                        Some(u) => {
+                            self.data.push_activity("rezume", format!("Browser tab captured for ReZume: {u}"));
+                            self.rezume_browser_url = Some(u.clone());
+                            self.toast("Browser tab captured — press Share on the ReZume page");
+                        }
+                        None => {
+                            self.data.push_activity("rezume", "Browser tab capture failed — no browser window was in front");
+                            self.toast("No browser tab captured — keep a browser window in front during the 3-second countdown");
+                        }
+                    }
+                    self.save();
                 }
                 AppEvent::PointerHanded { to } => {
                     let name = self.net.actives().into_iter().find(|a| a.id == to).map(|a| a.name).unwrap_or_else(|| to.clone());
@@ -1451,6 +1467,20 @@ impl TwinDeskApp {
             Action::Lock => { if let Some(c) = CTX.with(|c| c.borrow().clone()) { self.lock_now(&c); } }
             Action::Quit => { self.quitting = true; self.save(); ctx.send_viewport_cmd(ViewportCommand::Close); }
         }
+    }
+
+    /// ReZume: wait 3 seconds (so the user can switch to a browser window), then read the active
+    /// tab URL from the browser in front and report it back as AppEvent::BrowserUrl.
+    pub(crate) fn start_browser_capture(&mut self, ctx: &egui::Context) {
+        self.toast("Switch to your browser window — capturing the active tab in 3 seconds…");
+        let tx = self.events_tx.clone();
+        let cx = ctx.clone();
+        let _ = std::thread::Builder::new().name("td-browser-capture".into()).spawn(move || {
+            std::thread::sleep(Duration::from_secs(3));
+            let res = platform::foreground_browser_url_via_clipboard();
+            let _ = tx.send(AppEvent::BrowserUrl(res));
+            cx.request_repaint();
+        });
     }
 
     /// Lock the window now (requires a PIN to be set). Network services and transfers keep running.

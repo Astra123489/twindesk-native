@@ -195,6 +195,10 @@ const EN: &[(&str, &str)] = table![
     ("ui.notif.activity", "Activity"),
     ("ui.notif.activity_sub", "Everything the native core has done, newest first."),
     ("ui.notif.no_activity", "No activity yet."),
+    ("ui.rezume.kind_browser", "BROWSER TAB"),
+    ("ui.rezume.browser_hint", "Taken from the active browser tab's address bar (Chrome, Edge, Brave, Vivaldi, Opera). Copy a link or a file path to hand something else over."),
+    ("ui.rezume.capture_btn", "Capture browser tab (3 s)"),
+    ("ui.rezume.capture_hint", "Click, then switch to your browser window within 3 seconds. TwinDesk focuses the address bar (Ctrl+L), copies the URL via the clipboard, restores your clipboard and presses Esc."),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -383,6 +387,10 @@ const DE: &[(&str, &str)] = table![
     ("ui.notif.activity", "Aktivität"),
     ("ui.notif.activity_sub", "Alles, was der native Kern getan hat, neueste zuerst."),
     ("ui.notif.no_activity", "Noch keine Aktivität."),
+    ("ui.rezume.kind_browser", "BROWSERTAB"),
+    ("ui.rezume.browser_hint", "Aus der Adressleiste des aktiven Browser-Tabs übernommen (Chrome, Edge, Brave, Vivaldi, Opera). Kopiere einen Link oder Dateipfad, um etwas anderes zu übergeben."),
+    ("ui.rezume.capture_btn", "Browser-Tab erfassen (3 s)"),
+    ("ui.rezume.capture_hint", "Klicken, dann innerhalb von 3 Sekunden zum Browserfenster wechseln. TwinDesk fokussiert die Adressleiste (Strg+L), kopiert die URL über die Zwischenablage, stellt deine Zwischenablage wieder her und drückt Esc."),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -571,6 +579,10 @@ const ES: &[(&str, &str)] = table![
     ("ui.notif.activity", "Actividad"),
     ("ui.notif.activity_sub", "Todo lo que ha hecho el núcleo nativo, lo más reciente primero."),
     ("ui.notif.no_activity", "Aún no hay actividad."),
+    ("ui.rezume.kind_browser", "PESTAÑA DEL NAVEGADOR"),
+    ("ui.rezume.browser_hint", "Tomado de la barra de direcciones de la pestaña activa del navegador (Chrome, Edge, Brave, Vivaldi, Opera). Copia un enlace o una ruta de archivo para pasar otra cosa."),
+    ("ui.rezume.capture_btn", "Capturar pestaña del navegador (3 s)"),
+    ("ui.rezume.capture_hint", "Haz clic y cambia a la ventana del navegador en menos de 3 segundos. TwinDesk enfoca la barra de direcciones (Ctrl+L), copia la URL con el portapapeles, restaura tu portapapeles y pulsa Esc."),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -759,6 +771,10 @@ const FR: &[(&str, &str)] = table![
     ("ui.notif.activity", "Activité"),
     ("ui.notif.activity_sub", "Tout ce que le cœur natif a fait, les plus récents d'abord."),
     ("ui.notif.no_activity", "Aucune activité pour l'instant."),
+    ("ui.rezume.kind_browser", "ONGLET DU NAVIGATEUR"),
+    ("ui.rezume.browser_hint", "Pris dans la barre d'adresse de l'onglet actif du navigateur (Chrome, Edge, Brave, Vivaldi, Opera). Copiez un lien ou un chemin de fichier pour transmettre autre chose."),
+    ("ui.rezume.capture_btn", "Capturer l'onglet du navigateur (3 s)"),
+    ("ui.rezume.capture_hint", "Cliquez, puis basculez vers la fenêtre du navigateur en moins de 3 secondes. TwinDesk active la barre d'adresse (Ctrl+L), copie l'URL via le presse-papiers, restaure votre presse-papiers et appuie sur Échap."),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -947,6 +963,10 @@ const IT: &[(&str, &str)] = table![
     ("ui.notif.activity", "Attività"),
     ("ui.notif.activity_sub", "Tutto ciò che ha fatto il nucleo nativo, prima i più recenti."),
     ("ui.notif.no_activity", "Ancora nessuna attività."),
+    ("ui.rezume.kind_browser", "SCHEDA DEL BROWSER"),
+    ("ui.rezume.browser_hint", "Preso dalla barra degli indirizzi della scheda attiva del browser (Chrome, Edge, Brave, Vivaldi, Opera). Copia un link o un percorso di file per passare altro."),
+    ("ui.rezume.capture_btn", "Cattura scheda del browser (3 s)"),
+    ("ui.rezume.capture_hint", "Fai clic, poi passa alla finestra del browser entro 3 secondi. TwinDesk porta il focus sulla barra degli indirizzi (Ctrl+L), copia l'URL tramite gli appunti, ripristina gli appunti e preme Esc."),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -1135,6 +1155,10 @@ const PT: &[(&str, &str)] = table![
     ("ui.notif.activity", "Atividade"),
     ("ui.notif.activity_sub", "Tudo o que o núcleo nativo fez, mais recentes primeiro."),
     ("ui.notif.no_activity", "Ainda não há atividade."),
+    ("ui.rezume.kind_browser", "ABA DO NAVEGADOR"),
+    ("ui.rezume.browser_hint", "Obtido da barra de endereços da aba ativa do navegador (Chrome, Edge, Brave, Vivaldi, Opera). Copie um link ou caminho de arquivo para entregar outra coisa."),
+    ("ui.rezume.capture_btn", "Capturar aba do navegador (3 s)"),
+    ("ui.rezume.capture_hint", "Clique e mude para a janela do navegador em até 3 segundos. O TwinDesk foca a barra de endereços (Ctrl+L), copia a URL pela área de transferência, restaura sua área de transferência e pressiona Esc."),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -1323,6 +1347,10 @@ const NL: &[(&str, &str)] = table![
     ("ui.notif.activity", "Activiteit"),
     ("ui.notif.activity_sub", "Alles wat de native kern heeft gedaan, nieuwste eerst."),
     ("ui.notif.no_activity", "Nog geen activiteit."),
+    ("ui.rezume.kind_browser", "BROWSERTABBLAD"),
+    ("ui.rezume.browser_hint", "Overgenomen uit de adresbalk van het actieve browsertabblad (Chrome, Edge, Brave, Vivaldi, Opera). Kopieer een link of bestandspad om iets anders door te geven."),
+    ("ui.rezume.capture_btn", "Browsertabblad vastleggen (3 s)"),
+    ("ui.rezume.capture_hint", "Klik en ga binnen 3 seconden naar je browservenster. TwinDesk focust de adresbalk (Ctrl+L), kopieert de URL via het klembord, zet je klembord terug en drukt op Esc."),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -1511,6 +1539,10 @@ const RU: &[(&str, &str)] = table![
     ("ui.notif.activity", "Активность"),
     ("ui.notif.activity_sub", "Всё, что сделало нативное ядро, сначала новые."),
     ("ui.notif.no_activity", "Активности пока нет."),
+    ("ui.rezume.kind_browser", "ВКЛАДКА БРАУЗЕРА"),
+    ("ui.rezume.browser_hint", "Взято из адресной строки активной вкладки браузера (Chrome, Edge, Brave, Vivaldi, Opera). Скопируйте ссылку или путь к файлу, чтобы передать другое."),
+    ("ui.rezume.capture_btn", "Захватить вкладку браузера (3 с)"),
+    ("ui.rezume.capture_hint", "Нажмите и за 3 секунды переключитесь в окно браузера. TwinDesk сфокусирует адресную строку (Ctrl+L), скопирует URL через буфер обмена, восстановит ваш буфер и нажмёт Esc."),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -1699,6 +1731,10 @@ const TR: &[(&str, &str)] = table![
     ("ui.notif.activity", "Etkinlik"),
     ("ui.notif.activity_sub", "Yerel çekirdeğin yaptığı her şey, en yeniler önce."),
     ("ui.notif.no_activity", "Henüz etkinlik yok."),
+    ("ui.rezume.kind_browser", "TARAYICI SEKMESİ"),
+    ("ui.rezume.browser_hint", "Etkin tarayıcı sekmesinin adres çubuğundan alındı (Chrome, Edge, Brave, Vivaldi, Opera). Başka bir şey aktarmak için bir bağlantı veya dosya yolu kopyalayın."),
+    ("ui.rezume.capture_btn", "Tarayıcı sekmesini yakala (3 sn)"),
+    ("ui.rezume.capture_hint", "Tıklayın, ardından 3 saniye içinde tarayıcı penceresine geçin. TwinDesk adres çubuğuna odaklanır (Ctrl+L), URL'yi panoya kopyalar, panonuzu geri yükler ve Esc'ye basar."),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -1887,6 +1923,10 @@ const ZH: &[(&str, &str)] = table![
     ("ui.notif.activity", "活动"),
     ("ui.notif.activity_sub", "本机核心执行的所有操作，最新在前。"),
     ("ui.notif.no_activity", "还没有活动记录。"),
+    ("ui.rezume.kind_browser", "浏览器标签页"),
+    ("ui.rezume.browser_hint", "取自当前浏览器标签页的地址栏（Chrome、Edge、Brave、Vivaldi、Opera）。复制链接或文件路径可传递其他内容。"),
+    ("ui.rezume.capture_btn", "抓取浏览器标签页 (3 秒)"),
+    ("ui.rezume.capture_hint", "点击后请在 3 秒内切换到浏览器窗口。TwinDesk 会聚焦地址栏（Ctrl+L）、通过剪贴板复制 URL、恢复你的剪贴板并按 Esc。"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -2075,6 +2115,10 @@ const JA: &[(&str, &str)] = table![
     ("ui.notif.activity", "アクティビティ"),
     ("ui.notif.activity_sub", "ネイティブ コアが行ったすべてのこと (新しい順)。"),
     ("ui.notif.no_activity", "アクティビティはまだありません。"),
+    ("ui.rezume.kind_browser", "ブラウザーのタブ"),
+    ("ui.rezume.browser_hint", "アクティブなブラウザー タブのアドレス バーから取得しました（Chrome、Edge、Brave、Vivaldi、Opera）。別のものを渡すにはリンクかファイル パスをコピーしてください。"),
+    ("ui.rezume.capture_btn", "ブラウザーのタブを取得 (3 秒)"),
+    ("ui.rezume.capture_hint", "クリックしたら 3 秒以内にブラウザー ウィンドウへ切り替えてください。TwinDesk はアドレス バーにフォーカスし (Ctrl+L)、クリップボード経由で URL をコピーし、クリップボードを元に戻して Esc を押します。"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -2263,6 +2307,10 @@ const KO: &[(&str, &str)] = table![
     ("ui.notif.activity", "활동"),
     ("ui.notif.activity_sub", "네이티브 코어가 한 모든 작업, 최신 순."),
     ("ui.notif.no_activity", "아직 활동이 없습니다."),
+    ("ui.rezume.kind_browser", "브라우저 탭"),
+    ("ui.rezume.browser_hint", "활성 브라우저 탭의 주소 표시줄에서 가져왔습니다(Chrome, Edge, Brave, Vivaldi, Opera). 다른 것을 넘기려면 링크나 파일 경로를 복사하세요."),
+    ("ui.rezume.capture_btn", "브라우저 탭 가져오기(3초)"),
+    ("ui.rezume.capture_hint", "클릭한 뒤 3초 안에 브라우저 창으로 전환하세요. TwinDesk가 주소 표시줄에 포커스하고(Ctrl+L) 클립보드로 URL을 복사한 뒤 클립보드를 복원하고 Esc를 누릅니다."),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -2451,6 +2499,10 @@ const HI: &[(&str, &str)] = table![
     ("ui.notif.activity", "गतिविधि"),
     ("ui.notif.activity_sub", "नेटिव कोर ने जो कुछ किया, नवीनतम पहले।"),
     ("ui.notif.no_activity", "अभी कोई गतिविधि नहीं।"),
+    ("ui.rezume.kind_browser", "ब्राउज़र टैब"),
+    ("ui.rezume.browser_hint", "सक्रिय ब्राउज़र टैब के पता बार से लिया गया (Chrome, Edge, Brave, Vivaldi, Opera)। कुछ और भेजने के लिए लिंक या फ़ाइल पथ कॉपी करें।"),
+    ("ui.rezume.capture_btn", "ब्राउज़र टैब पकड़ें (3 सेकंड)"),
+    ("ui.rezume.capture_hint", "क्लिक करें, फिर 3 सेकंड के भीतर ब्राउज़र विंडो पर जाएँ। TwinDesk पता बार पर फ़ोकस करता है (Ctrl+L), क्लिपबोर्ड से URL कॉपी करता है, आपका क्लिपबोर्ड बहाल करता है और Esc दबाता है।"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -2639,6 +2691,10 @@ const ID: &[(&str, &str)] = table![
     ("ui.notif.activity", "Aktivitas"),
     ("ui.notif.activity_sub", "Semua yang telah dilakukan inti native, terbaru dulu."),
     ("ui.notif.no_activity", "Belum ada aktivitas."),
+    ("ui.rezume.kind_browser", "TAB PERAMBAN"),
+    ("ui.rezume.browser_hint", "Diambil dari bilah alamat tab peramban yang aktif (Chrome, Edge, Brave, Vivaldi, Opera). Salin tautan atau jalur file untuk memberikan yang lain."),
+    ("ui.rezume.capture_btn", "Tangkap tab peramban (3 dtk)"),
+    ("ui.rezume.capture_hint", "Klik, lalu beralih ke jendela peramban dalam 3 detik. TwinDesk memfokuskan bilah alamat (Ctrl+L), menyalin URL lewat papan klip, memulihkan papan klip Anda, dan menekan Esc."),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -2827,6 +2883,10 @@ const PL: &[(&str, &str)] = table![
     ("ui.notif.activity", "Aktywność"),
     ("ui.notif.activity_sub", "Wszystko, co zrobiło natywne jądro, najnowsze najpierw."),
     ("ui.notif.no_activity", "Brak aktywności."),
+    ("ui.rezume.kind_browser", "KARTA PRZEGLĄDARKI"),
+    ("ui.rezume.browser_hint", "Pobrane z paska adresu aktywnej karty przeglądarki (Chrome, Edge, Brave, Vivaldi, Opera). Skopiuj link lub ścieżkę pliku, aby przekazać coś innego."),
+    ("ui.rezume.capture_btn", "Przechwyć kartę przeglądarki (3 s)"),
+    ("ui.rezume.capture_hint", "Kliknij, a następnie w ciągu 3 sekund przełącz się do okna przeglądarki. TwinDesk ustawi fokus na pasku adresu (Ctrl+L), skopiuje URL przez schowek, przywróci twój schowek i naciśnie Esc."),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -3015,6 +3075,10 @@ const SV: &[(&str, &str)] = table![
     ("ui.notif.activity", "Aktivitet"),
     ("ui.notif.activity_sub", "Allt den inbyggda kärnan har gjort, nyaste först."),
     ("ui.notif.no_activity", "Ingen aktivitet än."),
+    ("ui.rezume.kind_browser", "WEBBLÄSARFLIK"),
+    ("ui.rezume.browser_hint", "Hämtat från adressfältet i den aktiva webbläsarfliken (Chrome, Edge, Brave, Vivaldi, Opera). Kopiera en länk eller filsökväg för att lämna över något annat."),
+    ("ui.rezume.capture_btn", "Fånga webbläsarflik (3 s)"),
+    ("ui.rezume.capture_hint", "Klicka, byt sedan till webbläsarfönstret inom 3 sekunder. TwinDesk fokuserar adressfältet (Ctrl+L), kopierar URL:en via urklipp, återställer ditt urklipp och trycker Esc."),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -3203,6 +3267,10 @@ const UK: &[(&str, &str)] = table![
     ("ui.notif.activity", "Активність"),
     ("ui.notif.activity_sub", "Усе, що зробило нативне ядро, спочатку нові."),
     ("ui.notif.no_activity", "Активності ще немає."),
+    ("ui.rezume.kind_browser", "ВКЛАДКА БРАУЗЕРА"),
+    ("ui.rezume.browser_hint", "Взято з адресного рядка активної вкладки браузера (Chrome, Edge, Brave, Vivaldi, Opera). Скопіюйте посилання або шлях до файлу, щоб передати інше."),
+    ("ui.rezume.capture_btn", "Захопити вкладку браузера (3 с)"),
+    ("ui.rezume.capture_hint", "Натисніть і за 3 секунди перемкніться на вікно браузера. TwinDesk сфокусує адресний рядок (Ctrl+L), скопіює URL через буфер обміну, відновить ваш буфер і натисне Esc."),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -3391,6 +3459,10 @@ const VI: &[(&str, &str)] = table![
     ("ui.notif.activity", "Hoạt động"),
     ("ui.notif.activity_sub", "Mọi việc lõi gốc đã làm, mới nhất trước."),
     ("ui.notif.no_activity", "Chưa có hoạt động."),
+    ("ui.rezume.kind_browser", "THẺ TRÌNH DUYỆT"),
+    ("ui.rezume.browser_hint", "Lấy từ thanh địa chỉ của thẻ trình duyệt đang hoạt động (Chrome, Edge, Brave, Vivaldi, Opera). Sao chép liên kết hoặc đường dẫn tệp để gửi thứ khác."),
+    ("ui.rezume.capture_btn", "Bắt thẻ trình duyệt (3 giây)"),
+    ("ui.rezume.capture_hint", "Nhấn rồi chuyển sang cửa sổ trình duyệt trong vòng 3 giây. TwinDesk sẽ đưa con trỏ vào thanh địa chỉ (Ctrl+L), sao chép URL qua bảng nhớ tạm, khôi phục bảng nhớ tạm của bạn và nhấn Esc."),
 ];
 
 fn table(lang: &str) -> &'static [(&'static str, &'static str)] {
@@ -3426,10 +3498,10 @@ mod tests {
 
     #[test]
     fn every_language_has_every_ui_label() {
-        assert_eq!(EN.len(), 196);
+        assert_eq!(EN.len(), 200);
         for (code, _) in crate::services::i18n::LANGS {
             let t = table(code);
-            assert_eq!(t.len(), 196, "language {code} has {} labels", t.len());
+            assert_eq!(t.len(), 200, "language {code} has {} labels", t.len());
             for (key, _) in EN {
                 let v = tr(code, key);
                 assert!(!v.is_empty(), "missing {key} for {code}");
@@ -3457,7 +3529,7 @@ mod tests {
         assert_eq!(tr("zh", "ui.deck.flick"), "快传文件");
         assert_eq!(tr("fr", "ui.deck.copy_sync"), "Copier et synchroniser");
         // Drop page
-        assert_eq!(key_count(), 196);
+        assert_eq!(key_count(), 200);
         assert_eq!(tr("en", "ui.drop.send"), "Send");
         assert_eq!(tr("de", "ui.drop.send"), "Senden");
         assert_eq!(tr("zh", "ui.drop.empty_connected"), "还没有消息。打个招呼或粘贴一个链接吧。");
@@ -3475,6 +3547,9 @@ mod tests {
         assert_eq!(tr("ko", "ui.rezume.offer_title"), "다른 컴퓨터의 제안");
         assert_eq!(tr("vi", "ui.rezume.dismiss"), "Bỏ qua");
         assert_eq!(tr("xx", "ui.rezume.dismiss"), "Dismiss");
+        assert_eq!(tr("de", "ui.rezume.kind_browser"), "BROWSERTAB");
+        assert_eq!(tr("zh", "ui.rezume.kind_browser"), "浏览器标签页");
+        assert_eq!(tr("fr", "ui.rezume.browser_hint").chars().count() > 20, true);
         // Diagnostics page
         assert_eq!(tr("en", "ui.diag.copy_diag"), "Copy diagnostics");
         assert_eq!(tr("de", "ui.diag.copy_diag"), "Diagnose kopieren");
@@ -3509,6 +3584,9 @@ mod tests {
             assert_ne!(tr(code, "ui.drop.send"), "Send", "untranslated Send for {code}");
             assert_ne!(tr(code, "ui.rezume.dismiss"), "Dismiss", "untranslated ReZume dismiss for {code}");
             assert_ne!(tr(code, "ui.rezume.open_here"), "Open here", "untranslated ReZume open-here for {code}");
+            assert_ne!(tr(code, "ui.rezume.kind_browser"), "BROWSER TAB", "untranslated ReZume browser-tab badge for {code}");
+            assert_ne!(tr(code, "ui.rezume.capture_btn"), "Capture browser tab (3 s)", "untranslated ReZume capture button for {code}");
+            assert_ne!(tr(code, "ui.rezume.browser_hint"), "Taken from the active browser tab's address bar (Chrome, Edge, Brave, Vivaldi, Opera). Copy a link or a file path to hand something else over.", "untranslated ReZume browser hint for {code}");
             assert!(tr(code, "ui.rezume.share_with").contains("{}"), "share_with placeholder lost for {code}");
             assert_ne!(tr(code, "ui.diag.copy_diag"), "Copy diagnostics", "untranslated Diagnostics copy button for {code}");
             assert_ne!(tr(code, "ui.diag.state_off"), "off", "untranslated Diagnostics off state for {code}");

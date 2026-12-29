@@ -371,6 +371,146 @@ pub fn foreground_window_title() -> Option<String> {
     None
 }
 
+/// Normalise address-bar text into an http(s) URL. Returns None for browser internals
+/// (about:, chrome:, edge:, view-source:, javascript:, file: …), search text and anything with whitespace.
+pub fn normalize_browser_url(text: &str) -> Option<String> {
+    let t = text.trim();
+    if t.is_empty() || t.len() > 2048 {
+        return None;
+    }
+    if t.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return None;
+    }
+    let lower = t.to_ascii_lowercase();
+    if lower.starts_with("https://") || lower.starts_with("http://") {
+        let rest = lower.split("://").nth(1).unwrap_or("");
+        let host = rest.split('/').next().unwrap_or("");
+        let hostname = host.split(':').next().unwrap_or("");
+        if hostname.is_empty() || (hostname != "localhost" && !hostname.contains('.')) {
+            return None;
+        }
+        return Some(t.to_string());
+    }
+    // Another scheme with :// (chrome://, edge://, file://, ftp://, ws:// …) is not a handoff link.
+    if t.contains("://") {
+        return None;
+    }
+    if let Some((prefix, rest)) = t.split_once(':') {
+        // "localhost:3000" / "example.com:8080" look like host:port; "about:blank" or "javascript:…" do not.
+        let port_like = !rest.is_empty() && rest.split('/').next().unwrap_or("").chars().all(|c| c.is_ascii_digit());
+        if !port_like && !prefix.chars().all(|c| c.is_ascii_digit()) {
+            return None;
+        }
+    }
+    // Schemeless address-bar text ("github.com/user/repo"): require a dotted (or localhost) host.
+    let host = t.split('/').next().unwrap_or("");
+    let hostname = host.split(':').next().unwrap_or("");
+    if hostname.is_empty() || (hostname != "localhost" && !hostname.contains('.')) || hostname.starts_with('.') || hostname.ends_with('.') || hostname.contains("..") {
+        return None;
+    }
+    if !hostname.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_') {
+        return None;
+    }
+    Some(format!("https://{t}"))
+}
+
+/// Known desktop browsers whose foreground window can be asked for its active tab URL.
+pub fn is_browser_process(name: &str) -> bool {
+    let n = name.trim().to_ascii_lowercase();
+    let n = n.strip_suffix(".exe").unwrap_or(&n);
+    matches!(n, "chrome" | "msedge" | "brave" | "vivaldi" | "opera" | "chromium" | "firefox" | "librewolf" | "waterfox" | "zen")
+}
+
+/// Fast, side-effect-free path: older Chromium builds expose the address bar as a child window of
+/// class *OmniboxView* whose text is the URL. Current Chrome/Edge draw it in-process, so this
+/// usually returns None and the Ctrl+L clipboard method below is used instead.
+#[cfg(windows)]
+pub fn foreground_browser_url_from_children() -> Option<String> {
+    use windows_sys::core::BOOL;
+    use windows_sys::Win32::Foundation::{HWND, LPARAM};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{EnumChildWindows, GetClassNameW, GetForegroundWindow, GetWindowTextLengthW, GetWindowTextW, IsWindowVisible};
+    struct Ctx {
+        found: Option<String>,
+    }
+    unsafe extern "system" fn cb(hwnd: HWND, lparam: LPARAM) -> BOOL {
+        let ctx = &mut *(lparam as *mut Ctx);
+        if ctx.found.is_some() {
+            return 1;
+        }
+        let mut cls = [0u16; 128];
+        let n = GetClassNameW(hwnd, cls.as_mut_ptr(), cls.len() as i32);
+        if n <= 0 {
+            return 1;
+        }
+        let class = String::from_utf16_lossy(&cls[..n as usize]);
+        if !class.contains("OmniboxView") || IsWindowVisible(hwnd) == 0 {
+            return 1;
+        }
+        let len = GetWindowTextLengthW(hwnd);
+        if len <= 0 {
+            return 1;
+        }
+        let mut buf = vec![0u16; (len + 1) as usize];
+        let got = GetWindowTextW(hwnd, buf.as_mut_ptr(), buf.len() as i32);
+        if got <= 0 {
+            return 1;
+        }
+        let text = String::from_utf16_lossy(&buf[..got as usize]);
+        if let Some(url) = normalize_browser_url(&text) {
+            ctx.found = Some(url);
+        }
+        1
+    }
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd.is_null() {
+            return None;
+        }
+        let mut ctx = Ctx { found: None };
+        EnumChildWindows(hwnd, Some(cb), &mut ctx as *mut Ctx as LPARAM);
+        ctx.found
+    }
+}
+
+#[cfg(not(windows))]
+pub fn foreground_browser_url_from_children() -> Option<String> {
+    None
+}
+
+/// URL of the active browser tab when a browser window is in the foreground.
+/// 1. Tries the side-effect-free OmniboxView child-window path.
+/// 2. Otherwise focuses the address bar with Ctrl+L, copies it with Ctrl+C, closes the bar with Esc,
+///    restores the previous clipboard text and normalises the copied URL. Only runs when the
+///    foreground process is a known browser, so ordinary apps are never touched.
+#[cfg(windows)]
+pub fn foreground_browser_url_via_clipboard() -> Option<String> {
+    let proc_name = foreground_process_name().unwrap_or_default();
+    if !is_browser_process(&proc_name) {
+        return None;
+    }
+    if let Some(u) = foreground_browser_url_from_children() {
+        return Some(u);
+    }
+    let mut cb = arboard::Clipboard::new().ok()?;
+    let old = cb.get_text().ok();
+    inject_remote_input("key", 0.0, 0.0, "ctrl+l");
+    std::thread::sleep(std::time::Duration::from_millis(140));
+    inject_remote_input("key", 0.0, 0.0, "ctrl+c");
+    std::thread::sleep(std::time::Duration::from_millis(220));
+    let copied = cb.get_text().ok();
+    inject_remote_input("key", 0.0, 0.0, "esc");
+    // Put the user's clipboard back the way it was.
+    if let Some(t) = old {
+        let _ = cb.set_text(t);
+    }
+    copied.as_deref().and_then(normalize_browser_url)
+}
+
+#[cfg(not(windows))]
+pub fn foreground_browser_url_via_clipboard() -> Option<String> {
+    None
+}
+
 /// Open an http/https URL or an existing local file/folder from a ReZume offer.
 pub fn open_external(value: &str) -> Result<(), String> {
     let v = value.trim();
@@ -433,5 +573,46 @@ pub fn uptime_text(started: Instant) -> String {
         format!("{}m {:02}s", s / 60, s % 60)
     } else {
         format!("{}h {:02}m", s / 3600, (s % 3600) / 60)
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalize_browser_url_accepts_web_urls_and_rejects_internals() {
+        assert_eq!(normalize_browser_url("https://github.com/Astra123489/twindesk-native").as_deref(), Some("https://github.com/Astra123489/twindesk-native"));
+        assert_eq!(normalize_browser_url("  http://192.168.1.20:8080/admin  ").as_deref(), Some("http://192.168.1.20:8080/admin"));
+        assert_eq!(normalize_browser_url("github.com/user/repo?tab=readme").as_deref(), Some("https://github.com/user/repo?tab=readme"));
+        assert_eq!(normalize_browser_url("localhost:3000/app").as_deref(), Some("https://localhost:3000/app"));
+        assert_eq!(normalize_browser_url("example.com:8443").as_deref(), Some("https://example.com:8443"));
+        // Browser internals, searches and scripts are never handed off.
+        assert_eq!(normalize_browser_url("about:blank"), None);
+        assert_eq!(normalize_browser_url("chrome://settings"), None);
+        assert_eq!(normalize_browser_url("edge://flags"), None);
+        assert_eq!(normalize_browser_url("view-source:https://example.com"), None);
+        assert_eq!(normalize_browser_url("javascript:alert(1)"), None);
+        assert_eq!(normalize_browser_url("file:///C:/Users"), None);
+        assert_eq!(normalize_browser_url("how to make pancakes"), None);
+        assert_eq!(normalize_browser_url("search term: with colon"), None);
+        assert_eq!(normalize_browser_url(""), None);
+        assert_eq!(normalize_browser_url("   "), None);
+        assert_eq!(normalize_browser_url("https://"), None);
+        assert_eq!(normalize_browser_url("http://no-dot-host/path"), None);
+        assert_eq!(normalize_browser_url(".example.com"), None);
+        assert_eq!(normalize_browser_url("example..com"), None);
+        assert_eq!(normalize_browser_url(&format!("https://example.com/{}", "a".repeat(2100))), None);
+    }
+
+    #[test]
+    fn browser_process_allowlist() {
+        for b in ["chrome.exe", "msedge.exe", "brave.exe", "vivaldi.exe", "opera.exe", "chromium.exe", "firefox.exe", "CHROME.EXE", "firefox"] {
+            assert!(is_browser_process(b), "{b} should be a browser");
+        }
+        for n in ["notepad.exe", "explorer.exe", "code.exe", "twindesk-native.exe", "chrome_helper.exe", ""] {
+            assert!(!is_browser_process(n), "{n} should not be a browser");
+        }
     }
 }
