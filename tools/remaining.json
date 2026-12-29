@@ -20,7 +20,7 @@
     { "id": "loc-inline-settings-buttons", "phase": "2", "area": "Localisation", "title": "Localise the Settings clear/reset/copy buttons and the PIN form labels/buttons (14 strings)", "effort": 1, "state": "closed", "blocker": null },
     { "id": "loc-inline-settings-blocks", "phase": "2", "area": "Localisation", "title": "Localise the Settings Appearance / Behaviour / Network blocks, update badges/buttons and the Folders & data buttons (49 strings)", "effort": 1, "state": "closed", "blocker": null },
     { "id": "loc-inline-settings-dialogs", "phase": "2", "area": "Localisation", "title": "Localise the Settings file-dialog titles, language subtitle, catalogue notes and the Local API hints (11 strings)", "effort": 1, "state": "closed", "blocker": null },
-    { "id": "loc-activity-core", "phase": "2", "area": "Localisation", "title": "Localise the activity-log lines emitted by the core (app.rs: connection, clipboard, files, Drop, audio, web, mesh flows; ~85 call sites)", "effort": 5, "state": "open", "blocker": null },
+    { "id": "loc-activity-core", "phase": "2", "area": "Localisation", "title": "Localise the activity-log lines from the core (i18n layer done; 16 of ~61 app.rs call sites converted — pairing, clipboard, Drop, files, screen, lock, web; rest open)", "effort": 5, "state": "open", "blocker": null },
     { "id": "loc-activity-pages", "phase": "2", "area": "Localisation", "title": "Localise the activity-log lines emitted by the pages (Phone, Mirroring, Files, Local API plugins, Settings…; ~87 call sites)", "effort": 5, "state": "open", "blocker": null },
 
     { "id": "files-shelf-reorder", "phase": "3", "area": "Files & Drive", "title": "Draggable File Shelf reordering", "effort": 2, "state": "closed", "blocker": null },

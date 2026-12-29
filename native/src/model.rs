@@ -420,7 +420,25 @@ fn d_quiet_end() -> u32 { 7 }
 pub struct ActivityItem {
     pub ts: i64,
     pub kind: String,
+    /// English text (shown in APIs, CSV and exports).
     pub text: String,
+    /// Optional i18n key + placeholder args: when set, the UI renders the line in the chosen language.
+    #[serde(default)]
+    pub key: String,
+    #[serde(default)]
+    pub args: Vec<String>,
+}
+
+impl ActivityItem {
+    /// Text in the chosen language: the translated template when the line carries a key, else the stored English text.
+    pub fn display(&self, lang: &str) -> String {
+        if self.key.is_empty() {
+            self.text.clone()
+        } else {
+            let refs: Vec<&str> = self.args.iter().map(|a| a.as_str()).collect();
+            crate::services::i18n_ui::trf(lang, &self.key, &refs)
+        }
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -507,7 +525,15 @@ impl Default for StoreData {
 
 impl StoreData {
     pub fn push_activity(&mut self, kind: &str, text: impl Into<String>) {
-        self.activity.insert(0, ActivityItem { ts: now_ms(), kind: kind.into(), text: text.into() });
+        self.activity.insert(0, ActivityItem { ts: now_ms(), kind: kind.into(), text: text.into(), key: String::new(), args: Vec::new() });
+        self.activity.truncate(200);
+    }
+
+    /// Record an activity line from a translation key (`ui.act.*`). The stored `text` is the English rendering
+    /// (used by APIs, CSV and the web page), while the UI shows the line in the selected language.
+    pub fn push_activity_key(&mut self, kind: &str, key: &str, args: &[&str]) {
+        let en = crate::services::i18n_ui::trf("en", key, args);
+        self.activity.insert(0, ActivityItem { ts: now_ms(), kind: kind.into(), text: en, key: key.into(), args: args.iter().map(|s| s.to_string()).collect() });
         self.activity.truncate(200);
     }
 
@@ -675,6 +701,21 @@ mod tests {
         let back: RezumeOffer = serde_json::from_str(&serde_json::to_string(&o).unwrap()).unwrap();
         assert_eq!(back.value, "https://example.com");
         assert_eq!(back.ts, 7);
+    }
+
+    #[test]
+    fn activity_keys_render_in_other_languages() {
+        let mut d = StoreData::default();
+        d.push_activity_key("connection", "ui.act.paired", &["Laptop", "10.0.0.2:47801"]);
+        assert_eq!(d.activity[0].text, "Paired with Laptop (10.0.0.2:47801)");
+        assert_eq!(d.activity[0].display("en"), d.activity[0].text);
+        assert!(d.activity[0].display("de").starts_with("Mit Laptop gekoppelt"), "de: {}", d.activity[0].display("de"));
+        assert!(d.activity[0].display("ja").contains("Laptop"), "ja: {}", d.activity[0].display("ja"));
+        d.push_activity("warn", "plain line");
+        assert_eq!(d.activity[0].display("de"), "plain line", "lines without a key stay as stored");
+        let js = serde_json::to_string(&d.activity[0]).unwrap();
+        let back: ActivityItem = serde_json::from_str(&js).unwrap();
+        assert_eq!(back.display("de"), "plain line");
     }
 
     #[test]

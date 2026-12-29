@@ -104,7 +104,7 @@ impl TwinDeskApp {
                     ui.painter().circle_filled(r.center(), 3.5, if a.kind == "connection" { p.accent } else { p.muted });
                     ui.label(RichText::new(fmt_time(a.ts)).size(11.0).color(p.faint).monospace());
                     ui.label(RichText::new(a.kind.clone()).size(10.5).color(p.faint).strong());
-                    ui.add(egui::Label::new(RichText::new(a.text.clone()).size(12.5).color(p.text)).wrap());
+                    ui.add(egui::Label::new(RichText::new(a.display(&ui_lang)).size(12.5).color(p.text)).wrap());
                 });
                 ui.add_space(1.0);
             }

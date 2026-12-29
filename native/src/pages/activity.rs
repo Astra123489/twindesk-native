@@ -134,7 +134,7 @@ impl TwinDeskApp {
                     ui.painter().circle_filled(r.center(), 3.5, col);
                     ui.label(RichText::new(fmt_time(a.ts)).size(11.0).color(p.faint).monospace());
                     ui.label(RichText::new(a.kind.clone()).size(10.5).color(col).strong());
-                    ui.add(egui::Label::new(RichText::new(a.text.clone()).size(12.5).color(p.text)).wrap());
+                    ui.add(egui::Label::new(RichText::new(a.display(&ui_lang)).size(12.5).color(p.text)).wrap());
                 });
                 ui.add_space(1.0);
             }
@@ -175,7 +175,7 @@ mod tests {
     use super::*;
 
     fn item(kind: &str, text: &str) -> ActivityItem {
-        ActivityItem { ts: 1_700_000_000_000, kind: kind.into(), text: text.into() }
+        ActivityItem { ts: 1_700_000_000_000, kind: kind.into(), text: text.into(), key: String::new(), args: Vec::new() }
     }
 
     #[test]

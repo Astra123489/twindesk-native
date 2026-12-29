@@ -433,7 +433,7 @@ impl TwinDeskApp {
                     };
                     let (r, _) = ui.allocate_exact_size(Vec2::splat(8.0), egui::Sense::hover());
                     ui.painter().circle_filled(r.center(), 3.0, col);
-                    ui.label(RichText::new(item.text).size(13.0).color(p.text));
+                    ui.label(RichText::new(item.display(&ui_lang)).size(13.0).color(p.text));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         ui.label(RichText::new(crate::services::i18n_time::fmt_ago(&self.data.settings.language, item.ts)).size(11.5).color(p.faint));
                     });

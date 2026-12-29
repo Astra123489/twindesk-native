@@ -649,7 +649,7 @@ impl TwinDeskApp {
 
     /// Snapshot pushed to the Local API once per second (status, peers, files, plugins, routes).
     pub(crate) fn build_api_snapshot(&self) -> crate::net::api::ApiSnapshot {
-        let act: Vec<(String, String, i64)> = self.data.activity.iter().take(10).map(|x| (x.kind.clone(), x.text.clone(), x.ts)).collect();
+        let act: Vec<(String, String, i64)> = self.data.activity.iter().take(10).map(|x| (x.kind.clone(), x.display(&self.data.settings.language), x.ts)).collect();
         let primary = self.net.active().map(|x| x.id).unwrap_or_default();
         let peers: Vec<ApiPeer> = self.net.actives().into_iter().map(|x| ApiPeer { id: x.id.clone(), name: x.name, address: x.address, primary: x.id == primary }).collect();
         let peer_name = self.net.active().map(|a| a.name).unwrap_or_default();
@@ -902,7 +902,7 @@ impl TwinDeskApp {
         let code = crate::net::random_pairing_code();
         self.net.set_pairing(Some(code));
         self.allow_pairing = true;
-        self.data.push_activity("connection", "Pairing mode on");
+        self.data.push_activity_key("connection", "ui.act.pairing_on", &[]);
         self.save();
     }
 
@@ -969,7 +969,7 @@ impl TwinDeskApp {
                     if self.data.settings.clipboard_sync && self.connected() {
                         self.net.send_clip_image(img.width, img.height, &img.png);
                     }
-                    self.data.push_activity("clipboard", format!("Copied an image {}×{}", img.width, img.height));
+                    self.data.push_activity_key("clipboard", "ui.act.copied_image", &[&img.width.to_string(), &img.height.to_string()]);
                     self.save();
                 }
                 AppEvent::WebPaired { token } => {
@@ -1009,7 +1009,7 @@ impl TwinDeskApp {
                     if self.data.settings.clipboard_sync && self.connected() {
                         self.net.send_clip(&text);
                     }
-                    self.data.push_activity("clipboard", "Clipboard text from TwinDesk Web / Local API");
+                    self.data.push_activity_key("clipboard", "ui.act.clip_web", &[]);
                     self.save();
                     self.toast("Clipboard set from TwinDesk Web");
                 }
@@ -1222,7 +1222,7 @@ impl TwinDeskApp {
                     if let Some(p) = peer {
                         if self.net.send_drop(&text) {
                             self.data.drop_messages.push(DropMessage { id: new_id("d"), text: text.clone(), ts: now_ms(), outgoing: true, peer: p.clone() });
-                            self.data.push_activity("drop", format!("Drop sent from Web/API to {p}"));
+                            self.data.push_activity_key("drop", "ui.act.drop_sent_web", &[&p]);
                         } else {
                             incoming_from_web = true;
                         }
@@ -1231,7 +1231,7 @@ impl TwinDeskApp {
                     }
                     if incoming_from_web {
                         self.data.drop_messages.push(DropMessage { id: new_id("d"), text: text.clone(), ts: now_ms(), outgoing: false, peer: "Web".into() });
-                        self.data.push_activity("drop", "Drop received from TwinDesk Web / Local API");
+                        self.data.push_activity_key("drop", "ui.act.drop_recv_web", &[]);
                         if self.data.settings.notifications_enabled {
                             self.data.notify("info", "Drop from Web/API", text.chars().take(120).collect::<String>());
                         }
@@ -1257,7 +1257,7 @@ impl TwinDeskApp {
             NetEvent::PeerFound => {}
             NetEvent::Connected { peer_id, name, address } => {
                 self.connect_msg = Some((true, self.tf("ui.st.connected", &[&name, &address])));
-                self.data.push_activity("connection", format!("Connected to {name} at {address}"));
+                self.data.push_activity_key("connection", "ui.act.connected", &[&name, &address]);
                 if self.data.settings.notifications_enabled {
                     self.data.notify("good", "Connected", format!("{name} is now connected at {address}"));
                     self.notify_os("Connected", &format!("{name} is now connected at {address}"));
@@ -1290,7 +1290,7 @@ impl TwinDeskApp {
                 self.toast(text);
             }
             NetEvent::Disconnected { peer_id: _, reason } => {
-                self.data.push_activity("connection", format!("Disconnected: {reason}"));
+                self.data.push_activity_key("connection", "ui.act.disconnected", &[&reason]);
                 if self.data.settings.notifications_enabled {
                     self.data.notify("warn", "Disconnected", reason.clone());
                     self.notify_os("Disconnected", &reason);
@@ -1300,7 +1300,7 @@ impl TwinDeskApp {
             }
             NetEvent::Paired(peer) => {
                 self.data.peers = self.net.paired();
-                self.data.push_activity("connection", format!("Paired with {} ({})", peer.name, peer.endpoint()));
+                self.data.push_activity_key("connection", "ui.act.paired", &[&peer.name, &peer.endpoint()]);
                 self.save();
             }
             NetEvent::PairingResult { ok, message } => {
@@ -1318,7 +1318,7 @@ impl TwinDeskApp {
                     if self.data.settings.clipboard_auto_apply {
                         let _ = self.clip.set_text(&text);
                     }
-                    self.data.push_activity("clipboard", format!("Clipboard received from {from}"));
+                    self.data.push_activity_key("clipboard", "ui.act.clip_received", &[&from]);
                     self.save();
                 }
             }
@@ -1374,7 +1374,7 @@ impl TwinDeskApp {
                     self.remote_frames = self.remote_frames.wrapping_add(1);
                     self.remote_codec = "PNG";
                     if self.remote_frames == 1 {
-                        self.data.push_activity("screen", format!("Receiving remote screen ({w}×{h} preview)"));
+                        self.data.push_activity_key("screen", "ui.act.screen_recv_preview", &[&w.to_string(), &h.to_string()]);
                         self.save();
                     }
                 }
@@ -1425,7 +1425,7 @@ impl TwinDeskApp {
                         self.remote_frames = self.remote_frames.wrapping_add(1);
                         self.remote_codec = "H.264";
                         if self.remote_frames == 1 {
-                            self.data.push_activity("screen", format!("Receiving remote screen ({}×{} H.264 stream)", frame.width, frame.height));
+                            self.data.push_activity_key("screen", "ui.act.screen_recv_h264", &[&frame.width.to_string(), &frame.height.to_string()]);
                             self.save();
                         }
                     }
@@ -1463,13 +1463,13 @@ impl TwinDeskApp {
                 if self.term_log.len() > 30 {
                     self.term_log.remove(0);
                 }
-                self.data.push_activity("terminal", "Remote command finished");
+                self.data.push_activity_key("terminal", "ui.act.remote_cmd_done", &[]);
                 self.save();
             }
             NetEvent::DropReceived { from, text } => {
                 self.data.drop_messages.push(DropMessage { id: new_id("d"), text: text.clone(), ts: now_ms(), outgoing: false, peer: from.clone() });
                 self.data.drop_messages.truncate(200);
-                self.data.push_activity("drop", format!("Message from {from}"));
+                self.data.push_activity_key("drop", "ui.act.drop_msg", &[&from]);
                 if self.data.settings.notifications_enabled {
                     let snippet: String = text.chars().take(120).collect();
                     self.data.notify("info", format!("Drop from {from}"), snippet.clone());
@@ -1510,7 +1510,7 @@ impl TwinDeskApp {
                 if let Some(e) = &error {
                     self.data.push_activity("files", format!("{} {} failed: {e}", if outgoing { "Send" } else { "Receive" }, name));
                 } else {
-                    self.data.push_activity("files", format!("{} {name}", if outgoing { "Sent" } else { "Received" }));
+                    if outgoing { self.data.push_activity_key("files", "ui.act.file_sent", &[&name]); } else { self.data.push_activity_key("files", "ui.act.file_received", &[&name]); }
                     if self.data.settings.notifications_enabled {
                         let nbody = if outgoing { name.clone() } else { format!("{name} → {}", self.paths.received_dir(&self.data).display()) };
                         self.data.notify("good", if outgoing { "File sent" } else { "File received" }, nbody.clone());
@@ -1980,7 +1980,7 @@ impl TwinDeskApp {
         self.lock_wait_until = None;
         self.lock_focus = true;
         self.palette_open = false;
-        self.data.push_activity("security", "App locked");
+        self.data.push_activity_key("security", "ui.act.locked", &[]);
         self.save();
         ctx.request_repaint();
     }
@@ -2000,7 +2000,7 @@ impl TwinDeskApp {
             self.lock_error = None;
             self.lock_fails = 0;
             self.last_activity = Instant::now();
-            self.data.push_activity("security", "App unlocked with PIN");
+            self.data.push_activity_key("security", "ui.act.unlocked", &[]);
             self.save();
             ctx.request_repaint();
         } else {
@@ -2203,7 +2203,7 @@ impl eframe::App for TwinDeskApp {
             self.mem = platform::mem_info();
             self.last_mem = Instant::now();
             if let Some(w) = &self.web {
-                let activity: Vec<String> = self.data.activity.iter().take(5).map(|a| a.text.clone()).collect();
+                let activity: Vec<String> = self.data.activity.iter().take(5).map(|a| a.display(&self.data.settings.language)).collect();
                 let peer = self.net.active().map(|a| a.name).unwrap_or_default();
                 let done = self.data.transfers.iter().filter(|t| t.status == "done").count();
                 let clip_preview: Vec<String> = self.data.clipboard.iter().filter(|c| c.kind == "text").take(5).map(|c| c.text.replace(['\n', '\r'], " ").chars().take(80).collect()).collect();
@@ -2266,7 +2266,7 @@ impl eframe::App for TwinDeskApp {
                 self.last_ip = ip;
             }
             if let Some(w) = &self.web {
-                let activity: Vec<String> = self.data.activity.iter().take(5).map(|a| a.text.clone()).collect();
+                let activity: Vec<String> = self.data.activity.iter().take(5).map(|a| a.display(&self.data.settings.language)).collect();
                 let peer = self.net.active().map(|a| a.name).unwrap_or_default();
                 let done = self.data.transfers.iter().filter(|t| t.status == "done").count();
                 let clip_preview: Vec<String> = self.data.clipboard.iter().filter(|c| c.kind == "text").take(5).map(|c| {

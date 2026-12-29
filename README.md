@@ -18,7 +18,7 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 1. **Obsidian:** *Open folder as vault* → `G:\twindesk low ram\TwinDesk-Vault` → open **`Progress.md`** for the live status card, or **`00 Start Here.md`**.
 2. **Run the native app:** `native\target\release\twindesk-native.exe`
 3. **Build from source:** `cd native && cargo build --release` (Rust 1.98+, MSVC toolchain)
-4. **Tests:** `cd native && cargo test` → 16 passed
+4. **Tests:** `cd native && cargo test` → 178 passed + 7 live-device tests
 5. **Refresh the Obsidian progress card:** `python tools\update_progress.py`
 
 ## RAM result (measured on this PC)
@@ -32,7 +32,7 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 
 PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `reports/native_benchmark.md` and `TwinDesk-Vault/05 Benchmarks/RAM Reduction Estimate.md`.
 
-## What the native app does today (v0.100.1)
+## What the native app does today (v0.100.2)
 
 **Working / partial (44 feature areas of 46 catalogued pages — every catalogued page now has a native page):**
 - **Home** — dashboard with a customizable card deck (reorder / hide / show, Ctrl+E), quick actions, paired/nearby peers, live memory comparison
