@@ -30,6 +30,8 @@ impl TwinDeskApp {
         let mut toggle_plugin: Option<(String, bool)> = None;
         let mut delete_plugin: Option<String> = None;
         let mut run_action: Option<(String, crate::services::plugins::PluginAction)> = None;
+        let mut ask_script: Option<(String, String)> = None;
+        let mut cancel_script = false;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -247,9 +249,23 @@ impl TwinDeskApp {
                             ui.label(RichText::new(tr("ui.api.actions_label")).size(11.5).color(p.faint));
                             for a in &m.actions {
                                 let label = format!("▶ {}", crate::services::plugins::action_label(a));
+                                let is_script = a.kind.trim() == "powershell";
+                                let confirming = is_script && self.plugin_script_confirm.as_ref().map(|(pn, aid)| pn == &m.name && aid == &a.id).unwrap_or(false);
                                 if m.enabled {
-                                    if theme::small_button(ui, &p, &label).on_hover_text(format!("{}: {}", a.kind, a.value)).clicked() {
-                                        run_action = Some((m.name.clone(), a.clone()));
+                                    if confirming {
+                                        let confirm = tr("ui.mm.confirm").replace("{}", &crate::services::plugins::action_label(a));
+                                        if theme::small_button(ui, &p, &confirm).on_hover_text(format!("Run {} with PowerShell", a.value)).clicked() {
+                                            run_action = Some((m.name.clone(), a.clone()));
+                                        }
+                                        if theme::small_button(ui, &p, tr("ui.files.cancel")).clicked() {
+                                            cancel_script = true;
+                                        }
+                                    } else if theme::small_button(ui, &p, &label).on_hover_text(format!("{}: {}", a.kind, a.value)).clicked() {
+                                        if is_script {
+                                            ask_script = Some((m.name.clone(), a.id.clone()));
+                                        } else {
+                                            run_action = Some((m.name.clone(), a.clone()));
+                                        }
                                     }
                                 } else {
                                     ui.add_enabled(false, egui::Button::new(RichText::new(label).size(11.5)).small()).on_disabled_hover_text("Enable the plugin to run its actions");
@@ -370,9 +386,21 @@ impl TwinDeskApp {
                 Err(e) => self.toast(e),
             }
         }
+        if let Some(x) = ask_script {
+            self.plugin_script_confirm = Some(x);
+            self.toast("Script action needs confirmation — click Confirm to run it");
+        }
+        if cancel_script {
+            self.plugin_script_confirm = None;
+        }
         if let Some((plugin, action)) = run_action {
             use crate::services::plugins::PluginEffect;
-            match crate::services::plugins::plan_action(&action) {
+            let manifest = self.plugins.iter().find(|m| m.name == plugin).cloned();
+            let planned = match manifest {
+                Some(m) => crate::services::plugins::plan_action_in(&m, &action),
+                None => crate::services::plugins::plan_action(&action),
+            };
+            match planned {
                 Ok(effect) => {
                     match effect {
                         PluginEffect::OpenUrl(url) => {
@@ -403,6 +431,23 @@ impl TwinDeskApp {
                             self.data.notify("info", title.clone(), body.clone());
                             self.notify_os(&title, &body);
                             self.toast(format!("Plugin {plugin}: {title}"));
+                        }
+                        PluginEffect::RunScript { name, script } => {
+                            self.plugin_script_confirm = None;
+                            let file = script.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
+                            match crate::services::plugins::run_script(&script) {
+                                Ok(out) => {
+                                    let first = out.lines().next().unwrap_or("").trim().to_string();
+                                    self.toast(format!("{name}: {}", if first.is_empty() { "script finished".to_string() } else { first.clone() }));
+                                    self.data.notify("info", format!("Plugin {plugin}: {name}"), if out.is_empty() { format!("{file} finished without output") } else { out.clone() });
+                                    self.notify_os(&format!("Plugin {plugin}: {name}"), &if out.is_empty() { format!("{file} finished without output") } else { out.clone() });
+                                    self.data.push_activity("api", format!("Plugin {plugin} ran script {file}"));
+                                }
+                                Err(e) => {
+                                    self.toast(format!("{name}: {e}"));
+                                    self.data.push_activity("api", format!("Plugin {plugin} script {file} failed"));
+                                }
+                            }
                         }
                     }
                     self.save();

@@ -1170,6 +1170,11 @@ const EN: &[(&str, &str)] = table![
     ("ui.iosmsg.subtitle", "Read and send the iPhone's texts here."),
     ("ui.iosmsg.badge", "iOS SMS"),
     ("ui.iosmsg.notyet_1", "Reading and sending SMS and iMessage through the iPhone, conversations with search and attachments, and backing up texts and calls are not ported; the Messages page works with Android over ADB."),
+    ("ui.files.shares_title", "Folder shares on this computer"),
+    ("ui.files.shares_sub", "Lists Windows folder shares and can create or remove the Received share directly. Changes need an administrator console."),
+    ("ui.files.shares_create", "Create share"),
+    ("ui.files.shares_none", "No folder shares found."),
+    ("ui.files.shares_confirm", "Confirm remove"),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -2331,6 +2336,11 @@ const DE: &[(&str, &str)] = table![
     ("ui.iosmsg.subtitle", "Die Nachrichten des iPhones hier lesen und senden."),
     ("ui.iosmsg.badge", "iOS-SMS"),
     ("ui.iosmsg.notyet_1", "SMS und iMessage über das iPhone lesen und senden, Unterhaltungen mit Suche und Anhängen sowie Sicherung von Nachrichten und Anrufen sind nicht portiert; die Seite Nachrichten funktioniert mit Android über ADB."),
+    ("ui.files.shares_title", "Ordnerfreigaben auf diesem Computer"),
+    ("ui.files.shares_sub", "Listet Windows-Ordnerfreigaben auf und kann die Empfangs-Freigabe direkt erstellen oder entfernen. Änderungen brauchen eine Administrator-Konsole."),
+    ("ui.files.shares_create", "Freigabe erstellen"),
+    ("ui.files.shares_none", "Keine Ordnerfreigaben gefunden."),
+    ("ui.files.shares_confirm", "Entfernen bestätigen"),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -3492,6 +3502,11 @@ const ES: &[(&str, &str)] = table![
     ("ui.iosmsg.subtitle", "Lee y envía los mensajes del iPhone aquí."),
     ("ui.iosmsg.badge", "SMS iOS"),
     ("ui.iosmsg.notyet_1", "Leer y enviar SMS e iMessage a través del iPhone, conversaciones con búsqueda y adjuntos, y copias de seguridad de mensajes y llamadas no están portados; la página Mensajes funciona con Android por ADB."),
+    ("ui.files.shares_title", "Recursos compartidos en este ordenador"),
+    ("ui.files.shares_sub", "Lista los recursos compartidos de Windows y puede crear o quitar el recurso de Recibidos directamente. Los cambios requieren una consola de administrador."),
+    ("ui.files.shares_create", "Crear recurso compartido"),
+    ("ui.files.shares_none", "No se encontraron recursos compartidos."),
+    ("ui.files.shares_confirm", "Confirmar quitar"),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -4653,6 +4668,11 @@ const FR: &[(&str, &str)] = table![
     ("ui.iosmsg.subtitle", "Lisez et envoyez les messages de l'iPhone ici."),
     ("ui.iosmsg.badge", "SMS iOS"),
     ("ui.iosmsg.notyet_1", "Lire et envoyer des SMS et iMessage via l'iPhone, les conversations avec recherche et pièces jointes, et la sauvegarde des messages et appels ne sont pas portés ; la page Messages fonctionne avec Android via ADB."),
+    ("ui.files.shares_title", "Partages de dossiers sur cet ordinateur"),
+    ("ui.files.shares_sub", "Liste les partages de dossiers Windows et peut créer ou supprimer directement le partage Reçus. Les modifications nécessitent une console d'administrateur."),
+    ("ui.files.shares_create", "Créer le partage"),
+    ("ui.files.shares_none", "Aucun partage de dossier trouvé."),
+    ("ui.files.shares_confirm", "Confirmer la suppression"),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -5814,6 +5834,11 @@ const IT: &[(&str, &str)] = table![
     ("ui.iosmsg.subtitle", "Leggi e invia qui i messaggi dell'iPhone."),
     ("ui.iosmsg.badge", "SMS iOS"),
     ("ui.iosmsg.notyet_1", "Leggere e inviare SMS e iMessage tramite l'iPhone, conversazioni con ricerca e allegati, e backup di messaggi e chiamate non sono portati; la pagina Messaggi funziona con Android via ADB."),
+    ("ui.files.shares_title", "Condivisioni di cartelle su questo computer"),
+    ("ui.files.shares_sub", "Elenca le condivisioni di cartelle di Windows e può creare o rimuovere direttamente la condivisione Ricevuti. Le modifiche richiedono una console da amministratore."),
+    ("ui.files.shares_create", "Crea condivisione"),
+    ("ui.files.shares_none", "Nessuna condivisione di cartelle trovata."),
+    ("ui.files.shares_confirm", "Conferma rimozione"),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -6975,6 +7000,11 @@ const PT: &[(&str, &str)] = table![
     ("ui.iosmsg.subtitle", "Leia e envie as mensagens do iPhone aqui."),
     ("ui.iosmsg.badge", "SMS iOS"),
     ("ui.iosmsg.notyet_1", "Ler e enviar SMS e iMessage pelo iPhone, conversas com busca e anexos, e backup de mensagens e chamadas não foram portados; a página Mensagens funciona com Android via ADB."),
+    ("ui.files.shares_title", "Compartilhamentos de pastas neste computador"),
+    ("ui.files.shares_sub", "Lista os compartilhamentos de pastas do Windows e pode criar ou remover o compartilhamento Recebidos diretamente. As alterações precisam de um console de administrador."),
+    ("ui.files.shares_create", "Criar compartilhamento"),
+    ("ui.files.shares_none", "Nenhum compartilhamento de pasta encontrado."),
+    ("ui.files.shares_confirm", "Confirmar remoção"),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -8136,6 +8166,11 @@ const NL: &[(&str, &str)] = table![
     ("ui.iosmsg.subtitle", "Lees en verstuur de berichten van de iPhone hier."),
     ("ui.iosmsg.badge", "iOS-SMS"),
     ("ui.iosmsg.notyet_1", "Sms en iMessage via de iPhone lezen en versturen, gesprekken met zoeken en bijlagen, en back-ups van berichten en gesprekken zijn niet geport; de pagina Berichten werkt met Android via ADB."),
+    ("ui.files.shares_title", "Mapfreigaven op deze computer"),
+    ("ui.files.shares_sub", "Toont Windows-mapfreigaven en kan de Ontvangen-freigave direct maken of verwijderen. Wijzigingen vereisen een administratorconsole."),
+    ("ui.files.shares_create", "Freigave maken"),
+    ("ui.files.shares_none", "Geen mapfreigaven gevonden."),
+    ("ui.files.shares_confirm", "Verwijderen bevestigen"),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -9297,6 +9332,11 @@ const RU: &[(&str, &str)] = table![
     ("ui.iosmsg.subtitle", "Читайте и отправляйте сообщения iPhone здесь."),
     ("ui.iosmsg.badge", "SMS iOS"),
     ("ui.iosmsg.notyet_1", "Чтение и отправка SMS и iMessage через iPhone, переписки с поиском и вложениями, а также резервное копирование сообщений и звонков не портированы; страница «Сообщения» работает с Android через ADB."),
+    ("ui.files.shares_title", "Общие папки на этом компьютере"),
+    ("ui.files.shares_sub", "Показывает общие папки Windows и может напрямую создать или удалить папку «Получено». Для изменений нужна консоль администратора."),
+    ("ui.files.shares_create", "Создать общую папку"),
+    ("ui.files.shares_none", "Общие папки не найдены."),
+    ("ui.files.shares_confirm", "Подтвердить удаление"),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -10458,6 +10498,11 @@ const TR: &[(&str, &str)] = table![
     ("ui.iosmsg.subtitle", "iPhone'un mesajlarını burada okuyup gönderin."),
     ("ui.iosmsg.badge", "iOS SMS"),
     ("ui.iosmsg.notyet_1", "iPhone üzerinden SMS ve iMessage okuma ve gönderme, arama ve ekli sohbetler, mesaj ve arama yedekleme aktarılmadı; Mesajlar sayfası Android ile ADB üzerinden çalışır."),
+    ("ui.files.shares_title", "Bu bilgisayardaki klasör paylaşımları"),
+    ("ui.files.shares_sub", "Windows klasör paylaşımlarını listeler ve Alınanlar paylaşımını doğrudan oluşturup kaldırabilir. Değişiklikler yönetici konsolu gerektirir."),
+    ("ui.files.shares_create", "Paylaşım oluştur"),
+    ("ui.files.shares_none", "Klasör paylaşımı bulunamadı."),
+    ("ui.files.shares_confirm", "Kaldırmayı onayla"),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -11619,6 +11664,11 @@ const ZH: &[(&str, &str)] = table![
     ("ui.iosmsg.subtitle", "在此读取和发送 iPhone 信息。"),
     ("ui.iosmsg.badge", "iOS 短信"),
     ("ui.iosmsg.notyet_1", "通过 iPhone 读取和发送短信与 iMessage、带搜索和附件的对话、备份短信和通话尚未移植；“信息”页面通过 ADB 支持 Android。"),
+    ("ui.files.shares_title", "本机文件夹共享"),
+    ("ui.files.shares_sub", "列出 Windows 文件夹共享，并可直接创建或删除“已接收”共享。更改需要管理员控制台。"),
+    ("ui.files.shares_create", "创建共享"),
+    ("ui.files.shares_none", "未找到文件夹共享。"),
+    ("ui.files.shares_confirm", "确认删除"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -12780,6 +12830,11 @@ const JA: &[(&str, &str)] = table![
     ("ui.iosmsg.subtitle", "iPhone のメッセージをここで読み取り、送信します。"),
     ("ui.iosmsg.badge", "iOS SMS"),
     ("ui.iosmsg.notyet_1", "iPhone 経由で SMS と iMessage を読み取り・送信、検索と添付付きの会話、メッセージと通話のバックアップは移植されていません。メッセージページは Android で ADB 経由で動作します。"),
+    ("ui.files.shares_title", "このコンピューターのフォルダー共有"),
+    ("ui.files.shares_sub", "Windows のフォルダー共有を一覧表示し、受信フォルダーの共有を直接作成・削除できます。変更には管理者コンソールが必要です。"),
+    ("ui.files.shares_create", "共有を作成"),
+    ("ui.files.shares_none", "フォルダー共有が見つかりません。"),
+    ("ui.files.shares_confirm", "削除を確認"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -13941,6 +13996,11 @@ const KO: &[(&str, &str)] = table![
     ("ui.iosmsg.subtitle", "iPhone의 메시지를 여기서 읽고 보냅니다."),
     ("ui.iosmsg.badge", "iOS 문자"),
     ("ui.iosmsg.notyet_1", "iPhone을 통해 SMS와 iMessage 읽기/보내기, 검색과 첨부가 있는 대화, 문자와 통화 백업은 이식되지 않았습니다. 메시지 페이지는 ADB로 Android에서 작동합니다."),
+    ("ui.files.shares_title", "이 컴퓨터의 폴더 공유"),
+    ("ui.files.shares_sub", "Windows 폴더 공유를 나열하고 받은 편지함 공유를 직접 만들거나 제거할 수 있습니다. 변경에는 관리자 콘솔이 필요합니다."),
+    ("ui.files.shares_create", "공유 만들기"),
+    ("ui.files.shares_none", "폴더 공유를 찾지 못했습니다."),
+    ("ui.files.shares_confirm", "제거 확인"),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -15102,6 +15162,11 @@ const HI: &[(&str, &str)] = table![
     ("ui.iosmsg.subtitle", "iPhone के संदेश यहाँ पढ़ें और भेजें।"),
     ("ui.iosmsg.badge", "iOS SMS"),
     ("ui.iosmsg.notyet_1", "iPhone के ज़रिए SMS और iMessage पढ़ना-भेजना, खोज और अटैचमेंट वाली बातचीत, और संदेश व कॉल का बैकअप पोर्ट नहीं हुए; संदेश पृष्ठ ADB से Android के साथ काम करता है।"),
+    ("ui.files.shares_title", "इस कंप्यूटर पर फ़ोल्डर शेयर"),
+    ("ui.files.shares_sub", "Windows फ़ोल्डर शेयर सूचीबद्ध करता है और प्राप्त फ़ोल्डर शेयर सीधे बना या हटा सकता है। बदलावों के लिए व्यवस्थापक कंसोल चाहिए।"),
+    ("ui.files.shares_create", "शेयर बनाएँ"),
+    ("ui.files.shares_none", "कोई फ़ोल्डर शेयर नहीं मिला।"),
+    ("ui.files.shares_confirm", "हटाने की पुष्टि करें"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -16263,6 +16328,11 @@ const ID: &[(&str, &str)] = table![
     ("ui.iosmsg.subtitle", "Baca dan kirim pesan iPhone di sini."),
     ("ui.iosmsg.badge", "SMS iOS"),
     ("ui.iosmsg.notyet_1", "Membaca dan mengirim SMS serta iMessage lewat iPhone, percakapan dengan pencarian dan lampiran, serta pencadangan pesan dan panggilan belum dialihkan; halaman Pesan berfungsi dengan Android lewat ADB."),
+    ("ui.files.shares_title", "Berbagi folder di komputer ini"),
+    ("ui.files.shares_sub", "Menampilkan berbagi folder Windows dan dapat membuat atau menghapus berbagi Diterima secara langsung. Perubahan perlu konsol administrator."),
+    ("ui.files.shares_create", "Buat berbagi"),
+    ("ui.files.shares_none", "Tidak ada berbagi folder ditemukan."),
+    ("ui.files.shares_confirm", "Konfirmasi hapus"),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -17424,6 +17494,11 @@ const PL: &[(&str, &str)] = table![
     ("ui.iosmsg.subtitle", "Czytaj i wysyłaj wiadomości iPhone'a tutaj."),
     ("ui.iosmsg.badge", "SMS iOS"),
     ("ui.iosmsg.notyet_1", "Czytanie i wysyłanie SMS-ów oraz iMessage przez iPhone'a, rozmowy z wyszukiwaniem i załącznikami, kopia zapasowa wiadomości i połączeń nie zostały przeniesione; strona Wiadomości działa z Androidem przez ADB."),
+    ("ui.files.shares_title", "Udziały folderów na tym komputerze"),
+    ("ui.files.shares_sub", "Wyświetla udziały folderów Windows i może bezpośrednio utworzyć lub usunąć udział Odebrane. Zmiany wymagają konsoli administratora."),
+    ("ui.files.shares_create", "Utwórz udział"),
+    ("ui.files.shares_none", "Nie znaleziono udziałów folderów."),
+    ("ui.files.shares_confirm", "Potwierdź usunięcie"),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -18585,6 +18660,11 @@ const SV: &[(&str, &str)] = table![
     ("ui.iosmsg.subtitle", "Läs och skicka iPhones meddelanden här."),
     ("ui.iosmsg.badge", "iOS-SMS"),
     ("ui.iosmsg.notyet_1", "Läsa och skicka SMS och iMessage via iPhone, konversationer med sökning och bilagor, och säkerhetskopiering av meddelanden och samtal är inte porterade; sidan Meddelanden fungerar med Android via ADB."),
+    ("ui.files.shares_title", "Mappdelningar på den här datorn"),
+    ("ui.files.shares_sub", "Listar Windows mappdelningar och kan skapa eller ta bort Delade-mappen direkt. Ändringar kräver en administratörskonsol."),
+    ("ui.files.shares_create", "Skapa delning"),
+    ("ui.files.shares_none", "Inga mappdelningar hittades."),
+    ("ui.files.shares_confirm", "Bekräfta borttagning"),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -19746,6 +19826,11 @@ const UK: &[(&str, &str)] = table![
     ("ui.iosmsg.subtitle", "Читайте та надсилайте повідомлення iPhone тут."),
     ("ui.iosmsg.badge", "SMS iOS"),
     ("ui.iosmsg.notyet_1", "Читання та надсилання SMS і iMessage через iPhone, розмови з пошуком і вкладеннями, а також резервне копіювання повідомлень і дзвінків не портовані; сторінка «Повідомлення» працює з Android через ADB."),
+    ("ui.files.shares_title", "Спільні папки на цьому комп'ютері"),
+    ("ui.files.shares_sub", "Показує спільні папки Windows і може напряму створити або видалити папку «Отримано». Для змін потрібна консоль адміністратора."),
+    ("ui.files.shares_create", "Створити спільну папку"),
+    ("ui.files.shares_none", "Спільних папок не знайдено."),
+    ("ui.files.shares_confirm", "Підтвердити видалення"),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -20907,6 +20992,11 @@ const VI: &[(&str, &str)] = table![
     ("ui.iosmsg.subtitle", "Đọc và gửi tin nhắn của iPhone tại đây."),
     ("ui.iosmsg.badge", "SMS iOS"),
     ("ui.iosmsg.notyet_1", "Đọc và gửi SMS và iMessage qua iPhone, hội thoại có tìm kiếm và tệp đính kèm, sao lưu tin nhắn và cuộc gọi chưa được chuyển; trang Tin nhắn hoạt động với Android qua ADB."),
+    ("ui.files.shares_title", "Chia sẻ thư mục trên máy này"),
+    ("ui.files.shares_sub", "Liệt kê chia sẻ thư mục Windows và có thể tạo hoặc xóa chia sẻ Đã nhận trực tiếp. Thay đổi cần cửa sổ quản trị."),
+    ("ui.files.shares_create", "Tạo chia sẻ"),
+    ("ui.files.shares_none", "Không tìm thấy chia sẻ thư mục nào."),
+    ("ui.files.shares_confirm", "Xác nhận xóa"),
 ];
 
 fn table(lang: &str) -> &'static [(&'static str, &'static str)] {
@@ -20942,10 +21032,10 @@ mod tests {
 
     #[test]
     fn every_language_has_every_ui_label() {
-        assert_eq!(EN.len(), 1169);
+        assert_eq!(EN.len(), 1174);
         for (code, _) in crate::services::i18n::LANGS {
             let t = table(code);
-            assert_eq!(t.len(), 1169, "language {code} has {} labels", t.len());
+            assert_eq!(t.len(), 1174, "language {code} has {} labels", t.len());
             for (key, _) in EN {
                 let v = tr(code, key);
                 assert!(!v.is_empty(), "missing {key} for {code}");
@@ -20973,7 +21063,7 @@ mod tests {
         assert_eq!(tr("zh", "ui.deck.flick"), "快传文件");
         assert_eq!(tr("fr", "ui.deck.copy_sync"), "Copier et synchroniser");
         // Drop page
-        assert_eq!(key_count(), 1169);
+        assert_eq!(key_count(), 1174);
         assert_eq!(tr("en", "ui.drop.send"), "Send");
         assert_eq!(tr("de", "ui.drop.send"), "Senden");
         assert_eq!(tr("zh", "ui.drop.empty_connected"), "还没有消息。打个招呼或粘贴一个链接吧。");

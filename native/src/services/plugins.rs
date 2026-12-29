@@ -1,7 +1,8 @@
 // TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
-// Plugin manifests: discovers <profile>/plugins/*.json and runs their DECLARATIVE actions.
-// There is no code execution: manifests may only request a fixed set of safe effects
-// (open_url, copy_text, drop_text, notify). Script/JS plugins and the plugin store are still planned.
+// Plugin manifests: discovers <profile>/plugins/*.json and runs their actions.
+// Declarative actions request a fixed set of safe effects (open_url, copy_text, drop_text, notify).
+// A manifest may also ship a PowerShell script next to itself and reference it with a
+// "powershell" action; such a script only runs after the user confirms it in the UI.
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
@@ -24,6 +25,8 @@ pub enum PluginEffect {
     CopyText(String),
     DropText(String),
     Notify { title: String, body: String },
+    /// Run a `.ps1` file stored next to the manifest (only after explicit confirmation in the UI).
+    RunScript { name: String, script: PathBuf },
 }
 
 pub const ACTION_KINDS: &[(&str, &str)] = &[
@@ -31,6 +34,7 @@ pub const ACTION_KINDS: &[(&str, &str)] = &[
     ("copy_text", "Put text on the clipboard (and clipboard history)"),
     ("drop_text", "Send a Drop message to the connected computer"),
     ("notify", "Show an in-app notification and Windows toast"),
+    ("powershell", "Run a PowerShell (.ps1) script stored next to the manifest (asks for confirmation first)"),
 ];
 
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
@@ -47,6 +51,9 @@ pub struct PluginManifest {
     pub enabled: bool,
     #[serde(default)]
     pub actions: Vec<PluginAction>,
+    /// Folder the manifest was read from; not part of the JSON file.
+    #[serde(skip)]
+    pub dir: Option<PathBuf>,
 }
 
 fn d_true() -> bool { true }
@@ -73,6 +80,7 @@ pub fn scan(data_dir: &Path) -> Vec<PluginManifest> {
                     if m.name.trim().is_empty() {
                         m.name = path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "plugin".into());
                     }
+                    m.dir = path.parent().map(|p| p.to_path_buf());
                     out.push(m);
                 }
             }
@@ -111,6 +119,57 @@ pub fn plan_action(action: &PluginAction) -> Result<PluginEffect, String> {
     }
 }
 
+/// A script file name that stays inside the plugin folder: 1–64 chars, letters/digits/`-`/`_`/`.`, ends in `.ps1`.
+pub fn valid_script_name(value: &str) -> bool {
+    let v = value.trim();
+    (5..=64).contains(&v.len())
+        && v.to_ascii_lowercase().ends_with(".ps1")
+        && !v.contains("..")
+        && v.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_' || b == b'.')
+}
+
+/// Plan an action with the manifest at hand: `powershell` resolves to a `.ps1` file next to the
+/// manifest (and must exist); every other kind goes through `plan_action`.
+pub fn plan_action_in(manifest: &PluginManifest, action: &PluginAction) -> Result<PluginEffect, String> {
+    let label = action_label(action);
+    if action.kind.trim() == "powershell" {
+        let value = action.value.trim();
+        if !valid_script_name(value) {
+            return Err(format!("Action '{label}': powershell needs a .ps1 file name next to the manifest (letters, digits, . _ -)"));
+        }
+        let dir = manifest.dir.clone().ok_or_else(|| format!("Action '{label}': the manifest folder is unknown"))?;
+        let path = dir.join(value);
+        if !path.is_file() {
+            return Err(format!("Action '{label}': script '{value}' was not found next to the manifest"));
+        }
+        return Ok(PluginEffect::RunScript { name: label, script: path });
+    }
+    plan_action(action)
+}
+
+/// Run a confirmed plugin script with Windows PowerShell and return its combined output
+/// (stdout then stderr, trimmed and capped at 4000 characters).
+pub fn run_script(script: &Path) -> Result<String, String> {
+    let mut cmd = std::process::Command::new("powershell");
+    cmd.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File"]).arg(script);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    let out = cmd.output().map_err(|e| format!("PowerShell could not run: {e}"))?;
+    let mut text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)).trim().to_string();
+    if text.chars().count() > 4000 {
+        text = text.chars().take(4000).collect::<String>() + "…";
+    }
+    if out.status.success() {
+        Ok(text)
+    } else {
+        Err(if text.is_empty() { "Script failed".to_string() } else { text })
+    }
+}
+
 /// Display label for an action (falls back to id, then kind).
 pub fn action_label(a: &PluginAction) -> String {
     if !a.label.trim().is_empty() { a.label.trim().to_string() }
@@ -127,7 +186,7 @@ pub fn ensure_example(data_dir: &Path) -> Result<PathBuf, String> {
         let example = serde_json::json!({
             "name": "Example: Hello",
             "version": "0.1.0",
-            "description": "Placeholder manifest showing the plugin format. Executable plugins are not loaded yet.",
+            "description": "Placeholder manifest showing the plugin format. Declarative actions only; a powershell action can run a .ps1 file placed next to a manifest after you confirm it.",
             "author": "TwinDesk Native",
             "enabled": false,
             "actions": [
@@ -246,7 +305,52 @@ mod tests {
         assert!(plan_action(&a("notify", "|")).is_err());
         assert!(plan_action(&a("exec", "calc.exe")).is_err());
         assert!(plan_action(&a("shell", "whoami")).is_err());
-        assert_eq!(ACTION_KINDS.len(), 4);
+        assert_eq!(ACTION_KINDS.len(), 5);
+        // powershell is never allowed through the manifest-less path.
+        assert!(plan_action(&a("powershell", "hello.ps1")).is_err());
+    }
+
+    #[test]
+    fn script_actions_need_a_ps1_next_to_the_manifest() {
+        let dir = std::env::temp_dir().join(format!("tdn-plugins-sc-{}", crate::model::now_ms()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("hello.ps1"), "Write-Output 'hi'").unwrap();
+        let m = PluginManifest { name: "Demo".into(), enabled: true, dir: Some(dir.clone()), ..Default::default() };
+        let a = |kind: &str, value: &str| PluginAction { id: "s".into(), label: "Say hi".into(), kind: kind.into(), value: value.into() };
+        match plan_action_in(&m, &a("powershell", "hello.ps1")) {
+            Ok(PluginEffect::RunScript { name, script }) => {
+                assert_eq!(name, "Say hi");
+                assert_eq!(script, dir.join("hello.ps1"));
+            }
+            other => panic!("unexpected: {:?}", other),
+        }
+        // Rejections: traversal, absolute paths, wrong extension, missing file, unknown manifest folder.
+        assert!(plan_action_in(&m, &a("powershell", "../evil.ps1")).is_err());
+        assert!(plan_action_in(&m, &a("powershell", "C:\\Windows\\x.ps1")).is_err());
+        assert!(plan_action_in(&m, &a("powershell", "hello.bat")).is_err());
+        assert!(plan_action_in(&m, &a("powershell", "missing.ps1")).is_err());
+        assert!(plan_action_in(&m, &a("powershell", "")).is_err());
+        let homeless = PluginManifest { name: "NoDir".into(), ..Default::default() };
+        assert!(plan_action_in(&homeless, &a("powershell", "hello.ps1")).is_err());
+        // Other kinds still go through the declarative planner.
+        assert_eq!(plan_action_in(&m, &a("copy_text", "x")), Ok(PluginEffect::CopyText("x".into())));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn run_script_returns_output_and_errors() {
+        let dir = std::env::temp_dir().join(format!("tdn-plugins-run-{}", crate::model::now_ms()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let ok = dir.join("ok.ps1");
+        std::fs::write(&ok, "Write-Output 'hello from plugin'").unwrap();
+        let out = run_script(&ok).unwrap();
+        assert!(out.contains("hello from plugin"), "out = {out}");
+        let bad = dir.join("bad.ps1");
+        std::fs::write(&bad, "Write-Error 'boom'; exit 1").unwrap();
+        let err = run_script(&bad).unwrap_err();
+        assert!(err.to_lowercase().contains("boom") || err.contains("Script failed"), "err = {err}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

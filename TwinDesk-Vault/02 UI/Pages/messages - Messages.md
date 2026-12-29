@@ -33,7 +33,7 @@ Read and send your phone’s texts here.
 
 ## Native TwinDesk status
 
-**Partial** — Native Messages page: open the phone's SMS app with number and text prefilled (am start SENDTO + sms_body), read the SMS inbox over ADB (content query sms/inbox) with a clear notice when Android denies access, and a Drop shortcut for computer-to-computer messages. In-app SMS chat and replying remain.
+**Partial** — Native Messages page: open the phone's SMS app with number and text prefilled (am start SENDTO + sms_body), read the phone's messages over ADB (content query content://sms, comma-safe body parsing, date/type fields) as a conversation list with newest-first threads, open a thread to read it in order (→ sent, ← received) and reply from the thread box; a clear notice appears when Android denies access, plus a Drop shortcut. True in-app sending without the phone's messaging app, MMS and backups remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

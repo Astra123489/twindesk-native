@@ -15,6 +15,7 @@ pub mod pointer;
 pub mod rezume;
 pub mod scrcpy;
 pub mod shell_integration;
+pub mod gamepad;
 pub mod smb;
 pub mod ssh;
 pub mod terminal;

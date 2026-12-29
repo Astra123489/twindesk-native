@@ -1,10 +1,21 @@
 // TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
-// Messages page: hand a text to the phone's SMS app over ADB and read the inbox when Android allows it.
+// Messages page: hand a text to the phone's SMS app over ADB, read the phone's messages as
+// conversations and reply from here.
 use crate::app::TwinDeskApp;
 use crate::pages::Page;
 use crate::services::adb;
 use crate::theme;
 use eframe::egui::{self, Align, Layout, RichText, Ui};
+
+/// One SMS message read from the phone.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct SmsMsg {
+    pub address: String,
+    pub body: String,
+    pub date_ms: i64,
+    /// True for messages sent from the phone (type 2), false for the inbox (type 1).
+    pub outgoing: bool,
+}
 
 /// A phone number that is safe to put into an `sms:` URI: digits, optional leading +, and common separators.
 pub(crate) fn valid_sms_number(s: &str) -> bool {
@@ -27,23 +38,52 @@ pub(crate) fn send_sms_command(number: &str, text: &str) -> String {
     }
 }
 
-/// Parse `content query --uri content://sms/inbox --projection address:body` rows into (address, body).
-pub(crate) fn parse_sms_inbox(text: &str) -> Vec<(String, String)> {
-    let mut out = Vec::new();
-    for line in text.lines() {
-        let line = line.trim();
-        if !line.starts_with("Row:") {
-            continue;
-        }
-        let Some(a) = line.find("address=") else { continue };
-        let rest = &line[a + "address=".len()..];
-        let Some((addr, after)) = rest.split_once(", body=") else { continue };
-        let addr = addr.trim().to_string();
-        let body = after.replace("\\n", "\n").trim().to_string();
-        if !addr.is_empty() || !body.is_empty() {
-            out.push((addr, body));
+/// Parse one `content query --uri content://sms --projection address:body:date:type` row.
+/// The body may contain commas, so the `date`/`type` fields are read from the last `, date=` on.
+pub(crate) fn parse_sms_row(line: &str) -> Option<SmsMsg> {
+    let line = line.trim();
+    if !line.starts_with("Row:") {
+        return None;
+    }
+    let a = line.find("address=")?;
+    let rest = &line[a + "address=".len()..];
+    let (addr, after) = rest.split_once(", body=")?;
+    let idx = after.rfind(", date=")?;
+    let body = &after[..idx];
+    let tail = &after[idx + 2..];
+    let mut date_ms = 0i64;
+    let mut outgoing = false;
+    for part in tail.split(", ") {
+        if let Some((k, v)) = part.split_once('=') {
+            match k.trim() {
+                "date" => date_ms = v.trim().parse().unwrap_or(0),
+                "type" => outgoing = v.trim() == "2",
+                _ => {}
+            }
         }
     }
+    Some(SmsMsg { address: addr.trim().to_string(), body: body.replace("\\n", "\n").trim().to_string(), date_ms, outgoing })
+}
+
+/// Parse a whole `content query` output into messages.
+pub(crate) fn parse_sms_messages(text: &str) -> Vec<SmsMsg> {
+    text.lines().filter_map(parse_sms_row).collect()
+}
+
+/// Group messages into conversations, newest first: (address, count, last body, last date).
+pub(crate) fn threads(msgs: &[SmsMsg]) -> Vec<(String, usize, String, i64)> {
+    let mut map: std::collections::HashMap<String, (usize, String, i64)> = std::collections::HashMap::new();
+    for m in msgs {
+        let key = if m.address.trim().is_empty() { "—".to_string() } else { m.address.clone() };
+        let e = map.entry(key).or_insert((0, String::new(), i64::MIN));
+        e.0 += 1;
+        if m.date_ms >= e.2 {
+            e.2 = m.date_ms;
+            e.1 = m.body.clone();
+        }
+    }
+    let mut out: Vec<(String, usize, String, i64)> = map.into_iter().map(|(a, (c, b, d))| (a, c, b, d)).collect();
+    out.sort_by(|a, b| b.3.cmp(&a.3));
     out
 }
 
@@ -64,6 +104,9 @@ impl TwinDeskApp {
         let mut send = false;
         let mut load = false;
         let mut goto_drop = false;
+        let mut open_thread: Option<String> = None;
+        let mut close_thread = false;
+        let mut reply = false;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -115,17 +158,47 @@ impl TwinDeskApp {
                 });
             });
             ui.add_space(6.0);
-            if self.msg_inbox.is_empty() {
-                ui.label(RichText::new(tr("ui.msg.empty")).size(13.0).color(p.muted));
-            }
-            for (addr, body) in &self.msg_inbox {
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new(if addr.is_empty() { "—" } else { addr.as_str() }).size(12.0).color(p.accent).strong().monospace());
+            if let Some(addr) = self.msg_thread.clone() {
+                // Conversation view: messages of one number, oldest at the top, reply box below.
+                ui.horizontal_wrapped(|ui| {
+                    if theme::small_button(ui, &p, "←").on_hover_text(tr("ui.msg.inbox_title")).clicked() { close_thread = true; }
+                    ui.label(RichText::new(addr.clone()).size(13.0).color(p.accent).strong().monospace());
                 });
-                ui.add(egui::Label::new(RichText::new(body.clone()).size(12.5).color(p.text)).wrap());
                 ui.add_space(4.0);
-                theme::hline(ui, &p);
-                ui.add_space(4.0);
+                let mut msgs: Vec<&SmsMsg> = self.msg_msgs.iter().filter(|m| m.address == addr).collect();
+                msgs.sort_by_key(|m| m.date_ms);
+                if msgs.is_empty() {
+                    ui.label(RichText::new(tr("ui.msg.empty")).size(13.0).color(p.muted));
+                }
+                for m in msgs {
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new(if m.outgoing { "→" } else { "←" }).size(12.0).color(if m.outgoing { p.good } else { p.accent }));
+                        ui.add(egui::Label::new(RichText::new(m.body.clone()).size(12.5).color(p.text)).wrap());
+                    });
+                    ui.add_space(2.0);
+                }
+                ui.add_space(6.0);
+                ui.horizontal_wrapped(|ui| {
+                    ui.add(egui::TextEdit::singleline(&mut self.msg_text).hint_text(tr("ui.msg.text_hint")).desired_width(260.0).margin(egui::Margin::symmetric(8, 6)));
+                    if theme::button(ui, &p, tr("ui.msg.send_btn"), true, false).clicked() { reply = true; }
+                });
+            } else {
+                // Conversation list: one row per number with the newest message as preview.
+                let list = threads(&self.msg_msgs);
+                if list.is_empty() {
+                    ui.label(RichText::new(tr("ui.msg.empty")).size(13.0).color(p.muted));
+                }
+                for (addr, count, last, _) in &list {
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new(addr.clone()).size(12.5).color(p.accent).strong().monospace());
+                        theme::badge(ui, &p, &count.to_string(), p.faint);
+                        ui.add(egui::Label::new(RichText::new(last.clone()).size(12.0).color(p.muted)).truncate());
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            if theme::small_button(ui, &p, tr("ui.files.open")).clicked() { open_thread = Some(addr.clone()); }
+                        });
+                    });
+                    ui.add_space(2.0);
+                }
             }
         });
         ui.add_space(12.0);
@@ -143,6 +216,8 @@ impl TwinDeskApp {
         });
 
         if goto_drop { self.page = Page::Drop; }
+        if close_thread { self.msg_thread = None; }
+        if let Some(a) = open_thread { self.msg_thread = Some(a); }
         if let (Some(pb), Some(serial)) = (&path, &selected) {
             if send {
                 let number = self.msg_number.trim().to_string();
@@ -161,17 +236,36 @@ impl TwinDeskApp {
                     }
                 }
             }
+            if reply {
+                if let Some(addr) = self.msg_thread.clone() {
+                    if !valid_sms_number(&addr) {
+                        self.msg_msg = Some((false, tr("ui.msg.no_number").to_string()));
+                    } else {
+                        let cmd = send_sms_command(&addr, &self.msg_text);
+                        match adb::shell(pb, serial, &cmd) {
+                            Ok(_) => {
+                                self.msg_msgs.push(SmsMsg { address: addr.clone(), body: self.msg_text.trim().to_string(), date_ms: crate::model::now_ms(), outgoing: true });
+                                self.msg_msg = Some((true, tr("ui.msg.sent").to_string()));
+                                self.data.push_activity("phone", format!("Opened the phone's messaging app for {addr}"));
+                                self.save();
+                                self.msg_text.clear();
+                            }
+                            Err(e) => self.msg_msg = Some((false, e)),
+                        }
+                    }
+                }
+            }
             if load {
-                let cmd = "content query --uri content://sms/inbox --projection address:body --sort \"date DESC\"";
+                let cmd = "content query --uri content://sms --projection address:body:date:type --sort \"date DESC\" --limit 200";
                 match adb::shell(pb, serial, cmd) {
                     Ok(text) => {
                         if sms_output_denied(&text) {
-                            self.msg_inbox.clear();
+                            self.msg_msgs.clear();
                             self.msg_msg = Some((false, tr("ui.msg.denied").to_string()));
                         } else {
-                            let rows = parse_sms_inbox(&text);
+                            let rows = parse_sms_messages(&text);
                             let n = rows.len();
-                            self.msg_inbox = rows;
+                            self.msg_msgs = rows;
                             self.msg_msg = if n == 0 { Some((false, tr("ui.msg.denied").to_string())) } else { Some((true, format!("{n} SMS"))) };
                         }
                     }
@@ -191,7 +285,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn sms_numbers_commands_and_inbox_parse() {
+    fn sms_numbers_commands_and_rows_parse() {
         assert!(valid_sms_number("+1 (555) 010-9999"));
         assert!(!valid_sms_number("abc"));
         assert!(!valid_sms_number("12"));
@@ -201,13 +295,37 @@ mod tests {
         assert!(cmd.contains("--es sms_body 'Hi there, it'\\''s me'"));
         let cmd2 = send_sms_command("123456", "");
         assert!(!cmd2.contains("sms_body"));
-        let inbox = "Row: 0 address=+15550100, body=Hello there\nRow: 1 address=Bob, body=See you at 5\nnoise\n";
-        let rows = parse_sms_inbox(inbox);
-        assert_eq!(rows.len(), 2);
-        assert_eq!(rows[0], ("+15550100".to_string(), "Hello there".to_string()));
-        assert_eq!(rows[1], ("Bob".to_string(), "See you at 5".to_string()));
+        let text = "Row: 0 address=+15550100, body=Hello there, date=1700000000000, type=1\nRow: 1 address=Bob, body=See you at 5, and 6, date=1700000005000, type=2\nRow: 2 address=+15550100, body=Reply here, date=1700000009000, type=2\nnoise\n";
+        let msgs = parse_sms_messages(text);
+        assert_eq!(msgs.len(), 3);
+        assert_eq!(msgs[0], SmsMsg { address: "+15550100".into(), body: "Hello there".into(), date_ms: 1700000000000, outgoing: false });
+        // Commas inside the body are kept; the date/type suffix is read from the end.
+        assert_eq!(msgs[1].body, "See you at 5, and 6");
+        assert_eq!(msgs[1].date_ms, 1700000005000);
+        assert!(msgs[1].outgoing);
+        assert!(msgs[2].outgoing);
         assert!(sms_output_denied("Error while accessing provider:sms"));
         assert!(sms_output_denied("Permission Denial: reading sms requires android.permission.READ_SMS"));
         assert!(!sms_output_denied("Row: 0 address=Bob, body=Hi"));
+    }
+
+    #[test]
+    fn threads_group_by_address_newest_first() {
+        let m = |addr: &str, body: &str, date: i64, out: bool| SmsMsg { address: addr.into(), body: body.into(), date_ms: date, outgoing: out };
+        let msgs = vec![
+            m("Alice", "old", 100, false),
+            m("Bob", "hi", 200, false),
+            m("Alice", "newest", 300, true),
+            m("Alice", "mid", 150, false),
+            m("", "anon", 50, false),
+        ];
+        let th = threads(&msgs);
+        assert_eq!(th.len(), 3);
+        assert_eq!(th[0].0, "Alice");
+        assert_eq!(th[0].1, 3);
+        assert_eq!(th[0].2, "newest");
+        assert_eq!(th[1].0, "Bob");
+        assert_eq!(th[2].0, "—");
+        assert!(threads(&[]).is_empty());
     }
 }

@@ -201,7 +201,19 @@ pub struct TwinDeskApp {
     pub(crate) mount_loaded: bool,
     pub(crate) msg_number: String,
     pub(crate) msg_text: String,
-    pub(crate) msg_inbox: Vec<(String, String)>,
+    pub(crate) msg_msgs: Vec<crate::pages::messages::SmsMsg>,
+    pub(crate) msg_thread: Option<String>,
+    pub(crate) plugin_script_confirm: Option<(String, String)>,
+    pub(crate) gamepad_forward: bool,
+    pub(crate) pad_seen: Option<(u32, crate::services::gamepad::Pad)>,
+    pub(crate) pad_prev_buttons: u16,
+    pub(crate) pad_pos: (f32, f32),
+    pub(crate) pad_last: Option<std::time::Instant>,
+    pub(crate) pad_wheel_last: Option<std::time::Instant>,
+    pub(crate) smb_shares: Vec<(String, String)>,
+    pub(crate) smb_msg: Option<(bool, String)>,
+    pub(crate) smb_remove_confirm: Option<String>,
+    pub(crate) smb_shares_loaded: bool,
     pub(crate) msg_msg: Option<(bool, String)>,
     pub(crate) audio_msg: Option<(bool, String)>,
     pub(crate) calls_log: Vec<crate::pages::calls::CallEntry>,
@@ -313,6 +325,7 @@ impl TwinDeskApp {
             let net2 = net.clone();
             let tx2 = tx.clone();
             let ctx2 = ctx.clone();
+            let lane2 = udp_lane.clone();
             let _ = std::thread::Builder::new().name("td-pointer".into()).spawn(move || {
                 let mut last = Instant::now() - Duration::from_secs(5);
                 loop {
@@ -328,7 +341,19 @@ impl TwinDeskApp {
                     let Some((x, y)) = platform::cursor_pos_norm() else { continue };
                     if let Some(edge) = crate::services::pointer::edge_hit(x, y, 0.003) {
                         let (ex, ey) = crate::services::pointer::handoff_entry(edge, y, 0.05);
-                        if net2.send_remote_input_to(&tgt, "move", ex, ey, "") {
+                        // Low-latency path first: the tdv2 UDP lane to the same computer, when both sides run it.
+                        let mut handed = false;
+                        if let Some(lane) = &lane2 {
+                            if lane.stats().enabled {
+                                let ip = tgt.rsplit_once(':').map(|(h, _)| h.to_string()).unwrap_or_else(|| tgt.clone());
+                                let dest = format!("{ip}:{}", lane.port());
+                                handed = lane.send_test(&dest, "move", ex, ey, "").is_ok();
+                            }
+                        }
+                        if !handed {
+                            handed = net2.send_remote_input_to(&tgt, "move", ex, ey, "");
+                        }
+                        if handed {
                             platform::set_cursor_norm(0.5, 0.5);
                             last = Instant::now();
                             let _ = tx2.send(AppEvent::PointerHanded { to: tgt.clone() });
@@ -413,7 +438,7 @@ impl TwinDeskApp {
             adb_selected: None, adb_info: Vec::new(), phone_tex: None, phone_tex_info: None,
             activity_filter: "all".into(), activity_query: String::new(), activity_clear_confirm: false,
             mesh_power_msg: None, mesh_power_pending: None, mesh_power_arm: None,
-            media_path: "/sdcard/DCIM/Camera/".into(), media_files: Vec::new(), media_msg: None, media_preview: None, papps_list: Vec::new(), papps_query: String::new(), papps_msg: None, papps_confirm_uninstall: None, apps_list: Vec::new(), apps_query: String::new(), apps_scanned: false, mount_phone_folder: "/sdcard/DCIM/Camera/".into(), mount_dir: String::new(), mount_letter: "X".into(), mount_msg: None, mount_mapped: None, mount_loaded: false, msg_number: String::new(), msg_text: String::new(), msg_inbox: Vec::new(), msg_msg: None, audio_msg: None, calls_log: Vec::new(), calls_msg: None, camera_list: Vec::new(), camera_loaded: false, camera_msg: None, kvm_elevated: None, kvm_msg: None, unlock_pin: String::new(), unlock_msg: None, aov_info: Vec::new(), aov_msg: None, aov_loaded: false, aov_bright: "128".into(), aov_rotate: None,
+            media_path: "/sdcard/DCIM/Camera/".into(), media_files: Vec::new(), media_msg: None, media_preview: None, papps_list: Vec::new(), papps_query: String::new(), papps_msg: None, papps_confirm_uninstall: None, apps_list: Vec::new(), apps_query: String::new(), apps_scanned: false, mount_phone_folder: "/sdcard/DCIM/Camera/".into(), mount_dir: String::new(), mount_letter: "X".into(), mount_msg: None, mount_mapped: None, mount_loaded: false, msg_number: String::new(), msg_text: String::new(), msg_msgs: Vec::new(), msg_thread: None, msg_msg: None, plugin_script_confirm: None, gamepad_forward: false, pad_seen: None, pad_prev_buttons: 0, pad_pos: (0.5, 0.5), pad_last: None, pad_wheel_last: None, smb_shares: Vec::new(), smb_msg: None, smb_remove_confirm: None, smb_shares_loaded: false, audio_msg: None, calls_log: Vec::new(), calls_msg: None, camera_list: Vec::new(), camera_loaded: false, camera_msg: None, kvm_elevated: None, kvm_msg: None, unlock_pin: String::new(), unlock_msg: None, aov_info: Vec::new(), aov_msg: None, aov_loaded: false, aov_bright: "128".into(), aov_rotate: None,
             pf_phone_path: "/sdcard/".into(), pf_phone_files: Vec::new(), pf_phone_msg: None, pf_phone_confirm: None, pf_phone_rename: None, pf_phone_new: String::new(), pf_local_path: String::new(), pf_local_entries: Vec::new(), pf_local_msg: None, pf_local_confirm: None, pf_local_rename: None, pf_local_new: String::new(),
             phone_path: "/sdcard/".into(), phone_files: Vec::new(), phone_files_msg: None, phone_confirm_delete: None, phone_new_folder: String::new(), phone_rename: None,
             phone_live, phone_live_serial, phone_frames: 0,
@@ -533,6 +558,17 @@ impl TwinDeskApp {
     pub(crate) fn route_peer(&self, channel: &str) -> Option<crate::net::ActivePeer> {
         let actives = self.net.actives();
         crate::net::resolve_route(&actives, self.route_setting(channel), self.target_peer.as_deref()).cloned()
+    }
+
+    /// UDP address (`ip:lane_port`) of the routed input computer, for the tdv2 UDP lane.
+    pub(crate) fn lane_dest(&self) -> Option<String> {
+        let t = self.route_peer("input")?;
+        let ip = t.address.rsplit_once(':').map(|(h, _)| h.to_string()).unwrap_or_else(|| t.address.clone());
+        if ip.is_empty() {
+            return None;
+        }
+        let port = self.udp_lane.as_ref().map(|l| l.port()).unwrap_or(self.data.settings.udp_lane_port);
+        Some(format!("{ip}:{port}"))
     }
 
     pub(crate) fn target_peer(&self) -> Option<crate::net::ActivePeer> {

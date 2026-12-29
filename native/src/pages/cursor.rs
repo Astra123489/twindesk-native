@@ -6,6 +6,7 @@ use crate::app::TwinDeskApp;
 use crate::pages::Page;
 use crate::theme;
 use eframe::egui::{self, Color32, CornerRadius, Margin, RichText, Stroke, Ui};
+use std::time::Instant;
 
 impl TwinDeskApp {
     pub(crate) fn page_cursor(&mut self, ui: &mut Ui) {
@@ -193,6 +194,80 @@ impl TwinDeskApp {
             }
         }
         ui.add_space(12.0);
+
+        // Gamepad → remote input (XInput → tdv2 UDP lane)
+        let mut pad_toggle = false;
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal_wrapped(|ui| {
+                let live = self.gamepad_forward && self.udp_lane.is_some() && self.data.settings.udp_lane_enabled;
+                theme::badge(ui, &p, "GAMEPAD → REMOTE INPUT", if live { p.good } else { p.faint });
+                match &self.pad_seen {
+                    Some((slot, pad)) => { theme::badge(ui, &p, &format!("CONTROLLER {slot}"), p.accent); ui.label(RichText::new(crate::services::gamepad::describe(*slot, pad)).size(11.5).color(p.faint).monospace()); }
+                    None if self.gamepad_forward => { theme::badge(ui, &p, "NO CONTROLLER", p.warn); }
+                    None => {}
+                }
+            });
+            ui.add_space(4.0);
+            theme::section_title(ui, &p, "Gamepad", Some("Forward an Xbox-compatible controller (XInput) to the routed input computer over the tdv2 UDP lane. Left stick moves the pointer, A/B click, X/Y press Enter/Esc, LB/RB scroll, right stick scrolls. Needs the lane enabled on both computers and remote-control consent on the receiving one."));
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                let mut on = self.gamepad_forward;
+                if theme::toggle(ui, &p, &mut on, true) { pad_toggle = on; }
+                ui.label(RichText::new("Forward gamepad to the routed computer").size(12.5).color(p.text));
+            });
+            ui.add_space(3.0);
+            let dest = self.lane_dest();
+            let hint = match (&dest, self.data.settings.udp_lane_enabled) {
+                (Some(d), true) => format!("Sending to {d} · pointer starts at the centre of the remote screen"),
+                (Some(_), false) => "The tdv2 UDP lane is off — enable it above to forward the gamepad".to_string(),
+                (None, _) => "Connect a computer and route the input channel to it first".to_string(),
+            };
+            ui.label(RichText::new(hint).size(11.5).color(p.faint));
+        });
+
+        if pad_toggle {
+            self.gamepad_forward = pad_toggle;
+            self.pad_prev_buttons = 0;
+            self.pad_last = None;
+            self.data.push_activity("input", if pad_toggle { "Gamepad forwarding on" } else { "Gamepad forwarding off" });
+            self.save();
+            self.toast(if pad_toggle { "Gamepad forwarding on — left stick moves the remote pointer" } else { "Gamepad forwarding off" });
+        }
+        if self.gamepad_forward {
+            let now = Instant::now();
+            let dt = self.pad_last.map(|t| now.duration_since(t).as_secs_f32()).unwrap_or(0.0).clamp(0.0, 0.1);
+            self.pad_last = Some(now);
+            match crate::services::gamepad::first_pad() {
+                Some((slot, pad)) => {
+                    self.pad_seen = Some((slot, pad));
+                    let (nx, ny) = crate::services::gamepad::step_cursor(self.pad_pos, pad.lx, pad.ly, dt, crate::services::gamepad::CURSOR_SPEED);
+                    let moved = (nx - self.pad_pos.0).abs() > 0.0004 || (ny - self.pad_pos.1).abs() > 0.0004;
+                    self.pad_pos = (nx, ny);
+                    if let (Some(dest), Some(lane)) = (self.lane_dest(), self.udp_lane.as_ref()) {
+                        if lane.stats().enabled {
+                            if moved {
+                                let _ = lane.send_test(&dest, "move", nx, ny, "");
+                            }
+                            for (kind, value) in crate::services::gamepad::button_events(self.pad_prev_buttons, pad.buttons) {
+                                let _ = lane.send_test(&dest, kind, nx, ny, value);
+                            }
+                            let ticks = crate::services::gamepad::wheel_ticks(pad.ry);
+                            if ticks != 0 && self.pad_wheel_last.map(|t| now.duration_since(t).as_millis() >= 110).unwrap_or(true) {
+                                self.pad_wheel_last = Some(now);
+                                let _ = lane.send_test(&dest, "wheel", nx, ny, &(ticks * 120).to_string());
+                            }
+                        }
+                    }
+                    self.pad_prev_buttons = pad.buttons;
+                    ui.ctx().request_repaint_after(std::time::Duration::from_millis(16));
+                }
+                None => {
+                    self.pad_seen = None;
+                    self.pad_prev_buttons = 0;
+                }
+            }
+        }
 
         ui.columns(2, |cols| {
             // Consent on this computer

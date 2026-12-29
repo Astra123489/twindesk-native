@@ -407,6 +407,92 @@ impl TwinDeskApp {
             ui.label(RichText::new(tr("ui.files.smb_note").replace("{}", &unc)).size(11.0).color(p.faint));
         });
         ui.add_space(12.0);
+        // SMB share manager: list, create and remove folder shares directly (changes need elevation)
+        let mut smb_refresh = false;
+        let mut smb_create = false;
+        let mut smb_remove: Option<String> = None;
+        let mut smb_cancel = false;
+        let mut smb_arm: Option<String> = None;
+        if !self.smb_shares_loaded {
+            self.smb_shares_loaded = true;
+            match crate::services::smb::list_shares() {
+                Ok(list) => self.smb_shares = list,
+                Err(e) => self.smb_msg = Some((false, e)),
+            }
+        }
+        let share_name_now = {
+            let typed = self.smb_share_name.trim();
+            if crate::services::smb::valid_share_name(typed) { typed.to_string() } else { crate::services::smb::DEFAULT_SHARE.to_string() }
+        };
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    theme::section_title(ui, &p, tr("ui.files.shares_title"), Some(tr("ui.files.shares_sub")));
+                });
+                ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                    if theme::button(ui, &p, tr("ui.files.shares_create"), true, false).on_hover_text(format!("net share {share_name_now}=\"{}\" /GRANT:Everyone,READ", received_dir.display())).clicked() { smb_create = true; }
+                    if theme::button(ui, &p, tr("ui.phone.refresh"), false, false).clicked() { smb_refresh = true; }
+                });
+            });
+            ui.add_space(6.0);
+            if self.smb_shares.is_empty() {
+                ui.label(RichText::new(tr("ui.files.shares_none")).size(13.0).color(p.muted));
+            }
+            for (sname, spath) in &self.smb_shares {
+                ui.horizontal(|ui| {
+                    theme::badge(ui, &p, sname, if sname.ends_with('$') { p.faint } else { p.accent });
+                    ui.add(egui::Label::new(RichText::new(spath.clone()).size(11.5).color(p.muted).monospace()).truncate());
+                    if !sname.ends_with('$') {
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            if self.smb_remove_confirm.as_deref() == Some(sname.as_str()) {
+                                if theme::small_button(ui, &p, tr("ui.files.shares_confirm")).clicked() { smb_remove = Some(sname.clone()); }
+                                if theme::small_button(ui, &p, tr("ui.files.cancel")).clicked() { smb_cancel = true; }
+                            } else if theme::small_button(ui, &p, tr("ui.files.remove")).clicked() {
+                                smb_arm = Some(sname.clone());
+                            }
+                        });
+                    }
+                });
+                ui.add_space(2.0);
+            }
+            if let Some((ok, msg)) = &self.smb_msg {
+                ui.add_space(4.0);
+                ui.add(egui::Label::new(RichText::new(msg).size(11.5).color(if *ok { p.good } else { p.bad })).wrap());
+            }
+        });
+        if let Some(n) = smb_arm { self.smb_remove_confirm = Some(n); }
+        if smb_cancel { self.smb_remove_confirm = None; }
+        if smb_refresh {
+            match crate::services::smb::list_shares() {
+                Ok(list) => { let n = list.len(); self.smb_shares = list; self.smb_msg = Some((true, format!("{n} share(s)"))); }
+                Err(e) => self.smb_msg = Some((false, e)),
+            }
+        }
+        if smb_create {
+            match crate::services::smb::create_share(&share_name_now, &received_dir) {
+                Ok(_) => {
+                    self.smb_msg = Some((true, format!("{} {share_name_now}", tr("ui.files.shares_create"))));
+                    self.data.push_activity("files", format!("Created SMB share {share_name_now}"));
+                    self.save();
+                    if let Ok(list) = crate::services::smb::list_shares() { self.smb_shares = list; }
+                }
+                Err(e) => self.smb_msg = Some((false, e)),
+            }
+        }
+        if let Some(sname) = smb_remove {
+            self.smb_remove_confirm = None;
+            match crate::services::smb::remove_share(&sname) {
+                Ok(_) => {
+                    self.smb_shares.retain(|(n, _)| n != &sname);
+                    self.smb_msg = Some((true, format!("{} {sname}", tr("ui.files.remove"))));
+                    self.data.push_activity("files", format!("Removed SMB share {sname}"));
+                    self.save();
+                }
+                Err(e) => self.smb_msg = Some((false, e)),
+            }
+        }
+        ui.add_space(12.0);
 
         if let Some(i) = flick_idx {
             if i < self.pending_files.len() {
