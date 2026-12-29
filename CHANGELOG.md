@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.95.4 — 2026-12-29
+
+TwinDesk Web, Notifications and Diagnostics toasts localised (25 shared ui.toast.* keys x 18 languages)
+
 ## v0.95.3 — 2026-12-29
 
 ReZume, Quick Deck, Keyboard, Home, Cursor & Input, Mesh and Devices toasts localised (29 shared ui.toast.* keys x 18 languages)
+
+- `25553f1` docs: refresh CHANGELOG.md (through v0.95.3)
 
 ## v0.95.2 — 2026-12-29
 
