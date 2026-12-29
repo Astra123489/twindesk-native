@@ -107,6 +107,8 @@ pub struct TwinDeskApp {
     pub(crate) audio_recv_packets: u32,
     /// Playback of the other computer's sound (started on the first incoming packet).
     pub(crate) audio_player: Option<crate::services::audio_share::AudioPlayer>,
+    /// Names of the computers whose shared sound has been heard since start (for per-computer volume).
+    pub(crate) audio_peers_heard: Vec<String>,
     pub(crate) audio_share_err: Option<String>,
     pub(crate) video_dec: Option<crate::services::video::H264Decoder>,
     pub(crate) remote_codec: &'static str,
@@ -570,7 +572,7 @@ impl TwinDeskApp {
             page: Page::Home, p, started: Instant::now(), mem: platform::mem_info(), last_mem: Instant::now(),
             allow_pairing: false, connect_addr: String::new(), connect_code: String::new(), connect_msg: None,
             pending_files: initial_pending, screen_tex: None, screen_info: None, screen_error: None,
-            remote_tex: None, remote_info: None, remote_frames: 0, screen_share, screen_h264, audio_share, audio_share_mic, mount_auto, audio_gain, audio_sent, audio_recv_packets: 0, audio_player: None, audio_share_err: None, video_dec: None, remote_codec: "",
+            remote_tex: None, remote_info: None, remote_frames: 0, screen_share, screen_h264, audio_share, audio_share_mic, mount_auto, audio_gain, audio_sent, audio_recv_packets: 0, audio_player: None, audio_peers_heard: Vec::new(), audio_share_err: None, video_dec: None, remote_codec: "",
             term_input: String::new(), term_log: Vec::new(), term_running: false, drop_input: String::new(),
             palette_open: false, palette_query: String::new(), palette_focus: false,
             locked, lock_input: String::new(), lock_error: None, lock_focus: locked, lock_fails: 0, lock_wait_until: None, last_activity: Instant::now(), lock_cur: String::new(), lock_new: String::new(), lock_new2: String::new(), lock_msg: None,
@@ -1325,10 +1327,10 @@ impl TwinDeskApp {
                     }
                 }
             }
-            NetEvent::AudioFrameReceived { data } => {
+            NetEvent::AudioFrameReceived { from, data } => {
                 if self.data.settings.audio_receive {
                     if self.audio_player.is_none() {
-                        match crate::services::audio_share::AudioPlayer::start(self.audio_gain.clone()) {
+                        match crate::services::audio_share::AudioPlayer::start() {
                             Ok(p) => {
                                 self.audio_player = Some(p);
                                 self.audio_share_err = None;
@@ -1337,8 +1339,13 @@ impl TwinDeskApp {
                         }
                     }
                     if let Some(p) = &self.audio_player {
-                        p.play(data);
+                        let peer_vol = self.data.settings.audio_peer_volumes.get(&from).copied().unwrap_or(100);
+                        let gain = crate::services::audio_share::combined_gain(self.data.settings.audio_volume, self.data.settings.audio_muted, peer_vol);
+                        p.play(data, gain);
                         self.audio_recv_packets = self.audio_recv_packets.wrapping_add(1);
+                        if !from.is_empty() && !self.audio_peers_heard.iter().any(|n| n == &from) && self.audio_peers_heard.len() < 12 {
+                            self.audio_peers_heard.push(from);
+                        }
                     }
                 }
             }

@@ -900,7 +900,10 @@ fn read_loop(c: Arc<Ctx>, stream: Arc<Mutex<tls::ConnStream>>, peer_id: String) 
             }
             Wire::AudioFrame { data } => {
                 match hex_decode(&data) {
-                    Ok(bytes) => c.emit(NetEvent::AudioFrameReceived { data: bytes }),
+                    Ok(bytes) => {
+                        let from = c.shared.lock().unwrap().actives.iter().find(|a| a.id == peer_id).map(|a| a.name.clone()).unwrap_or_else(|| "peer".into());
+                        c.emit(NetEvent::AudioFrameReceived { from, data: bytes });
+                    }
                     Err(e) => c.emit(NetEvent::Error(format!("Bad audio frame: {e}"))),
                 }
             }
@@ -1387,7 +1390,8 @@ mod tests {
         let an = crate::services::audio_share::encode_frame(&mut aenc, &pcm, &mut abuf).expect("encode");
         assert!(b.send_audio_frame(&abuf[..an]));
         match wait_for(&rx_a, 5, |e| matches!(e, NetEvent::AudioFrameReceived { .. })) {
-            Some(NetEvent::AudioFrameReceived { data }) => {
+            Some(NetEvent::AudioFrameReceived { from, data }) => {
+                assert!(!from.is_empty(), "audio frame should name its sender");
                 assert_eq!(data, &abuf[..an]);
                 let mut adec = crate::services::phone_audio::OpusStreamDecoder::new().expect("opus decoder");
                 let mut pcm_out = Vec::new();

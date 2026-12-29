@@ -110,6 +110,30 @@ impl TwinDeskApp {
                 }
                 ui.label(RichText::new(tr("ui.audio.volume_label")).size(12.5).color(p.text));
             });
+            {
+                let mut peers: Vec<String> = self.audio_peers_heard.clone();
+                for k in self.data.settings.audio_peer_volumes.keys() {
+                    if !peers.iter().any(|p| p == k) {
+                        peers.push(k.clone());
+                    }
+                }
+                if !peers.is_empty() {
+                    ui.add_space(6.0);
+                    ui.label(RichText::new(tr("ui.audio.peer_title")).size(12.0).color(p.text).strong());
+                    ui.label(RichText::new(tr("ui.audio.peer_hint")).size(11.0).color(p.faint));
+                    for name in peers.iter().take(12) {
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label(RichText::new(name.clone()).size(12.0).color(p.muted));
+                            let mut v = self.data.settings.audio_peer_volumes.get(name).copied().unwrap_or(100).min(100);
+                            ui.spacing_mut().slider_width = 140.0;
+                            if ui.add(egui::Slider::new(&mut v, 0..=100).suffix("%")).changed() {
+                                self.data.settings.audio_peer_volumes.insert(name.clone(), v);
+                                recv_changed = true;
+                            }
+                        });
+                    }
+                }
+            }
             ui.add_space(6.0);
             let sent = self.audio_sent.load(std::sync::atomic::Ordering::Relaxed);
             let recv = self.audio_recv_packets;

@@ -202,6 +202,11 @@ impl TwinDeskApp {
                     ui.label(RichText::new(msg.clone()).size(11.5).color(if *ok { p.good } else { p.bad }));
                 }
             });
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(tr("ui.api.store_pubkey")).size(12.5).color(p.muted));
+                let resp = ui.add(egui::TextEdit::singleline(&mut self.data.settings.plugin_store_pubkey).hint_text("64 hex chars (Ed25519 public key)").desired_width(380.0).margin(Margin::symmetric(10, 6)));
+                if resp.changed() { self.save(); }
+            });
             if !self.plugin_store.is_empty() {
                 ui.add_space(4.0);
                 ui.label(RichText::new(tr("ui.api.store_entries").replace("{}", &self.plugin_store.len().to_string())).size(12.0).color(p.text).strong());
@@ -323,11 +328,17 @@ impl TwinDeskApp {
             if url.is_empty() {
                 self.plugin_store_msg = Some((false, tr("ui.st.store_need_url").to_string()));
             } else {
-                match crate::services::plugin_store::fetch_index(&url) {
-                    Ok(list) => {
+                let pubkey = self.data.settings.plugin_store_pubkey.trim().to_string();
+                match crate::services::plugin_store::fetch_index_verified(&url, &pubkey) {
+                    Ok((list, verified)) => {
                         let n = list.len();
                         self.plugin_store = list;
-                        self.plugin_store_msg = Some((true, tr("ui.st.store_count").replacen("{}", &n.to_string(), 1)));
+                        let msg = if verified {
+                            tr("ui.api.store_verified").replacen("{}", &n.to_string(), 1)
+                        } else {
+                            tr("ui.st.store_count").replacen("{}", &n.to_string(), 1)
+                        };
+                        self.plugin_store_msg = Some((true, msg));
                     }
                     Err(e) => {
                         self.plugin_store.clear();

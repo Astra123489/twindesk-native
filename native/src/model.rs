@@ -134,6 +134,9 @@ pub struct Settings {
     /// Share the microphone (default input device) instead of this computer's sound.
     #[serde(default)]
     pub audio_share_mic: bool,
+    /// Per-computer volume (0..=100) for shared sound, keyed by computer name; absent = 100.
+    #[serde(default)]
+    pub audio_peer_volumes: std::collections::BTreeMap<String, u8>,
     /// Volume (0..=100) of the other computer's shared sound.
     #[serde(default = "d_100")]
     pub audio_volume: u8,
@@ -187,6 +190,9 @@ pub struct Settings {
     /// URL / path of a plugin store index ({"plugins":[...]}) loaded from the Local API page.
     #[serde(default)]
     pub plugin_store_url: String,
+    /// Optional Ed25519 public key (hex) for verifying plugin store index signatures.
+    #[serde(default)]
+    pub plugin_store_pubkey: String,
     #[serde(default)]
     pub update_auto_check: bool,
     /// App lock PIN hash ("sha256:<salt>:<hash>"); empty = no lock.
@@ -278,6 +284,7 @@ impl Default for Settings {
             audio_share: false,
             audio_receive: true,
             audio_share_mic: false,
+            audio_peer_volumes: std::collections::BTreeMap::new(),
             audio_volume: 100,
             audio_muted: false,
             allow_remote_control: false,
@@ -302,6 +309,7 @@ impl Default for Settings {
             update_url: String::new(),
             update_pubkey: String::new(),
             plugin_store_url: String::new(),
+            plugin_store_pubkey: String::new(),
             update_auto_check: false,
             lock_pin_hash: String::new(),
             lock_on_start: true,

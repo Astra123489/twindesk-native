@@ -340,24 +340,33 @@ fn capture_loop(stop: Arc<AtomicBool>, sink: impl Fn(Vec<u8>), ready: Sender<Res
     Ok(())
 }
 
+/// Combined playback gain (0..=100) from the global volume, the global mute and a per-computer volume.
+pub fn combined_gain(master: u8, muted: bool, peer: u8) -> u8 {
+    if muted {
+        0
+    } else {
+        ((master.min(100) as u16 * peer.min(100) as u16) / 100) as u8
+    }
+}
+
 /// Playback side: a thread that decodes incoming Opus packets and plays them on the default output.
 pub struct AudioPlayer {
-    tx: Sender<Vec<u8>>,
+    tx: Sender<(u8, Vec<u8>)>,
     packets: Arc<std::sync::atomic::AtomicU32>,
     error: Arc<std::sync::Mutex<Option<String>>>,
 }
 
 impl AudioPlayer {
-    /// Start the playback thread. `gain` is a shared 0..=100 volume percentage (0 = muted), read per packet.
-    pub fn start(gain: Arc<std::sync::atomic::AtomicU32>) -> Result<AudioPlayer, String> {
-        let (tx, rx) = mpsc::channel::<Vec<u8>>();
+    /// Start the playback thread. Each packet carries its own 0..=100 gain (0 = silent).
+    pub fn start() -> Result<AudioPlayer, String> {
+        let (tx, rx) = mpsc::channel::<(u8, Vec<u8>)>();
         let packets = Arc::new(std::sync::atomic::AtomicU32::new(0));
         let error: Arc<std::sync::Mutex<Option<String>>> = Arc::new(std::sync::Mutex::new(None));
         let (ready_tx, ready_rx) = mpsc::channel::<Result<(), String>>();
         let packets2 = packets.clone();
         let error2 = error.clone();
         std::thread::Builder::new().name("td-audio-play".into()).spawn(move || {
-            play_loop(rx, packets2, error2, ready_tx, gain);
+            play_loop(rx, packets2, error2, ready_tx);
         }).map_err(|e| format!("audio playback thread: {e}"))?;
         match ready_rx.recv_timeout(Duration::from_secs(5)) {
             Ok(Ok(())) => Ok(AudioPlayer { tx, packets, error }),
@@ -366,9 +375,9 @@ impl AudioPlayer {
         }
     }
 
-    /// Queue one Opus packet for playback.
-    pub fn play(&self, packet: Vec<u8>) {
-        let _ = self.tx.send(packet);
+    /// Queue one Opus packet for playback at the given gain (0..=100, 0 = muted).
+    pub fn play(&self, packet: Vec<u8>, gain: u8) {
+        let _ = self.tx.send((gain.min(100), packet));
     }
 
     pub fn packets(&self) -> u32 {
@@ -380,7 +389,7 @@ impl AudioPlayer {
     }
 }
 
-fn play_loop(rx: Receiver<Vec<u8>>, packets: Arc<std::sync::atomic::AtomicU32>, error: Arc<std::sync::Mutex<Option<String>>>, ready: Sender<Result<(), String>>, gain: Arc<std::sync::atomic::AtomicU32>) {
+fn play_loop(rx: Receiver<(u8, Vec<u8>)>, packets: Arc<std::sync::atomic::AtomicU32>, error: Arc<std::sync::Mutex<Option<String>>>, ready: Sender<Result<(), String>>) {
     use crate::services::phone_audio::{AudioSink, OpusStreamDecoder};
     let sink = match AudioSink::start() {
         Ok(s) => {
@@ -403,11 +412,11 @@ fn play_loop(rx: Receiver<Vec<u8>>, packets: Arc<std::sync::atomic::AtomicU32>, 
     let mut pcm: Vec<f32> = Vec::with_capacity(FRAME_INTERLEAVED * 2);
     loop {
         match rx.recv_timeout(Duration::from_millis(250)) {
-            Ok(packet) => {
+            Ok((gain, packet)) => {
                 pcm.clear();
                 match dec.decode_into(&packet, &mut pcm) {
                     Ok(n) if n > 0 => {
-                        let g = gain.load(Ordering::Relaxed).min(100) as f32 / 100.0;
+                        let g = gain.min(100) as f32 / 100.0;
                         if g <= 0.0 {
                             // Muted: keep the stream alive and counted, just play nothing.
                         } else if (g - 1.0).abs() < 0.001 {
@@ -431,6 +440,16 @@ fn play_loop(rx: Receiver<Vec<u8>>, packets: Arc<std::sync::atomic::AtomicU32>, 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn combined_gain_multiplies_master_and_per_computer_volume() {
+        assert_eq!(combined_gain(100, false, 100), 100);
+        assert_eq!(combined_gain(50, false, 50), 25);
+        assert_eq!(combined_gain(80, false, 100), 80);
+        assert_eq!(combined_gain(80, false, 0), 0);
+        assert_eq!(combined_gain(100, true, 100), 0);
+        assert_eq!(combined_gain(250, false, 250), 100);
+    }
 
     #[test]
     fn float_to_i16_clamps_and_scales() {

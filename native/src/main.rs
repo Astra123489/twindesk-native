@@ -218,6 +218,7 @@ fn main() {
     let mut ssh_setup = false;
     let mut download_target: Option<String> = None;
     let mut sign_manifest_args: Option<Vec<String>> = None;
+    let mut sign_store_args: Option<Vec<String>> = None;
     let mut gen_update_key = false;
     let mut install_target: Option<String> = None;
     let mut print_web_url = false;
@@ -278,6 +279,13 @@ fn main() {
                 if let Some(a) = args.get(i + 2) { v.push(a.clone()); }
                 i += v.len();
                 sign_manifest_args = Some(v);
+            }
+            "--sign-store" => {
+                let mut v: Vec<String> = Vec::new();
+                if let Some(a) = args.get(i + 1) { v.push(a.clone()); }
+                if let Some(a) = args.get(i + 2) { v.push(a.clone()); }
+                i += v.len();
+                sign_store_args = Some(v);
             }
             "--download-update" => {
                 i += 1;
@@ -489,6 +497,29 @@ fn main() {
                 std::process::exit(0);
             }
             Err(e) => { eprintln!("Key generation failed: {e}"); std::process::exit(1); }
+        }
+    }
+    if let Some(v) = sign_store_args {
+        if v.len() < 2 {
+            eprintln!("Usage: --sign-store <index.json> <seed-hex>");
+            std::process::exit(2);
+        }
+        let path = &v[0];
+        let text = match std::fs::read_to_string(path) {
+            Ok(t) => t,
+            Err(e) => { eprintln!("Could not read {path}: {e}"); std::process::exit(1); }
+        };
+        match services::plugin_store::sign_index(&v[1], &text) {
+            Ok(sig) => match services::plugin_store::with_signature(&text, &sig) {
+                Ok(signed) => {
+                    if let Err(e) = std::fs::write(path, signed) { eprintln!("Could not write {path}: {e}"); std::process::exit(1); }
+                    println!("Signed {path}");
+                    println!("signature: {sig}");
+                    std::process::exit(0);
+                }
+                Err(e) => { eprintln!("Could not serialise index: {e}"); std::process::exit(1); }
+            },
+            Err(e) => { eprintln!("Signing failed: {e}"); std::process::exit(1); }
         }
     }
     if let Some(v) = sign_manifest_args {
