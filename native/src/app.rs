@@ -932,13 +932,13 @@ impl TwinDeskApp {
                     let excluded: Vec<String> = self.data.settings.clipboard_excluded.split(',').map(|x| x.trim().to_lowercase()).filter(|x| !x.is_empty()).collect();
                     let fg = platform::foreground_process_name().unwrap_or_default();
                     if !fg.is_empty() && excluded.iter().any(|x| x == &fg) {
-                        self.data.push_activity("clipboard", format!("Skipped a copy from excluded app {fg}"));
+                        self.data.push_activity_key("clipboard", "ui.act.skip_excluded", &[&fg]);
                         self.save();
                         continue;
                     }
                     let max_bytes = (self.data.settings.clipboard_max_kb.max(16) as usize) * 1024;
                     if text.len() > max_bytes {
-                        self.data.push_activity("clipboard", format!("Skipped clipboard text: {} over the {} KB limit", fmt_bytes(text.len() as u64), self.data.settings.clipboard_max_kb));
+                        self.data.push_activity_key("clipboard", "ui.act.skip_text", &[&fmt_bytes(text.len() as u64), &self.data.settings.clipboard_max_kb.to_string()]);
                         self.save();
                         continue;
                     }
@@ -960,7 +960,7 @@ impl TwinDeskApp {
                 }
                 AppEvent::ClipboardLocalImage(img) => {
                     if img.png.len() > crate::services::clipboard::MAX_IMAGE_BYTES {
-                        self.data.push_activity("clipboard", format!("Skipped clipboard image: {} over the 10 MB limit", fmt_bytes(img.png.len() as u64)));
+                        self.data.push_activity_key("clipboard", "ui.act.skip_image", &[&fmt_bytes(img.png.len() as u64)]);
                         self.save();
                         continue;
                     }
@@ -994,7 +994,7 @@ impl TwinDeskApp {
                                 if self.data.settings.clipboard_sync && self.connected() {
                                     self.net.send_clip_image(w as usize, h as usize, &png);
                                 }
-                                self.data.push_activity("clipboard", format!("Copied an image {w}×{h} from TwinDesk Web"));
+                                self.data.push_activity_key("clipboard", "ui.act.copied_image_web", &[&w.to_string(), &h.to_string()]);
                                 self.save();
                                 self.toast("Image from TwinDesk Web put on the clipboard".to_string());
                             }
@@ -1197,7 +1197,7 @@ impl TwinDeskApp {
                             }
                             self.save();
                         }
-                        Err(e) => self.data.push_activity("updates", format!("Update check failed: {e}")),
+                        Err(e) => self.data.push_activity_key("updates", "ui.act.update_check_failed", &[&e.to_string()]),
                     }
                     self.update_check = Some(res);
                 }
@@ -1205,11 +1205,11 @@ impl TwinDeskApp {
                     self.update_downloading = false;
                     match &res {
                         Ok(r) => {
-                            self.data.push_activity("updates", format!("Update downloaded to {} ({} bytes, SHA-256 {})", r.path, r.bytes, if r.verified { "verified" } else { "unverified" }));
+                            if r.verified { self.data.push_activity_key("updates", "ui.act.update_downloaded_verified", &[&r.path, &r.bytes.to_string()]); } else { self.data.push_activity_key("updates", "ui.act.update_downloaded_unverified", &[&r.path, &r.bytes.to_string()]); }
                             self.toast(if r.verified { "Update downloaded and SHA-256 verified" } else { "Update downloaded (no SHA-256 in manifest — unverified)" });
                         }
                         Err(e) => {
-                            self.data.push_activity("updates", format!("Update download failed: {e}"));
+                            self.data.push_activity_key("updates", "ui.act.update_download_failed", &[&e.to_string()]);
                             self.toast(format!("Update download failed: {e}"));
                         }
                     }
@@ -1323,18 +1323,18 @@ impl TwinDeskApp {
                 }
             }
             NetEvent::DriveTrashed { path } => {
-                self.data.push_activity("files", format!("Drive moved {path} to .trash"));
+                self.data.push_activity_key("files", "ui.act.drive_trashed", &[&path]);
                 self.save();
             }
             NetEvent::DriveFileReceived { path, size, ok } => {
                 if ok {
-                    self.data.push_activity("files", format!("Drive synced {path} ({})", fmt_bytes(size)));
+                    self.data.push_activity_key("files", "ui.act.drive_synced", &[&path, &fmt_bytes(size)]);
                     if self.data.settings.notifications_enabled {
                         self.data.notify("good", "Drive file synced", path.clone());
                     }
                     self.save();
                 } else {
-                    self.data.push_activity("warn", format!("Drive transfer incomplete: {path}"));
+                    self.data.push_activity_key("warn", "ui.act.drive_incomplete", &[&path]);
                     self.save();
                 }
             }
@@ -1348,14 +1348,14 @@ impl TwinDeskApp {
                     if self.data.settings.os_toasts && !self.quiet_now() {
                         platform::show_toast(&format!("{} (from {})", title, from), &body);
                     }
-                    self.data.push_activity("notifications", format!("Notification shared by {from}: {title}"));
+                    self.data.push_activity_key("notifications", "ui.act.notif_shared", &[&from, &title]);
                     self.save();
                 }
             }
             NetEvent::RezumeReceived { from, kind, value, title } => {
                 if self.data.settings.rezume_enabled {
                     self.data.rezume_offer = Some(RezumeOffer { kind: kind.clone(), value: value.clone(), title: title.clone(), from: from.clone(), ts: now_ms() });
-                    self.data.push_activity("rezume", format!("ReZume offer from {from}: {title}"));
+                    self.data.push_activity_key("rezume", "ui.act.rezume_offer", &[&from, &title]);
                     if self.data.settings.notifications_enabled {
                         self.data.notify("info", format!("ReZume from {from}"), title.clone());
                         self.notify_os(&format!("ReZume from {from}"), &title);
@@ -1447,7 +1447,7 @@ impl TwinDeskApp {
                     }
                     let png_hex = if png.len() <= 2 * 1024 * 1024 { Some(crate::net::hex_encode(&png)) } else { None };
                     self.data.add_clip_image(width, height, &from, 50, png_hex);
-                    self.data.push_activity("clipboard", format!("Image {width}×{height} received from {from}{}", if applied { " and put on the clipboard" } else { "" }));
+                    if applied { self.data.push_activity_key("clipboard", "ui.act.image_received_applied", &[&width.to_string(), &height.to_string(), &from]); } else { self.data.push_activity_key("clipboard", "ui.act.image_received", &[&width.to_string(), &height.to_string(), &from]); }
                     if self.data.settings.notifications_enabled {
                         self.data.notify("info", format!("Image clipboard from {from}"), format!("{width}×{height} picture"));
                     self.notify_os(&format!("Image clipboard from {from}"), &format!("{width}×{height} picture"));
@@ -1481,7 +1481,7 @@ impl TwinDeskApp {
                 if !self.data.transfers.iter().any(|t| t.id == id) {
                     self.data.transfers.insert(0, TransferRecord { id, name: name.clone(), direction: "in".into(), bytes: 0, total: size, status: "sending".into(), path: path.clone(), ts: now_ms(), error: String::new() });
                 }
-                self.data.push_activity("files", format!("Receiving {name} ({})", fmt_bytes(size)));
+                self.data.push_activity_key("files", "ui.act.receiving_file", &[&name, &fmt_bytes(size)]);
                 self.save();
             }
             NetEvent::FileProgress { id, received, total, outgoing: _ } => {
@@ -1508,7 +1508,7 @@ impl TwinDeskApp {
                 }
                 self.data.transfers.truncate(50);
                 if let Some(e) = &error {
-                    self.data.push_activity("files", format!("{} {} failed: {e}", if outgoing { "Send" } else { "Receive" }, name));
+                    if outgoing { self.data.push_activity_key("files", "ui.act.send_failed", &[&name, &e.to_string()]); } else { self.data.push_activity_key("files", "ui.act.receive_failed", &[&name, &e.to_string()]); }
                 } else {
                     if outgoing { self.data.push_activity_key("files", "ui.act.file_sent", &[&name]); } else { self.data.push_activity_key("files", "ui.act.file_received", &[&name]); }
                     if self.data.settings.notifications_enabled {
@@ -1595,7 +1595,7 @@ impl TwinDeskApp {
         };
         let n = self.send_files_to_peer(paths);
         self.flick_anim = Some((label, Instant::now()));
-        self.data.push_activity("files", format!("Flicked {n} file(s) to {peer}"));
+        self.data.push_activity_key("files", "ui.act.flicked_to", &[&n.to_string(), &peer]);
         self.save();
         self.toast(format!("Flicked {n} file(s) to {peer}"));
     }
@@ -1631,7 +1631,7 @@ impl TwinDeskApp {
         }
         let n = self.send_files_to_peer(files);
         let name = dir.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| dir.display().to_string());
-        self.data.push_activity("files", format!("Sending folder {name} ({n} files)"));
+        self.data.push_activity_key("files", "ui.act.sending_folder", &[&name, &n.to_string()]);
         self.save();
         self.toast(format!("Sending {n} file(s) from {name}"));
     }
@@ -1644,7 +1644,7 @@ impl TwinDeskApp {
             let total = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
             let id = new_id("f");
             self.data.transfers.insert(0, TransferRecord { id: id.clone(), name: name.clone(), direction: "out".into(), bytes: 0, total, status: "sending".into(), path: path.to_string_lossy().to_string(), ts: now_ms(), error: String::new() });
-            self.data.push_activity("files", format!("Sending {name} ({})", fmt_bytes(total)));
+            self.data.push_activity_key("files", "ui.act.sending_file", &[&name, &fmt_bytes(total)]);
             let target = self.route_peer("files").map(|a| a.id);
             self.net.send_file_to(target, id, path);
             count += 1;
