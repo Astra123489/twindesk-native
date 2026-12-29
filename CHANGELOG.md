@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.88.1 — 2026-12-29
+
+scrcpy handshake fixed and verified live on Xiaomi Pad 6 (Android 14); live-device smoke tests for scrcpy and screenrecord streams
+
 ## v0.88.0 — 2026-12-29
 
 batch CV - scrcpy server protocol v2.7 (bundled server, hardware H.264 stream, touch/scroll/keycode/text control, real touch drag + two-finger pinch + wheel scroll)
+
+- `8ab9041` docs: refresh CHANGELOG.md (through v0.88.0)
 
 ## v0.87.0 — 2026-12-29
 
