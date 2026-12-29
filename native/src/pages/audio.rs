@@ -80,6 +80,16 @@ impl TwinDeskApp {
                 }
                 ui.label(RichText::new(tr("ui.audio.recv_toggle")).size(12.5).color(p.text)).on_hover_text(tr("ui.audio.recv_hint"));
             });
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                let mut mic = self.data.settings.audio_share_mic;
+                if theme::toggle(ui, &p, &mut mic, true) {
+                    self.data.settings.audio_share_mic = mic;
+                    self.audio_share_mic.store(mic, std::sync::atomic::Ordering::Relaxed);
+                    share_changed = true;
+                }
+                ui.label(RichText::new(tr("ui.audio.mic_toggle")).size(12.5).color(p.text)).on_hover_text(tr("ui.audio.mic_hint"));
+            });
             ui.add_space(6.0);
             ui.horizontal_wrapped(|ui| {
                 let mut muted = self.data.settings.audio_muted;

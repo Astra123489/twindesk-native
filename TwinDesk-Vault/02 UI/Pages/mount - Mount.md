@@ -31,7 +31,7 @@ The phone’s storage as a drive in Explorer, through ADB: the cable (USB debugg
 
 ## Native TwinDesk status
 
-**Partial** — Native Mount page: mirror a phone folder over ADB into a local folder (per-file pull that overwrites earlier copies, Sync mirror now) and map a drive letter to the copy with subst (Map drive letter / Unmap drive, live mapped badge parsed from subst output, C refused). A true live filesystem mount of phone storage remains.
+**Partial** — Native Mount page: mirror a phone folder over ADB into a local folder (per-file pull that overwrites earlier copies, Sync mirror now) and map a drive letter to the copy with subst (Map drive letter / Unmap drive, live mapped badge parsed from subst output, C refused). While the drive is mapped a background worker re-syncs every 15 s, pulling only files that are missing locally or have a different size, and the page shows how many files were updated. A true filesystem driver mount of phone storage remains.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

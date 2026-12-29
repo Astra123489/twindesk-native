@@ -44,6 +44,183 @@ pub fn encode_frame(enc: &mut OpusEncoder, pcm: &[i16], buf: &mut Vec<u8>) -> Re
     enc.encode(&pcm[..FRAME_INTERLEAVED], buf).map_err(|e| format!("Opus encode: {e}"))
 }
 
+/// Where shared audio is taken from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ShareSource {
+    /// What this computer is playing (WASAPI loopback of the default output).
+    System,
+    /// The default microphone / input device (cpal).
+    Microphone,
+}
+
+/// Convert device samples (any channel count, any rate) into interleaved stereo at 48 kHz.
+pub fn mic_to_stereo48k(input: &[f32], in_rate: u32, in_ch: usize) -> Vec<f32> {
+    if input.is_empty() || in_ch == 0 {
+        return Vec::new();
+    }
+    let frames = input.len() / in_ch;
+    if frames == 0 {
+        return Vec::new();
+    }
+    // 1. Channel mapping: mono is duplicated, stereo kept, more than two channels keeps the first two.
+    let mut st = vec![0f32; frames * 2];
+    for i in 0..frames {
+        let (l, r) = match in_ch {
+            1 => (input[i], input[i]),
+            _ => (input[i * in_ch], input[i * in_ch + 1]),
+        };
+        st[i * 2] = l;
+        st[i * 2 + 1] = r;
+    }
+    if in_rate == 0 || in_rate == OPUS_RATE {
+        return st;
+    }
+    // 2. Linear resample to 48 kHz.
+    let ratio = in_rate as f64 / OPUS_RATE as f64;
+    let out_frames = ((frames as f64) / ratio).floor() as usize;
+    let mut out = vec![0f32; out_frames * 2];
+    for i in 0..out_frames {
+        let pos = i as f64 * ratio;
+        let i0 = (pos.floor() as usize).min(frames - 1);
+        let i1 = (i0 + 1).min(frames - 1);
+        let t = (pos - pos.floor()) as f32;
+        out[i * 2] = st[i0 * 2] * (1.0 - t) + st[i1 * 2] * t;
+        out[i * 2 + 1] = st[i0 * 2 + 1] * (1.0 - t) + st[i1 * 2 + 1] * t;
+    }
+    out
+}
+
+fn mic_push_f32(q: &std::sync::Mutex<std::collections::VecDeque<f32>>, data: &[f32]) {
+    let mut g = q.lock().unwrap();
+    if g.len() < 48_000 * 6 {
+        g.extend(data.iter().map(|s| s.clamp(-1.0, 1.0)));
+    }
+}
+
+fn mic_push_i16(q: &std::sync::Mutex<std::collections::VecDeque<f32>>, data: &[i16]) {
+    let mut g = q.lock().unwrap();
+    if g.len() < 48_000 * 6 {
+        g.extend(data.iter().map(|s| *s as f32 / 32768.0));
+    }
+}
+
+fn mic_push_u16(q: &std::sync::Mutex<std::collections::VecDeque<f32>>, data: &[u16]) {
+    let mut g = q.lock().unwrap();
+    if g.len() < 48_000 * 6 {
+        g.extend(data.iter().map(|s| (*s as f32 - 32768.0) / 32768.0));
+    }
+}
+
+fn mic_push_i32(q: &std::sync::Mutex<std::collections::VecDeque<f32>>, data: &[i32]) {
+    let mut g = q.lock().unwrap();
+    if g.len() < 48_000 * 6 {
+        g.extend(data.iter().map(|s| *s as f32 / 2_147_483_648.0));
+    }
+}
+
+/// Start capturing the default input device (microphone) and call `sink` with every encoded Opus packet.
+pub fn start_mic_capture(sink: impl Fn(Vec<u8>) + Send + 'static) -> Result<SystemAudio, String> {
+    let stop = Arc::new(AtomicBool::new(false));
+    let (ready_tx, ready_rx) = mpsc::channel::<Result<(), String>>();
+    let stop2 = stop.clone();
+    let handle = std::thread::Builder::new().name("td-mic-share".into()).spawn(move || {
+        if let Err(e) = mic_loop(stop2, sink, ready_tx) {
+            eprintln!("td-mic-share: {e}");
+        }
+    }).map_err(|e| format!("microphone thread: {e}"))?;
+    match ready_rx.recv_timeout(Duration::from_secs(5)) {
+        Ok(Ok(())) => Ok(SystemAudio { stop, thread: Some(handle) }),
+        Ok(Err(e)) => {
+            stop.store(true, Ordering::Relaxed);
+            let _ = handle.join();
+            Err(e)
+        }
+        Err(_) => Err("microphone capture did not start in time".into()),
+    }
+}
+
+fn mic_loop(stop: Arc<AtomicBool>, sink: impl Fn(Vec<u8>), ready: Sender<Result<(), String>>) -> Result<(), String> {
+    use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+    let fail = |m: String| -> Result<(), String> {
+        let _ = ready.send(Err(m.clone()));
+        Err(m)
+    };
+    let host = cpal::default_host();
+    let Some(device) = host.default_input_device() else {
+        return fail("no microphone / input device found".into());
+    };
+    let supported = match device.default_input_config() {
+        Ok(c) => c,
+        Err(e) => return fail(format!("microphone config: {e}")),
+    };
+    let sample_format = supported.sample_format();
+    let config: cpal::StreamConfig = supported.config();
+    let in_rate = config.sample_rate;
+    let in_ch = config.channels as usize;
+    let mut enc = new_encoder().map_err(|e| {
+        let _ = ready.send(Err(e.clone()));
+        e
+    })?;
+    let queue: Arc<std::sync::Mutex<std::collections::VecDeque<f32>>> = Arc::new(std::sync::Mutex::new(std::collections::VecDeque::new()));
+    let err_fn = |e| eprintln!("td-mic-share: input stream error: {e}");
+    let stream = match sample_format {
+        cpal::SampleFormat::F32 => {
+            let q = queue.clone();
+            device.build_input_stream(config.clone(), move |d: &[f32], _| mic_push_f32(&q, d), err_fn, None)
+        }
+        cpal::SampleFormat::I16 => {
+            let q = queue.clone();
+            device.build_input_stream(config.clone(), move |d: &[i16], _| mic_push_i16(&q, d), err_fn, None)
+        }
+        cpal::SampleFormat::U16 => {
+            let q = queue.clone();
+            device.build_input_stream(config.clone(), move |d: &[u16], _| mic_push_u16(&q, d), err_fn, None)
+        }
+        cpal::SampleFormat::I32 => {
+            let q = queue.clone();
+            device.build_input_stream(config.clone(), move |d: &[i32], _| mic_push_i32(&q, d), err_fn, None)
+        }
+        other => return fail(format!("unsupported microphone sample format: {other:?}")),
+    };
+    let stream = match stream {
+        Ok(s) => s,
+        Err(e) => return fail(format!("microphone stream: {e}")),
+    };
+    if let Err(e) = stream.play() {
+        return fail(format!("microphone start: {e}"));
+    }
+    let _ = ready.send(Ok(()));
+    // 20 ms of device audio, then mapped to stereo 48 kHz and encoded like shared system sound.
+    let frame_in = ((in_rate as usize / 50).max(1)) * in_ch;
+    let mut raw: Vec<f32> = Vec::with_capacity(frame_in);
+    let mut pcm: Vec<i16> = Vec::with_capacity(FRAME_INTERLEAVED * 2);
+    let mut buf: Vec<u8> = vec![0u8; 4000];
+    while !stop.load(Ordering::Relaxed) {
+        std::thread::sleep(Duration::from_millis(10));
+        loop {
+            let mut q = queue.lock().unwrap();
+            if q.len() < frame_in {
+                break;
+            }
+            raw.clear();
+            raw.extend(q.drain(..frame_in));
+            drop(q);
+            let st = mic_to_stereo48k(&raw, in_rate, in_ch);
+            if st.len() < FRAME_INTERLEAVED {
+                continue;
+            }
+            f32_to_i16(&st[..FRAME_INTERLEAVED], &mut pcm);
+            match encode_frame(&mut enc, &pcm, &mut buf) {
+                Ok(n) if n > 0 => sink(buf[..n].to_vec()),
+                Ok(_) => {}
+                Err(e) => eprintln!("td-mic-share: {e}"),
+            }
+        }
+    }
+    drop(stream);
+    Ok(())
+}
+
 /// A running loopback capture thread. Dropping it (or calling `stop`) ends the thread.
 pub struct SystemAudio {
     stop: Arc<AtomicBool>,
@@ -283,6 +460,53 @@ mod tests {
         assert!(peak > 0.05, "decoded peak {peak} too low");
         // Short input is rejected instead of encoding garbage.
         assert!(encode_frame(&mut enc, &pcm[..100], &mut buf).is_err());
+    }
+
+    #[test]
+    fn mic_input_maps_channels_and_rate_to_stereo_48k() {
+        // Stereo 48 kHz passes through untouched.
+        let st = mic_to_stereo48k(&[0.1, 0.2, 0.3, 0.4], 48_000, 2);
+        assert_eq!(st, vec![0.1, 0.2, 0.3, 0.4]);
+        // Mono is duplicated to both channels.
+        let mono = mic_to_stereo48k(&[0.5, -0.5, 1.0], 48_000, 1);
+        assert_eq!(mono, vec![0.5, 0.5, -0.5, -0.5, 1.0, 1.0]);
+        // 24 kHz mono is resampled 2x to 48 kHz stereo.
+        let up = mic_to_stereo48k(&[0.0, 1.0, 0.0, 0.0], 24_000, 1);
+        assert_eq!(up.len(), 8 * 2 / 2 * 2); // 8 output frames at 48 kHz? 4 input frames -> 8 output frames
+        assert_eq!(up.len(), 16);
+        assert!((up[0]).abs() < 1e-6 && (up[2] - 0.5).abs() < 0.01, "interpolated midpoint {:?}", &up[..4]);
+        // Quad input keeps the first two channels; empty input yields nothing.
+        let quad = mic_to_stereo48k(&[0.1, 0.2, 0.9, 0.9], 48_000, 4);
+        assert_eq!(quad, vec![0.1, 0.2]);
+        assert!(mic_to_stereo48k(&[], 48_000, 2).is_empty());
+        assert!(mic_to_stereo48k(&[0.1], 48_000, 0).is_empty());
+        // The queue helpers clamp and scale into -1..1.
+        let q = std::sync::Mutex::new(std::collections::VecDeque::new());
+        mic_push_i16(&q, &[0, 16384, -32768]);
+        mic_push_u16(&q, &[32768, 65535]);
+        mic_push_i32(&q, &[1_073_741_824]);
+        mic_push_f32(&q, &[3.0, -3.0]);
+        let g = q.lock().unwrap();
+        let v: Vec<f32> = g.iter().copied().collect();
+        assert!((v[1] - 0.5).abs() < 1e-4 && (v[2] + 1.0).abs() < 1e-4 && (v[3] - 0.0).abs() < 1e-4 && (v[4] - 1.0).abs() < 1e-4);
+        assert!((v[5] - 0.5).abs() < 1e-4 && v[6] == 1.0 && v[7] == -1.0);
+    }
+
+    #[test]
+    fn microphone_capture_starts_or_reports_a_clear_error() {
+        let got = Arc::new(std::sync::atomic::AtomicU32::new(0));
+        let g2 = got.clone();
+        match start_mic_capture(move |_pkt| { g2.fetch_add(1, Ordering::Relaxed); }) {
+            Ok(mut cap) => {
+                std::thread::sleep(Duration::from_millis(500));
+                cap.stop();
+                eprintln!("microphone capture started; packets in 500 ms: {}", got.load(Ordering::Relaxed));
+            }
+            Err(e) => {
+                eprintln!("microphone capture unavailable: {e}");
+                assert!(!e.is_empty());
+            }
+        }
     }
 
     #[test]

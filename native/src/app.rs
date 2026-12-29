@@ -96,6 +96,10 @@ pub struct TwinDeskApp {
     pub(crate) screen_h264: Arc<AtomicBool>,
     /// Share this computer's sound with connected peers (WASAPI loopback -> Opus).
     pub(crate) audio_share: Arc<AtomicBool>,
+    /// Share the microphone instead of this computer's sound (read by the share worker).
+    pub(crate) audio_share_mic: Arc<AtomicBool>,
+    /// State shared with the background auto-sync of the mapped phone mirror folder.
+    pub(crate) mount_auto: Arc<std::sync::Mutex<crate::pages::mount::MountAutoState>>,
     /// Playback volume (0..=100) of the other computer's shared sound (0 while muted).
     pub(crate) audio_gain: Arc<std::sync::atomic::AtomicU32>,
     /// Opus packets sent / received so far on the sound-sharing channel.
@@ -451,32 +455,77 @@ impl TwinDeskApp {
         // Sound-sharing worker: while enabled and a peer is connected, capture this computer's
         // sound (WASAPI loopback) as 20 ms Opus frames and stream them over the peer session.
         let audio_share = Arc::new(AtomicBool::new(data.settings.audio_share));
+        let audio_share_mic = Arc::new(AtomicBool::new(data.settings.audio_share_mic));
+        // Mount auto-sync worker: while a drive letter is mapped, pull new or changed files every 15 s.
+        let mount_auto = Arc::new(std::sync::Mutex::new(crate::pages::mount::MountAutoState::default()));
+        if let Some(adb) = adb_path.clone() {
+            let st = mount_auto.clone();
+            let _ = std::thread::Builder::new().name("td-mount-sync".into()).spawn(move || loop {
+                std::thread::sleep(Duration::from_secs(15));
+                let job = {
+                    let g = st.lock().unwrap();
+                    match (&g.folder, &g.dir, &g.serial) {
+                        (Some(f), Some(d), Some(s)) => Some((f.clone(), d.clone(), s.clone())),
+                        _ => None,
+                    }
+                };
+                if let Some((folder, dir, serial)) = job {
+                    match crate::pages::mount::sync_once(&adb, &serial, &folder, std::path::Path::new(&dir)) {
+                        Ok(n) => {
+                            let mut g = st.lock().unwrap();
+                            g.updated += n as u64;
+                            g.last_error = None;
+                        }
+                        Err(e) => {
+                            let mut g = st.lock().unwrap();
+                            g.last_error = Some(e);
+                        }
+                    }
+                }
+            });
+        }
         let audio_sent = Arc::new(std::sync::atomic::AtomicU32::new(0));
         let audio_gain = Arc::new(std::sync::atomic::AtomicU32::new(if data.settings.audio_muted { 0 } else { data.settings.audio_volume.min(100) as u32 }));
         {
             let flag = audio_share.clone();
+            let mic_flag = audio_share_mic.clone();
             let sent = audio_sent.clone();
             let net2 = net.clone();
             let _ = std::thread::Builder::new().name("td-audio-share-ctl".into()).spawn(move || {
-                let mut capture: Option<crate::services::audio_share::SystemAudio> = None;
+                use crate::services::audio_share::ShareSource;
+                let mut capture: Option<(ShareSource, crate::services::audio_share::SystemAudio)> = None;
                 loop {
                     std::thread::sleep(Duration::from_millis(300));
                     let want = flag.load(Ordering::Relaxed) && net2.active().is_some();
+                    let source = if mic_flag.load(Ordering::Relaxed) { ShareSource::Microphone } else { ShareSource::System };
                     if !want {
-                        if let Some(mut c) = capture.take() {
+                        if let Some((_, mut c)) = capture.take() {
                             c.stop();
                         }
                         continue;
                     }
+                    // Switching between system sound and microphone restarts the capture.
+                    if let Some((running, _)) = &capture {
+                        if *running != source {
+                            if let Some((_, mut c)) = capture.take() {
+                                c.stop();
+                            }
+                        }
+                    }
                     if capture.is_none() {
                         let net3 = net2.clone();
                         let sent3 = sent.clone();
-                        match crate::services::audio_share::start_capture(move |pkt| {
+                        let sink = move |pkt: Vec<u8>| {
                             if net3.send_audio_frame(&pkt) {
                                 sent3.fetch_add(1, Ordering::Relaxed);
                             }
-                        }) {
-                            Ok(c) => capture = Some(c),
+                        };
+                        let started = match source {
+                            ShareSource::System => crate::services::audio_share::start_capture(sink),
+                            ShareSource::Microphone => crate::services::audio_share::start_mic_capture(sink),
+                        };
+                        match started {
+                            Ok(c) => capture = Some((source, c)),
                             Err(_) => std::thread::sleep(Duration::from_secs(2)),
                         }
                     }
@@ -521,7 +570,7 @@ impl TwinDeskApp {
             page: Page::Home, p, started: Instant::now(), mem: platform::mem_info(), last_mem: Instant::now(),
             allow_pairing: false, connect_addr: String::new(), connect_code: String::new(), connect_msg: None,
             pending_files: initial_pending, screen_tex: None, screen_info: None, screen_error: None,
-            remote_tex: None, remote_info: None, remote_frames: 0, screen_share, screen_h264, audio_share, audio_gain, audio_sent, audio_recv_packets: 0, audio_player: None, audio_share_err: None, video_dec: None, remote_codec: "",
+            remote_tex: None, remote_info: None, remote_frames: 0, screen_share, screen_h264, audio_share, audio_share_mic, mount_auto, audio_gain, audio_sent, audio_recv_packets: 0, audio_player: None, audio_share_err: None, video_dec: None, remote_codec: "",
             term_input: String::new(), term_log: Vec::new(), term_running: false, drop_input: String::new(),
             palette_open: false, palette_query: String::new(), palette_focus: false,
             locked, lock_input: String::new(), lock_error: None, lock_focus: locked, lock_fails: 0, lock_wait_until: None, last_activity: Instant::now(), lock_cur: String::new(), lock_new: String::new(), lock_new2: String::new(), lock_msg: None,

@@ -68,6 +68,48 @@ pub(crate) fn subst_entries() -> Vec<(char, String)> {
 }
 
 /// Pull one remote file into `dest_dir` under its own name, overwriting an earlier copy (a mirror is a snapshot).
+/// Shared state of the background auto-sync of a mapped mirror folder (driven by a worker in app.rs).
+#[derive(Default)]
+pub struct MountAutoState {
+    /// Phone folder to mirror (e.g. /sdcard/DCIM/Camera/).
+    pub folder: Option<String>,
+    /// Local folder the drive letter is mapped to.
+    pub dir: Option<String>,
+    /// Serial of the phone to pull from.
+    pub serial: Option<String>,
+    /// Files copied by the auto-sync since the drive was mapped.
+    pub updated: u64,
+    /// Last auto-sync error, cleared on the next successful pass.
+    pub last_error: Option<String>,
+}
+
+/// A phone file needs pulling when there is no local copy or its size differs from the phone copy.
+pub(crate) fn needs_pull(local_size: Option<u64>, remote_size: u64) -> bool {
+    match local_size {
+        Some(n) => n != remote_size,
+        None => true,
+    }
+}
+
+/// One sync pass: pull every file in `folder` that is missing locally or has a different size.
+/// Returns how many files were copied.
+pub(crate) fn sync_once(adb: &Path, serial: &str, folder: &str, dest: &Path) -> Result<usize, String> {
+    std::fs::create_dir_all(dest).map_err(|e| e.to_string())?;
+    let entries = adb::list_dir(adb, serial, folder)?;
+    let mut copied = 0usize;
+    for f in entries.iter().filter(|f| !f.is_dir) {
+        let local = dest.join(&f.name);
+        let local_size = std::fs::metadata(&local).ok().map(|m| m.len());
+        if !needs_pull(local_size, f.size) {
+            continue;
+        }
+        let remote = adb::remote_join(folder, &f.name);
+        pull_overwrite(adb, serial, &remote, dest)?;
+        copied += 1;
+    }
+    Ok(copied)
+}
+
 pub(crate) fn pull_overwrite(adb: &Path, serial: &str, remote: &str, dest_dir: &Path) -> Result<(), String> {
     std::fs::create_dir_all(dest_dir).map_err(|e| e.to_string())?;
     let name = remote.trim_end_matches('/').rsplit('/').next().unwrap_or("");
@@ -94,7 +136,19 @@ impl TwinDeskApp {
         if !self.mount_loaded {
             self.mount_loaded = true;
             if let Some(letter) = valid_drive_letter(&self.mount_letter) {
-                self.mount_mapped = subst_entries().into_iter().find(|(c, _)| *c == letter).map(|(c, _)| c.to_string());
+                let found = subst_entries().into_iter().find(|(c, _)| *c == letter).map(|(c, _)| c.to_string());
+                if found.is_some() {
+                    // Re-arm auto-sync for a drive that was already mapped before this start.
+                    let dir = self.mount_dir.trim().to_string();
+                    let folder = self.mount_phone_folder.trim().to_string();
+                    let mut g = self.mount_auto.lock().unwrap();
+                    if !dir.is_empty() {
+                        g.folder = Some(folder);
+                        g.dir = Some(dir);
+                        g.serial = selected.clone();
+                    }
+                }
+                self.mount_mapped = found;
             }
         }
         let letter = valid_drive_letter(&self.mount_letter);
@@ -135,6 +189,15 @@ impl TwinDeskApp {
                 if theme::button(ui, &p, tr("ui.mount.map"), false, false).clicked() { map = true; }
                 if theme::button(ui, &p, tr("ui.mount.unmap"), false, mapped_here).clicked() { unmap = true; }
             });
+            if mapped_here {
+                let auto = self.mount_auto.lock().unwrap();
+                let line = tr("ui.mount.auto").replacen("{}", &auto.updated.to_string(), 1);
+                ui.add_space(3.0);
+                ui.label(RichText::new(line).size(11.0).color(p.faint));
+                if let Some(e) = &auto.last_error {
+                    ui.add(egui::Label::new(RichText::new(e.clone()).size(11.0).color(p.warn)).wrap());
+                }
+            }
             if let Some((ok, msg)) = &self.mount_msg {
                 ui.add_space(4.0);
                 ui.add(egui::Label::new(RichText::new(msg).size(11.5).color(if *ok { p.good } else { p.bad })).wrap());
@@ -167,26 +230,12 @@ impl TwinDeskApp {
                 self.mount_msg = Some((false, tr("ui.mount.need_folder").to_string()));
             } else if let (Some(pb), Some(serial)) = (&path, &selected) {
                 let folder = self.mount_phone_folder.trim().to_string();
-                match adb::list_dir(pb, serial, &folder) {
-                    Ok(entries) => {
-                        let dest = Path::new(&dir);
-                        let mut copied = 0usize;
-                        let mut last_err: Option<String> = None;
-                        for f in entries.iter().filter(|f| !f.is_dir) {
-                            let remote = adb::remote_join(&folder, &f.name);
-                            match pull_overwrite(pb, serial, &remote, dest) {
-                                Ok(_) => copied += 1,
-                                Err(e) => last_err = Some(e),
-                            }
-                        }
-                        if let Some(e) = last_err {
-                            self.mount_msg = Some((false, e));
-                        } else {
-                            let msg = tr("ui.mount.synced").replace("{}", &copied.to_string()).replace("{}", &dir);
-                            self.mount_msg = Some((true, msg.clone()));
-                            self.data.push_activity("phone", format!("Synced {copied} file(s) from {folder} to {dir}"));
-                            self.save();
-                        }
+                match sync_once(pb, serial, &folder, Path::new(&dir)) {
+                    Ok(copied) => {
+                        let msg = tr("ui.mount.synced").replace("{}", &copied.to_string()).replace("{}", &dir);
+                        self.mount_msg = Some((true, msg.clone()));
+                        self.data.push_activity("phone", format!("Synced {copied} file(s) from {folder} to {dir}"));
+                        self.save();
                     }
                     Err(e) => self.mount_msg = Some((false, e)),
                 }
@@ -201,6 +250,15 @@ impl TwinDeskApp {
                     Ok(_) => {
                         self.mount_letter = c.to_string();
                         self.mount_mapped = Some(c.to_string());
+                        // Hand the folder, destination and phone to the auto-sync worker.
+                        {
+                            let mut g = self.mount_auto.lock().unwrap();
+                            g.folder = Some(self.mount_phone_folder.trim().to_string());
+                            g.dir = Some(dir.clone());
+                            g.serial = selected.clone();
+                            g.updated = 0;
+                            g.last_error = None;
+                        }
                         self.mount_msg = Some((true, tr("ui.mount.mapped_badge").replace("{}", &c.to_string())));
                         self.data.push_activity("phone", format!("Mapped {}: to {dir}", c));
                         self.save();
@@ -214,6 +272,13 @@ impl TwinDeskApp {
                 Some(c) => match run_subst(&subst_unmap_args(c)) {
                     Ok(_) => {
                         self.mount_mapped = None;
+                        {
+                            let mut g = self.mount_auto.lock().unwrap();
+                            g.folder = None;
+                            g.dir = None;
+                            g.serial = None;
+                            g.last_error = None;
+                        }
                         self.mount_msg = Some((true, tr("ui.mount.not_mapped").to_string()));
                         self.data.push_activity("phone", format!("Unmapped {}:", c));
                         self.save();
@@ -252,4 +317,14 @@ mod tests {
         assert_eq!(got[1], ('Z', "D:\\Phone copy".to_string()));
         assert!(parse_subst("").is_empty());
     }
+
+    #[test]
+    fn auto_sync_pulls_only_missing_or_changed_files() {
+        assert!(needs_pull(None, 0));
+        assert!(needs_pull(None, 1234));
+        assert!(!needs_pull(Some(1234), 1234));
+        assert!(needs_pull(Some(1234), 1235));
+        assert!(needs_pull(Some(0), 1));
+    }
+
 }

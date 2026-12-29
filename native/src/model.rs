@@ -131,6 +131,9 @@ pub struct Settings {
     /// Play the sound shared by the other computer on this computer's default output.
     #[serde(default = "d_true")]
     pub audio_receive: bool,
+    /// Share the microphone (default input device) instead of this computer's sound.
+    #[serde(default)]
+    pub audio_share_mic: bool,
     /// Volume (0..=100) of the other computer's shared sound.
     #[serde(default = "d_100")]
     pub audio_volume: u8,
@@ -274,6 +277,7 @@ impl Default for Settings {
             mirror_h265: false,
             audio_share: false,
             audio_receive: true,
+            audio_share_mic: false,
             audio_volume: 100,
             audio_muted: false,
             allow_remote_control: false,

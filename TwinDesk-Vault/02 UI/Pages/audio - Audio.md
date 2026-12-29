@@ -29,7 +29,7 @@ Hear one computer on the other.
 
 ## Native TwinDesk status
 
-**Partial** — Native Audio page: plays a short test tone on this computer's default output to check the speakers; sound sharing between computers: captures what this computer is playing with WASAPI loopback, encodes it as Opus (48 kHz stereo, 20 ms frames, 96 kb/s) and streams it over the encrypted peer session (Wire::AudioFrame), and plays the other computer's shared sound on this computer's default output device through cpal, with two toggles, a mute toggle, a 0-100% volume slider, live packet counters and an error line on the Audio page. Per-computer volume, microphone sharing and sending computer sound to the phone remain.
+**Partial** — Native Audio page: plays a short test tone on this computer's default output to check the speakers; sound sharing between computers: captures what this computer is playing with WASAPI loopback, encodes it as Opus (48 kHz stereo, 20 ms frames, 96 kb/s) and streams it over the encrypted peer session (Wire::AudioFrame), and plays the other computer's shared sound on this computer's default output device through cpal, with two toggles, a mute toggle, a 0-100% volume slider, live packet counters and an error line on the Audio page. A third toggle shares the default microphone (cpal input, any format, mapped to stereo 48 kHz) as Opus over the same channel instead of the computer's sound. Per-computer volume and sending computer sound to the phone remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 
