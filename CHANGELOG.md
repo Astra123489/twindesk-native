@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.43.0 — 2026-12-29
+
+batch AZ - per-token Web last-used tracking, guarded phone reboot button
+
 ## v0.42.0 — 2026-12-29
 
 batch AY - phone force-stop + open link on phone over ADB, refreshed benchmark (74.4 MB WS / 84.2 MB private)
+
+- `5c69eb3` docs: refresh CHANGELOG.md (through v0.42.0)
 
 ## v0.41.0 — 2026-12-29
 
