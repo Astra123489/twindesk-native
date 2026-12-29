@@ -1,7 +1,7 @@
 # TwinDesk Native — build, tests and RAM benchmark
 
 **Measured:** 2026-12-28, same PC as the Electron baseline (Windows 10 Pro 19045, Intel i5-10400, 16 GB, NVIDIA RTX 3050)  
-**Version:** 0.100.4 · **Binary:** `native/target/release/twindesk-native.exe` — **16.8 MB** (single file, no runtime install)  
+**Version:** 0.100.4 · **Binary:** `native/target/release/twindesk-native.exe` — **16.9 MB** (single file, no runtime install)  
 **Stack:** Rust 1.98.1, `eframe`/`egui` 0.38.1 (glow/OpenGL backend), no Chromium, no Node, no WebView2  
 **Build profile:** `opt-level = "s"`, `lto = "thin"`, `codegen-units = 1`, `strip = true`, `panic = "abort"`
 
@@ -23,7 +23,7 @@ Launched with `--exit-after 22 --profile bench-v02`, sampled with `Get-Process` 
 | Working set | 895.6 MB | **74.4 MB** | **−91.7%** · **12.0× smaller** |
 | Private bytes | 452.3 MB | **84.2 MB** | **−81.4%** · **5.4× smaller** |
 | Processes | 8 | **1** | 8 → 1 |
-| Executable | 245.8 MB (+47 MB app resources) | **16.8 MB** | ~26× smaller |
+| Executable | 245.8 MB (+47 MB app resources) | **16.9 MB** | ~26× smaller |
 | Runtime | Chromium + Node | native Rust + OpenGL | no web runtime |
 
 Working set includes GPU/OpenGL driver allocations charged to the process on this NVIDIA machine. Private bytes are the process's own committed memory.
