@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.100.0 — 2026-12-29
+
+resumable file transfers (FileResume handshake + .part files) and Files page QR share; Phase 3 complete (17/33, 84%)
+
 ## v0.99.5 — 2026-12-29
 
 finish Settings localisation (Appearance/Behaviour/Network/Folders, update badges, file dialogs, language subtitle, PIN badges, API hints; 61 keys x 18 languages); 16/33 closed (83%)
+
+- `960fbec` docs: refresh CHANGELOG.md (through v0.99.5)
 
 ## v0.99.4 — 2026-12-29
 
