@@ -7,6 +7,8 @@ use eframe::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Stroke, 
 impl TwinDeskApp {
     pub(crate) fn page_about(&mut self, ui: &mut Ui) {
         let p = self.p;
+        let ui_lang = self.data.settings.language.clone();
+        let tr = |key: &str| crate::services::i18n_ui::tr(&ui_lang, key);
         let ws_mb = self.mem.working_set as f64 / 1_048_576.0;
         let priv_mb = self.mem.private_bytes as f64 / 1_048_576.0;
         let ws_cut = (1.0 - ws_mb / ELECTRON_BASELINE_WS_MB).clamp(0.0, 1.0) * 100.0;
@@ -17,52 +19,50 @@ impl TwinDeskApp {
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.horizontal(|ui| {
-                ui.vertical(|ui| {
+            ui.vertical(|ui| {
                     ui.label(RichText::new("TWINDESK NATIVE").size(10.5).color(p.faint).strong());
-                    ui.label(theme::strong(format!("Version {VERSION} · native core"), 26.0, p.text));
-                    ui.label(RichText::new("A low-RAM, single-process Rust + egui reimplementation of TwinDesk's desktop core. GPL-3.0, like upstream.").size(13.0).color(p.muted));
+                    ui.label(theme::strong(tr("ui.about.version").replace("{}", VERSION), 26.0, p.text));
+                    ui.label(RichText::new(tr("ui.about.subtitle")).size(13.0).color(p.muted));
                     ui.add_space(6.0);
-                    ui.horizontal(|ui| {
-                        theme::badge(ui, &p, "RUST + EGUI 0.38", p.accent);
-                        theme::badge(ui, &p, "NO CHROMIUM · NO NODE", p.good);
-                        theme::badge(ui, &p, "1 PROCESS", p.good);
-                        if theme::button(ui, &p, "Open data folder", false, false).clicked() {
+                    ui.horizontal_wrapped(|ui| {
+                        theme::badge(ui, &p, tr("ui.about.badge_rust"), p.accent);
+                        theme::badge(ui, &p, tr("ui.about.badge_no_chromium"), p.good);
+                        theme::badge(ui, &p, tr("ui.about.badge_one_process"), p.good);
+                        if theme::button(ui, &p, tr("ui.about.open_data"), false, false).clicked() {
                             crate::store::open_folder(&self.paths.dir);
                         }
-                        if theme::button(ui, &p, "Copy catalogue", false, false).clicked() {
+                        if theme::button(ui, &p, tr("ui.about.copy_catalogue"), false, false).clicked() {
                             let txt = format!("{} working / {} partial / {} planned of {} pages", working, partial, planned, PAGES.len());
                             self.copy_text(&txt, false);
                             self.toast("Catalogue counts copied");
                         }
-                        if theme::button(ui, &p, "Copy memory", false, false).clicked() {
+                        if theme::button(ui, &p, tr("ui.about.copy_memory"), false, false).clicked() {
                             let txt = format!("Working set: {ws_mb:.1} MB · Private: {priv_mb:.1} MB · Electron baseline: {ELECTRON_BASELINE_WS_MB:.1} MB WS / {ELECTRON_BASELINE_PRIVATE_MB:.1} MB private");
                             self.copy_text(&txt, false);
                             self.toast("Memory figures copied");
                         }
-                        if theme::button(ui, &p, "Copy license", false, false).clicked() {
+                        if theme::button(ui, &p, tr("ui.about.copy_license"), false, false).clicked() {
                             let txt = "TwinDesk Native — GPL-3.0-or-later\nDerived from TwinDesk (GPL-3.0). Upstream notices and licenses are bundled under THIRD_PARTY_NOTICES and upstream/.".to_string();
                             self.copy_text(&txt, false);
                             self.toast("License info copied");
                         }
-                        if theme::button(ui, &p, "Copy version info", false, false).clicked() {
+                        if theme::button(ui, &p, tr("ui.about.copy_version"), false, false).clicked() {
                             let txt = format!("TwinDesk Native {VERSION}\nRust + egui 0.38 (glow) · single process\nWorking set: {ws_mb:.1} MB · Private: {priv_mb:.1} MB\nElectron baseline: {ELECTRON_BASELINE_WS_MB:.1} MB WS / {ELECTRON_BASELINE_PRIVATE_MB:.1} MB private\nCatalogue: {} working / {} partial / {} planned of {} pages", working, partial, planned, PAGES.len());
                             self.copy_text(&txt, false);
                             self.toast("Version info copied");
                         }
                     });
-                });
             });
         });
         ui.add_space(12.0);
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Live RAM comparison", Some("This process right now vs the installed Electron TwinDesk 3.5.1 measured on this PC, idle with the main window open."));
+            theme::section_title(ui, &p, tr("ui.about.ram_title"), Some(tr("ui.about.ram_sub")));
             ui.add_space(4.0);
             for (label, cur, base, col) in [
-                ("Working set", ws_mb, ELECTRON_BASELINE_WS_MB, p.good),
-                ("Private bytes", priv_mb, ELECTRON_BASELINE_PRIVATE_MB, p.accent),
+                (tr("ui.about.working_set"), ws_mb, ELECTRON_BASELINE_WS_MB, p.good),
+                (tr("ui.about.private_bytes"), priv_mb, ELECTRON_BASELINE_PRIVATE_MB, p.accent),
             ] {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(label).size(13.0).color(p.muted));
@@ -74,43 +74,43 @@ impl TwinDeskApp {
                 ui.add_space(4.0);
             }
             ui.horizontal_wrapped(|ui| {
-                theme::badge(ui, &p, &format!("-{ws_cut:.0}% WORKING SET"), p.good);
-                theme::badge(ui, &p, &format!("{ratio:.1}× SMALLER"), p.good);
-                theme::badge(ui, &p, &format!("{ELECTRON_PROCESSES} → 1 PROCESSES"), p.accent);
+                theme::badge(ui, &p, &tr("ui.about.badge_ws_cut").replace("{}", &format!("{ws_cut:.0}")), p.good);
+                theme::badge(ui, &p, &tr("ui.about.badge_smaller").replace("{}", &format!("{ratio:.1}")), p.good);
+                theme::badge(ui, &p, &tr("ui.about.badge_processes").replace("{}", &ELECTRON_PROCESSES.to_string()), p.accent);
             });
             ui.add_space(4.0);
-            ui.label(RichText::new("Working set includes GPU/OpenGL driver allocations on this machine; private bytes are the process's own committed memory. Numbers update live once per second.").size(11.5).color(p.faint));
+            ui.label(RichText::new(tr("ui.about.ram_note")).size(11.5).color(p.faint));
         });
         ui.add_space(12.0);
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Parity at a glance", None);
+            theme::section_title(ui, &p, tr("ui.about.parity_title"), None);
             ui.horizontal_wrapped(|ui| {
-                theme::badge(ui, &p, &format!("{working} WORKING"), p.good);
-                theme::badge(ui, &p, &format!("{partial} PARTIAL"), p.warn);
-                theme::badge(ui, &p, &format!("{planned} PLANNED"), p.faint);
-                theme::badge(ui, &p, &format!("{} UPSTREAM PAGES", PAGES.len()), p.accent);
+                theme::badge(ui, &p, &tr("ui.about.badge_working").replace("{}", &working.to_string()), p.good);
+                theme::badge(ui, &p, &tr("ui.about.badge_partial").replace("{}", &partial.to_string()), p.warn);
+                theme::badge(ui, &p, &tr("ui.about.badge_planned").replace("{}", &planned.to_string()), p.faint);
+                theme::badge(ui, &p, &tr("ui.about.badge_upstream").replace("{}", &PAGES.len().to_string()), p.accent);
             });
             ui.add_space(4.0);
-            ui.label(RichText::new("The native app is a working core, not a full replacement yet. The Obsidian vault catalogues every page, control and behaviour of TwinDesk 3.6.3; the parity matrix tracks what is ported, partial or planned.").size(12.5).color(p.muted));
+            ui.label(RichText::new(tr("ui.about.parity_note")).size(12.5).color(p.muted));
         });
         ui.add_space(12.0);
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Credits & licence", None);
-            ui.label(RichText::new("TwinDesk Native is a derivative work of TwinDesk by inukaasith, licensed under GNU GPL-3.0. Upstream copyright notices are preserved. This program comes with ABSOLUTELY NO WARRANTY.").size(12.5).color(p.muted));
+            theme::section_title(ui, &p, tr("ui.about.credits_title"), None);
+            ui.label(RichText::new(tr("ui.about.credits_body")).size(12.5).color(p.muted));
             ui.add_space(6.0);
             ui.horizontal_wrapped(|ui| {
-                ui.hyperlink_to("Upstream repository", "https://github.com/InukaAsith/TwinDesk");
+                ui.hyperlink_to(tr("ui.about.link_upstream"), "https://github.com/InukaAsith/TwinDesk");
                 ui.separator();
-                ui.hyperlink_to("TwinDesk website", "https://twindesk.org");
+                ui.hyperlink_to(tr("ui.about.link_website"), "https://twindesk.org");
                 ui.separator();
-                ui.hyperlink_to("GPL-3.0 licence", "https://www.gnu.org/licenses/gpl-3.0.html");
+                ui.hyperlink_to(tr("ui.about.link_gpl"), "https://www.gnu.org/licenses/gpl-3.0.html");
             });
             ui.add_space(6.0);
-            if theme::button(ui, &p, if self.show_licenses { "Hide licence notice" } else { "Show licence notice" }, false, false).clicked() {
+            if theme::button(ui, &p, if self.show_licenses { tr("ui.about.hide_licence") } else { tr("ui.about.show_licence") }, false, false).clicked() {
                 self.show_licenses = !self.show_licenses;
             }
             if self.show_licenses {
@@ -125,10 +125,10 @@ impl TwinDeskApp {
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Built with", None);
-            ui.label(RichText::new("eframe / egui 0.38 (immediate-mode UI, OpenGL via glow) · arboard (clipboard) · rfd (native file dialogs) · image (PNG/icon) · serde / serde_json (persistence & protocol) · tray-icon / muda (tray menu) · windows-sys (GDI capture, process memory) · chrono (time).").size(12.5).color(p.muted));
+            theme::section_title(ui, &p, tr("ui.about.built_title"), None);
+            ui.label(RichText::new(tr("ui.about.built_body")).size(12.5).color(p.muted));
             ui.add_space(4.0);
-            ui.label(RichText::new(format!("Profile '{}' · data folder: {}", self.paths.profile, self.paths.dir.display())).size(11.5).color(p.faint));
+            ui.label(RichText::new(tr("ui.about.profile_line").replacen("{}", &self.paths.profile, 1).replacen("{}", &self.paths.dir.display().to_string(), 1)).size(11.5).color(p.faint));
         });
         let _ = (p.dark,);
     }
