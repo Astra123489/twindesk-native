@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.89.1 — 2026-12-29
+
+ADB live-verification pass on Xiaomi Pad 6 (Android 14) — symlinked /sdcard listing, content query --limit fix, empty SMS/call-log wording, live adb_live_device_pass test
+
 ## v0.89.0 — 2026-12-29
 
 phone audio over the scrcpy audio socket (Opus via libopus/audiopus, played through cpal) with Mirroring page toggle; live-verified on Xiaomi Pad 6
+
+- `8ae8367` docs: refresh CHANGELOG.md (through v0.89.0)
 
 ## v0.88.1 — 2026-12-29
 
