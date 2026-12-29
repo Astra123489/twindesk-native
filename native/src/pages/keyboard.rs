@@ -144,7 +144,7 @@ impl TwinDeskApp {
                     self.save();
                 }
             } else {
-                self.toast("Connect a computer first — no input target");
+                self.toast(tr("ui.toast.no_input_target").to_string());
             }
         }
         if send_text {
@@ -155,7 +155,7 @@ impl TwinDeskApp {
                     self.save();
                 }
             } else {
-                self.toast("Connect a computer first — no input target");
+                self.toast(tr("ui.toast.no_input_target").to_string());
             }
         }
         let _ = Layout::left_to_right(Align::Center);

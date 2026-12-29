@@ -149,9 +149,9 @@ impl TwinDeskApp {
                 self.deck_drop.clear();
                 self.data.push_activity("drop", format!("Drop sent from Deck to {peer}"));
                 self.save();
-                self.toast("Drop sent");
+                self.toast(tr("ui.toast.drop_sent").to_string());
             } else {
-                self.toast("Not connected");
+                self.toast(tr("ui.toast.not_connected").to_string());
             }
         }
         if send_clip {
@@ -164,12 +164,12 @@ impl TwinDeskApp {
                 }
                 self.data.push_activity("clipboard", "Clipboard text sent from Deck");
                 self.save();
-                self.toast("Copied and synced");
+                self.toast(tr("ui.toast.copied_synced").to_string());
             }
         }
         if shoot {
             self.capture_screen(ui.ctx());
-            self.toast("Screen captured — open the Screen page to see it");
+            self.toast(tr("ui.toast.screen_captured").to_string());
         }
         if flick {
             if let Some(paths) = rfd::FileDialog::new().set_title("Choose files to Flick").pick_files() {
@@ -181,7 +181,7 @@ impl TwinDeskApp {
             let https = self.web.as_ref().map(|w| w.https).unwrap_or(self.data.settings.web_https);
             let scheme = if https { "https" } else { "http" };
             let url = format!("{scheme}://{}:{}?k={}", self.last_ip, port, self.data.settings.web_token);
-            if let Err(e) = platform::open_external(&url) { self.toast(format!("Could not open browser: {e}")); }
+            if let Err(e) = platform::open_external(&url) { self.toast(tr("ui.toast.browser_failed").replacen("{}", &e.to_string(), 1)); }
         }
         let _ = (toggle_screen, toggle_allow_rc, toggle_web);
     }

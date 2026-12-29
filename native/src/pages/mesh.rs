@@ -33,7 +33,7 @@ impl TwinDeskApp {
                     if theme::button(ui, &p, tr("ui.mesh.copy_summary"), false, false).clicked() {
                         let txt = format!("TwinDesk Native — Mesh desk\nThis computer: {} ({}:{})\nConnected peer: {}\nPaired: {}\nNearby: {}", self.data.settings.device_name, self.last_ip, own_port, active.as_ref().map(|a| format!("{} ({})", a.name, a.address)).unwrap_or_else(|| "none".into()), paired.len(), discovered.len());
                         self.copy_text(&txt, false);
-                        self.toast("Desk summary copied");
+                        self.toast(tr("ui.toast.desk_summary_copied").to_string());
                     }
                 });
             });
@@ -76,7 +76,7 @@ impl TwinDeskApp {
                 if theme::button(ui, &p, tr("ui.mesh.copy_active"), false, false).clicked() {
                     let txt = actives.iter().map(|a| format!("{} — {}", a.name, a.address)).collect::<Vec<_>>().join("\n");
                     self.copy_text(&txt, false);
-                    self.toast("Active links copied");
+                    self.toast(tr("ui.toast.active_links_copied").to_string());
                 }
                 for a in &actives {
                     ui.horizontal(|ui| {
@@ -95,7 +95,7 @@ impl TwinDeskApp {
                             if theme::button(ui, &p, tr("ui.mesh.disconnect"), false, true).clicked() { self.net.disconnect_peer(&a.id); }
                             if !self.target_peer().map(|t| t.id == a.id).unwrap_or(false) && theme::small_button(ui, &p, tr("ui.mesh.target_btn")).clicked() {
                                 self.target_peer = Some(a.id.clone());
-                                self.toast(format!("Target set to {}", a.name));
+                                self.toast(tr("ui.toast.target_set").replacen("{}", &a.name, 1));
                             }
                         });
                     });
@@ -228,7 +228,7 @@ impl TwinDeskApp {
             if !paired.is_empty() && theme::button(ui, &p, tr("ui.mesh.copy_paired"), false, false).clicked() {
                 let txt = paired.iter().map(|x| format!("{} — {}", x.name, x.endpoint())).collect::<Vec<_>>().join("\n");
                 self.copy_text(&txt, false);
-                self.toast("Paired list copied");
+                self.toast(tr("ui.toast.paired_copied").to_string());
             }
             if paired.is_empty() {
                 ui.label(RichText::new(tr("ui.mesh.no_paired")).size(13.0).color(p.muted));
@@ -272,7 +272,7 @@ impl TwinDeskApp {
                 theme::section_title(ui, &p, tr("ui.mesh.nearby_title"), None);
                 if theme::button(ui, &p, tr("ui.mesh.copy_nearby"), false, false).clicked() {
                     let txt = discovered.iter().filter(|d| !paired.iter().any(|x| x.id == d.id)).map(|d| format!("{} — {}:{}", d.name, d.address, d.tcp_port)).collect::<Vec<_>>().join("\n");
-                    if txt.is_empty() { self.toast("Nothing nearby"); } else { self.copy_text(&txt, false); self.toast("Nearby devices copied"); }
+                    if txt.is_empty() { self.toast(tr("ui.toast.nothing_nearby").to_string()); } else { self.copy_text(&txt, false); self.toast(tr("ui.toast.nearby_copied").to_string()); }
                 }
                 for d in discovered.iter().filter(|d| !paired.iter().any(|x| x.id == d.id)) {
                     ui.horizontal(|ui| {

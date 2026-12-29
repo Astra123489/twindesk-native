@@ -364,7 +364,7 @@ impl TwinDeskApp {
             self.connect_code.clear();
             self.connect_msg = None;
             self.page = Page::Connection;
-            self.toast("Press Connect to link to the paired device");
+            self.toast(crate::services::i18n_ui::tr(&self.data.settings.language, "ui.toast.press_connect").to_string());
         }
         if let Some(addr) = pair_addr {
             self.connect_addr = addr;

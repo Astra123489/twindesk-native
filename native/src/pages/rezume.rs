@@ -116,11 +116,11 @@ impl TwinDeskApp {
                 }
                 if kind != "none" && theme::button(ui, &p, tr("ui.rezume.copy_detected"), false, false).clicked() {
                     self.copy_text(&value, false);
-                    self.toast("Detected item copied");
+                    self.toast(tr("ui.toast.rez_detected_copied").to_string());
                 }
                 if (kind == "link" || kind == "file") && theme::button(ui, &p, tr("ui.rezume.open_pc"), false, false).on_hover_text(tr("ui.rezume.open_pc")).clicked() {
                     if let Err(e) = platform::open_external(&value) {
-                        self.toast(format!("Could not open: {e}"));
+                        self.toast(tr("ui.toast.rez_open_failed").replacen("{}", &e.to_string(), 1));
                     }
                 }
                 if theme::button(ui, &p, tr("ui.rezume.capture_btn"), false, false).on_hover_text(tr("ui.rezume.capture_hint")).clicked() {
@@ -178,9 +178,9 @@ impl TwinDeskApp {
                 if self.net.send_rezume(&kind, &value, &label) {
                     self.data.push_activity("rezume", format!("ReZume offer sent to {}: {label}", a.name));
                     self.save();
-                    self.toast(format!("ReZume offer sent to {}", a.name));
+                    self.toast(tr("ui.toast.rez_offer_sent").replacen("{}", &a.name, 1));
                 } else {
-                    self.toast("Could not send the ReZume offer");
+                    self.toast(tr("ui.toast.rez_offer_failed").to_string());
                 }
             }
         }
@@ -199,7 +199,7 @@ impl TwinDeskApp {
             if let Some(o) = &offer {
                 let v = o.value.clone();
                 self.copy_text(&v, false);
-                self.toast("Offer copied to clipboard");
+                self.toast(tr("ui.toast.rez_offer_copied").to_string());
             }
         }
         if dismiss {

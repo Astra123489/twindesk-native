@@ -168,7 +168,7 @@ impl TwinDeskApp {
         if lane_copy {
             let tok = self.data.settings.udp_lane_token.clone();
             self.copy_text(&tok, false);
-            self.toast("Lane token copied");
+            self.toast(tr("ui.toast.lane_token_copied").to_string());
         }
         if lane_rotate {
             let tok = format!("{}{}", crate::net::random_pairing_code(), crate::net::random_pairing_code());
@@ -176,7 +176,7 @@ impl TwinDeskApp {
             if let Some(l) = &self.udp_lane { l.set_token(&tok); }
             self.data.push_activity("input", "tdv2 UDP lane token regenerated");
             self.save();
-            self.toast("Lane token regenerated — old senders are rejected");
+            self.toast(tr("ui.toast.lane_token_regen").to_string());
         }
         if lane_test {
             if let Some(t) = self.route_peer("input") {
@@ -186,10 +186,10 @@ impl TwinDeskApp {
                 match res {
                     Ok(n) => {
                         self.data.push_activity("input", format!("tdv2 UDP lane test datagram ({n} bytes) sent to {dest}"));
-                        self.toast(format!("Test move sent to {dest}"));
+                        self.toast(tr("ui.toast.lane_test_sent").replacen("{}", &dest, 1));
                         self.save();
                     }
-                    Err(e) => { self.toast(format!("Lane test failed: {e}")); }
+                    Err(e) => { self.toast(tr("ui.toast.lane_test_failed").replacen("{}", &e.to_string(), 1)); }
                 }
             }
         }
@@ -232,7 +232,7 @@ impl TwinDeskApp {
             self.pad_last = None;
             self.data.push_activity("input", if pad_toggle { "Gamepad forwarding on" } else { "Gamepad forwarding off" });
             self.save();
-            self.toast(if pad_toggle { "Gamepad forwarding on — left stick moves the remote pointer" } else { "Gamepad forwarding off" });
+            self.toast(tr(if pad_toggle { "ui.toast.gamepad_on" } else { "ui.toast.gamepad_off" }).to_string());
         }
         if self.gamepad_forward {
             let now = Instant::now();

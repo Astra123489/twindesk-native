@@ -32,7 +32,7 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 
 PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `reports/native_benchmark.md` and `TwinDesk-Vault/05 Benchmarks/RAM Reduction Estimate.md`.
 
-## What the native app does today (v0.95.2)
+## What the native app does today (v0.95.3)
 
 **Working / partial (44 feature areas of 46 catalogued pages — every catalogued page now has a native page):**
 - **Home** — dashboard with a customizable card deck (reorder / hide / show, Ctrl+E), quick actions, paired/nearby peers, live memory comparison
@@ -75,7 +75,7 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 - **Roadmap** — weighted migration progress, same score as `Progress.md`; page labels in all 18 languages (phase status notes stay English)
 - **About** — licence, credits, live RAM comparison; page labels in all 18 languages (the GPL notice itself stays English)
 
-**Not yet ported (depth inside partial pages):** Android/iPhone companion apps, ANCS over Bluetooth, in-app SMS sending without the phone's app, iMessage, Bluetooth calling, a true live filesystem mount of the phone (the mapped mirror drive auto-syncs every 15 s), sending computer sound to the phone, camera sharing (phone camera as a PC webcam), remote login screens (full KVM), AirPlay. Page labels, the status lines and toasts of the newest pages, of the Phone, Phone Files, Settings lock, Local API store, Mesh and connection flows and of the Connection, Drop, Clipboard and Terminal pages are translated into all 18 languages (1339 in-page keys); deeper diagnostics, activity-log lines and the developer roadmap notes stay English. Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
+**Not yet ported (depth inside partial pages):** Android/iPhone companion apps, ANCS over Bluetooth, in-app SMS sending without the phone's app, iMessage, Bluetooth calling, a true live filesystem mount of the phone (the mapped mirror drive auto-syncs every 15 s), sending computer sound to the phone, camera sharing (phone camera as a PC webcam), remote login screens (full KVM), AirPlay. Page labels, the status lines and toasts of the newest pages, of the Phone, Phone Files, Settings lock, Local API store, Mesh and connection flows and of the Connection, Drop, Clipboard, Terminal, ReZume, Quick Deck, Keyboard, Home, Cursor & Input, Mesh and Devices pages are translated into all 18 languages (1368 in-page keys); deeper diagnostics, activity-log lines and the developer roadmap notes stay English. Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
 
 > **Honest status:** the vault captures 100% of the upstream feature surface and every one of the 46 catalogued pages now has a native page (5 working, 41 partial, 0 planned). Many pages are honest partial implementations — the remaining depth items are listed on each page and in `TwinDesk-Vault/04 Migration/Parity Matrix.md` — so the native binary is **not a complete 1:1 replacement yet**.
 

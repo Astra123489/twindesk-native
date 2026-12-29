@@ -54,12 +54,12 @@ impl TwinDeskApp {
                         }
                         if theme::button(ui, &p, tr("ui.dev.copy_links"), false, false).clicked() {
                     let txt = self.net.actives().iter().map(|x| format!("{} — {}", x.name, x.address)).collect::<Vec<_>>().join("\n");
-                    if txt.is_empty() { self.toast("No active links"); } else { self.copy_text(&txt, false); self.toast("Active links copied"); }
+                    if txt.is_empty() { self.toast(tr("ui.toast.no_active_links").to_string()); } else { self.copy_text(&txt, false); self.toast(tr("ui.toast.active_links_copied").to_string()); }
                 }
                 if theme::button(ui, &p, tr("ui.dev.copy_perms"), false, false).clicked() {
                             let txt = format!("TwinDesk Native — sharing with {}\nClipboard: {}\nDrop: on\nFiles: on\nIn-app notifications: {}\nRemote screen: planned\nMouse/keyboard: planned\nAudio/camera: planned\nPhone calls/texts: planned", a.name, self.data.settings.clipboard_sync, self.data.settings.notifications_enabled);
                             self.copy_text(&txt, false);
-                            self.toast("Permissions copied");
+                            self.toast(tr("ui.toast.permissions_copied").to_string());
                         }
                         if theme::button(ui, &p, tr("ui.dev.disconnect"), false, true).clicked() {
                             disconnect = true;
@@ -67,7 +67,7 @@ impl TwinDeskApp {
                         if theme::button(ui, &p, tr("ui.dev.copy_overview"), false, false).clicked() {
                             let txt = format!("TwinDesk Native — connected device\nName: {}\nAddress: {}\nPaired: {}\nClipboard items: {}\nTransfers done: {}\nUnread notifications: {}", a.name, a.address, paired.len(), self.data.clipboard.len(), self.data.transfers.iter().filter(|t| t.status == "done").count(), self.data.unread_notifications());
                             self.copy_text(&txt, false);
-                            self.toast("Device overview copied");
+                            self.toast(tr("ui.toast.device_overview_copied").to_string());
                         }
                     });
                 });
@@ -167,18 +167,18 @@ impl TwinDeskApp {
                     if !paired.is_empty() && theme::button(ui, &p, tr("ui.dev.copy_list"), false, false).clicked() {
                         let txt = paired.iter().map(|x| format!("{} — {}", x.name, x.endpoint())).collect::<Vec<_>>().join("\n");
                         self.copy_text(&txt, false);
-                        self.toast("Paired list copied");
+                        self.toast(tr("ui.toast.paired_copied").to_string());
                     }
                     if !paired.is_empty() && theme::button(ui, &p, tr("ui.dev.copy_names"), false, false).clicked() {
                         let txt = paired.iter().map(|x| x.name.clone()).collect::<Vec<_>>().join(", ");
                         self.copy_text(&txt, false);
-                        self.toast("Paired names copied");
+                        self.toast(tr("ui.toast.paired_names_copied").to_string());
                     }
                     if let Some(first) = self.net.actives().first() {
                         if theme::button(ui, &p, tr("ui.dev.copy_primary"), false, false).clicked() {
                             let txt = format!("{} — {}", first.name, first.address);
                             self.copy_text(&txt, false);
-                            self.toast("Primary link copied");
+                            self.toast(tr("ui.toast.primary_link_copied").to_string());
                         }
                     }
                 });
@@ -207,10 +207,10 @@ impl TwinDeskApp {
                 if self.net.send_clip(&item.text) {
                     self.data.push_activity("clipboard", "Sent latest clipboard item");
                     self.save();
-                    self.toast("Latest clipboard item sent");
+                    self.toast(tr("ui.toast.latest_clip_sent").to_string());
                 }
             } else {
-                self.toast("Clipboard history is empty");
+                self.toast(tr("ui.toast.clip_empty").to_string());
             }
         }
         if disconnect {

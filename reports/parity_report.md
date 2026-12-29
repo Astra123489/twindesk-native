@@ -1,6 +1,6 @@
 # TwinDesk Native — parity & migration report
 
-**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.95.2
+**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.95.3
 
 ## 1. What was delivered
 
@@ -85,6 +85,7 @@ Method: idle, window open, no device connected, same PC (Windows 10 Pro, i5-1040
 - **0.95.0** — Ed25519-signed plugin store indexes (optional public key, verification on load, `--sign-store` CLI) and per-computer volume sliders for shared sound.
 - **0.95.1** — Connection and Drop page toasts localised (22 shared `ui.toast.*` keys × 18 languages, 1308 keys); Mesh manager subtitle refreshed.
 - **0.95.2** — Clipboard and Terminal page toasts localised (31 shared `ui.toast.*` keys × 18 languages, 1339 keys).
+- **0.95.3** — ReZume, Quick Deck, Keyboard, Home, Cursor & Input, Mesh and Devices toasts localised (29 shared `ui.toast.*` keys × 18 languages, 1368 keys).
 
 ## 6. Recommended next steps
 
