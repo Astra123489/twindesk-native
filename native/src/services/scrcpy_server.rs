@@ -1,8 +1,10 @@
 // TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
-// scrcpy server protocol (v2.7, bundled server jar, Apache-2.0): push the server, open an adb
-// forward tunnel, read the H.264 video stream (hardware MediaCodec on the phone) into OpenH264,
-// and inject touch/key/text/scroll control messages — including real multi-touch (pinch/drag).
+// scrcpy server protocol (v5.2, bundled server jar, Apache-2.0): push the server, open an adb
+// forward tunnel, read the hardware-encoded H.264/H.265 video stream (screen, camera or a new
+// virtual display) into OpenH264 / rusty_h265, and inject touch/key/text/scroll control messages
+// — including real multi-touch (pinch/drag).
 use crate::events::AppEvent;
+use crate::services::h265::H265Decoder;
 use crate::services::video::{H264Decoder, VideoFrame};
 use eframe::egui;
 use std::io::{Read, Write};
@@ -14,10 +16,22 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-/// The bundled scrcpy server (v2.7). The client and server versions must match exactly.
-pub const SERVER_VERSION: &str = "2.7";
-pub const SERVER_JAR: &[u8] = include_bytes!("../../assets/scrcpy-server-v2.7");
-pub const REMOTE_JAR: &str = "/data/local/tmp/scrcpy-server-2.7.jar";
+/// The bundled scrcpy server (v5.2). The client and server versions must match exactly.
+pub const SERVER_VERSION: &str = "5.2";
+pub const SERVER_JAR: &[u8] = include_bytes!("../../assets/scrcpy-server-v5.2");
+pub const REMOTE_JAR: &str = "/data/local/tmp/scrcpy-server-5.2.jar";
+
+/// Where the phone should take the video from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VideoSource {
+    /// The phone's screen (default).
+    Display,
+    /// A phone camera (scrcpy `video_source=camera`).
+    Camera,
+    /// A new virtual display (scrcpy `new_display=WxH/DPI`): a separate desktop on the phone that
+    /// apps can be launched into without touching the real screen.
+    VirtualDisplay(u32, u32, u32),
+}
 
 /// scrcpy control message types (ControlMessage in the scrcpy server).
 pub const MSG_INJECT_KEYCODE: u8 = 0;
@@ -46,15 +60,26 @@ pub struct FrameHeader {
 pub fn parse_frame_header(b: &[u8; 12]) -> FrameHeader {
     let word = u64::from_be_bytes([b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]]);
     FrameHeader {
-        config: (word >> 63) != 0,
-        key: (word >> 62) & 1 != 0,
-        pts: word & 0x3FFF_FFFF_FFFF_FFFF,
+        // scrcpy 3+ (protocol v5.x): bit 63 = session block, bit 62 = config packet, bit 61 = key frame.
+        // The PTS occupies the remaining 61 bits.
+        config: (word >> 62) & 1 != 0,
+        key: (word >> 61) & 1 != 0,
+        pts: word & 0x1FFF_FFFF_FFFF_FFFF,
         size: u32::from_be_bytes([b[8], b[9], b[10], b[11]]),
     }
 }
 
-/// Video codec metadata: (codec id, width, height).
+/// Video codec metadata of the old (<= 2.x) protocol: (codec id, width, height).
 pub fn parse_video_meta(b: &[u8; 12]) -> (u32, u32, u32) {
+    (u32::from_be_bytes([b[0], b[1], b[2], b[3]]), u32::from_be_bytes([b[4], b[5], b[6], b[7]]), u32::from_be_bytes([b[8], b[9], b[10], b[11]]))
+}
+
+/// High bit of the first word of the 12-byte session metadata sent by scrcpy 3+ before the first frame.
+pub const SESSION_META_FLAG: u32 = 0x8000_0000;
+
+/// scrcpy 3+ session metadata: (flags, width, height). The codec id now arrives in its own 4-byte
+/// header right after the device name, and this 12-byte block follows before the first frame.
+pub fn parse_session_meta(b: &[u8; 12]) -> (u32, u32, u32) {
     (u32::from_be_bytes([b[0], b[1], b[2], b[3]]), u32::from_be_bytes([b[4], b[5], b[6], b[7]]), u32::from_be_bytes([b[8], b[9], b[10], b[11]]))
 }
 
@@ -156,7 +181,8 @@ pub fn remove_forward_args(serial: &str, port: u16) -> Vec<String> {
 }
 
 /// `adb shell` arguments that start the scrcpy server in forward-tunnel mode.
-pub fn server_shell_args(serial: &str, scid: u32, max_size: u32, bitrate: u32, max_fps: u32, audio: bool) -> Vec<String> {
+/// `codec` is "h264" or "h265"; `source` selects the screen, a camera or a new virtual display.
+pub fn server_shell_args(serial: &str, scid: u32, max_size: u32, bitrate: u32, max_fps: u32, audio: bool, codec: &str, source: VideoSource) -> Vec<String> {
     let mut args: Vec<String> = vec![
         "-s".into(), serial.into(), "shell".into(),
         format!("CLASSPATH={REMOTE_JAR}"),
@@ -179,9 +205,14 @@ pub fn server_shell_args(serial: &str, scid: u32, max_size: u32, bitrate: u32, m
         format!("max_size={max_size}"),
         format!("video_bit_rate={bitrate}"),
         format!("max_fps={max_fps}"),
-        "cleanup=false".into(),
-        "power_on=true".into(),
+        format!("video_codec={}", if codec == "h265" { "h265" } else { "h264" }),
     ]);
+    match source {
+        VideoSource::Display => {}
+        VideoSource::Camera => args.push("video_source=camera".into()),
+        VideoSource::VirtualDisplay(w, h, dpi) => args.push(format!("new_display={}x{}/{dpi}", w.max(64), h.max(64))),
+    }
+    args.extend(["cleanup=false".into(), "power_on=true".into()]);
     args
 }
 
@@ -210,6 +241,8 @@ pub struct ScrcpySession {
     child: Arc<Mutex<Option<Child>>>,
     stop: Arc<AtomicBool>,
     pub device_name: String,
+    /// Video codec the phone is sending ("h264" or "h265").
+    pub codec: &'static str,
     /// Human-readable audio status ("Opus → Speakers (…) 48000 Hz, 2 ch" or why audio is off).
     pub audio: Option<String>,
     /// Decoded Opus packets so far.
@@ -288,9 +321,24 @@ fn read_exact_timeout(stream: &mut TcpStream, buf: &mut [u8]) -> Result<(), Stri
     stream.read_exact(buf).map_err(|e| format!("scrcpy stream ended: {e}"))
 }
 
+/// Either video decoder, so the reader thread can follow whatever codec the phone negotiated.
+enum VideoDec {
+    H264(H264Decoder),
+    H265(H265Decoder),
+}
+
+impl VideoDec {
+    fn decode(&mut self, data: &[u8]) -> Result<Option<VideoFrame>, String> {
+        match self {
+            VideoDec::H264(d) => d.decode(data),
+            VideoDec::H265(d) => d.decode(data),
+        }
+    }
+}
+
 /// Start a scrcpy session: push the bundled server, forward a host port, launch the server, read
 /// the device name + video metadata, then stream frames in a worker thread.
-pub fn start(adb: PathBuf, serial: String, device_screen: (u32, u32), max_size: u32, bitrate: u32, max_fps: u32, with_audio: bool, tx: Sender<AppEvent>, ctx: egui::Context) -> Result<ScrcpySession, String> {
+pub fn start(adb: PathBuf, serial: String, device_screen: (u32, u32), max_size: u32, bitrate: u32, max_fps: u32, with_audio: bool, codec: &'static str, source: VideoSource, tx: Sender<AppEvent>, ctx: egui::Context) -> Result<ScrcpySession, String> {
     let scid = (crate::model::now_ms() as u32) & 0x7fff_ffff;
     let port = free_port();
     // 1. Write the bundled server jar to a temp file and push it to the phone.
@@ -316,7 +364,7 @@ pub fn start(adb: PathBuf, serial: String, device_screen: (u32, u32), max_size: 
     // 3. Launch the server on the phone. stderr is drained by a small thread so the server never
     //    blocks on a full pipe, and its error text can be reported when startup fails.
     let mut cmd = Command::new(&adb);
-    cmd.args(server_shell_args(&serial, scid, max_size, bitrate, max_fps, with_audio)).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
+    cmd.args(server_shell_args(&serial, scid, max_size, bitrate, max_fps, with_audio, codec, source)).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
     hidden(&mut cmd);
     let mut child = cmd.spawn().map_err(|e| format!("scrcpy server could not start: {e}"))?;
     let stderr_text: Arc<Mutex<String>> = Arc::new(Mutex::new(String::new()));
@@ -409,17 +457,30 @@ pub fn start(adb: PathBuf, serial: String, device_screen: (u32, u32), max_size: 
     };
     let _ = video.set_read_timeout(Some(Duration::from_secs(12)));
     let mut name_buf = [0u8; 64];
-    let mut meta = [0u8; 12];
-    if let Err(e) = read_exact_timeout(&mut video, &mut name_buf).and_then(|_| read_exact_timeout(&mut video, &mut meta)) {
+    let mut codec_buf = [0u8; 4];
+    let mut smeta = [0u8; 12];
+    // v5.2 stream order after the 64-byte device name: 4-byte codec id, then a 12-byte session
+    // block (flags with the high bit set, width, height) right before the first frame.
+    if let Err(e) = read_exact_timeout(&mut video, &mut name_buf).and_then(|_| read_exact_timeout(&mut video, &mut codec_buf)) {
         cleanup(&mut child, &adb, &serial, port);
         return Err(with_stderr(format!("scrcpy did not send its device metadata: {e}"), &stderr_text));
     }
     let device_name = device_name(&name_buf);
-    let (codec, vw, vh) = parse_video_meta(&meta);
-    if codec != 0x68323634 {
+    let codec_id = u32::from_be_bytes(codec_buf);
+    if codec_id != 0x6832_3634 && codec_id != 0x6832_3635 {
         cleanup(&mut child, &adb, &serial, port);
-        return Err(with_stderr(format!("scrcpy sent the {} codec ({}×{}); only H.264 is decoded right now", codec_name(codec), vw, vh), &stderr_text));
+        return Err(with_stderr(format!("scrcpy sent the {} codec; only H.264 and H.265 are decoded", codec_name(codec_id)), &stderr_text));
     }
+    if let Err(e) = read_exact_timeout(&mut video, &mut smeta) {
+        cleanup(&mut child, &adb, &serial, port);
+        return Err(with_stderr(format!("scrcpy did not send its session size: {e}"), &stderr_text));
+    }
+    let (sflags, vw, vh) = parse_session_meta(&smeta);
+    if sflags & SESSION_META_FLAG == 0 || vw == 0 || vh == 0 || vw > 16_384 || vh > 16_384 {
+        cleanup(&mut child, &adb, &serial, port);
+        return Err(with_stderr(format!("scrcpy sent an unexpected session header (flags {sflags:#x}, {vw}×{vh})"), &stderr_text));
+    }
+    let codec = codec_name(codec_id);
     let control = Some(control);
     let _ = video.set_read_timeout(None);
     let stop = Arc::new(AtomicBool::new(false));
@@ -437,7 +498,11 @@ pub fn start(adb: PathBuf, serial: String, device_screen: (u32, u32), max_size: 
         match read_exact_timeout(sock, &mut ameta) {
             Ok(()) => {
                 let id = phone_audio::parse_audio_meta(&ameta);
-                if id == 0x6f70_7573 {
+                if id == 0 {
+                    audio_status = Some("audio off: the phone did not provide audio for this source".into());
+                } else if id == 1 {
+                    audio_status = Some("audio off: the phone reported an audio configuration error".into());
+                } else if id == 0x6f70_7573 {
                     match phone_audio::AudioSink::start() {
                         Ok(sink) => {
                             audio_status = Some(format!("Opus → {} ({} Hz, {} ch)", sink.name, sink.rate, sink.channels));
@@ -469,7 +534,7 @@ pub fn start(adb: PathBuf, serial: String, device_screen: (u32, u32), max_size: 
         let ctx2 = ctx.clone();
         let _ = std::thread::Builder::new().name("td-scrcpy-video".into()).spawn(move || {
             let _ = video.set_read_timeout(None);
-            let mut decoder: Option<H264Decoder> = None;
+            let mut decoder: Option<VideoDec> = None;
             let mut config: Vec<u8> = Vec::new();
             let mut error: Option<String> = None;
             loop {
@@ -504,7 +569,11 @@ pub fn start(adb: PathBuf, serial: String, device_screen: (u32, u32), max_size: 
                     continue;
                 }
                 if decoder.is_none() {
-                    decoder = H264Decoder::new(vw as usize, vh as usize, max_fps).ok();
+                    decoder = if codec_id == 0x6832_3635 {
+                        H265Decoder::new(vw as usize, vh as usize).ok().map(VideoDec::H265)
+                    } else {
+                        H264Decoder::new(vw as usize, vh as usize, max_fps).ok().map(VideoDec::H264)
+                    };
                 }
                 // SPS/PPS travel in separate config packets: prepend the latest config to every keyframe.
                 let packet: Vec<u8> = if fh.key && !config.is_empty() {
@@ -540,15 +609,21 @@ pub fn start(adb: PathBuf, serial: String, device_screen: (u32, u32), max_size: 
             ctx2.request_repaint();
         });
     }
+    // A virtual display has its own coordinate space (the video size); the real screen keeps the device size.
+    let session_screen = match source {
+        VideoSource::VirtualDisplay(..) => (vw.clamp(1, u16::MAX as u32) as u16, vh.clamp(1, u16::MAX as u32) as u16),
+        _ => (device_screen.0.clamp(1, u16::MAX as u32) as u16, device_screen.1.clamp(1, u16::MAX as u32) as u16),
+    };
     Ok(ScrcpySession {
         adb,
         serial,
         port,
-        screen: (device_screen.0.clamp(1, u16::MAX as u32) as u16, device_screen.1.clamp(1, u16::MAX as u32) as u16),
+        screen: session_screen,
         control,
         child,
         stop,
         device_name,
+        codec,
         audio: audio_status,
         audio_packets,
         audio_error,
@@ -561,26 +636,31 @@ mod tests {
 
     #[test]
     fn frame_header_and_metadata_parse() {
+        // v5.2 flags: bit 63 = session, bit 62 = config packet, bit 61 = key frame.
         // Config packet, pts 0, size 42.
-        let h = [0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 42];
+        let h = [0x40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 42];
         let fh = parse_frame_header(&h);
         assert!(fh.config && !fh.key);
         assert_eq!((fh.pts, fh.size), (0, 42));
+        // A session-block word (bit 63) alone is neither config nor key.
+        let hs = [0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7];
+        let fhs = parse_frame_header(&hs);
+        assert!(!fhs.config && !fhs.key);
         // Keyframe, pts 0x123456789, size 1000.
         let mut h2 = [0u8; 12];
-        let word: u64 = (1u64 << 62) | 0x1_2345_6789;
+        let word: u64 = (1u64 << 61) | 0x1_2345_6789;
         h2[..8].copy_from_slice(&word.to_be_bytes());
         h2[8..].copy_from_slice(&1000u32.to_be_bytes());
         let fh2 = parse_frame_header(&h2);
         assert!(!fh2.config && fh2.key);
         assert_eq!((fh2.pts, fh2.size), (0x1_2345_6789, 1000));
-        // Both flags, max 62-bit pts.
-        let word3: u64 = (1u64 << 63) | (1u64 << 62) | 0x3FFF_FFFF_FFFF_FFFF;
+        // Config + key frame, max 61-bit pts.
+        let word3: u64 = (1u64 << 62) | (1u64 << 61) | 0x1FFF_FFFF_FFFF_FFFF;
         let mut h3 = [0u8; 12];
         h3[..8].copy_from_slice(&word3.to_be_bytes());
         let fh3 = parse_frame_header(&h3);
         assert!(fh3.config && fh3.key);
-        assert_eq!(fh3.pts, 0x3FFF_FFFF_FFFF_FFFF);
+        assert_eq!(fh3.pts, 0x1FFF_FFFF_FFFF_FFFF);
 
         let mut meta = [0u8; 12];
         meta[..4].copy_from_slice(b"h264");
@@ -649,24 +729,37 @@ mod tests {
 
     #[test]
     fn adb_commands_for_server_are_exact() {
-        assert_eq!(push_args("emu-1", "C:/tmp/s.jar"), vec!["-s", "emu-1", "push", "C:/tmp/s.jar", "/data/local/tmp/scrcpy-server-2.7.jar"]);
+        assert_eq!(push_args("emu-1", "C:/tmp/s.jar"), vec!["-s", "emu-1", "push", "C:/tmp/s.jar", "/data/local/tmp/scrcpy-server-5.2.jar"]);
         assert_eq!(forward_args("emu-1", 27183, 0x00abcdef), vec!["-s", "emu-1", "forward", "tcp:27183", "localabstract:scrcpy_00abcdef"]);
         assert_eq!(remove_forward_args("emu-1", 27183), vec!["-s", "emu-1", "forward", "--remove", "tcp:27183"]);
-        let s = server_shell_args("emu-1", 0x00001234, 800, 4_000_000, 30, false);
-        let sa = server_shell_args("emu-1", 0x00001234, 800, 4_000_000, 30, true);
+        let s = server_shell_args("emu-1", 0x00001234, 800, 4_000_000, 30, false, "h264", VideoSource::Display);
+        let sa = server_shell_args("emu-1", 0x00001234, 800, 4_000_000, 30, true, "h264", VideoSource::Display);
         assert!(sa.contains(&"audio=true".to_string()) && sa.contains(&"audio_codec=opus".to_string()) && sa.contains(&"audio_source=output".to_string()) && sa.contains(&"audio_bit_rate=128000".to_string()));
         assert!(!sa.contains(&"audio=false".to_string()));
-        assert_eq!(&s[..4], &["-s", "emu-1", "shell", "CLASSPATH=/data/local/tmp/scrcpy-server-2.7.jar"]);
-        assert_eq!(&s[4..9], &["app_process", "/", "com.genymobile.scrcpy.Server", "2.7", "scid=00001234"]);
+        assert_eq!(&s[..4], &["-s", "emu-1", "shell", "CLASSPATH=/data/local/tmp/scrcpy-server-5.2.jar"]);
+        assert_eq!(&s[4..9], &["app_process", "/", "com.genymobile.scrcpy.Server", "5.2", "scid=00001234"]);
         assert!(s.contains(&"tunnel_forward=true".to_string()));
         assert!(s.contains(&"audio=false".to_string()));
         assert!(s.contains(&"control=true".to_string()));
         assert!(s.contains(&"max_size=800".to_string()));
         assert!(s.contains(&"video_bit_rate=4000000".to_string()));
         assert!(s.contains(&"max_fps=30".to_string()));
+        assert!(s.contains(&"video_codec=h264".to_string()));
+        assert!(!s.iter().any(|a| a.starts_with("video_source=") || a.starts_with("new_display=")));
+        // H.265, camera and virtual display variants.
+        let sh = server_shell_args("emu-1", 0x00001234, 800, 4_000_000, 30, false, "h265", VideoSource::Display);
+        assert!(sh.contains(&"video_codec=h265".to_string()));
+        let sc = server_shell_args("emu-1", 0x00001234, 800, 4_000_000, 30, false, "h264", VideoSource::Camera);
+        assert!(sc.contains(&"video_source=camera".to_string()) && sc.contains(&"video_codec=h264".to_string()));
+        let sv = server_shell_args("emu-1", 0x00001234, 800, 4_000_000, 30, false, "h264", VideoSource::VirtualDisplay(1280, 720, 240));
+        assert!(sv.contains(&"new_display=1280x720/240".to_string()) && !sv.contains(&"video_source=camera".to_string()));
+        // Session metadata: high bit marks the session block; width/height follow.
+        let sm = [0x80, 0, 0, 1, 0, 0, 0x02, 0xd0, 0, 0, 0x01, 0x68];
+        assert_eq!(parse_session_meta(&sm), (0x8000_0001, 720, 360));
+        assert_ne!(parse_session_meta(&sm).0 & SESSION_META_FLAG, 0);
         // The bundled server must match the version string the client announces.
         assert!(!SERVER_JAR.is_empty() && SERVER_JAR.len() > 10_000);
-        assert_eq!(SERVER_VERSION, "2.7");
+        assert_eq!(SERVER_VERSION, "5.2");
     }
 
     /// Live smoke test against a real USB-debugging device (run with `cargo test -- --ignored --nocapture`).
@@ -689,7 +782,7 @@ mod tests {
         let (tx, rx) = std::sync::mpsc::channel();
         let ctx = egui::Context::default();
         let t0 = Instant::now();
-        let sess = match start(adb.clone(), dev.serial.clone(), size, 800, 4_000_000, 30, false, tx, ctx) {
+        let sess = match start(adb.clone(), dev.serial.clone(), size, 800, 4_000_000, 30, false, "h264", VideoSource::Display, tx, ctx) {
             Ok(s) => s,
             Err(e) => panic!("scrcpy start failed: {e}"),
         };
@@ -769,7 +862,7 @@ mod tests {
         let size = crate::services::adb::shell(&adb, &dev.serial, "wm size").ok().and_then(|t| crate::services::phone_stream::parse_wm_size(&t)).unwrap_or((1080, 2400));
         let (tx, rx) = std::sync::mpsc::channel();
         let ctx = egui::Context::default();
-        let sess = match start(adb.clone(), dev.serial.clone(), size, 800, 4_000_000, 30, true, tx, ctx) {
+        let sess = match start(adb.clone(), dev.serial.clone(), size, 800, 4_000_000, 30, true, "h264", VideoSource::Display, tx, ctx) {
             Ok(s) => s,
             Err(e) => panic!("scrcpy audio start failed: {e}"),
         };
@@ -797,4 +890,107 @@ mod tests {
         assert!(!audio_status.as_deref().unwrap_or("").starts_with("audio off") || err.is_some(), "audio did not start: {audio_status:?}");
         assert!(packets >= 1, "expected decoded Opus packets, got {packets} (error: {err:?})");
     }
+
+    fn live_adb_and_device() -> Option<(std::path::PathBuf, crate::services::adb::AdbDevice, (u32, u32))> {
+        let adb = crate::services::adb::find_adb()?;
+        let dev = crate::services::adb::list_devices(&adb).unwrap_or_default().into_iter().find(|d| d.state == "device")?;
+        let size = crate::services::adb::shell(&adb, &dev.serial, "wm size").ok().and_then(|t| crate::services::phone_stream::parse_wm_size(&t)).unwrap_or((1080, 2400));
+        Some((adb, dev, size))
+    }
+
+    fn collect_frames(rx: &std::sync::mpsc::Receiver<AppEvent>, _t0: Instant, want: usize, secs: u64) -> (usize, (usize, usize), Option<Option<String>>) {
+        let deadline = Instant::now() + Duration::from_secs(secs);
+        let mut frames = 0usize;
+        let mut dims = (0usize, 0usize);
+        let mut ended: Option<Option<String>> = None;
+        while Instant::now() < deadline && frames < want {
+            match rx.recv_timeout(Duration::from_millis(500)) {
+                Ok(AppEvent::ScrcpyFrame { width, height, .. }) => {
+                    dims = (width, height);
+                    frames += 1;
+                }
+                Ok(AppEvent::ScrcpyEnded { error }) => {
+                    ended = Some(error);
+                    break;
+                }
+                _ => {}
+            }
+        }
+        (frames, dims, ended)
+    }
+
+    /// Live: H.265 (HEVC) hardware stream decoded by the pure-Rust rusty_h265 decoder.
+    #[test]
+    #[ignore]
+    fn scrcpy_h265_live_device_smoke() {
+        let Some((adb, dev, size)) = live_adb_and_device() else { eprintln!("SKIP: no device in 'device' state"); return; };
+        let (tx, rx) = std::sync::mpsc::channel();
+        let ctx = egui::Context::default();
+        let t0 = Instant::now();
+        let sess = match start(adb.clone(), dev.serial.clone(), size, 800, 4_000_000, 30, false, "h265", VideoSource::Display, tx, ctx) {
+            Ok(s) => s,
+            Err(e) => panic!("scrcpy h265 start failed: {e}"),
+        };
+        eprintln!("h265 session started in {:?}: codec={} device={:?} screen={:?}", t0.elapsed(), sess.codec, sess.device_name, sess.screen);
+        assert_eq!(sess.codec, "h265");
+        let (frames, dims, ended) = collect_frames(&rx, t0, 12, 30);
+        eprintln!("h265 frames={frames} dims={dims:?} ended={ended:?}");
+        assert!(ended.is_none(), "h265 stream ended early: {ended:?}");
+        assert!(frames >= 3, "expected at least 3 H.265 frames, got {frames}");
+        assert!(dims.0 >= 64 && dims.1 >= 64, "unexpected H.265 frame size {dims:?}");
+        // Control still works on the H.265 stream.
+        let (w, h) = sess.screen;
+        assert!(sess.tap(w as i32 / 2, h as i32 / 2));
+        sess.stop();
+        eprintln!("scrcpy h265 live smoke OK");
+    }
+
+    /// Live: the phone's camera as the video source (video_source=camera).
+    #[test]
+    #[ignore]
+    fn scrcpy_camera_live_device_smoke() {
+        let Some((adb, dev, size)) = live_adb_and_device() else { eprintln!("SKIP: no device in 'device' state"); return; };
+        let (tx, rx) = std::sync::mpsc::channel();
+        let ctx = egui::Context::default();
+        let t0 = Instant::now();
+        let sess = match start(adb.clone(), dev.serial.clone(), size, 800, 4_000_000, 30, false, "h264", VideoSource::Camera, tx, ctx) {
+            Ok(s) => s,
+            Err(e) => panic!("scrcpy camera start failed: {e}"),
+        };
+        eprintln!("camera session started in {:?}: codec={} device={:?}", t0.elapsed(), sess.codec, sess.device_name);
+        let (frames, dims, ended) = collect_frames(&rx, t0, 8, 30);
+        eprintln!("camera frames={frames} dims={dims:?} ended={ended:?}");
+        assert!(ended.is_none(), "camera stream ended early: {ended:?}");
+        assert!(frames >= 2, "expected at least 2 camera frames, got {frames}");
+        assert!(dims.0 >= 64 && dims.1 >= 64, "unexpected camera frame size {dims:?}");
+        sess.stop();
+        eprintln!("scrcpy camera live smoke OK");
+    }
+
+    /// Live: a separate 1280×720 virtual display on the phone (new_display).
+    #[test]
+    #[ignore]
+    fn scrcpy_virtual_display_live_device_smoke() {
+        let Some((adb, dev, size)) = live_adb_and_device() else { eprintln!("SKIP: no device in 'device' state"); return; };
+        let (tx, rx) = std::sync::mpsc::channel();
+        let ctx = egui::Context::default();
+        let t0 = Instant::now();
+        let sess = match start(adb.clone(), dev.serial.clone(), size, 800, 4_000_000, 30, false, "h264", VideoSource::VirtualDisplay(1280, 720, 240), tx, ctx) {
+            Ok(s) => s,
+            Err(e) => panic!("scrcpy virtual display start failed: {e}"),
+        };
+        eprintln!("vdisplay session started in {:?}: codec={} device={:?} screen={:?}", t0.elapsed(), sess.codec, sess.device_name, sess.screen);
+        let (frames, dims, ended) = collect_frames(&rx, t0, 10, 30);
+        eprintln!("vdisplay frames={frames} dims={dims:?} ended={ended:?}");
+        assert!(ended.is_none(), "virtual display stream ended early: {ended:?}");
+        assert!(frames >= 3, "expected at least 3 virtual display frames, got {frames}");
+        assert!(dims.0 >= 64 && dims.1 >= 64, "unexpected virtual display frame size {dims:?}");
+        // The virtual display has its own coordinate space: touch coordinates are clamped to its size.
+        let (w, h) = sess.screen;
+        eprintln!("vdisplay touch space: {w}x{h}");
+        assert!(sess.tap(w as i32 / 2, h as i32 / 2));
+        sess.stop();
+        eprintln!("scrcpy virtual display live smoke OK");
+    }
+
 }

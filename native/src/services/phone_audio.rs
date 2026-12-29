@@ -199,7 +199,8 @@ pub fn run_audio_reader(mut stream: std::net::TcpStream, sink: AudioSink, stop: 
             }
         }
         let word = u64::from_be_bytes([hdr[0], hdr[1], hdr[2], hdr[3], hdr[4], hdr[5], hdr[6], hdr[7]]);
-        let config = (word >> 63) != 0;
+        // scrcpy 3+ frame header: bit 62 marks a config packet (bit 63 is the session flag).
+        let config = (word >> 62) & 1 != 0;
         let size = u32::from_be_bytes([hdr[8], hdr[9], hdr[10], hdr[11]]) as usize;
         if size == 0 || size > 64 * 1024 {
             *errors.lock().unwrap() = Some(format!("scrcpy sent an unexpected audio frame size ({size} bytes)"));

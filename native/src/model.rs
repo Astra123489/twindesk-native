@@ -122,6 +122,9 @@ pub struct Settings {
     /// Play the phone's audio on this computer while the scrcpy stream runs (Opus audio stream).
     #[serde(default = "d_true")]
     pub mirror_audio: bool,
+    /// Ask the phone for H.265 (HEVC) video in scrcpy mirroring instead of H.264.
+    #[serde(default)]
+    pub mirror_h265: bool,
     #[serde(default)]
     pub allow_remote_control: bool,
     /// Let paired mesh managers lock, sleep, restart or shut down this computer (off by default).
@@ -255,6 +258,7 @@ impl Default for Settings {
             screen_share: false,
             screen_h264: false,
             mirror_audio: true,
+            mirror_h265: false,
             allow_remote_control: false,
             allow_mesh_manager: false,
             rezume_enabled: false,

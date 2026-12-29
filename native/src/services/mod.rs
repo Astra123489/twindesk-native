@@ -10,6 +10,7 @@ pub mod i18n_ui;
 pub mod keys;
 pub mod mcp;
 pub mod notify;
+pub mod h265;
 pub mod phone_audio;
 pub mod phone_stream;
 pub mod plugin_store;

@@ -2671,6 +2671,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
+name = "rusty_h265"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f93a33b6d968f1e54c2ff333ce6566a6805f3220253e2e1b7218cf244340d38e"
+dependencies = [
+ "rusty_h265-accel",
+]
+
+[[package]]
+name = "rusty_h265-accel"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "679f76f8d37b64e49d9820245aea31d83d76ddf5e58487b026174066c105ff3b"
+
+[[package]]
 name = "same-file"
 version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3147,7 +3162,7 @@ dependencies = [
 
 [[package]]
 name = "twindesk-native"
-version = "0.89.2"
+version = "0.90.0"
 dependencies = [
  "arboard",
  "audiopus",
@@ -3163,6 +3178,7 @@ dependencies = [
  "rfd",
  "ring",
  "rustls",
+ "rusty_h265",
  "serde",
  "serde_json",
  "tray-icon",

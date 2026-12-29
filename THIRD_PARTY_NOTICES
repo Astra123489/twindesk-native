@@ -170,11 +170,11 @@ npm dependencies (installed by npm, not included in this repository)
 ws (MIT), Electron (MIT), electron-builder (MIT), @electron/packager (BSD-2-Clause) and their
 dependencies (MIT, ISC, BSD, BlueOak-1.0.0 and Apache-2.0 licenses, all compatible with GPL-3.0).
 
-scrcpy server (scrcpy-server v2.7)
+scrcpy server (scrcpy-server v5.2)
 ----------------------------------
-Source:  https://github.com/Genymobile/scrcpy (release v2.7, scrcpy-server-v2.7, unchanged)
-Used in: native/assets/scrcpy-server-v2.7, embedded in the binary and pushed to the phone over ADB
-         for the scrcpy protocol mirroring mode (video stream + control messages)
+Source:  https://github.com/Genymobile/scrcpy (release v5.2, scrcpy-server-v5.2, unchanged)
+Used in: native/assets/scrcpy-server-v5.2, embedded in the binary and pushed to the phone over ADB
+         for the scrcpy protocol mirroring mode (H.264/H.265 video stream, audio stream, control messages)
 License: Apache-2.0 — Copyright (C) 2018 Genymobile (https://www.apache.org/licenses/LICENSE-2.0)
 
 
@@ -198,3 +198,10 @@ Source:  https://github.com/lakelezz/audiopus and https://gitlab.xiph.org/xiph/o
 Used in: native/ (services/phone_audio.rs): Opus decoder for the scrcpy audio stream (libopus built from bundled source at compile time)
 License: audiopus crate — ISC, Copyright (c) 2019 Lakelezz.
          libopus — BSD-3-Clause, Copyright (c) Xiph.Org Foundation and contributors (see opus/COPYING in the crate).
+
+
+rusty_h265 (1.0.0, with rusty_h265-accel 1.0.0)
+-----------------------------------------------
+Source:  https://github.com/Remade-With-Rust/rusty_h265
+Used in: native/ (services/h265.rs): pure-Rust H.265/HEVC decoder for scrcpy video_codec=h265 mirroring
+License: Apache-2.0 — Copyright (c) Mata Network / rusty_h265 contributors (https://www.apache.org/licenses/LICENSE-2.0)

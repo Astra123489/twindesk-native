@@ -23,7 +23,7 @@ impl TwinDeskApp {
         let mut stop = false;
         let mut start_stream = false;
         let mut stop_stream = false;
-        let mut start_scrcpy = false;
+        let mut scrcpy_source: Option<crate::services::scrcpy_server::VideoSource> = None;
         let mut stop_scrcpy = false;
         let mut sc_touch: Vec<(crate::services::scrcpy_server::TouchAction, u64, i32, i32, f32)> = Vec::new();
         let mut sc_scroll: Option<(i32, i32, f32)> = None;
@@ -53,7 +53,9 @@ impl TwinDeskApp {
                 if live && theme::button(ui, &p, tr("ui.mirror.stop"), false, true).clicked() { stop = true; }
                 if ready && !streaming && !scrcpy_on && theme::button(ui, &p, tr("ui.mirror.h264_start"), false, false).on_hover_text(tr("ui.mirror.h264_hint")).clicked() { start_stream = true; }
                 if streaming && theme::button(ui, &p, tr("ui.mirror.h264_stop"), false, true).clicked() { stop_stream = true; }
-                if ready && !scrcpy_on && theme::button(ui, &p, tr("ui.mirror.scrcpy_start"), true, false).on_hover_text(tr("ui.mirror.scrcpy_hint")).clicked() { start_scrcpy = true; }
+                if ready && !scrcpy_on && theme::button(ui, &p, tr("ui.mirror.scrcpy_start"), true, false).on_hover_text(tr("ui.mirror.scrcpy_hint")).clicked() { scrcpy_source = Some(crate::services::scrcpy_server::VideoSource::Display); }
+                if ready && !scrcpy_on && theme::button(ui, &p, tr("ui.mirror.camera_btn"), false, false).on_hover_text(tr("ui.mirror.camera_hint")).clicked() { scrcpy_source = Some(crate::services::scrcpy_server::VideoSource::Camera); }
+                if ready && !scrcpy_on && theme::button(ui, &p, tr("ui.mirror.vdisplay_btn"), false, false).on_hover_text(tr("ui.mirror.vdisplay_hint")).clicked() { scrcpy_source = Some(crate::services::scrcpy_server::VideoSource::VirtualDisplay(1280, 720, 240)); }
                 if scrcpy_on && theme::button(ui, &p, tr("ui.mirror.scrcpy_stop"), false, true).clicked() { stop_scrcpy = true; }
                 if ready && theme::button(ui, &p, tr("ui.mirror.scrcpy_open"), false, false).on_hover_text(tr("ui.phone.mirror_scrcpy_hint")).clicked() { open_scrcpy = true; }
             });
@@ -66,6 +68,15 @@ impl TwinDeskApp {
                     self.save();
                 }
                 ui.label(RichText::new(tr("ui.mirror.audio_toggle")).size(12.5).color(p.text)).on_hover_text(tr("ui.mirror.audio_hint"));
+            });
+            ui.horizontal_wrapped(|ui| {
+                let mut h265 = self.data.settings.mirror_h265;
+                if theme::toggle(ui, &p, &mut h265, true) {
+                    self.data.settings.mirror_h265 = h265;
+                    self.data.push_activity("phone", if h265 { "H.265 (HEVC) mirroring enabled" } else { "H.265 (HEVC) mirroring disabled" });
+                    self.save();
+                }
+                ui.label(RichText::new(tr("ui.mirror.h265_toggle")).size(12.5).color(p.text)).on_hover_text(tr("ui.mirror.h265_hint"));
             });
             if let Some((ok, msg)) = &self.phone_stream_msg {
                 ui.add_space(3.0);
@@ -205,18 +216,27 @@ impl TwinDeskApp {
         });
 
         if goto_phone { self.page = Page::Phone; }
-        if start_scrcpy {
+        if let Some(source) = scrcpy_source {
             if let (Some(pb), Some(serial)) = (&path, &selected) {
+                use crate::services::scrcpy_server::VideoSource;
                 self.scrcpy = None;
                 self.scrcpy_frames = 0;
                 self.scrcpy_tex = None;
                 let screen = adb::shell(pb, serial, "wm size").ok().and_then(|t| crate::services::phone_stream::parse_wm_size(&t)).unwrap_or((1080, 2400));
-                let with_audio = self.data.settings.mirror_audio;
-                match crate::services::scrcpy_server::start(pb.clone(), serial.clone(), screen, 800, 4_000_000, 30, with_audio, self.events_tx.clone(), ui.ctx().clone()) {
+                // Audio comes from the phone's output, which only exists for the real screen.
+                let with_audio = self.data.settings.mirror_audio && source == VideoSource::Display;
+                let codec = if self.data.settings.mirror_h265 { "h265" } else { "h264" };
+                match crate::services::scrcpy_server::start(pb.clone(), serial.clone(), screen, 800, 4_000_000, 30, with_audio, codec, source, self.events_tx.clone(), ui.ctx().clone()) {
                     Ok(sess) => {
                         let audio_note = match &sess.audio { Some(a) => format!(" · {a}"), None => String::new() };
-                        self.scrcpy_msg = Some((true, format!("{}: {}{audio_note}", tr("ui.mirror.scrcpy_start"), sess.device_name)));
-                        self.data.push_activity("phone", format!("scrcpy protocol stream started for {serial} ({})", sess.device_name));
+                        let label = match source {
+                            VideoSource::Display => tr("ui.mirror.scrcpy_start"),
+                            VideoSource::Camera => tr("ui.mirror.camera_btn"),
+                            VideoSource::VirtualDisplay(..) => tr("ui.mirror.vdisplay_btn"),
+                        };
+                        self.scrcpy_msg = Some((true, format!("{label}: {} · {}{audio_note}", sess.device_name, sess.codec)));
+                        let src_name = match source { VideoSource::Display => "screen", VideoSource::Camera => "camera", VideoSource::VirtualDisplay(..) => "virtual display" };
+                        self.data.push_activity("phone", format!("scrcpy {codec} stream started for {serial} ({}, {src_name})", sess.device_name));
                         self.scrcpy = Some(sess);
                         self.save();
                     }
