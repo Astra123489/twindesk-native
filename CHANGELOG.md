@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.56.0 — 2026-12-29
+
+batch BN - app lock (PIN), SMB share helper UI, Web POST /api/notify
+
 ## v0.55.0 — 2026-12-29
 
 batch BM - opt-in tdv2 UDP input lane, Web /api/peers + /api/routes, zero-warning cleanup
+
+- `bbdd63d` docs: refresh CHANGELOG.md (through v0.55.0)
 
 ## v0.54.1 — 2026-12-29
 
