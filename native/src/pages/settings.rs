@@ -8,6 +8,7 @@ use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText,
 impl TwinDeskApp {
     pub(crate) fn page_settings(&mut self, ui: &mut Ui) {
         let p = self.p;
+        let ui_lang = self.data.settings.language.clone();
         let mut changed_theme = false;
         let mut save = false;
         let mut autostart_change: Option<bool> = None;
@@ -29,7 +30,7 @@ impl TwinDeskApp {
         // Maintenance
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Maintenance", Some("Clear local history or reset layout and routing overrides. These actions only touch this profile and take effect immediately."));
+            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.maintenance"), Some("Clear local history or reset layout and routing overrides. These actions only touch this profile and take effect immediately."));
             ui.horizontal_wrapped(|ui| {
                 if theme::button(ui, &p, "Clear activity log", false, false).clicked() { maint = Some("activity"); }
                 if theme::button(ui, &p, "Clear transfers", false, false).clicked() { maint = Some("transfers"); }
@@ -51,7 +52,7 @@ impl TwinDeskApp {
         // Language
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Language", Some("Navigation and page titles are translated in all 18 upstream languages. The rest of the native UI is still English — full UI translation is still in progress."));
+            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.language"), Some("Navigation and page titles are translated in all 18 upstream languages. The rest of the native UI is still English — full UI translation is still in progress."));
             ui.horizontal_wrapped(|ui| {
                 let current = self.data.settings.language.clone();
                 for (code, name) in crate::services::i18n::LANGS {
@@ -80,7 +81,7 @@ impl TwinDeskApp {
         // Updates
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Updates", Some("Reads a latest.json manifest (http:// on your LAN, file:// or a local path), verifies the Ed25519 signature when a public key is set, downloads the newer build into the profile's updates folder with SHA-256 verification and can install it: the exe is swapped after exit and the app restarts."));
+            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.updates"), Some("Reads a latest.json manifest (http:// on your LAN, file:// or a local path), verifies the Ed25519 signature when a public key is set, downloads the newer build into the profile's updates folder with SHA-256 verification and can install it: the exe is swapped after exit and the app restarts."));
             ui.horizontal(|ui| {
                 ui.label(RichText::new("Update manifest URL").size(12.5).color(p.muted));
                 let resp = ui.add(egui::TextEdit::singleline(&mut self.data.settings.update_url).hint_text("http://192.168.1.10:8000/latest.json  or  C:\\path\\latest.json").desired_width(430.0).margin(Margin::symmetric(10, 6)));
@@ -184,7 +185,7 @@ impl TwinDeskApp {
         // Appearance
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Appearance", Some("Upstream has Aether, Simple and store themes with light/dark and accent colours. v0.1 ships the dark/light palette and accent colours."));
+            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.appearance"), Some("Upstream has Aether, Simple and store themes with light/dark and accent colours. v0.1 ships the dark/light palette and accent colours."));
             ui.horizontal(|ui| {
                 ui.label(RichText::new("Theme").size(13.0).color(p.muted));
                 ui.add_space(8.0);
@@ -228,7 +229,7 @@ impl TwinDeskApp {
         // General behaviour
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Behaviour", None);
+            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.behaviour"), None);
             ui.horizontal(|ui| {
                 let mut v = self.data.settings.start_with_windows;
                 if theme::toggle(ui, &p, &mut v, true) {
@@ -304,7 +305,7 @@ impl TwinDeskApp {
         // Network
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Network", Some("Ports are read at launch. For local multi-instance testing you can set TDN_TCP_PORT / TDN_UDP_PORT."));
+            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.network"), Some("Ports are read at launch. For local multi-instance testing you can set TDN_TCP_PORT / TDN_UDP_PORT."));
             ui.horizontal(|ui| {
                 ui.label(RichText::new("TCP session port").size(13.0).color(p.muted));
                 let mut tcp = self.data.settings.tcp_port as u32;
@@ -336,7 +337,7 @@ impl TwinDeskApp {
         // Folders & data
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Folders & data", None);
+            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.folders"), None);
             let dir = self.paths.received_dir(&self.data);
             theme::kv(ui, &p, "Received files", &dir.display().to_string());
             theme::kv(ui, &p, "Data folder", &self.paths.dir.display().to_string());
@@ -385,7 +386,7 @@ impl TwinDeskApp {
         // Upstream settings not yet ported
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Upstream General settings still to port", Some("Catalogue only — see the vault note for the full list of 141 UI strings."));
+            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.todo"), Some("Catalogue only — see the vault note for the full list of 141 UI strings."));
             ui.label(RichText::new("Permissions (Firewall check/Fix, Bluetooth, Location) · Startup extras · Security (lock together, proximity lock) · Privacy · full Appearance · 18 languages · Tutorial · Bluetooth switches/roles/stability · Right-click Explorer menu · Tailscale · Mouse & keyboard helper · Virtual display driver · Connections (prioritise performance, local API) · Advanced (input protocol tdv1/tdv2, encoder, engines) · Plugins & Modules.").size(12.5).color(p.muted));
         });
 

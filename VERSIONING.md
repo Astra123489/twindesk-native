@@ -12,7 +12,7 @@ TwinDesk Native uses `0.MINOR.PATCH` while it is pre-1.0 (parity incomplete). Ve
 
 ## Current line
 
-- **0.39.0** — current minor release (Batch AV: scrcpy mirror launcher on the Phone page — finds an installed scrcpy and starts live H.264 mirroring for the selected device).
+- **0.40.0** — current minor release (Batch AW: translated in-page labels — Settings section titles and Home card headings in all 18 languages).
 - **Next expected minor:** `0.8.0` for the first substantive Batch D/E item (e.g., simultaneous multi-peer Mesh or real Android scrcpy/ANCS bridge). Small fixes ship as patch releases (e.g. `0.7.3`) only when batched.
 - **1.0.0** — reserved for complete parity: no `planned` rows in `TwinDesk-Vault/04 Migration/Parity Matrix.md`, plus end-to-end verification against real devices.
 

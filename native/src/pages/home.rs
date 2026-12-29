@@ -29,6 +29,7 @@ fn card_label(id: &str) -> &'static str {
 impl TwinDeskApp {
     pub(crate) fn page_home(&mut self, ui: &mut Ui) {
         let p = self.p;
+        let ui_lang = self.data.settings.language.clone();
         let cards = if self.data.settings.home_cards.is_empty() { default_home_cards() } else { self.data.settings.home_cards.clone() };
         let hidden = self.data.settings.home_hidden.clone();
         let mut act: Option<HomeAct> = None;
@@ -150,7 +151,7 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    ui.label(RichText::new("THIS COMPUTER").size(10.5).color(p.faint).strong());
+                    ui.label(RichText::new(crate::services::i18n_ui::tr(&self.data.settings.language, "ui.home.this_pc").to_uppercase()).size(10.5).color(p.faint).strong());
                     ui.add_space(2.0);
                     ui.label(theme::strong(self.data.settings.device_name.clone(), 26.0, p.text));
                     ui.label(RichText::new(format!("Windows PC · {}:{} · {}", self.last_ip, own_port, self.paths.profile)).size(13.0).color(p.muted));
@@ -172,7 +173,7 @@ impl TwinDeskApp {
                     ui.vertical(|ui| {
                         ui.set_width(280.0);
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            ui.label(RichText::new("LIVE MEMORY").size(10.5).color(p.faint).strong());
+                            ui.label(RichText::new(crate::services::i18n_ui::tr(&self.data.settings.language, "ui.home.live_memory").to_uppercase()).size(10.5).color(p.faint).strong());
                         });
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             ui.label(RichText::new(format!("{ws_mb:.0} MB")).size(30.0).color(p.text).strong());
@@ -209,7 +210,7 @@ impl TwinDeskApp {
         ui.columns(3, |cols| {
             theme::card_frame(&p).show(&mut cols[0], |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(RichText::new("CONNECTED DEVICE").size(10.5).color(p.faint).strong());
+                ui.label(RichText::new(crate::services::i18n_ui::tr(&self.data.settings.language, "ui.home.connected_device").to_uppercase()).size(10.5).color(p.faint).strong());
                 ui.add_space(4.0);
                 ui.label(theme::strong(active.as_ref().map(|a| a.name.clone()).unwrap_or_else(|| "No device".into()), 20.0, p.text));
                 ui.label(RichText::new(if active_count > 1 { format!("{active_count} connected · {} paired · native v1", paired.len()) } else if active.is_some() { format!("{} paired · native v1", paired.len()) } else if paired.is_empty() { "Pair a computer in Connection".into() } else { format!("{} paired, none connected", paired.len()) }).size(12.0).color(p.muted));
@@ -220,7 +221,7 @@ impl TwinDeskApp {
             });
             theme::card_frame(&p).show(&mut cols[1], |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(RichText::new("CLIPBOARD HISTORY").size(10.5).color(p.faint).strong());
+                ui.label(RichText::new(crate::services::i18n_ui::tr(&self.data.settings.language, "ui.home.clipboard_history").to_uppercase()).size(10.5).color(p.faint).strong());
                 ui.add_space(4.0);
                 ui.label(theme::strong(format!("{clip_count} items"), 20.0, p.text));
                 ui.label(RichText::new(format!("{pinned} pinned · {images} images · text sync {}", if self.data.settings.clipboard_sync { "on" } else { "off" })).size(12.0).color(p.muted));
@@ -231,7 +232,7 @@ impl TwinDeskApp {
             });
             theme::card_frame(&p).show(&mut cols[2], |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(RichText::new("FILES & EVENTS").size(10.5).color(p.faint).strong());
+                ui.label(RichText::new(crate::services::i18n_ui::tr(&self.data.settings.language, "ui.home.files_events").to_uppercase()).size(10.5).color(p.faint).strong());
                 ui.add_space(4.0);
                 ui.label(theme::strong(format!("{transfers_done} transfers"), 20.0, p.text));
                 ui.label(RichText::new(format!("{transfers_active} active · {unread} unread notifications")).size(12.0).color(p.muted));
@@ -247,7 +248,7 @@ impl TwinDeskApp {
         let p = self.p;
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Quick actions", None);
+            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&self.data.settings.language, "ui.home.quick_actions"), None);
             ui.horizontal_wrapped(|ui| {
                 let pair_label = if self.allow_pairing { "Stop pairing" } else { "Allow pairing" };
                 if theme::button(ui, &p, pair_label, !self.allow_pairing, false).clicked() {
@@ -310,7 +311,7 @@ impl TwinDeskApp {
         let mut pair_addr: Option<String> = None;
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Paired & nearby", Some("Native TwinDesk instances on this LAN. Upstream Electron, phone apps and browsers are not compatible yet."));
+            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&self.data.settings.language, "ui.home.paired_nearby"), Some("Native TwinDesk instances on this LAN. Upstream Electron, phone apps and browsers are not compatible yet."));
             if paired.is_empty() && discovered.is_empty() {
                 ui.label(RichText::new("Nothing here yet. Turn on Allow pairing on both computers, then connect by address.").size(13.0).color(p.muted));
             }
@@ -375,7 +376,7 @@ impl TwinDeskApp {
         let pct = if total > 0 { (working + partial) as f32 / total as f32 * 100.0 } else { 0.0 };
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Native coverage", Some("Upstream pages with a native equivalent today (working or partial). The vault holds the full inventory."));
+            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&self.data.settings.language, "ui.home.coverage"), Some("Upstream pages with a native equivalent today (working or partial). The vault holds the full inventory."));
             ui.horizontal_wrapped(|ui| {
                 theme::badge(ui, &p, &format!("{working} WORKING"), p.good);
                 theme::badge(ui, &p, &format!("{partial} PARTIAL"), p.warn);
@@ -398,7 +399,7 @@ impl TwinDeskApp {
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
-                theme::section_title(ui, &p, "Recent activity", None);
+                theme::section_title(ui, &p, crate::services::i18n_ui::tr(&self.data.settings.language, "ui.home.recent_activity"), None);
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     if ui.add(egui::Button::new(RichText::new("View all →").size(12.0).color(p.accent)).fill(Color32::TRANSPARENT).stroke(Stroke::NONE)).clicked() {
                         self.page = Page::Notifications;
