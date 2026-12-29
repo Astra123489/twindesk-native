@@ -5,9 +5,9 @@ use eframe::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Stroke, 
 
 const PHASES: &[(&str, u32, f32, &str, &str)] = &[
     ("Phase 0 — Inventory & baseline", 10, 100.0, "done", "Repo cloned, 46 pages / 3,319 UI strings extracted, Electron baseline measured (895.6 MB WS / 452.3 MB private, 8 processes)."),
-    ("Phase 1 — Vault & native core", 25, 100.0, "done", "Vault complete (85 notes + canvas + Progress card). Native Rust/egui core v0.17.0 built, tested (53 tests), zero warnings, benchmarked at 73.0 MB WS / 83.6 MB private, 1 process."),
+    ("Phase 1 — Vault & native core", 25, 100.0, "done", "Vault complete (85 notes + canvas + Progress card). Native Rust/egui core v0.18.0 built, tested (54 tests), zero warnings, benchmarked at 73.0 MB WS / 83.6 MB private, 1 process."),
     ("Phase 2 — Desktop polish & background service", 10, 55.0, "in progress", "Theme, accent, tray, close-to-tray, autostart, clipboard filters/limits, Home deck customization, OS toast toggle, settings persistence, 14-language navigation/page titles, update-check (latest.json via http/file + --check-update), release packager (zip + manifest) and per-user installer script work. Full settings, complete 18-language UI, silent signed auto-update remain."),
-    ("Phase 3 — Desktop feature parity", 20, 85.0, "in progress", "Clipboard text + live images with replayable history, filters and DPAPI-encrypted history at rest, chunked files, Send folder, two-way Drive sync with auto-sync + conflict copies + .trash tombstones, Shared folders, Flick quick-send + animation, Windows toasts, Drop, Home deck, Device Overview stats and Diagnostics. OS edge-throw, phone notifications, encrypted Drop/notifications and full Overviews remain."),
+    ("Phase 3 — Desktop feature parity", 20, 88.0, "in progress", "Clipboard text + live images with replayable history, filters, DPAPI encryption at rest for clipboard/Drop/notifications/ReZume (+ --set-encryption CLI), chunked files, Send folder, two-way Drive sync with auto-sync + conflict copies + .trash tombstones, Shared folders, Flick quick-send + animation, Windows toasts, Drop, Home deck, Device Overview stats and Diagnostics. OS edge-throw, phone notifications and full Overviews remain."),
     ("Phase 4 — Screen, input & ReZume", 15, 82.0, "in progress", "TLS, remote screen preview (~1 fps PNG over TLS), remote mouse/text control, ReZume handoff + auto-offer copied links, peer remote commands and SSH via OpenSSH. Full keyboard shortcuts, H.264/H.265, tdv2 lane, virtual display, sshd setup, automatic ReZume detection and phone mirroring remain."),
     ("Phase 5 — Phones, web, audio & camera", 12, 98.0, "in progress", "Basic TwinDesk Web (HTTPS/token/status/Drop/clipboard/files/upload/screen snapshot/JSON APIs), ADB discovery/info/snapshots + live ~1 fps preview/files/APK/input/pairing, Mesh with simultaneous sessions + per-peer targeting and an iPhone QR/join page. Android app bridge/scrcpy, ANCS, iOS app/signing, full Web, audio/camera, gamepad and Deck remain."),
     ("Phase 6 — Advanced & ecosystem", 8, 46.0, "in progress", "Simultaneous multi-peer sessions with per-channel routing, loopback Local API + --api CLI client, MCP stdio server and declarative plugin manifests with sandboxed actions (open_url, copy_text, drop_text, notify) started. Shared pointer map, full notification pool, script plugins + store, AirPlay, SMB, Login & UAC, Phone unlock, auto-update and editions remain."),
@@ -24,7 +24,7 @@ impl TwinDeskApp {
             ui.horizontal(|ui| {
                 ui.label(RichText::new("MIGRATION PROGRESS").size(10.5).color(p.faint).strong());
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    theme::badge(ui, &p, "v0.17.0 · NATIVE CORE", p.accent);
+                    theme::badge(ui, &p, "v0.18.0 · NATIVE CORE", p.accent);
                 });
             });
             ui.label(theme::strong(format!("{overall:.0}% migrated"), 28.0, p.text));

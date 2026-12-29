@@ -64,6 +64,7 @@ fn usage() {
                                 drop <text>, clipboard <text> (Local API must be on)\n\
            --mcp                Run the MCP stdio server (JSON-RPC) exposing the local API as tools\n\
            --check-update <t>   Check an update manifest (http://, file:// or local path); exit 0 up to date, 3 newer, 1 error\n\
+           --set-encryption <on|off>  Re-encrypt or decrypt the profile's data.json (DPAPI) and exit\n\
            --version            Print version and exit\n\
            --help               Print this help and exit\n\
          \n\
@@ -142,6 +143,7 @@ fn main() {
     let mut opts = Options { profile: "default".into(), smoke: false, screenshot: None, exit_after: None, hidden: false, start_page: None, lang: None };
     let mut mcp_mode = false;
     let mut update_target: Option<String> = None;
+    let mut set_encryption: Option<String> = None;
     let mut api_args: Option<Vec<String>> = None;
     let mut i = 0;
     while i < args.len() {
@@ -167,6 +169,12 @@ fn main() {
             "--hidden" => opts.hidden = true,
             "--smoke" => opts.smoke = true,
             "--mcp" => mcp_mode = true,
+            "--set-encryption" => {
+                i += 1;
+                if let Some(v) = args.get(i) {
+                    set_encryption = Some(v.clone());
+                }
+            }
             "--check-update" => {
                 i += 1;
                 if let Some(v) = args.get(i) {
@@ -213,6 +221,29 @@ fn main() {
     }
 
     // CLI modes run after all flags are parsed so --profile works in any position.
+    if let Some(mode) = set_encryption {
+        let m = mode.trim().to_lowercase();
+        let on = matches!(m.as_str(), "on" | "true" | "1" | "yes" | "enable");
+        let off = matches!(m.as_str(), "off" | "false" | "0" | "no" | "disable");
+        if !on && !off {
+            eprintln!("--set-encryption expects on or off");
+            std::process::exit(2);
+        }
+        let paths = store::Paths::new(&opts.profile);
+        let mut data = store::load(&paths);
+        data.settings.clipboard_encrypt = on;
+        match store::save(&paths, &data) {
+            Ok(_) => println!(
+                "Encryption at rest {} for profile '{}' ({} clipboard, {} drop, {} notification items rewritten)",
+                if on { "ON" } else { "OFF" }, opts.profile, data.clipboard.len(), data.drop_messages.len(), data.notifications.len()
+            ),
+            Err(e) => {
+                eprintln!("Could not save: {e}");
+                std::process::exit(1);
+            }
+        }
+        std::process::exit(0);
+    }
     if let Some(target) = update_target {
         match services::updater::check(app::VERSION, &target) {
             Ok(c) => {

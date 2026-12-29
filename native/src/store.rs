@@ -43,19 +43,47 @@ pub fn load(paths: &Paths) -> StoreData {
     if data.settings.device_name.trim().is_empty() {
         data.settings.device_name = hostname();
     }
-    // Decrypt DPAPI-protected clipboard text entries (entries stay as-is if decryption fails).
+    // Decrypt DPAPI-protected fields (entries stay as-is if decryption fails).
     for c in data.clipboard.iter_mut() {
-        if let Some(hex) = c.text.strip_prefix(crate::services::dpapi::PREFIX) {
-            if let Ok(bytes) = crate::net::hex_decode(hex) {
-                if let Ok(plain) = crate::services::dpapi::unprotect(&bytes) {
-                    if let Ok(text) = String::from_utf8(plain) {
-                        c.text = text;
-                    }
+        c.text = dec_field(&c.text);
+    }
+    for m in data.drop_messages.iter_mut() {
+        m.text = dec_field(&m.text);
+    }
+    for n in data.notifications.iter_mut() {
+        n.title = dec_field(&n.title);
+        n.body = dec_field(&n.body);
+    }
+    if let Some(o) = data.rezume_offer.as_mut() {
+        o.value = dec_field(&o.value);
+        o.title = dec_field(&o.title);
+    }
+    data
+}
+
+/// Encrypt a single text field with DPAPI (no-op when empty or already encrypted).
+fn enc_field(text: &str) -> String {
+    if text.is_empty() || text.starts_with(crate::services::dpapi::PREFIX) {
+        return text.to_string();
+    }
+    match crate::services::dpapi::protect(text.as_bytes()) {
+        Ok(bytes) => format!("{}{}", crate::services::dpapi::PREFIX, crate::net::hex_encode(&bytes)),
+        Err(_) => text.to_string(),
+    }
+}
+
+/// Decrypt a single text field if it carries the DPAPI prefix; otherwise return it unchanged.
+fn dec_field(text: &str) -> String {
+    if let Some(hex) = text.strip_prefix(crate::services::dpapi::PREFIX) {
+        if let Ok(bytes) = crate::net::hex_decode(hex) {
+            if let Ok(plain) = crate::services::dpapi::unprotect(&bytes) {
+                if let Ok(s) = String::from_utf8(plain) {
+                    return s;
                 }
             }
         }
     }
-    data
+    text.to_string()
 }
 
 pub fn save(paths: &Paths, data: &StoreData) -> Result<(), String> {
@@ -64,11 +92,20 @@ pub fn save(paths: &Paths, data: &StoreData) -> Result<(), String> {
     let json = if data.settings.clipboard_encrypt {
         let mut copy = data.clone();
         for c in copy.clipboard.iter_mut() {
-            if c.kind == "text" && !c.text.is_empty() && !c.text.starts_with(crate::services::dpapi::PREFIX) {
-                if let Ok(enc) = crate::services::dpapi::protect(c.text.as_bytes()) {
-                    c.text = format!("{}{}", crate::services::dpapi::PREFIX, crate::net::hex_encode(&enc));
-                }
+            if c.kind == "text" {
+                c.text = enc_field(&c.text);
             }
+        }
+        for m in copy.drop_messages.iter_mut() {
+            m.text = enc_field(&m.text);
+        }
+        for n in copy.notifications.iter_mut() {
+            n.title = enc_field(&n.title);
+            n.body = enc_field(&n.body);
+        }
+        if let Some(o) = copy.rezume_offer.as_mut() {
+            o.value = enc_field(&o.value);
+            o.title = enc_field(&o.title);
         }
         serde_json::to_string_pretty(&copy).map_err(|e| e.to_string())?
     } else {
@@ -176,6 +213,30 @@ mod tests {
         d2.settings.clipboard_encrypt = true;
         save(&paths, &d2).unwrap();
         assert_eq!(load(&paths).clipboard[0].text, "plain text item");
+        let _ = std::fs::remove_dir_all(&paths.dir);
+    }
+
+    #[test]
+    fn drop_notifications_and_rezume_are_encrypted_at_rest() {
+        let paths = tmp_paths("msg");
+        let mut data = StoreData::default();
+        data.settings.clipboard_encrypt = true;
+        data.drop_messages.push(crate::model::DropMessage { id: "d1".into(), text: "secret drop text".into(), ts: 5, outgoing: true, peer: "Laptop".into() });
+        data.notifications.push(crate::model::AppNotification { id: "n1".into(), title: "Secret title".into(), body: "Secret body".into(), ts: 6, read: false, kind: "info".into() });
+        data.rezume_offer = Some(crate::model::RezumeOffer { kind: "link".into(), value: "https://secret.example/page".into(), title: "Secret page".into(), from: "Laptop".into(), ts: 7 });
+        save(&paths, &data).unwrap();
+        let raw = std::fs::read_to_string(&paths.data_file).unwrap();
+        for needle in ["secret drop text", "Secret title", "Secret body", "secret.example/page", "Secret page"] {
+            assert!(!raw.contains(needle), "plaintext leaked: {needle}");
+        }
+        assert!(raw.contains("dpapi:"));
+        let loaded = load(&paths);
+        assert_eq!(loaded.drop_messages[0].text, "secret drop text");
+        assert_eq!(loaded.notifications[0].title, "Secret title");
+        assert_eq!(loaded.notifications[0].body, "Secret body");
+        let o = loaded.rezume_offer.unwrap();
+        assert_eq!(o.value, "https://secret.example/page");
+        assert_eq!(o.title, "Secret page");
         let _ = std::fs::remove_dir_all(&paths.dir);
     }
 

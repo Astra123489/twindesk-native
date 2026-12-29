@@ -169,7 +169,7 @@ impl TwinDeskApp {
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Settings", Some("Images cross live (PNG, up to 10 MB) and are applied to the clipboard. The 5 most recent images up to 2 MB each are kept as PNG and can be copied back from the list; larger ones are live-only. Text history is encrypted at rest with Windows DPAPI by default; queue-while-away is still planned."));
+            theme::section_title(ui, &p, "Settings", Some("Images cross live (PNG, up to 10 MB) and are applied to the clipboard. The 5 most recent images up to 2 MB each are kept as PNG and can be copied back from the list; larger ones are live-only. Clipboard text, Drop messages, notifications and ReZume offers are encrypted at rest with Windows DPAPI by default; queue-while-away is still planned."));
             ui.horizontal(|ui| {
                 let mut auto = self.data.settings.clipboard_auto_apply;
                 if theme::toggle(ui, &p, &mut auto, true) {
@@ -192,8 +192,8 @@ impl TwinDeskApp {
                 }
                 ui.vertical(|ui| {
                     ui.spacing_mut().item_spacing.y = 1.0;
-                    ui.label(RichText::new("Encrypt clipboard history at rest (Windows DPAPI)").size(13.5).color(p.text));
-                    ui.label(RichText::new("Text entries are encrypted in data.json for your Windows user on this PC and decrypt automatically on load. Only the same Windows user on the same machine can read them — copying the profile to another PC or user leaves those entries unreadable. Drop messages and notifications are not encrypted yet.").size(12.0).color(p.muted));
+                    ui.label(RichText::new("Encrypt clipboard & message history at rest (Windows DPAPI)").size(13.5).color(p.text));
+                    ui.label(RichText::new("Clipboard text, Drop messages, notification titles/bodies and the last ReZume offer are encrypted in data.json for your Windows user on this PC and decrypt automatically on load. Only the same Windows user on the same machine can read them — copying the profile to another PC or user leaves those entries unreadable.").size(12.0).color(p.muted));
                 });
             });
             ui.add_space(8.0);

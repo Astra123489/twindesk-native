@@ -41,7 +41,7 @@ impl TwinDeskApp {
             ui.horizontal_wrapped(|ui| {
                 if theme::button(ui, &p, "Copy diagnostics", true, false).clicked() { copy = true; }
                 if theme::button(ui, &p, "Copy system info", false, false).clicked() {
-                    let txt = format!("TwinDesk Native {VERSION}\nOS: {} {}\nProfile: {}\nLanguage: {}\nComputer: {}\nUptime: {}\nWorking set: {ws_mb:.1} MB\nPrivate: {priv_mb:.1} MB", std::env::consts::OS, std::env::consts::ARCH, self.paths.profile, self.data.settings.language, self.data.settings.device_name, platform::uptime_text(self.started));
+                    let txt = format!("TwinDesk Native {VERSION}\nOS: {} {}\nProfile: {}\nLanguage: {}\nComputer: {}\nEncryption at rest: {}\nUptime: {}\nWorking set: {ws_mb:.1} MB\nPrivate: {priv_mb:.1} MB", std::env::consts::OS, std::env::consts::ARCH, self.paths.profile, self.data.settings.language, self.data.settings.device_name, if self.data.settings.clipboard_encrypt { "DPAPI on" } else { "off (plain text)" }, platform::uptime_text(self.started));
                     self.copy_text(&txt, false);
                     self.toast("System info copied");
                 }
