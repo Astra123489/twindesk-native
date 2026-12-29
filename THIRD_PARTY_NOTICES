@@ -169,3 +169,10 @@ npm dependencies (installed by npm, not included in this repository)
 --------------------------------------------------------------------
 ws (MIT), Electron (MIT), electron-builder (MIT), @electron/packager (BSD-2-Clause) and their
 dependencies (MIT, ISC, BSD, BlueOak-1.0.0 and Apache-2.0 licenses, all compatible with GPL-3.0).
+
+OpenH264 (via the openh264 Rust crate 0.9.10)
+---------------------------------------------
+Source:  https://github.com/cisco/openh264 (bundled source built by openh264-sys2 at compile time)
+Used in: native/ (services/video.rs): H.264 encoder/decoder for the opt-in screen stream
+License: BSD-2-Clause — Copyright (c) 2013, Cisco Systems, Inc. All rights reserved.
+         The openh264 / openh264-sys2 Rust crates are MIT/Apache-2.0 licensed.

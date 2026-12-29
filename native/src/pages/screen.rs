@@ -35,6 +35,16 @@ impl TwinDeskApp {
                     ui.label(RichText::new(tr("ui.screen.share")).size(12.5).color(p.muted));
                 });
             });
+            ui.horizontal(|ui| {
+                let mut h264 = self.data.settings.screen_h264;
+                if theme::toggle(ui, &p, &mut h264, true) {
+                    self.data.settings.screen_h264 = h264;
+                    self.screen_h264.store(h264, Ordering::Relaxed);
+                    self.data.push_activity("screen", if h264 { "Screen sharing switched to H.264 stream (OpenH264, up to 10 fps)" } else { "Screen sharing switched to PNG preview (~1 fps)" });
+                    self.save();
+                }
+                ui.label(RichText::new("Stream as H.264 video (OpenH264, up to 10 fps, 960×540, ~800 kb/s) instead of PNG snapshots").size(12.5).color(p.text));
+            });
             ui.add_space(4.0);
             egui::Frame::new().fill(p.warn.linear_multiply(0.10)).stroke(Stroke::new(1.0, p.warn.linear_multiply(0.45))).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(12)).show(ui, |ui| {
                 ui.set_width(ui.available_width());
@@ -83,6 +93,9 @@ impl TwinDeskApp {
                     match (&active, &self.remote_info) {
                         (Some(a), Some((w, h, ts))) => {
                             theme::badge(ui, &p, &format!("{w}×{h} · {:.0} {}", self.remote_frames, tr("ui.screen.frames")), p.good);
+                            if !self.remote_codec.is_empty() {
+                                theme::badge(ui, &p, self.remote_codec, if self.remote_codec == "H.264" { p.accent } else { p.faint });
+                            }
                             ui.label(RichText::new(tr("ui.screen.last_frame").replacen("{}", a.name.as_str(), 1).replacen("{}", &crate::services::i18n_time::fmt_ago(&ui_lang, *ts), 1)).size(11.5).color(p.faint));
                         }
                         (Some(_), None) => { theme::badge(ui, &p, tr("ui.screen.waiting_frames"), p.warn); }

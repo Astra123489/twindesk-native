@@ -93,6 +93,9 @@ pub struct TwinDeskApp {
     pub(crate) remote_info: Option<(u32, u32, i64)>,
     pub(crate) remote_frames: u32,
     pub(crate) screen_share: Arc<AtomicBool>,
+    pub(crate) screen_h264: Arc<AtomicBool>,
+    pub(crate) video_dec: Option<crate::services::video::H264Decoder>,
+    pub(crate) remote_codec: &'static str,
     pub(crate) term_input: String,
     pub(crate) term_log: Vec<TermLine>,
     pub(crate) term_running: bool,
@@ -367,22 +370,56 @@ impl TwinDeskApp {
 
         let adb_path = crate::services::adb::find_adb();
 
-        // Screen sharing worker: sends a PNG preview frame roughly once per second while enabled and connected.
+        // Screen sharing worker: an H.264 stream (OpenH264, up to 10 fps, 960×540, ~800 kb/s) when
+        // screen_h264 is on, otherwise a PNG preview frame roughly once per second.
         let screen_share = Arc::new(AtomicBool::new(data.settings.screen_share));
+        let screen_h264 = Arc::new(AtomicBool::new(data.settings.screen_h264));
         {
             let flag = screen_share.clone();
+            let h264 = screen_h264.clone();
             let net2 = net.clone();
             let ctx2 = ctx.clone();
-            let _ = std::thread::Builder::new().name("td-screen-share".into()).spawn(move || loop {
-                std::thread::sleep(Duration::from_millis(900));
-                if !flag.load(Ordering::Relaxed) || net2.active().is_none() {
-                    continue;
-                }
-                if let Ok(cap) = platform::capture_primary_monitor() {
-                    if let Ok(png) = crate::services::clipboard::encode_rgb_png(cap.width as usize, cap.height as usize, &cap.rgb) {
-                        if png.len() <= 8 * 1024 * 1024 {
-                            let _ = net2.send_screen_frame(cap.width as usize, cap.height as usize, &png);
-                            ctx2.request_repaint();
+            let _ = std::thread::Builder::new().name("td-screen-share".into()).spawn(move || {
+                let mut enc: Option<(usize, usize, crate::services::video::H264Encoder)> = None;
+                let mut pts_ms: u64 = 0;
+                loop {
+                    let use_h264 = h264.load(Ordering::Relaxed);
+                    std::thread::sleep(Duration::from_millis(if use_h264 { 100 } else { 900 }));
+                    if !flag.load(Ordering::Relaxed) || net2.active().is_none() {
+                        enc = None;
+                        continue;
+                    }
+                    let Ok(cap) = platform::capture_primary_monitor() else { continue };
+                    if use_h264 {
+                        let (sw, sh) = crate::services::video::stream_size(cap.width as usize, cap.height as usize, 960, 540);
+                        if sw < 2 || sh < 2 {
+                            continue;
+                        }
+                        let need_new = match &enc { Some((w, h, _)) => *w != sw || *h != sh, None => true };
+                        if need_new {
+                            match crate::services::video::H264Encoder::new(sw, sh, 10, 800) {
+                                Ok(mut e) => { e.force_keyframe(); enc = Some((sw, sh, e)); }
+                                Err(_) => { enc = None; continue; }
+                            }
+                        }
+                        let rgb = crate::services::video::scale_rgb(&cap.rgb, cap.width as usize, cap.height as usize, sw, sh);
+                        if let Some((_, _, e)) = enc.as_mut() {
+                            if let Ok(au) = e.encode_rgb(&rgb) {
+                                if !au.is_empty() && au.len() <= 4 * 1024 * 1024 {
+                                    let key = crate::services::video::is_keyframe(&au);
+                                    let _ = net2.send_video_frame(sw, sh, key, pts_ms, &au);
+                                    pts_ms = pts_ms.wrapping_add(100);
+                                    ctx2.request_repaint();
+                                }
+                            }
+                        }
+                    } else {
+                        enc = None;
+                        if let Ok(png) = crate::services::clipboard::encode_rgb_png(cap.width as usize, cap.height as usize, &cap.rgb) {
+                            if png.len() <= 8 * 1024 * 1024 {
+                                let _ = net2.send_screen_frame(cap.width as usize, cap.height as usize, &png);
+                                ctx2.request_repaint();
+                            }
                         }
                     }
                 }
@@ -426,7 +463,7 @@ impl TwinDeskApp {
             page: Page::Home, p, started: Instant::now(), mem: platform::mem_info(), last_mem: Instant::now(),
             allow_pairing: false, connect_addr: String::new(), connect_code: String::new(), connect_msg: None,
             pending_files: initial_pending, screen_tex: None, screen_info: None, screen_error: None,
-            remote_tex: None, remote_info: None, remote_frames: 0, screen_share,
+            remote_tex: None, remote_info: None, remote_frames: 0, screen_share, screen_h264, video_dec: None, remote_codec: "",
             term_input: String::new(), term_log: Vec::new(), term_running: false, drop_input: String::new(),
             palette_open: false, palette_query: String::new(), palette_focus: false,
             locked, lock_input: String::new(), lock_error: None, lock_focus: locked, lock_fails: 0, lock_wait_until: None, last_activity: Instant::now(), lock_cur: String::new(), lock_new: String::new(), lock_new2: String::new(), lock_msg: None,
@@ -1114,10 +1151,43 @@ impl TwinDeskApp {
                     self.remote_tex = Some(ctx.load_texture("remote-screen", img, egui::TextureOptions::LINEAR));
                     self.remote_info = Some((w, h, now_ms()));
                     self.remote_frames = self.remote_frames.wrapping_add(1);
+                    self.remote_codec = "PNG";
                     if self.remote_frames == 1 {
                         self.data.push_activity("screen", format!("Receiving remote screen ({w}×{h} preview)"));
                         self.save();
                     }
+                }
+            }
+            NetEvent::VideoFrameReceived { width, height, key: _key, pts_ms: _pts_ms, data } => {
+                let need_new = match &self.video_dec { Some(d) => d.width() != width || d.height() != height, None => true };
+                if need_new {
+                    match crate::services::video::H264Decoder::new(width, height, 10) {
+                        Ok(d) => self.video_dec = Some(d),
+                        Err(e) => {
+                            self.video_dec = None;
+                            self.toast(format!("H.264 decoder: {e}"));
+                        }
+                    }
+                }
+                let decoded = match self.video_dec.as_mut() {
+                    Some(dec) => dec.decode(&data),
+                    None => Ok(None),
+                };
+                match decoded {
+                    Ok(Some(frame)) => {
+                        let img = egui::ColorImage::from_rgba_unmultiplied([frame.width, frame.height], &frame.rgba);
+                        let ctx = self.events_ctx();
+                        self.remote_tex = Some(ctx.load_texture("remote-screen", img, egui::TextureOptions::LINEAR));
+                        self.remote_info = Some((frame.width as u32, frame.height as u32, now_ms()));
+                        self.remote_frames = self.remote_frames.wrapping_add(1);
+                        self.remote_codec = "H.264";
+                        if self.remote_frames == 1 {
+                            self.data.push_activity("screen", format!("Receiving remote screen ({}×{} H.264 stream)", frame.width, frame.height));
+                            self.save();
+                        }
+                    }
+                    Ok(None) => {}
+                    Err(e) => self.toast(format!("H.264 decode: {e}")),
                 }
             }
             NetEvent::ClipImageReceived { from, width, height, png } => {

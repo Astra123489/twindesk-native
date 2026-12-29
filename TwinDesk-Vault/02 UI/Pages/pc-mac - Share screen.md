@@ -33,7 +33,7 @@ See {me} in a window on the other computer.
 
 ## Native TwinDesk status
 
-**Partial** — Native Screen page captures this computer, shares downscaled PNG preview frames (~1 fps) over TLS, and can allow the connected peer to control mouse (click, drag, wheel, pointer move) and keyboard (typed text + key combos) (opt-in). H.264/H.265, 4K, virtual display and phone mirroring are not yet ported. Page labels (capture card, remote screen card, controls, catalogue) translated into all 18 languages.
+**Partial** — Native Screen page captures this computer, shares downscaled PNG preview frames (~1 fps) over TLS, and can allow the connected peer to control mouse (click, drag, wheel, pointer move) and keyboard (typed text + key combos) (opt-in). An opt-in H.264 stream (OpenH264 encoder, up to 10 fps at 960×540, ~800 kb/s, 2-second keyframe interval, over the existing TLS session) is in; H.265, 4K, virtual display and in-app phone mirroring are not yet ported. Page labels (capture card, remote screen card, controls, catalogue) translated into all 18 languages.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

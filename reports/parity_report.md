@@ -1,6 +1,6 @@
 # TwinDesk Native — parity & migration report
 
-**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.85.1
+**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.86.0
 
 ## 1. What was delivered
 
@@ -10,8 +10,8 @@
 | Obsidian vault | `TwinDesk-Vault/` | 85 Markdown notes + canvas + `.obsidian` config |
 | Progress dashboard card | `TwinDesk-Vault/Progress.md` | Weighted bar, stage, **last refreshed**, page parity, refresh script |
 | Feature inventory | `vault_data/inventory.json` | 46 canonical pages, 3,319 UI labels, 51 tab registrations, 18 languages, 4,503 i18n keys |
-| Native Rust app | `native/` → `native/target/release/twindesk-native.exe` | 9.7 MB single process, builds & runs |
-| Tests | `native/src/` (`cargo test`) | 139 passed (TLS two-peer pairing, pinned-certificate rejection, clipboard text + PNG, Drop, file transfer, remote terminal, ADB parsing/guards, mesh power protocol, i18n coverage in 18 languages, API/MCP helpers) |
+| Native Rust app | `native/` → `native/target/release/twindesk-native.exe` | 10.3 MB single process, builds & runs |
+| Tests | `native/src/` (`cargo test`) | 143 passed (TLS two-peer pairing, pinned-certificate rejection, clipboard text + PNG, Drop, file transfer, remote terminal, ADB parsing/guards, mesh power protocol, i18n coverage in 18 languages, API/MCP helpers) |
 | Benchmarks | `reports/*.md`, `TwinDesk-Vault/05 Benchmarks/` | Measured |
 | Screenshots | `screenshots/*.png` | 89 images, 1200×800 |
 
@@ -36,7 +36,7 @@
 - Files: picker + window drag-and-drop, queue, 128 KB chunked transfer, progress, cancel, local copy test, Received folder, Flick quick-send with a native fly-across animation, Choose & Flick, auto-send on drop and Send folder (recursive, ≤ 200 files) and two-way TwinDesk Drive manifest sync with auto-sync on connect + conflict copies.
 - Drop chat persisted locally; in-app notification center + activity timeline; local GDI screen preview; local shell runner + remote command execution over the peer session; customizable Home card deck (reorder/hide, Ctrl+E); Diagnostics page; native Windows toast notifications; remote screen preview frames over TLS + opt-in remote mouse/text control; explicit ReZume handoff + auto-offer copied links; SSH mode via system OpenSSH; basic TwinDesk Web (HTTPS + access token) status/Drop/clipboard text/Received downloads/upload/screen snapshot; Android ADB groundwork; Mesh topology page; iPhone QR/join page; tray icon, close-to-tray, autostart; theme/accent.
 
-**Not yet ported (depth inside partial pages; see the parity matrix for per-page notes):** H.264/H.265 screen streaming and virtual display, in-app H.264 phone mirroring, Android/iOS companion apps, ANCS over Bluetooth, Bluetooth calling, in-app SMS sending without the phone's app / iMessage, sound sharing, camera sharing, a true live phone mount, remote login/UAC, AirPlay, a full JS plugin sandbox.
+**Not yet ported (depth inside partial pages; see the parity matrix for per-page notes):** H.265 screen streaming and virtual display, in-app phone mirroring, Android/iOS companion apps, ANCS over Bluetooth, Bluetooth calling, in-app SMS sending without the phone's app / iMessage, sound sharing, camera sharing, a true live phone mount, remote login/UAC, AirPlay, a full JS plugin sandbox.
 
 ## 4. RAM
 
@@ -70,6 +70,7 @@ Method: idle, window open, no device connected, same PC (Windows 10 Pro, i5-1040
 - **0.84.0** — Android overview page and seven iPhone/TV companion pages; the last 8 `planned` pages now have native pages (page parity 5 / 41 / 0).
 - **0.85.0** — in-app SMS conversations with reply, XInput gamepad forwarding over the tdv2 UDP lane, built-in SMB share manager, manifest script plugins with two-step confirmation, edge handoff over the UDP lane.
 - **0.85.1** — accessibility pass (keyboard focus rings on custom buttons/toggles, Space/Enter activation, larger-buttons-and-hit-targets setting) and localised status lines for the newest pages.
+- **0.86.0** — H.264 screen streaming with the OpenH264 crate (bundled source): opt-in 10 fps 960×540 stream over TLS, decoded into the remote viewer, `Wire::VideoFrame`.
 
 ## 6. Recommended next steps
 

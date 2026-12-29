@@ -36,7 +36,7 @@ See the other computer’s screen in a window here.
 
 ## Native TwinDesk status
 
-**Partial** — Native Screen page shows the remote computer's preview frames (PNG over TLS, ~1 fps), captures this computer locally (GDI), and supports opt-in remote mouse clicks/drag/wheel/text injection, hover pointer moves and key combos (Enter, Esc, Tab, arrows, Ctrl+A/C/V, Alt+Tab, F-keys). H.264/H.265, virtual display and phone mirroring are not yet ported. Page labels (capture card, remote screen card, controls, catalogue) translated into all 18 languages.
+**Partial** — Native Screen page shows the remote computer's preview frames (PNG over TLS, ~1 fps), captures this computer locally (GDI), and supports opt-in remote mouse clicks/drag/wheel/text injection, hover pointer moves and key combos (Enter, Esc, Tab, arrows, Ctrl+A/C/V, Alt+Tab, F-keys). An H.264 stream (OpenH264 decoder, up to 10 fps, H.264/PNG badge in the remote viewer) is in; H.265, virtual display and in-app phone mirroring are not yet ported. Page labels (capture card, remote screen card, controls, catalogue) translated into all 18 languages.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

@@ -20,3 +20,4 @@ pub mod smb;
 pub mod ssh;
 pub mod terminal;
 pub mod updater;
+pub mod video;

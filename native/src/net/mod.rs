@@ -62,6 +62,8 @@ pub enum Wire {
     Clip { text: String },
     ClipImage { width: u32, height: u32, png: String },
     ScreenFrame { width: u32, height: u32, png: String },
+    /// One H.264 access unit (Annex-B, hex) of the shared screen stream.
+    VideoFrame { width: u32, height: u32, key: bool, pts_ms: u64, data: String },
     RemoteInput { kind: String, x: f32, y: f32, value: String },
     Rezume { kind: String, value: String, title: String },
     Notify { kind: String, title: String, body: String },
@@ -482,6 +484,11 @@ impl NetHandle {
         self.ctx.send_wire_all(&Wire::ScreenFrame { width: width as u32, height: height as u32, png: hex_encode(png) }).is_ok()
     }
 
+    /// Send one H.264 access unit of the shared screen stream. Returns false when not connected.
+    pub fn send_video_frame(&self, width: usize, height: usize, key: bool, pts_ms: u64, data: &[u8]) -> bool {
+        self.ctx.send_wire_all(&Wire::VideoFrame { width: width as u32, height: height as u32, key, pts_ms, data: hex_encode(data) }).is_ok()
+    }
+
     /// Offer what this computer is doing (link, file or window title) to the connected peer via ReZume.
     pub fn send_rezume(&self, kind: &str, value: &str, title: &str) -> bool {
         self.ctx.send_wire_all(&Wire::Rezume { kind: kind.to_string(), value: value.to_string(), title: title.to_string() }).is_ok()
@@ -876,6 +883,12 @@ fn read_loop(c: Arc<Ctx>, stream: Arc<Mutex<tls::ConnStream>>, peer_id: String) 
                 match hex_decode(&png) {
                     Ok(bytes) => c.emit(NetEvent::ScreenFrameReceived { width: width as usize, height: height as usize, png: bytes }),
                     Err(e) => c.emit(NetEvent::Error(format!("Bad screen frame: {e}"))),
+                }
+            }
+            Wire::VideoFrame { width, height, key, pts_ms, data } => {
+                match hex_decode(&data) {
+                    Ok(bytes) => c.emit(NetEvent::VideoFrameReceived { width: width as usize, height: height as usize, key, pts_ms, data: bytes }),
+                    Err(e) => c.emit(NetEvent::Error(format!("Bad video frame: {e}"))),
                 }
             }
             Wire::RemoteInput { kind, x, y, value } => {
@@ -1331,6 +1344,27 @@ mod tests {
                 assert_eq!(image::load_from_memory(&png).unwrap().to_rgba8().dimensions(), (4, 4));
             }
             other => panic!("no screen frame: {other:?}"),
+        }
+
+        // H.264 video stream frame over TLS: an encoded access unit arrives byte-for-byte and decodes.
+        let (vw, vh) = (160usize, 120usize);
+        let mut venc = crate::services::video::H264Encoder::new(vw, vh, 10, 300).expect("h264 encoder");
+        let vrgb = vec![128u8; vw * vh * 3];
+        let au = venc.encode_rgb(&vrgb).expect("encode");
+        assert!(!au.is_empty());
+        assert!(b.send_video_frame(vw, vh, crate::services::video::is_keyframe(&au), 0, &au));
+        match wait_for(&rx_a, 5, |e| matches!(e, NetEvent::VideoFrameReceived { .. })) {
+            Some(NetEvent::VideoFrameReceived { width, height, key, pts_ms, data }) => {
+                assert_eq!((width, height), (vw, vh));
+                assert!(key);
+                assert_eq!(pts_ms, 0);
+                assert_eq!(data, au);
+                let mut vdec = crate::services::video::H264Decoder::new(vw, vh, 10).expect("h264 decoder");
+                let frame = vdec.decode(&data).expect("decode").expect("frame");
+                assert_eq!((frame.width, frame.height), (vw, vh));
+                assert_eq!(frame.rgba.len(), vw * vh * 4);
+            }
+            other => panic!("no video frame: {other:?}"),
         }
 
         // ReZume offer: B sends a link to A (A has ReZume enabled).

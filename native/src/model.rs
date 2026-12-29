@@ -116,6 +116,9 @@ pub struct Settings {
     pub quiet_end: u32,
     #[serde(default)]
     pub screen_share: bool,
+    /// Share the screen as an H.264 video stream (OpenH264) instead of PNG snapshots.
+    #[serde(default)]
+    pub screen_h264: bool,
     #[serde(default)]
     pub allow_remote_control: bool,
     /// Let paired mesh managers lock, sleep, restart or shut down this computer (off by default).
@@ -247,6 +250,7 @@ impl Default for Settings {
             quiet_start: 22,
             quiet_end: 7,
             screen_share: false,
+            screen_h264: false,
             allow_remote_control: false,
             allow_mesh_manager: false,
             rezume_enabled: false,
