@@ -496,6 +496,31 @@ pub fn launch_app(adb: &Path, serial: &str, pkg: &str) -> Result<String, String>
     shell(adb, serial, &format!("monkey -p {pkg} -c android.intent.category.LAUNCHER 1"))
 }
 
+/// Stop a running app on the phone (am force-stop). Package name is validated first.
+pub fn force_stop(adb: &Path, serial: &str, pkg: &str) -> Result<String, String> {
+    if !valid_package(pkg) {
+        return Err(format!("Not a valid package name: {pkg}"));
+    }
+    shell(adb, serial, &format!("am force-stop {pkg}"))
+}
+
+/// True for http/https URLs that are safe to hand to the phone's browser.
+pub fn valid_url(url: &str) -> bool {
+    let u = url.trim();
+    (u.starts_with("http://") || u.starts_with("https://"))
+        && u.len() <= 2000
+        && !u.chars().any(|c| c.is_whitespace() || c.is_control())
+}
+
+/// Open a link in the phone's default browser (am start VIEW with the URL shell-quoted).
+pub fn open_url(adb: &Path, serial: &str, url: &str) -> Result<String, String> {
+    let u = url.trim();
+    if !valid_url(u) {
+        return Err("Enter an http:// or https:// link without spaces".into());
+    }
+    shell(adb, serial, &format!("am start -a android.intent.action.VIEW -d {}", shell_quote(u)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -574,6 +599,19 @@ mod tests {
         assert!(!valid_package("com.example;rm -rf /"));
         assert!(!valid_package("com..bad"));
         assert!(!valid_package(""));
+    }
+
+    #[test]
+    fn validates_urls_and_force_stop_rejects_bad_packages() {
+        assert!(valid_url("https://example.com/page?a=1&b=2"));
+        assert!(valid_url("http://192.168.1.5:8080"));
+        assert!(!valid_url("ftp://example.com"));
+        assert!(!valid_url("javascript:alert(1)"));
+        assert!(!valid_url("https://example.com/a b"));
+        assert!(!valid_url(""));
+        // force_stop validates before touching adb, so a bogus package fails without spawning anything.
+        assert!(force_stop(Path::new("adb-does-not-exist"), "S", "bad pkg; rm -rf /").unwrap_err().contains("Not a valid package"));
+        assert!(launch_app(Path::new("adb-does-not-exist"), "S", "nodot").is_err());
     }
 
     #[test]

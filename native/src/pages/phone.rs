@@ -27,6 +27,8 @@ impl TwinDeskApp {
         let mut want_scrcpy = false;
         let mut want_apps = false;
         let mut launch_pkg: Option<String> = None;
+        let mut stop_pkg: Option<String> = None;
+        let mut open_link = false;
         let mut quick_settings = false;
         let mut copy_info = false;
         let mut select: Option<String> = None;
@@ -256,6 +258,14 @@ impl TwinDeskApp {
                     if let Some((ok, msg)) = &self.phone_apps_msg {
                         ui.label(RichText::new(msg.clone()).size(11.5).color(if *ok { p.good } else { p.bad }));
                     }
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new("Open link on phone").size(12.0).color(p.muted));
+                        let resp = ui.add(egui::TextEdit::singleline(&mut self.phone_url).hint_text("https://…").desired_width(320.0).margin(Margin::symmetric(10, 6)));
+                        let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                        if (enter || theme::small_button(ui, &p, "Open link").clicked()) && !self.phone_url.trim().is_empty() {
+                            open_link = true;
+                        }
+                    });
                     if self.phone_apps.is_empty() {
                         ui.label(RichText::new("No app list yet — press List apps (needs an authorised device).").size(12.5).color(p.muted));
                     } else {
@@ -264,6 +274,7 @@ impl TwinDeskApp {
                                 ui.horizontal(|ui| {
                                     ui.label(RichText::new(pkg.clone()).size(12.0).color(p.text).monospace());
                                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                        if theme::small_button(ui, &p, "Stop").on_hover_text("Force-stop this app on the phone").clicked() { stop_pkg = Some(pkg.clone()); }
                                         if theme::small_button(ui, &p, "Open").clicked() { launch_pkg = Some(pkg.clone()); }
                                     });
                                 });
@@ -469,6 +480,31 @@ impl TwinDeskApp {
                         self.phone_apps.clear();
                         self.phone_apps_msg = Some((false, e));
                     }
+                }
+            }
+        }
+        if let Some(pkg) = stop_pkg {
+            if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
+                match adb::force_stop(pb, serial, &pkg) {
+                    Ok(_) => {
+                        self.phone_apps_msg = Some((true, format!("Stopped {pkg} on the phone")));
+                        self.data.push_activity("phone", format!("Force-stopped {pkg} on the phone"));
+                        self.save();
+                    }
+                    Err(e) => self.phone_apps_msg = Some((false, e)),
+                }
+            }
+        }
+        if open_link {
+            if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
+                let url = self.phone_url.trim().to_string();
+                match adb::open_url(pb, serial, &url) {
+                    Ok(_) => {
+                        self.phone_apps_msg = Some((true, format!("Opened {url} on the phone")));
+                        self.data.push_activity("phone", format!("Opened link on phone: {url}"));
+                        self.save();
+                    }
+                    Err(e) => self.phone_apps_msg = Some((false, e)),
                 }
             }
         }

@@ -1,7 +1,7 @@
 # TwinDesk Native — build, tests and RAM benchmark
 
 **Measured:** 2026-12-28, same PC as the Electron baseline (Windows 10 Pro 19045, Intel i5-10400, 16 GB, NVIDIA RTX 3050)  
-**Version:** 0.41.0 · **Binary:** `native/target/release/twindesk-native.exe` — **5.2 MB** (single file, no runtime install)  
+**Version:** 0.42.0 · **Binary:** `native/target/release/twindesk-native.exe` — **7.3 MB** (single file, no runtime install)  
 **Stack:** Rust 1.98.1, `eframe`/`egui` 0.38.1 (glow/OpenGL backend), no Chromium, no Node, no WebView2  
 **Build profile:** `opt-level = "s"`, `lto = "thin"`, `codegen-units = 1`, `strip = true`, `panic = "abort"`
 
@@ -11,19 +11,19 @@ Launched with `--exit-after 22 --profile bench-v02`, sampled with `Get-Process` 
 
 | Time after launch | Working set (MB) | Private bytes (MB) | Peak WS (MB) | Processes |
 |---|---:|---:|---:|---:|
-| 5 s | 73.0 | 83.6 | 75.5 | 1 |
-| 11 s | 73.1 | 83.6 | 75.5 | 1 |
+| 5 s | 73.9 | 84.1 | 76.6 | 1 |
+| 11 s | 73.1 | 84.2 | 76.6 | 1 |
 
-**Settled idle: 73.0 MB working set / 83.6 MB private bytes / 1 process.** v0.2 measured 72.6 / 83.7; TLS support (rustls + ring) adds about 0.4 MB at idle.
+**Settled idle: 74.4 MB working set / 84.2 MB private bytes / 1 process.** v0.2 measured 72.6 / 83.7; TLS support (rustls + ring) adds about 0.4 MB at idle. v0.42 measured 74.4 / 84.2 (+1.4 MB working set since v0.3 from the scrcpy/apps/plugin-store helpers, localisation tables and extra worker threads).
 
 ## Comparison with Electron
 
 | Metric | Electron 3.5.1 | Native 0.2 | Change |
 |---|---:|---:|---:|
-| Working set | 895.6 MB | **73.0 MB** | **−91.9%** · **12.3× smaller** |
-| Private bytes | 452.3 MB | **83.6 MB** | **−81.5%** · **5.4× smaller** |
+| Working set | 895.6 MB | **74.4 MB** | **−91.7%** · **12.0× smaller** |
+| Private bytes | 452.3 MB | **84.2 MB** | **−81.4%** · **5.4× smaller** |
 | Processes | 8 | **1** | 8 → 1 |
-| Executable | 245.8 MB (+47 MB app resources) | **5.2 MB** | ~47× smaller |
+| Executable | 245.8 MB (+47 MB app resources) | **7.3 MB** | ~47× smaller |
 | Runtime | Chromium + Node | native Rust + OpenGL | no web runtime |
 
 Working set includes GPU/OpenGL driver allocations charged to the process on this NVIDIA machine. Private bytes are the process's own committed memory.
@@ -59,4 +59,4 @@ cargo build --release --offline
 Get-Process twindesk-native | Select-Object WorkingSet64, PrivateMemorySize64, PeakWorkingSet64
 ```
 
-> Localisation note (v0.13.0): script fallback fonts (Chinese/Japanese/Korean/Hindi) are loaded only when that language is selected, so the default English idle figures stay at 73.0 MB WS / 83.6 MB private. With a CJK font loaded the app shows roughly +15–20 MB while that language is active.
+> Localisation note (v0.13.0): script fallback fonts (Chinese/Japanese/Korean/Hindi) are loaded only when that language is selected, so the default English idle figures stay at 74.4 MB WS / 84.2 MB private. With a CJK font loaded the app shows roughly +15–20 MB while that language is active.

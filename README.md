@@ -6,7 +6,7 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 |---|---|
 | `upstream/` | Clone of [InukaAsith/TwinDesk](https://github.com/InukaAsith/TwinDesk) (Windows package 3.6.3, GPL-3.0) — the reference source |
 | `TwinDesk-Vault/` | **Open this folder in Obsidian.** Complete feature vault: 46 page notes, 3,319 extracted UI strings, 16 feature deep-dives, architecture, parity matrix, roadmap, benchmarks, canvas, and `Progress.md` |
-| `native/` | Rust + `egui` single-process rewrite (`twindesk-native.exe`, 5.2 MB) |
+| `native/` | Rust + `egui` single-process rewrite (`twindesk-native.exe`, 7.3 MB) |
 | `reports/` | Measured RAM baselines, native benchmark, parity report |
 | `screenshots/` | Screenshots of all 13 native pages (1200×800) |
 | `tools/` | Reproducible scripts: inventory extraction, vault build, catalog sync, progress refresh |
@@ -25,14 +25,14 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 
 | | Electron 3.5.1 (installed) | Native 0.2 | Change |
 |---|---:|---:|---:|
-| Working set, idle | 895.6 MB | **73.0 MB** | **−91.9% · 12.3× smaller** |
-| Private bytes, idle | 452.3 MB | **83.6 MB** | **−81.5% · 5.4× smaller** |
+| Working set, idle | 895.6 MB | **74.4 MB** | **−91.7% · 12.0× smaller** |
+| Private bytes, idle | 452.3 MB | **84.2 MB** | **−81.4% · 5.4× smaller** |
 | Processes | 8 | **1** | 8 → 1 |
-| Executable | 245.8 MB (+47 MB app) | **5.2 MB** | ~47× smaller |
+| Executable | 245.8 MB (+47 MB app) | **7.3 MB** | ~47× smaller |
 
 PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `reports/native_benchmark.md` and `TwinDesk-Vault/05 Benchmarks/RAM Reduction Estimate.md`.
 
-## What the native app does today (v0.41.0)
+## What the native app does today (v0.42.0)
 
 **Working / partial (12 of 46 catalogued pages):**
 - **Home** — dashboard with a customizable card deck (reorder / hide / show, Ctrl+E), quick actions, paired/nearby peers, live memory comparison
