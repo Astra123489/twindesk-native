@@ -61,6 +61,7 @@ enum Action {
     RefreshDiscovery,
     OpenReceived,
     OpenData,
+    Lock,
     Quit,
 }
 
@@ -99,6 +100,18 @@ pub struct TwinDeskApp {
     pub(crate) palette_open: bool,
     pub(crate) palette_query: String,
     palette_focus: bool,
+    // app lock (PIN)
+    pub(crate) locked: bool,
+    pub(crate) lock_input: String,
+    pub(crate) lock_error: Option<String>,
+    pub(crate) lock_focus: bool,
+    pub(crate) lock_fails: u32,
+    pub(crate) lock_wait_until: Option<Instant>,
+    pub(crate) last_activity: Instant,
+    pub(crate) lock_cur: String,
+    pub(crate) lock_new: String,
+    pub(crate) lock_new2: String,
+    pub(crate) lock_msg: Option<(bool, String)>,
     pub(crate) explore_query: String,
     pub(crate) explore_status: String,
     pub(crate) toast: Option<(String, Instant)>,
@@ -144,6 +157,7 @@ pub struct TwinDeskApp {
     pub(crate) notif_query: String,
     pub(crate) notif_source: String,
     pub(crate) web_client_name: String,
+    pub(crate) smb_share_name: String,
     pub(crate) target_peer: Option<String>,
     pub(crate) update_check: Option<Result<UpdateCheck, String>>,
     pub(crate) update_running: bool,
@@ -322,6 +336,7 @@ impl TwinDeskApp {
         let tray = make_tray().ok();
 
         let initial_pending: Vec<PathBuf> = data.pending_files.iter().filter(|p| std::path::Path::new(p).is_file()).map(PathBuf::from).collect();
+        let locked = crate::services::applock::has_pin(&data.settings.lock_pin_hash) && data.settings.lock_on_start;
         let mut app = Self {
             paths, data, net, web, api, udp_lane, plugins, clip, events_tx: tx, events_rx: rx,
             page: Page::Home, p, started: Instant::now(), mem: platform::mem_info(), last_mem: Instant::now(),
@@ -330,11 +345,12 @@ impl TwinDeskApp {
             remote_tex: None, remote_info: None, remote_frames: 0, screen_share,
             term_input: String::new(), term_log: Vec::new(), term_running: false, drop_input: String::new(),
             palette_open: false, palette_query: String::new(), palette_focus: false,
+            locked, lock_input: String::new(), lock_error: None, lock_focus: locked, lock_fails: 0, lock_wait_until: None, last_activity: Instant::now(), lock_cur: String::new(), lock_new: String::new(), lock_new2: String::new(), lock_msg: None,
             explore_query: String::new(), explore_status: "all".into(), toast: None, show_licenses: false,
             home_edit: false, term_remote: false, term_ssh: false, term_pending_remote: None, flick_anim: None,
             remote_control: false, remote_text: String::new(), remote_move_at: None, remote_drag: None, ssh_status: None, ssh_msg: None, peer_pointers: std::collections::HashMap::new(), pointer_handoff, handoff_target,
             adb_devices: Vec::new(), adb_msg: None, adb_path, phone_addr: String::new(), phone_notif_seen: std::collections::HashSet::new(), deck_drop: String::new(), deck_clip: String::new(), plugin_store: Vec::new(), plugin_store_msg: None, phone_apps: Vec::new(), phone_apps_msg: None, phone_url: String::new(), phone_reboot_confirm: false, phone_uninstall_confirm: None, phone_png: None, kb_mods: 0, kb_text: String::new(),
-            phone_pair_addr: String::new(), phone_pair_code: String::new(), phone_type_text: String::new(), clip_query: String::new(), notif_unread_only: false, drop_query: String::new(), drive_trash_confirm: false, notif_query: String::new(), notif_source: String::new(), web_client_name: String::new(), target_peer: None, update_check: None, update_running: false, update_auto_done: false, update_download: None, update_downloading: false, confirm_install_update: false,
+            phone_pair_addr: String::new(), phone_pair_code: String::new(), phone_type_text: String::new(), clip_query: String::new(), notif_unread_only: false, drop_query: String::new(), drive_trash_confirm: false, notif_query: String::new(), notif_source: String::new(), web_client_name: String::new(), smb_share_name: crate::services::smb::DEFAULT_SHARE.to_string(), target_peer: None, update_check: None, update_running: false, update_auto_done: false, update_download: None, update_downloading: false, confirm_install_update: false,
             adb_selected: None, adb_info: Vec::new(), phone_tex: None, phone_tex_info: None,
             phone_path: "/sdcard/".into(), phone_files: Vec::new(), phone_files_msg: None, phone_confirm_delete: None,
             phone_live, phone_live_serial, phone_frames: 0,
@@ -720,6 +736,16 @@ impl TwinDeskApp {
                             platform::show_toast(&title, &body);
                         }
                         self.data.push_activity("api", format!("Notification from Local API: {title}"));
+                        self.save();
+                    }
+                }
+                AppEvent::WebNotify { kind, title, body } => {
+                    if self.data.settings.notifications_enabled {
+                        self.data.notify_from(&kind, title.clone(), body.clone(), "TwinDesk Web");
+                        if self.data.settings.os_toasts && !self.quiet_now() {
+                            platform::show_toast(&title, &body);
+                        }
+                        self.data.push_activity("web", format!("Notification from TwinDesk Web: {title}"));
                         self.save();
                     }
                 }
@@ -1312,6 +1338,13 @@ impl TwinDeskApp {
                 if ui.add(egui::Button::new(RichText::new(theme_glyph).size(15.0).color(p.muted)).fill(Color32::TRANSPARENT).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(8)).min_size(Vec2::splat(32.0))).on_hover_text("Toggle light / dark theme").clicked() {
                     self.toggle_theme();
                 }
+                if crate::services::applock::has_pin(&self.data.settings.lock_pin_hash) {
+                    ui.add_space(6.0);
+                    if ui.add(egui::Button::new(RichText::new("Lock").size(11.5).color(p.muted)).fill(Color32::TRANSPARENT).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(8)).min_size(Vec2::new(46.0, 32.0))).on_hover_text("Lock TwinDesk Native (Ctrl+L)").clicked() {
+                        let c = ui.ctx().clone();
+                        self.lock_now(&c);
+                    }
+                }
                 ui.add_space(6.0);
                 // Peer pill
                 let actives_now = self.net.actives();
@@ -1386,6 +1419,7 @@ impl TwinDeskApp {
             ("Refresh nearby devices", "Connection", Action::RefreshDiscovery),
             ("Open Received folder", "Files", Action::OpenReceived),
             ("Open data folder", "Settings", Action::OpenData),
+            ("Lock TwinDesk Native", "App lock", Action::Lock),
         ];
         if self.allow_pairing {
             actions.insert(0, ("Turn off pairing mode", "Connection", Action::TogglePairing));
@@ -1414,7 +1448,131 @@ impl TwinDeskApp {
             Action::RefreshDiscovery => { self.toast("Listening for nearby devices…"); }
             Action::OpenReceived => { let d = self.paths.received_dir(&self.data); store::open_folder(&d); }
             Action::OpenData => store::open_folder(&self.paths.dir),
+            Action::Lock => { if let Some(c) = CTX.with(|c| c.borrow().clone()) { self.lock_now(&c); } }
             Action::Quit => { self.quitting = true; self.save(); ctx.send_viewport_cmd(ViewportCommand::Close); }
+        }
+    }
+
+    /// Lock the window now (requires a PIN to be set). Network services and transfers keep running.
+    pub(crate) fn lock_now(&mut self, ctx: &egui::Context) {
+        if !crate::services::applock::has_pin(&self.data.settings.lock_pin_hash) {
+            self.toast("Set an app-lock PIN first (Settings → App lock)");
+            return;
+        }
+        if self.locked {
+            return;
+        }
+        self.locked = true;
+        self.lock_input.clear();
+        self.lock_error = None;
+        self.lock_fails = 0;
+        self.lock_wait_until = None;
+        self.lock_focus = true;
+        self.palette_open = false;
+        self.data.push_activity("security", "App locked");
+        self.save();
+        ctx.request_repaint();
+    }
+
+    /// Check the entered PIN and unlock, or count the failure (with a short wait after 5 misses).
+    pub(crate) fn try_unlock(&mut self, ctx: &egui::Context) {
+        if let Some(t) = self.lock_wait_until {
+            if t > Instant::now() {
+                return;
+            }
+            self.lock_wait_until = None;
+        }
+        let pin = self.lock_input.clone();
+        if crate::services::applock::verify_pin(&self.data.settings.lock_pin_hash, &pin) {
+            self.locked = false;
+            self.lock_input.clear();
+            self.lock_error = None;
+            self.lock_fails = 0;
+            self.last_activity = Instant::now();
+            self.data.push_activity("security", "App unlocked with PIN");
+            self.save();
+            ctx.request_repaint();
+        } else {
+            self.lock_fails += 1;
+            self.lock_input.clear();
+            self.lock_focus = true;
+            if self.lock_fails % 5 == 0 {
+                self.lock_wait_until = Some(Instant::now() + Duration::from_secs(10));
+                self.lock_error = Some(format!("Wrong PIN ({0} attempts). Too many tries — wait 10 seconds.", self.lock_fails));
+            } else {
+                self.lock_error = Some(format!("Wrong PIN (attempt {}). Try again.", self.lock_fails));
+            }
+            ctx.request_repaint();
+        }
+    }
+
+    /// Full-window lock screen: the app UI is not drawn at all while locked.
+    fn lock_screen(&mut self, ctx: &egui::Context) {
+        let p = self.p;
+        let screen = ctx.content_rect();
+        egui::Area::new(egui::Id::new("lock-backdrop")).order(egui::Order::Middle).fixed_pos(screen.min).show(ctx, |ui| {
+            let (rect, _) = ui.allocate_exact_size(screen.size(), egui::Sense::click());
+            ui.painter().rect_filled(rect, 0.0, p.bg);
+        });
+        let wait_left = self.lock_wait_until.and_then(|t| t.checked_duration_since(Instant::now())).filter(|d| !d.is_zero());
+        let mut unlock = false;
+        let mut quit = false;
+        egui::Window::new("lock-card")
+            .title_bar(false)
+            .collapsible(false)
+            .resizable(false)
+            .movable(false)
+            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+            .fixed_size([420.0, 300.0])
+            .frame(egui::Frame::new().fill(p.card).stroke(Stroke::new(1.0, p.border_hi)).corner_radius(CornerRadius::same(16)).inner_margin(Margin::same(26)))
+            .order(egui::Order::Foreground)
+            .show(ctx, |ui| {
+                ui.set_width(368.0);
+                ui.vertical_centered(|ui| {
+                    ui.label(RichText::new("TWINDESK NATIVE").size(11.0).color(p.accent).strong());
+                    ui.add_space(6.0);
+                    ui.label(theme::strong("TwinDesk Native is locked", 20.0, p.text));
+                    ui.add_space(2.0);
+                    ui.label(RichText::new("Enter your PIN to unlock. Incoming files, clipboard and remote sessions keep running in the background.").size(12.0).color(p.muted));
+                    ui.add_space(14.0);
+                    let edit = egui::TextEdit::singleline(&mut self.lock_input)
+                        .password(true)
+                        .hint_text("PIN")
+                        .font(FontId::new(20.0, egui::FontFamily::Proportional))
+                        .desired_width(f32::INFINITY)
+                        .margin(Margin::symmetric(12, 10));
+                    let resp = ui.add(edit);
+                    if self.lock_focus {
+                        resp.request_focus();
+                        self.lock_focus = false;
+                    }
+                    let enter = ui.input(|i| i.key_pressed(egui::Key::Enter));
+                    if let Some(err) = &self.lock_error {
+                        ui.add_space(6.0);
+                        ui.label(RichText::new(err.clone()).size(12.0).color(p.bad));
+                    } else if let Some(w) = wait_left {
+                        ui.add_space(6.0);
+                        ui.label(RichText::new(format!("Too many attempts — try again in {} s", w.as_secs() + 1)).size(12.0).color(p.warn));
+                    }
+                    ui.add_space(12.0);
+                    ui.add_enabled_ui(wait_left.is_none(), |ui| {
+                        if theme::button(ui, &p, "Unlock", true, false).clicked() || (enter && wait_left.is_none()) {
+                            unlock = true;
+                        }
+                    });
+                    ui.add_space(6.0);
+                    if theme::button(ui, &p, "Quit TwinDesk Native", false, false).clicked() {
+                        quit = true;
+                    }
+                });
+            });
+        if unlock {
+            self.try_unlock(ctx);
+        }
+        if quit {
+            self.quitting = true;
+            self.save();
+            ctx.send_viewport_cmd(ViewportCommand::Close);
         }
     }
 
@@ -1477,7 +1635,7 @@ impl TwinDeskApp {
                         ui.painter().text(egui::pos2(rect.left() + 12.0, rect.center().y), egui::Align2::LEFT_CENTER, title, FontId::new(13.5, egui::FontFamily::Proportional), p.text);
                         ui.painter().text(egui::pos2(rect.right() - 12.0, rect.center().y), egui::Align2::RIGHT_CENTER, sub, FontId::new(11.0, egui::FontFamily::Proportional), p.faint);
                         if resp.clicked() || (enter && i == 0) {
-                            chosen = Some(match act { Action::Go(x) => Action::Go(*x), Action::ToggleTheme => Action::ToggleTheme, Action::TogglePairing => Action::TogglePairing, Action::CopyAddress => Action::CopyAddress, Action::RefreshDiscovery => Action::RefreshDiscovery, Action::OpenReceived => Action::OpenReceived, Action::OpenData => Action::OpenData, Action::Quit => Action::Quit });
+                            chosen = Some(match act { Action::Go(x) => Action::Go(*x), Action::ToggleTheme => Action::ToggleTheme, Action::TogglePairing => Action::TogglePairing, Action::CopyAddress => Action::CopyAddress, Action::RefreshDiscovery => Action::RefreshDiscovery, Action::OpenReceived => Action::OpenReceived, Action::OpenData => Action::OpenData, Action::Lock => Action::Lock, Action::Quit => Action::Quit });
                         }
                     }
                 });
@@ -1573,6 +1731,21 @@ impl eframe::App for TwinDeskApp {
         self.process_events();
         self.handle_tray_events(&ctx);
         self.handle_dropped_files(&ctx);
+        // App lock: any keyboard/mouse event counts as activity; lock when idle too long, and
+        // while locked draw only the lock screen (the app UI is not drawn at all).
+        if ctx.input(|i| !i.events.is_empty() || i.pointer.any_down()) {
+            self.last_activity = Instant::now();
+        }
+        let auto_min = self.data.settings.lock_auto_minutes;
+        if !self.locked && auto_min > 0 && crate::services::applock::has_pin(&self.data.settings.lock_pin_hash) && self.last_activity.elapsed() >= Duration::from_secs(auto_min as u64 * 60) {
+            self.lock_now(&ctx);
+        }
+        if self.locked {
+            self.lock_screen(&ctx);
+            self.tick_automation(&ctx);
+            ctx.request_repaint_after(Duration::from_secs(1));
+            return;
+        }
         if self.last_mem.elapsed() >= Duration::from_secs(1) {
             self.mem = platform::mem_info();
             self.last_mem = Instant::now();
@@ -1618,6 +1791,12 @@ impl eframe::App for TwinDeskApp {
         let ctrl_k = ctx.input(|i| i.modifiers.command && i.key_pressed(egui::Key::K));
         if ctrl_k {
             self.open_palette();
+        }
+        if ctx.input(|i| i.modifiers.command && i.key_pressed(egui::Key::L)) && crate::services::applock::has_pin(&self.data.settings.lock_pin_hash) {
+            self.lock_now(&ctx);
+            self.lock_screen(&ctx);
+            self.tick_automation(&ctx);
+            return;
         }
         if self.page == Page::Home && ctx.input(|i| i.modifiers.command && i.key_pressed(egui::Key::E)) {
             self.home_edit = !self.home_edit;

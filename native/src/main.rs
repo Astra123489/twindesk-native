@@ -71,6 +71,7 @@ fn usage() {
            --check-update <t>   Check an update manifest (http://, file:// or local path); exit 0 up to date, 3 newer, 1 error\n\
            --set-encryption <on|off>  Re-encrypt or decrypt the profile's data.json (DPAPI) and exit\n\
            --set-lane <on|off>  Turn the tdv2 UDP input lane on or off in the profile and exit\n\
+           --set-pin <digits|off>  Set (4–12 digits) or remove the app-lock PIN in the profile and exit\n\
            --ssh-setup          Report SSH client/server/key state, create an ed25519 key if missing and print sshd setup commands\n\
            --download-update <t>  Check a manifest and download the newer payload into <profile>/updates/<version>/, verifying sha256\n\
            --gen-update-key     Generate an Ed25519 update-signing key pair (seed + public key, hex)\n\
@@ -167,6 +168,7 @@ fn main() {
     let mut update_target: Option<String> = None;
     let mut set_encryption: Option<String> = None;
     let mut set_lane: Option<String> = None;
+    let mut set_pin: Option<String> = None;
     let mut ssh_setup = false;
     let mut download_target: Option<String> = None;
     let mut sign_manifest_args: Option<Vec<String>> = None;
@@ -230,6 +232,12 @@ fn main() {
                 i += 1;
                 if let Some(v) = args.get(i) {
                     download_target = Some(v.clone());
+                }
+            }
+            "--set-pin" => {
+                i += 1;
+                if let Some(v) = args.get(i) {
+                    set_pin = Some(v.clone());
                 }
             }
             "--set-lane" => {
@@ -446,6 +454,33 @@ fn main() {
             Err(e) => {
                 eprintln!("Could not save: {e}");
                 std::process::exit(1);
+            }
+        }
+        std::process::exit(0);
+    }
+    if let Some(pin) = set_pin {
+        let paths = store::Paths::new(&opts.profile);
+        let mut data = store::load(&paths);
+        if pin.trim().eq_ignore_ascii_case("off") {
+            data.settings.lock_pin_hash.clear();
+            data.settings.lock_auto_minutes = 0;
+            match store::save(&paths, &data) {
+                Ok(_) => println!("App lock PIN removed for profile '{}'", opts.profile),
+                Err(e) => { eprintln!("Could not save: {e}"); std::process::exit(1); }
+            }
+        } else {
+            match services::applock::set_pin(&pin) {
+                Ok(hash) => {
+                    data.settings.lock_pin_hash = hash;
+                    match store::save(&paths, &data) {
+                        Ok(_) => println!(
+                            "App lock PIN set for profile '{}' (lock on start: {}, auto-lock after {} min)",
+                            opts.profile, if data.settings.lock_on_start { "on" } else { "off" }, data.settings.lock_auto_minutes
+                        ),
+                        Err(e) => { eprintln!("Could not save: {e}"); std::process::exit(1); }
+                    }
+                }
+                Err(e) => { eprintln!("{e}"); std::process::exit(2); }
             }
         }
         std::process::exit(0);

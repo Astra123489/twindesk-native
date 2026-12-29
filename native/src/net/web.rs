@@ -28,6 +28,7 @@ pub struct WebShared {
     pub clips: u64,
     pub uploads: u64,
     pub downloads: u64,
+    pub notifies: u64,
     pub port: u16,
     /// Last request time (ms) per accepted token (primary token or a named browser token).
     pub last_used: std::collections::HashMap<String, i64>,
@@ -177,7 +178,7 @@ fn handle_client<S: Read + Write>(shared: Arc<Mutex<WebShared>>, mut stream: S, 
         let _ = stream.flush();
         return;
     }
-    if method == "POST" && (path == "/api/drop" || path == "/api/clipboard" || path == "/api/input") {
+    if method == "POST" && (path == "/api/drop" || path == "/api/clipboard" || path == "/api/input" || path == "/api/notify") {
         let json_resp = |ok: bool, msg: &str, code: &str| -> String {
             let body = serde_json::json!({"ok": ok, "message": msg}).to_string();
             format!("HTTP/1.1 {code}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\r\n{body}", body.len())
@@ -192,6 +193,16 @@ fn handle_client<S: Read + Write>(shared: Arc<Mutex<WebShared>>, mut stream: S, 
                     let _ = events.send(AppEvent::WebInput { kind, x, y, value });
                     ctx.request_repaint();
                     json_resp(true, "Input queued", "200 OK")
+                }
+                Err(e) => json_resp(false, &e, "400 Bad Request"),
+            }
+        } else if path == "/api/notify" {
+            match parse_notify_json(&body_text) {
+                Ok((kind, title, body)) => {
+                    { let mut st = shared.lock().unwrap(); st.notifies = st.notifies.wrapping_add(1); }
+                    let _ = events.send(AppEvent::WebNotify { kind, title, body });
+                    ctx.request_repaint();
+                    json_resp(true, "Notification queued", "200 OK")
                 }
                 Err(e) => json_resp(false, &e, "400 Bad Request"),
             }
@@ -326,6 +337,31 @@ pub fn parse_input_json(body: &str) -> Result<(String, f32, f32, String), String
         }
         other => Err(format!("Unsupported input kind: '{other}' (use click_left, click_right, move, drag, wheel, text or key)")),
     }
+}
+
+/// Validate a POST /api/notify body: {"title": "...", "body": "...", "kind": "info|success|warn|error"}.
+pub fn parse_notify_json(body: &str) -> Result<(String, String, String), String> {
+    let v: serde_json::Value = serde_json::from_str(body).map_err(|_| "Expected a JSON body".to_string())?;
+    let title = v.get("title").and_then(|t| t.as_str()).unwrap_or("").trim().to_string();
+    if title.is_empty() {
+        return Err("notify needs a non-empty \"title\"".into());
+    }
+    if title.chars().count() > 120 {
+        return Err("title is too long (max 120 characters)".into());
+    }
+    let body = v.get("body").and_then(|t| t.as_str()).unwrap_or("").trim().to_string();
+    if body.chars().count() > 500 {
+        return Err("body is too long (max 500 characters)".into());
+    }
+    let kind = v.get("kind").and_then(|t| t.as_str()).unwrap_or("info").trim().to_lowercase();
+    let kind = match kind.as_str() {
+        "" | "info" => "info",
+        "success" | "ok" => "success",
+        "warn" | "warning" => "warn",
+        "error" | "err" => "error",
+        other => return Err(format!("Unsupported notify kind: '{other}' (use info, success, warn or error)")),
+    };
+    Ok((kind.to_string(), title, body))
 }
 
 fn form_text(body: &str) -> String {
@@ -544,6 +580,7 @@ pub fn build_response(shared: &Arc<Mutex<WebShared>>, method: &str, path: &str, 
                 "clipboard_requests": snap.10,
                 "uploads": snap.11,
                 "downloads": snap.12,
+                "notifies": shared.lock().unwrap().notifies,
             });
             ("200 OK", "application/json; charset=utf-8", json.to_string())
         }
@@ -605,6 +642,10 @@ pub fn build_response(shared: &Arc<Mutex<WebShared>>, method: &str, path: &str, 
         }
         ("POST", "/api/input") => match parse_input_json(body) {
             Ok(_) => ("200 OK", "application/json; charset=utf-8", "{\"ok\":true,\"message\":\"Input queued\"}".to_string()),
+            Err(e) => ("400 Bad Request", "application/json; charset=utf-8", serde_json::json!({"ok": false, "message": e}).to_string()),
+        },
+        ("POST", "/api/notify") => match parse_notify_json(body) {
+            Ok(_) => ("200 OK", "application/json; charset=utf-8", "{\"ok\":true,\"message\":\"Notification queued\"}".to_string()),
             Err(e) => ("400 Bad Request", "application/json; charset=utf-8", serde_json::json!({"ok": false, "message": e}).to_string()),
         },
         ("GET", "/favicon.ico") => ("204 No Content", "image/x-icon", String::new()),
@@ -682,7 +723,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("tdn-web-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let _ = std::fs::write(dir.join("hello file.txt"), b"hi from received");
-        Arc::new(Mutex::new(WebShared { enabled, token: "tok".into(), valid_tokens: Vec::new(), read_only_tokens: Vec::new(), name: "PC".into(), peer: "Laptop".into(), clipboard: 3, transfers_done: 2, clip_preview: vec!["hello".into()], received_dir: dir, received_files: vec![("hello file.txt".into(), 16)], activity: vec!["Connected".into()], requests: 0, drops: 0, clips: 0, uploads: 0, downloads: 0, port: 47810, last_used: std::collections::HashMap::new(), peers: Vec::new(), routes: Vec::new(), resolved_routes: Vec::new() }))
+        Arc::new(Mutex::new(WebShared { enabled, token: "tok".into(), valid_tokens: Vec::new(), read_only_tokens: Vec::new(), name: "PC".into(), peer: "Laptop".into(), clipboard: 3, transfers_done: 2, clip_preview: vec!["hello".into()], received_dir: dir, received_files: vec![("hello file.txt".into(), 16)], activity: vec!["Connected".into()], requests: 0, drops: 0, clips: 0, uploads: 0, downloads: 0, notifies: 0, port: 47810, last_used: std::collections::HashMap::new(), peers: Vec::new(), routes: Vec::new(), resolved_routes: Vec::new() }))
     }
 
     #[test]
@@ -900,6 +941,45 @@ mod tests {
         sh.lock().unwrap().peers.clear();
         let (_, _, body) = build_response(&sh, "GET", "/", "k=tok", "");
         assert!(body.contains("Connected computers") && body.contains("No computer connected right now."));
+    }
+
+
+    #[test]
+    fn notify_json_is_validated() {
+        assert_eq!(parse_notify_json("{\"title\":\"Build done\",\"body\":\"All green\"}").unwrap(), ("info".into(), "Build done".into(), "All green".into()));
+        assert_eq!(parse_notify_json("{\"title\":\"Saved\",\"kind\":\"OK\"}").unwrap(), ("success".into(), "Saved".into(), String::new()));
+        assert_eq!(parse_notify_json("{\"title\":\"Careful\",\"kind\":\"warning\"}").unwrap().0, "warn");
+        assert!(parse_notify_json("{\"title\":\"\"}").is_err());
+        assert!(parse_notify_json("not json").is_err());
+        assert!(parse_notify_json("{\"title\":\"x\",\"kind\":\"exec\"}").is_err());
+        let long = serde_json::json!({"title": "t".repeat(121)}).to_string();
+        assert!(parse_notify_json(&long).is_err());
+        let long_body = serde_json::json!({"title": "ok", "body": "b".repeat(501)}).to_string();
+        assert!(parse_notify_json(&long_body).is_err());
+    }
+
+    #[test]
+    fn notify_endpoint_is_token_protected_and_rejects_read_only() {
+        let sh = snap(true);
+        {
+            let mut g = sh.lock().unwrap();
+            g.valid_tokens = vec!["ro".into()];
+            g.read_only_tokens = vec!["ro".into()];
+        }
+        let (st, _, body) = build_response(&sh, "POST", "/api/notify", "k=tok", "{\"title\":\"Hi\",\"body\":\"There\"}");
+        assert_eq!(st, "200 OK");
+        assert_eq!(serde_json::from_str::<serde_json::Value>(&body).unwrap()["ok"], true);
+        let (st, _, _) = build_response(&sh, "POST", "/api/notify", "k=tok", "{\"title\":\"\"}");
+        assert_eq!(st, "400 Bad Request");
+        let (st, _, _) = build_response(&sh, "POST", "/api/notify", "k=ro", "{\"title\":\"Hi\"}");
+        assert_eq!(st, "403 Forbidden");
+        let (st, _, _) = build_response(&sh, "POST", "/api/notify", "k=wrong", "{\"title\":\"Hi\"}");
+        assert_eq!(st, "401 Unauthorized");
+        let (st, _, _) = build_response(&sh, "POST", "/api/notify", "k=tok", "{\"title\":\"Hi\"}");
+        assert_eq!(st, "200 OK");
+        let (_, _, status) = build_response(&sh, "GET", "/api/status", "k=tok", "");
+        let v: serde_json::Value = serde_json::from_str(&status).unwrap();
+        assert!(v.get("notifies").is_some());
     }
 
 }

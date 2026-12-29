@@ -140,6 +140,7 @@ impl TwinDeskApp {
                     "GET /files + /file/<name> — lists files in the Received folder on the page and downloads them as attachments (path traversal rejected).",
                     "GET /screen.png — snapshot of this computer's primary screen, with a ~1 fps live refresh while the Live box is ticked.",
                     "POST /api/input — remote control from the page: click the snapshot, use the touchpad (drag to move, tap to click, right-click), send keys (Enter, Esc, Tab, Ctrl+A/C/V…) and typed text to the routed input computer (that computer must allow remote control).",
+                    "POST /api/notify — show a notification ({\"title\", \"body\", optional \"kind\": info/success/warn/error}) in this computer's notification inbox, with a Windows toast unless quiet hours or toasts are off.",
                     "JSON APIs: /api/status, /api/health, /api/files, /api/activity, /api/clipboard, /api/peers, /api/routes.",
                     "Named browser tokens: one token per browser/device, full or read-only (read-only tokens get 403 on POST), last-used time shown above; the primary token can be rotated.",
                     "Off by default; returns 503 while Web access is off. HTTPS uses the app's self-signed certificate (restart after toggling). Every request needs the access token embedded in the QR/URL (401 otherwise); no cookies or accounts.",
@@ -157,7 +158,7 @@ impl TwinDeskApp {
                     "Browser pairing with QR code / 6-digit code (the access-token URL and named tokens work today)",
                     "Live H.264 screen streaming (a ~1 fps snapshot refresh plus touchpad, key buttons and text input work via /api/input today)",
                     "Flick shelf and shared-folder browsing from the browser (Received download and upload work)",
-                    "Notifications, Media and audio from the browser",
+                    "Notifications pushed from the computer into the browser, Media and audio from the browser",
                     "Deck tiles, plugins, PWA/service worker and 18 languages",
                     "Full login with accounts (access tokens, full or read-only, protect the page today)",
                 ] {

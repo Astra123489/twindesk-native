@@ -159,6 +159,15 @@ pub struct Settings {
     pub plugin_store_url: String,
     #[serde(default)]
     pub update_auto_check: bool,
+    /// App lock PIN hash ("sha256:<salt>:<hash>"); empty = no lock.
+    #[serde(default)]
+    pub lock_pin_hash: String,
+    /// Show the lock screen when TwinDesk Native starts (only when a PIN is set).
+    #[serde(default = "d_true")]
+    pub lock_on_start: bool,
+    /// Auto-lock after this many minutes without keyboard/mouse input (0 = never).
+    #[serde(default)]
+    pub lock_auto_minutes: u32,
     /// tdv2 UDP input lane: opt-in token-authenticated UDP datagrams carrying remote input events.
     #[serde(default)]
     pub udp_lane_enabled: bool,
@@ -253,6 +262,9 @@ impl Default for Settings {
             update_pubkey: String::new(),
             plugin_store_url: String::new(),
             update_auto_check: false,
+            lock_pin_hash: String::new(),
+            lock_on_start: true,
+            lock_auto_minutes: 0,
             udp_lane_enabled: false,
             udp_lane_port: d_lane_port(),
             udp_lane_token: String::new(),

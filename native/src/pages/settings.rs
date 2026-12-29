@@ -26,6 +26,10 @@ impl TwinDeskApp {
         let mut cancel_install = false;
         let mut do_install = false;
         let mut maint: Option<&'static str> = None;
+        let mut set_pin = false;
+        let mut change_pin = false;
+        let mut remove_pin = false;
+        let mut lock_now = false;
 
         // Maintenance
         theme::card_frame(&p).show(ui, |ui| {
@@ -47,6 +51,115 @@ impl TwinDeskApp {
             ui.add_space(4.0);
             ui.label(RichText::new(format!("Profile '{}' · {} clipboard · {} notifications · {} activity · {} transfers · {} Drop · {} plugins", self.paths.profile, self.data.clipboard.len(), self.data.notifications.len(), self.data.activity.len(), self.data.transfers.len(), self.data.drop_messages.len(), self.plugins.len())).size(11.5).color(p.faint));
         });
+        ui.add_space(12.0);
+
+        // App lock (PIN)
+        let has_pin = crate::services::applock::has_pin(&self.data.settings.lock_pin_hash);
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::section_title(ui, &p, "App lock (PIN)", Some("Require a 4–12 digit PIN when TwinDesk Native starts, after idle time, or when you lock it (Ctrl+L, command palette or the Lock button in the top bar). The PIN is stored only as a salted SHA-256 hash in this profile; it guards the window, not the data files (those use DPAPI encryption at rest)."));
+            ui.horizontal_wrapped(|ui| {
+                theme::badge(ui, &p, if has_pin { "PIN SET" } else { "NO PIN" }, if has_pin { p.good } else { p.faint });
+                if has_pin {
+                    theme::badge(ui, &p, if self.data.settings.lock_on_start { "LOCKS ON START" } else { "NO LOCK ON START" }, if self.data.settings.lock_on_start { p.accent } else { p.faint });
+                    let auto_txt = if self.data.settings.lock_auto_minutes > 0 { format!("AUTO-LOCK {} MIN", self.data.settings.lock_auto_minutes) } else { "NO AUTO-LOCK".to_string() };
+                    theme::badge(ui, &p, &auto_txt, if self.data.settings.lock_auto_minutes > 0 { p.accent } else { p.faint });
+                }
+            });
+            ui.add_space(6.0);
+            if !has_pin {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new("New PIN (4–12 digits)").size(12.5).color(p.muted));
+                    ui.add(egui::TextEdit::singleline(&mut self.lock_new).password(true).hint_text("PIN").desired_width(110.0).margin(Margin::symmetric(8, 6)));
+                    ui.label(RichText::new("Confirm").size(12.5).color(p.muted));
+                    ui.add(egui::TextEdit::singleline(&mut self.lock_new2).password(true).hint_text("Repeat PIN").desired_width(110.0).margin(Margin::symmetric(8, 6)));
+                    if theme::button(ui, &p, "Set PIN", true, false).clicked() { set_pin = true; }
+                });
+            } else {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new("Current PIN").size(12.5).color(p.muted));
+                    ui.add(egui::TextEdit::singleline(&mut self.lock_cur).password(true).desired_width(100.0).margin(Margin::symmetric(8, 6)));
+                    ui.label(RichText::new("New PIN").size(12.5).color(p.muted));
+                    ui.add(egui::TextEdit::singleline(&mut self.lock_new).password(true).desired_width(100.0).margin(Margin::symmetric(8, 6)));
+                    ui.label(RichText::new("Confirm").size(12.5).color(p.muted));
+                    ui.add(egui::TextEdit::singleline(&mut self.lock_new2).password(true).desired_width(100.0).margin(Margin::symmetric(8, 6)));
+                    if theme::button(ui, &p, "Change PIN", false, false).clicked() { change_pin = true; }
+                    if theme::button(ui, &p, "Remove PIN", false, true).clicked() { remove_pin = true; }
+                });
+                ui.add_space(4.0);
+                ui.horizontal_wrapped(|ui| {
+                    let mut los = self.data.settings.lock_on_start;
+                    if theme::toggle(ui, &p, &mut los, true) {
+                        self.data.settings.lock_on_start = los;
+                        self.data.push_activity("security", if los { "Lock on start on" } else { "Lock on start off" });
+                        self.save();
+                    }
+                    ui.label(RichText::new("Lock on start").size(12.5).color(p.text));
+                    ui.add_space(10.0);
+                    ui.label(RichText::new("Auto-lock after").size(12.5).color(p.muted));
+                    let mut m = self.data.settings.lock_auto_minutes;
+                    if ui.add(egui::DragValue::new(&mut m).range(0..=240).speed(1).suffix(" min")).changed() {
+                        self.data.settings.lock_auto_minutes = m;
+                        self.save();
+                    }
+                    ui.label(RichText::new("(0 = never; idle time without keyboard or mouse input)").size(11.5).color(p.faint));
+                    ui.add_space(10.0);
+                    if theme::button(ui, &p, "Lock now", false, false).on_hover_text("Lock immediately (also Ctrl+L)").clicked() { lock_now = true; }
+                });
+            }
+            if let Some((ok, msg)) = &self.lock_msg {
+                ui.add_space(4.0);
+                ui.label(RichText::new(msg.clone()).size(12.0).color(if *ok { p.good } else { p.bad }));
+            }
+        });
+        if set_pin || change_pin {
+            let new = self.lock_new.trim().to_string();
+            let confirm = self.lock_new2.trim().to_string();
+            let mut result: Result<(), String> = Ok(());
+            if change_pin && !crate::services::applock::verify_pin(&self.data.settings.lock_pin_hash, &self.lock_cur) {
+                result = Err("Current PIN is wrong".into());
+            } else if new != confirm {
+                result = Err("The two PIN entries do not match".into());
+            } else {
+                match crate::services::applock::set_pin(&new) {
+                    Ok(hash) => {
+                        self.data.settings.lock_pin_hash = hash;
+                        self.data.push_activity("security", if change_pin { "App lock PIN changed" } else { "App lock PIN set" });
+                        self.save();
+                    }
+                    Err(e) => result = Err(e),
+                }
+            }
+            match result {
+                Ok(()) => {
+                    self.lock_cur.clear();
+                    self.lock_new.clear();
+                    self.lock_new2.clear();
+                    self.lock_msg = Some((true, "PIN saved — TwinDesk Native asks for it on the next start, on Lock and after idle time".into()));
+                    self.toast("App lock PIN saved");
+                }
+                Err(e) => { self.lock_msg = Some((false, e)); }
+            }
+        }
+        if remove_pin {
+            if !crate::services::applock::verify_pin(&self.data.settings.lock_pin_hash, &self.lock_cur) {
+                self.lock_msg = Some((false, "Current PIN is wrong — PIN not removed".into()));
+            } else {
+                self.data.settings.lock_pin_hash.clear();
+                self.data.settings.lock_auto_minutes = 0;
+                self.lock_cur.clear();
+                self.lock_new.clear();
+                self.lock_new2.clear();
+                self.data.push_activity("security", "App lock PIN removed");
+                self.save();
+                self.lock_msg = Some((true, "PIN removed — the app no longer locks".into()));
+                self.toast("App lock removed");
+            }
+        }
+        if lock_now {
+            let c = ui.ctx().clone();
+            self.lock_now(&c);
+        }
         ui.add_space(12.0);
 
         // Language

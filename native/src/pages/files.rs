@@ -345,13 +345,40 @@ impl TwinDeskApp {
         // SMB share helper
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Share Received over SMB (copy commands)", Some("Windows can expose the Received folder as a read-only network share. Creating or removing a share needs Administrator rights, so TwinDesk Native does not run these commands — copy them into an elevated command prompt."));
-            let (create, remove) = crate::services::smb::share_commands(&received_dir);
+            theme::section_title(ui, &p, "Share Received over SMB", Some("Windows can expose the Received folder as a read-only network share so other PCs, phones and the Files app can open it. Creating the share and opening the firewall need Administrator rights, so TwinDesk Native does not run these commands — copy them into an elevated command prompt."));
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new("Share name").size(12.5).color(p.muted));
+                ui.add(egui::TextEdit::singleline(&mut self.smb_share_name).hint_text(crate::services::smb::DEFAULT_SHARE).desired_width(170.0).margin(Margin::symmetric(8, 6)));
+                let typed = self.smb_share_name.trim().to_string();
+                if typed.is_empty() {
+                    ui.label(RichText::new("1–32 letters, digits, - _ . (empty = default)").size(11.5).color(p.faint));
+                } else if crate::services::smb::valid_share_name(&typed) {
+                    ui.label(RichText::new("valid share name").size(11.5).color(p.good));
+                } else {
+                    ui.label(RichText::new(format!("invalid — using {}", crate::services::smb::DEFAULT_SHARE)).size(11.5).color(p.warn));
+                }
+            });
+            let name = {
+                let typed = self.smb_share_name.trim();
+                if crate::services::smb::valid_share_name(typed) { typed.to_string() } else { crate::services::smb::DEFAULT_SHARE.to_string() }
+            };
+            let (create, remove) = crate::services::smb::share_commands_named(&received_dir, &name);
+            let unc = crate::services::smb::unc_path(&name);
+            let fw = crate::services::smb::firewall_command(&name);
+            ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
                 ui.add(egui::Label::new(RichText::new(create.clone()).size(11.0).color(p.muted).monospace()).wrap());
                 if theme::small_button(ui, &p, "Copy share command").clicked() {
                     self.copy_text(&create, false);
                     self.toast("SMB share command copied");
+                }
+            });
+            ui.add_space(2.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.add(egui::Label::new(RichText::new(fw.clone()).size(11.0).color(p.muted).monospace()).wrap());
+                if theme::small_button(ui, &p, "Copy firewall command").clicked() {
+                    self.copy_text(&fw, false);
+                    self.toast("Firewall command copied — run it once in an elevated prompt");
                 }
             });
             ui.add_space(2.0);
@@ -362,7 +389,20 @@ impl TwinDeskApp {
                     self.toast("SMB remove command copied");
                 }
             });
-            ui.label(RichText::new("After sharing, open \\\\<this computer>\\TwinDeskReceived from another PC. Upstream's built-in SMB share UI is not ported.").size(11.0).color(p.faint));
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new(format!("UNC path  {unc}")).size(12.0).color(p.text).monospace());
+                if theme::small_button(ui, &p, "Copy UNC path").clicked() {
+                    self.copy_text(&unc, false);
+                    self.toast("UNC path copied");
+                }
+                if theme::small_button(ui, &p, "Open in Explorer").on_hover_text("Open the share in Explorer (works once the share exists)").clicked() {
+                    if let Err(e) = crate::platform::open_external(&unc) {
+                        self.toast(format!("Could not open Explorer: {e}"));
+                    }
+                }
+            });
+            ui.label(RichText::new(format!("After creating the share and opening the firewall once, other devices open {unc} (or \\\\<this computer>\\{name}) on the LAN. The share is read-only and lasts until Windows restarts or you run the remove command.")).size(11.0).color(p.faint));
         });
         ui.add_space(12.0);
 

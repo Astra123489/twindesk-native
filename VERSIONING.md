@@ -12,7 +12,7 @@ TwinDesk Native uses `0.MINOR.PATCH` while it is pre-1.0 (parity incomplete). Ve
 
 ## Current line
 
-- **0.55.0** — current minor release (Batch BM: opt-in tdv2 UDP input lane — token-authenticated UDP datagrams routed through the input channel, Cursor & Input card, `--udp-input` / `--set-lane` CLI, Local API `udp_lane` status; Web `/api/peers`, `/api/routes` and a Connected computers card; Web page feature lists refreshed; zero-warning cleanup; 97 tests).
+- **0.56.0** — current minor release (Batch BN: app lock (PIN) — lock screen, lock-on-start, idle auto-lock, Ctrl+L / palette / top-bar Lock, `--set-pin`, salted SHA-256 hash, 5-try cool-down; SMB share helper UI with custom share name, firewall command, UNC path and Open in Explorer; Web `POST /api/notify`; 104 tests).
 - **Next expected minor:** `0.8.0` for the first substantive Batch D/E item (e.g., simultaneous multi-peer Mesh or real Android scrcpy/ANCS bridge). Small fixes ship as patch releases (e.g. `0.7.3`) only when batched.
 - **1.0.0** — reserved for complete parity: no `planned` rows in `TwinDesk-Vault/04 Migration/Parity Matrix.md`, plus end-to-end verification against real devices.
 

@@ -42,6 +42,8 @@ pub enum AppEvent {
     /// Input received over the opt-in tdv2 UDP lane (already token-checked by the lane).
     LaneInput { kind: String, x: f32, y: f32, value: String },
     WebClip(String),
+    /// POST /api/notify from TwinDesk Web: (kind, title, body).
+    WebNotify { kind: String, title: String, body: String },
     WebUpload { name: String, size: u64 },
     UpdateChecked(Result<crate::services::updater::UpdateCheck, String>),
     UpdateDownloaded(Result<crate::services::updater::DownloadReport, String>),

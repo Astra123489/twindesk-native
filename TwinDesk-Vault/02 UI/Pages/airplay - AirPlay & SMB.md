@@ -4,13 +4,13 @@ id: "airplay"
 title: "AirPlay & SMB"
 group: "Multi-device"
 source: "upstream/shared/ui-web.js#L270"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "multi-device"]
 ---
 
 # AirPlay & SMB (`airplay`)
 
-> **Group:** Multi-device · **Source:** `upstream/shared/ui-web.js` line 270 · **Native status:** `planned`
+> **Group:** Multi-device · **Source:** `upstream/shared/ui-web.js` line 270 · **Native status:** `partial`
 
 ## What it is
 
@@ -31,7 +31,7 @@ This computer’s shared folder in the Files app on an iPhone or iPad, and AirPl
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — SMB share helper on the Files page: custom share name (1–32 letters, digits, - _ . , validated), read-only `net share` create/remove commands, firewall rule command (TCP 445, private), UNC path copy and Open in Explorer. The app never runs the admin commands. An AirPlay receiver and in-app SMB share management remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

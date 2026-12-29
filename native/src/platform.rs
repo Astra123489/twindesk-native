@@ -386,6 +386,14 @@ pub fn open_external(value: &str) -> Result<(), String> {
             return Ok(());
         }
     }
+    if v.starts_with("\\\\") {
+        // UNC share path (\\server\share): open it in Explorer.
+        #[cfg(windows)]
+        {
+            std::process::Command::new("explorer").arg(v).spawn().map_err(|e| e.to_string())?;
+            return Ok(());
+        }
+    }
     let path = std::path::Path::new(v);
     if path.exists() {
         #[cfg(windows)]
