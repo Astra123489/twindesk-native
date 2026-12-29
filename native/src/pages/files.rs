@@ -47,6 +47,7 @@ impl TwinDeskApp {
         let mut send_shared: Option<(Option<String>, usize)> = None;
         let mut open_shared: Option<(Option<String>, usize)> = None;
         let mut shelf_move: Option<(usize, usize)> = None;
+        let mut copy_qr_url = false;
 
         // Send card
         theme::card_frame(&p).show(ui, |ui| {
@@ -308,6 +309,30 @@ impl TwinDeskApp {
         });
         ui.add_space(12.0);
 
+        // QR share: a phone on the same Wi-Fi scans the TwinDesk Web URL to browse Received files, upload and Drop
+        let qr_port = self.web.as_ref().map(|w| w.port).unwrap_or(self.data.settings.web_port);
+        let qr_scheme = if self.data.settings.web_https { "https" } else { "http" };
+        let qr_url = format!("{qr_scheme}://{}:{}?k={}", self.last_ip, qr_port, self.data.settings.web_token);
+        let qr_web_on = self.data.settings.web_enabled;
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::section_title(ui, &p, tr("ui.files.qr_title"), Some(tr("ui.files.qr_hint")));
+            if qr_web_on {
+                ui.horizontal(|ui| {
+                    crate::pages::iphone::draw_qr(ui, &qr_url, 150.0, tr("ui.iphone.qr_fail"));
+                    ui.vertical(|ui| {
+                        ui.add(egui::Label::new(RichText::new(qr_url.clone()).size(12.0).color(p.text).monospace()).wrap());
+                        if theme::button(ui, &p, tr("ui.web.copy_url"), false, false).clicked() { copy_qr_url = true; }
+                        ui.label(RichText::new(tr("ui.files.resume_hint")).size(11.5).color(p.faint));
+                    });
+                });
+            } else {
+                ui.label(RichText::new(tr("ui.files.qr_off")).size(12.5).color(p.muted));
+                ui.label(RichText::new(tr("ui.files.resume_hint")).size(11.5).color(p.faint));
+            }
+        });
+        ui.add_space(12.0);
+
         // Received folder
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -355,6 +380,10 @@ impl TwinDeskApp {
                 self.pending_files.remove(i);
                 self.save_pending();
             }
+        }
+        if copy_qr_url {
+            self.copy_text(&qr_url, false);
+            self.toast(tr("ui.toast.web_url_copied").to_string());
         }
         if let Some((from, to)) = shelf_move {
             if reorder_item(&mut self.pending_files, from, to) {

@@ -24,7 +24,7 @@
 
     { "id": "files-shelf-reorder", "phase": "3", "area": "Files & Drive", "title": "Draggable File Shelf reordering", "effort": 2, "state": "closed", "blocker": null },
     { "id": "files-shared-folders", "phase": "3", "area": "Files & Drive", "title": "Per-device shared folders", "effort": 2, "state": "closed", "blocker": null },
-    { "id": "files-qr-resume", "phase": "3", "area": "Files & Drive", "title": "QR share and resumable transfers", "effort": 4, "state": "open", "blocker": null },
+    { "id": "files-qr-resume", "phase": "3", "area": "Files & Drive", "title": "QR share (Files page QR of the TwinDesk Web URL) and resumable transfers (FileResume handshake, .part files kept and continued)", "effort": 4, "state": "closed", "blocker": null },
 
     { "id": "screen-h265-pc", "phase": "4", "area": "Screen & streaming", "title": "H.265 for the PC-to-PC screen stream (needs an HEVC encoder)", "effort": 4, "state": "open", "blocker": null },
     { "id": "screen-dxgi", "phase": "4", "area": "Screen & streaming", "title": "DXGI Desktop Duplication / WGC capture with hardware encode for screen sharing", "effort": 4, "state": "open", "blocker": null },

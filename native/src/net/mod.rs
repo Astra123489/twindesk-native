@@ -11,7 +11,7 @@ use crate::model::{new_id, now_ms, Peer};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs::{self, File, OpenOptions};
-use std::io::{Read, Write};
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Sender;
@@ -83,6 +83,8 @@ pub enum Wire {
     FileStart { id: String, name: String, size: u64 },
     FileChunk { id: String, data: String },
     FileEnd { id: String },
+    /// Receiver's answer to FileStart: how many bytes of this file it already has (0 = fresh).
+    FileResume { id: String, offset: u64 },
     Ping,
     Pong,
     Bye,
@@ -172,6 +174,8 @@ struct Ctx {
     own_port: u16,
     tls: Arc<tls::Identity>,
     cancel: Arc<Mutex<HashMap<String, bool>>>,
+    /// Resume offsets reported by receivers (keyed by transfer id).
+    resume: Arc<Mutex<HashMap<String, u64>>>,
 }
 
 impl Ctx {
@@ -314,6 +318,7 @@ impl NetHandle {
             own_port: cfg_tcp_port,
             tls: tls_identity,
             cancel: Arc::new(Mutex::new(HashMap::new())),
+            resume: Arc::new(Mutex::new(HashMap::new())),
         });
         let handle = Self { ctx: ctx_arc.clone() };
 
@@ -554,9 +559,26 @@ impl NetHandle {
                 c.emit(NetEvent::FileDone { id, name, path: String::new(), outgoing: true, error: Some(e) });
                 return;
             }
+            // Resumable transfers: the receiver answers FileStart with the number of bytes it already has
+            // (0 for a new file, or the size of its .part file). Wait briefly, then skip those bytes.
+            let mut start_at: u64 = 0;
+            for _ in 0..40 {
+                if let Some(off) = c.resume.lock().unwrap().remove(&id) {
+                    if off <= total { start_at = off; }
+                    break;
+                }
+                thread::sleep(std::time::Duration::from_millis(25));
+            }
+            if start_at > 0 && file.seek(SeekFrom::Start(start_at)).is_err() {
+                c.emit(NetEvent::FileDone { id, name, path: String::new(), outgoing: true, error: Some("Cannot seek for resume".into()) });
+                return;
+            }
             let mut buf = vec![0u8; CHUNK];
-            let mut sent: u64 = 0;
+            let mut sent: u64 = start_at;
             let mut chunks = 0u32;
+            if start_at > 0 {
+                c.emit(NetEvent::FileProgress { id: id.clone(), received: sent, total, outgoing: true });
+            }
             loop {
                 if c.cancel.lock().unwrap().get(&id).copied().unwrap_or(false) {
                     let _ = c.send_wire_target(&target, &Wire::FileEnd { id: id.clone() });
@@ -1071,15 +1093,26 @@ fn read_loop(c: Arc<Ctx>, stream: Arc<Mutex<tls::ConnStream>>, peer_id: String) 
             Wire::FileStart { id, name, size } => {
                 let dir = c.shared.lock().unwrap().received_dir.clone();
                 let _ = fs::create_dir_all(&dir);
-                let path = unique_path(&dir, &name);
-                match OpenOptions::new().create_new(true).write(true).open(&path) {
+                // Resumable receive: data goes into "<name>.part" and is renamed to the final name when complete.
+                // An existing partial with 0 < len < size is continued instead of starting over.
+                let safe = file_name(Path::new(&name));
+                let part = dir.join(format!("{safe}.part"));
+                let existing = fs::metadata(&part).map(|m| m.len()).unwrap_or(0);
+                let resume_at = if existing > 0 && existing < size { existing } else { 0 };
+                let opened = if resume_at > 0 {
+                    OpenOptions::new().append(true).open(&part).map_err(|e| e.to_string())
+                } else {
+                    OpenOptions::new().create(true).write(true).truncate(true).open(&part).map_err(|e| e.to_string())
+                };
+                match opened {
                     Ok(f) => {
-                        let pstr = path.to_string_lossy().to_string();
-                        incoming.insert(id.clone(), (f, 0, size, pstr.clone()));
-                        c.emit(NetEvent::FileIncoming { id, name, size, path: pstr });
+                        let pstr = part.to_string_lossy().to_string();
+                        incoming.insert(id.clone(), (f, resume_at, size, pstr.clone()));
+                        let _ = c.send_wire_to(&peer_id, &Wire::FileResume { id: id.clone(), offset: resume_at });
+                        c.emit(NetEvent::FileIncoming { id, name: safe, size, path: pstr });
                     }
                     Err(e) => {
-                        c.emit(NetEvent::FileDone { id, name, path: String::new(), outgoing: false, error: Some(format!("Cannot create file: {e}")) });
+                        c.emit(NetEvent::FileDone { id, name: safe, path: String::new(), outgoing: false, error: Some(format!("Cannot create file: {e}")) });
                     }
                 }
             }
@@ -1106,17 +1139,35 @@ fn read_loop(c: Arc<Ctx>, stream: Arc<Mutex<tls::ConnStream>>, peer_id: String) 
             Wire::FileEnd { id } => {
                 if let Some((mut f, received, total, path)) = incoming.remove(&id) {
                     let _ = f.flush();
-                    let name = file_name(Path::new(&path));
-                    let err = if received < total { Some(format!("Incomplete: got {} of {} bytes", received, total)) } else { None };
-                    c.emit(NetEvent::FileDone { id, name, path, outgoing: false, error: err });
+                    drop(f);
+                    let part = PathBuf::from(&path);
+                    let dir = part.parent().map(|d| d.to_path_buf()).unwrap_or_else(|| c.shared.lock().unwrap().received_dir.clone());
+                    let raw = path.strip_suffix(".part").unwrap_or(&path).to_string();
+                    let name = file_name(Path::new(&raw));
+                    if received >= total {
+                        let dest = unique_path(&dir, &name);
+                        match fs::rename(&part, &dest) {
+                            Ok(_) => c.emit(NetEvent::FileDone { id, name, path: dest.to_string_lossy().to_string(), outgoing: false, error: None }),
+                            Err(e) => c.emit(NetEvent::FileDone { id, name, path, outgoing: false, error: Some(format!("Cannot finalise file: {e}")) }),
+                        }
+                    } else {
+                        // Keep the partial file so the next attempt resumes where this one stopped.
+                        c.emit(NetEvent::FileDone { id, name, path, outgoing: false, error: Some(format!("Incomplete: got {} of {} bytes (partial kept for resume)", received, total)) });
+                    }
                 }
+            }
+            Wire::FileResume { id, offset } => {
+                c.resume.lock().unwrap().insert(id, offset);
             }
             Wire::Bye => { reason = "The other device disconnected".into(); break; }
             Wire::Hello { .. } | Wire::HelloAck { .. } | Wire::PairReq { .. } | Wire::PairOk { .. } | Wire::PairErr { .. } => {}
         }
     }
-    for (_, (_, _, _, path)) in incoming {
-        let _ = fs::remove_file(&path);
+    for (_, (_, received, _, path)) in incoming {
+        // Empty partials are deleted; non-empty ones stay so the next attempt can resume from them.
+        if received == 0 {
+            let _ = fs::remove_file(&path);
+        }
     }
     c.clear_active(&peer_id, &reason);
 }
@@ -1300,6 +1351,60 @@ mod tests {
             thread::sleep(Duration::from_millis(20));
         }
         None
+    }
+
+    #[test]
+    fn resumable_file_transfer_continues_from_partial() {
+        let ctx = egui::Context::default();
+        let (tx_a, rx_a) = std::sync::mpsc::channel::<AppEvent>();
+        let (tx_b, rx_b) = std::sync::mpsc::channel::<AppEvent>();
+        let dir_a = std::env::temp_dir().join(format!("tdn-res-a-{}", now_ms()));
+        let dir_b = std::env::temp_dir().join(format!("tdn-res-b-{}", now_ms()));
+        fs::create_dir_all(&dir_a).unwrap();
+        fs::create_dir_all(&dir_b).unwrap();
+        let a = NetHandle::start(NetStart {
+            device_id: "res-a".into(), device_name: "Resume A".into(), tcp_port: 47960, udp_port: 47962,
+            discovery_enabled: false, pairing_code: Some("123456".into()), paired: vec![], received_dir: dir_a.clone(), allow_remote_terminal: false, allow_remote_control: false, rezume_enabled: false, drive_dir: dir_a.join("drive"), data_dir: dir_a.clone(),
+        }, tx_a, ctx.clone()).unwrap();
+        let b = NetHandle::start(NetStart {
+            device_id: "res-b".into(), device_name: "Resume B".into(), tcp_port: 47961, udp_port: 47963,
+            discovery_enabled: false, pairing_code: None, paired: vec![], received_dir: dir_b.clone(), allow_remote_terminal: false, allow_remote_control: false, rezume_enabled: false, drive_dir: dir_b.join("drive"), data_dir: dir_b.clone(),
+        }, tx_b, ctx.clone()).unwrap();
+        b.connect("127.0.0.1:47960", Some("123456".into()));
+        assert!(wait_for(&rx_a, 5, |e| matches!(e, NetEvent::Connected { .. })).is_some(), "A did not connect");
+        assert!(wait_for(&rx_b, 5, |e| matches!(e, NetEvent::Connected { .. })).is_some(), "B did not connect");
+
+        // 300 KB source file; B already holds the first 120 KB in a .part file (an interrupted earlier attempt).
+        let data: Vec<u8> = (0..300_000usize).map(|i| ((i * 37 + 11) % 251) as u8).collect();
+        let src = dir_a.join("resume-src.bin");
+        fs::write(&src, &data).unwrap();
+        let partial = dir_b.join("resume-src.bin.part");
+        fs::write(&partial, &data[..120_000]).unwrap();
+
+        a.send_file("f-resume".into(), src.clone());
+        let done = wait_for(&rx_b, 15, |e| matches!(e, NetEvent::FileDone { outgoing: false, .. }));
+        match done {
+            Some(NetEvent::FileDone { error, .. }) => assert!(error.is_none(), "resume transfer failed: {error:?}"),
+            other => panic!("no FileDone for resumed transfer: {other:?}"),
+        }
+        let final_path = dir_b.join("resume-src.bin");
+        assert!(final_path.exists(), "final file should be renamed from .part");
+        assert!(!partial.exists(), ".part should be gone after completion");
+        assert_eq!(fs::read(&final_path).unwrap(), data, "resumed file content must match the source byte-for-byte");
+
+        // A fresh transfer (no partial) still completes and reports the full size.
+        let small: Vec<u8> = (0..50_000usize).map(|i| (i % 239) as u8).collect();
+        let src2 = dir_a.join("fresh-src.bin");
+        fs::write(&src2, &small).unwrap();
+        a.send_file("f-fresh".into(), src2.clone());
+        let done2 = wait_for(&rx_b, 15, |e| matches!(e, NetEvent::FileDone { outgoing: false, .. }));
+        match done2 {
+            Some(NetEvent::FileDone { error, .. }) => assert!(error.is_none(), "fresh transfer failed: {error:?}"),
+            other => panic!("no FileDone for fresh transfer: {other:?}"),
+        }
+        assert_eq!(fs::read(dir_b.join("fresh-src.bin")).unwrap(), small);
+        assert!(!dir_b.join("fresh-src.bin.part").exists());
+        let _ = (&rx_a, &rx_b);
     }
 
     #[test]

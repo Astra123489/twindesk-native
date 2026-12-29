@@ -1,7 +1,7 @@
 {
   "current_phase": "Phase 2 — Desktop polish & background service",
   "status": "In progress",
-  "next_milestone": "Work the remaining 17 punch-list items one at a time (16 closed: the whole Settings page is localised now). Next: activity-log lines, QR share/resume, H.265/DXGI capture; 13 items still need hardware, a driver, a service or another app. 1.0.0 only when the list is empty and real-device verification is done.",
+  "next_milestone": "Work the remaining 16 punch-list items one at a time (17 closed; Phase 3 desktop feature parity is complete). Next: activity-log lines, H.265/DXGI screen capture; 13 items still need hardware, a driver, a service or another app. 1.0.0 only when the list is empty and real-device verification is done.",
   "phases": [
     {
       "id": "0",
@@ -17,7 +17,7 @@
       "weight": 25,
       "percent": 100.0,
       "status": "done",
-      "note": "Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.99.5) built, tested (176 tests + 7 live-device tests), zero warnings, benchmarked at 74.4 MB WS / 84.2 MB private / 1 process."
+      "note": "Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.100.0) built, tested (177 tests + 7 live-device tests), zero warnings, benchmarked at 74.4 MB WS / 84.2 MB private / 1 process."
     },
     {
       "id": "2",
@@ -31,9 +31,9 @@
       "id": "3",
       "name": "Desktop feature parity",
       "weight": 20,
-      "percent": 94.1,
-      "status": "in progress",
-      "note": "Clipboard text + live images with replayable history, filters, DPAPI encryption at rest, chunked files, Send folder, Shared folders, two-way Drive sync with auto-sync + conflict copies + .trash tombstones, Flick quick-send + animation, Windows toasts, notification quiet hours + OTP code copy, experimental phone notification mirroring over ADB, SMB share helper UI (custom share name, create/remove/firewall commands, UNC path, Open in Explorer), Drop, Home deck, expanded Device Overview and Diagnostics work. Phone files: new folder, rename and send-folder over ADB; Explorer “Send with TwinDesk” context menu; Native Activity page (9 kind filters, live search, CSV export, guarded clear). Native Overview page (desk counters, connected computers with route badges, quick jumps, recent events). Files now has an SMB share manager (list Windows folder shares, create the Received share read-only, remove non-system shares with a two-step confirm) and pointer handoff prefers the tdv2 UDP lane when it is enabled (TLS fallback). The File Shelf can now be reordered by dragging rows (⠿ handle, egui drag-and-drop, order persisted), and shared folders are per device: a folder added while connected to a computer belongs to that computer (Settings.device_shared_folders), global ones are marked 'Any computer', and Send is only offered when the matching computer is connected. Still open on the punch list: QR share and resumable transfers."
+      "percent": 100.0,
+      "status": "done",
+      "note": "Clipboard text + live images with replayable history, filters, DPAPI encryption at rest, chunked files, Send folder, Shared folders, two-way Drive sync with auto-sync + conflict copies + .trash tombstones, Flick quick-send + animation, Windows toasts, notification quiet hours + OTP code copy, experimental phone notification mirroring over ADB, SMB share helper UI (custom share name, create/remove/firewall commands, UNC path, Open in Explorer), Drop, Home deck, expanded Device Overview and Diagnostics work. Phone files: new folder, rename and send-folder over ADB; Explorer “Send with TwinDesk” context menu; Native Activity page (9 kind filters, live search, CSV export, guarded clear). Native Overview page (desk counters, connected computers with route badges, quick jumps, recent events). Files now has an SMB share manager (list Windows folder shares, create the Received share read-only, remove non-system shares with a two-step confirm) and pointer handoff prefers the tdv2 UDP lane when it is enabled (TLS fallback). The File Shelf can now be reordered by dragging rows (⠿ handle, egui drag-and-drop, order persisted), and shared folders are per device: a folder added while connected to a computer belongs to that computer (Settings.device_shared_folders), global ones are marked 'Any computer', and Send is only offered when the matching computer is connected. The File Shelf can be reordered by dragging, shared folders are per device, the Files page shows a QR code of the TwinDesk Web URL for phones, and transfers are resumable: the receiver answers FileStart with a FileResume offset (the size of its <name>.part file), the sender seeks there and continues, and the .part is renamed to the final name when complete. Every item of this phase is closed."
     },
     {
       "id": "4",
@@ -60,15 +60,15 @@
       "note": "Simultaneous multi-peer TLS sessions with broadcast clipboard/images/Drop/screen/ReZume and a per-channel routing table; one shared notification pool; shared pointer map with experimental edge handoff; loopback Local automation API (status, peers, files, activity, plugins, routes, drop, clipboard, notify, input); --api CLI client (incl. send/input/notify and activity filters); MCP stdio server with 11 tools (incl. twindesk_send_files); plugin manifests with enable/disable/delete, declarative sandboxed actions and a plugin store index; lite/full edition packaging + CHANGELOG generator; ADB swipe-unlock helper; restart-as-administrator (UAC); SMB share command helper. Mesh manager page (opt-in lock/sleep/restart/shutdown of paired computers over the peer session) and a Login & UAC page (integrity-level readout, lock this computer, restart as administrator) added. Script plugins (a manifest can reference a .ps1 file next to itself; it runs only after a two-step confirm and its output lands in a notification) and a built-in SMB share manager are in. Script plugins can now be sandboxed JavaScript (.js) actions run in the pure-Rust Boa engine (fresh context per run, only log() and notify(), loop/recursion limits, 64 KB cap), and the Mesh manager gained a Restart as admin action (elevate) that triggers a UAC prompt on the remote computer. Plugin store indexes can now be Ed25519-signed: the Local API page takes an optional store public key, verifies the index signature when loading it and reports 'signature verified'; `--sign-store <index.json> <seed>` signs an index file. Shared sound gained per-computer volume sliders (incoming audio frames carry the sender name; gain = global volume x that computer's volume, 0% mutes). Still open on the punch list: AirPlay screen mirroring (needs iPhone/AirPlay receiver work)."
     }
   ],
-  "overall_percent": 83,
+  "overall_percent": 84,
   "punch_list": {
     "source": "tools/remaining.json",
     "updated": "2026-12-29",
     "items_total": 33,
-    "items_closed": 16,
+    "items_closed": 17,
     "points_total": 93,
-    "points_closed": 28,
-    "points_open": 65,
+    "points_closed": 32,
+    "points_open": 61,
     "shipped_points": 300
   }
 }
