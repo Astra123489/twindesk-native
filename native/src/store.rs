@@ -43,12 +43,37 @@ pub fn load(paths: &Paths) -> StoreData {
     if data.settings.device_name.trim().is_empty() {
         data.settings.device_name = hostname();
     }
+    // Decrypt DPAPI-protected clipboard text entries (entries stay as-is if decryption fails).
+    for c in data.clipboard.iter_mut() {
+        if let Some(hex) = c.text.strip_prefix(crate::services::dpapi::PREFIX) {
+            if let Ok(bytes) = crate::net::hex_decode(hex) {
+                if let Ok(plain) = crate::services::dpapi::unprotect(&bytes) {
+                    if let Ok(text) = String::from_utf8(plain) {
+                        c.text = text;
+                    }
+                }
+            }
+        }
+    }
     data
 }
 
 pub fn save(paths: &Paths, data: &StoreData) -> Result<(), String> {
     let _ = fs::create_dir_all(&paths.dir);
-    let json = serde_json::to_string_pretty(data).map_err(|e| e.to_string())?;
+    // Clipboard history is encrypted at rest with Windows DPAPI when enabled.
+    let json = if data.settings.clipboard_encrypt {
+        let mut copy = data.clone();
+        for c in copy.clipboard.iter_mut() {
+            if c.kind == "text" && !c.text.is_empty() && !c.text.starts_with(crate::services::dpapi::PREFIX) {
+                if let Ok(enc) = crate::services::dpapi::protect(c.text.as_bytes()) {
+                    c.text = format!("{}{}", crate::services::dpapi::PREFIX, crate::net::hex_encode(&enc));
+                }
+            }
+        }
+        serde_json::to_string_pretty(&copy).map_err(|e| e.to_string())?
+    } else {
+        serde_json::to_string_pretty(data).map_err(|e| e.to_string())?
+    };
     let tmp = paths.data_file.with_extension("json.tmp");
     fs::write(&tmp, json).map_err(|e| e.to_string())?;
     if fs::rename(&tmp, &paths.data_file).is_err() {
@@ -106,5 +131,63 @@ pub fn set_autostart(enabled: bool) -> Result<(), String> {
     {
         let _ = enabled;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::{now_ms, ClipItem};
+
+    fn tmp_paths(tag: &str) -> Paths {
+        let dir = std::env::temp_dir().join(format!("tdn-store-{tag}-{}", now_ms()));
+        std::fs::create_dir_all(&dir).unwrap();
+        Paths { data_file: dir.join("data.json"), received_default: dir.join("received"), dir, profile: "test".into() }
+    }
+
+    #[test]
+    fn clipboard_history_is_encrypted_at_rest_and_decrypted_on_load() {
+        let paths = tmp_paths("enc");
+        let mut data = StoreData::default();
+        data.settings.clipboard_encrypt = true;
+        data.add_clip("super secret clipboard text", "This PC", 50);
+        save(&paths, &data).unwrap();
+        let raw = std::fs::read_to_string(&paths.data_file).unwrap();
+        assert!(!raw.contains("super secret clipboard text"), "plaintext leaked into data.json");
+        assert!(raw.contains("dpapi:"));
+        let loaded = load(&paths);
+        assert_eq!(loaded.clipboard[0].text, "super secret clipboard text");
+        let _ = std::fs::remove_dir_all(&paths.dir);
+    }
+
+    #[test]
+    fn plaintext_history_when_encryption_disabled_or_legacy() {
+        let paths = tmp_paths("plain");
+        let mut data = StoreData::default();
+        data.settings.clipboard_encrypt = false;
+        data.add_clip("plain text item", "This PC", 50);
+        save(&paths, &data).unwrap();
+        let raw = std::fs::read_to_string(&paths.data_file).unwrap();
+        assert!(raw.contains("plain text item"));
+        let loaded = load(&paths);
+        assert_eq!(loaded.clipboard[0].text, "plain text item");
+        // A plaintext file saved earlier still loads when encryption is turned on later.
+        let mut d2 = loaded.clone();
+        d2.settings.clipboard_encrypt = true;
+        save(&paths, &d2).unwrap();
+        assert_eq!(load(&paths).clipboard[0].text, "plain text item");
+        let _ = std::fs::remove_dir_all(&paths.dir);
+    }
+
+    #[test]
+    fn undecryptable_entries_are_kept_without_crashing() {
+        let paths = tmp_paths("bad");
+        let mut data = StoreData::default();
+        data.clipboard.push(ClipItem { id: "c1".into(), text: "dpapi:deadbeef".into(), ts: 1, pinned: false, source: "This PC".into(), kind: "text".into(), image_png: None });
+        std::fs::create_dir_all(&paths.dir).unwrap();
+        std::fs::write(&paths.data_file, serde_json::to_string(&data).unwrap()).unwrap();
+        let loaded = load(&paths);
+        assert_eq!(loaded.clipboard[0].text, "dpapi:deadbeef");
+        let _ = std::fs::remove_dir_all(&paths.dir);
     }
 }

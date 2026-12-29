@@ -1,6 +1,6 @@
 [package]
 name = "twindesk-native"
-version = "0.16.0"
+version = "0.17.0"
 edition = "2021"
 license = "GPL-3.0-only"
 description = "TwinDesk Native: a low-RAM Rust/egui reimplementation of TwinDesk's desktop core"
@@ -25,6 +25,7 @@ qrcode = { version = "0.14", default-features = false }
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.60.2", features = [
   "Win32_Foundation",
+  "Win32_Security_Cryptography",
   "Win32_Graphics_Gdi",
   "Win32_System_ProcessStatus",
   "Win32_System_Threading",

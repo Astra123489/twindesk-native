@@ -122,6 +122,8 @@ pub struct Settings {
     pub web_clients: Vec<WebClient>,
     #[serde(default = "d_lang")]
     pub language: String,
+    #[serde(default = "d_true")]
+    pub clipboard_encrypt: bool,
     #[serde(default)]
     pub route_files: String,
     #[serde(default)]
@@ -203,6 +205,7 @@ impl Default for Settings {
             web_token: String::new(),
             web_clients: Vec::new(),
             language: d_lang(),
+            clipboard_encrypt: true,
             route_files: String::new(),
             route_terminal: String::new(),
             route_input: String::new(),
