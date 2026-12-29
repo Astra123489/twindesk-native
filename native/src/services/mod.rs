@@ -4,3 +4,4 @@ pub mod clipboard;
 pub mod i18n;
 pub mod mcp;
 pub mod terminal;
+pub mod updater;

@@ -123,6 +123,10 @@ pub struct Settings {
     #[serde(default = "d_lang")]
     pub language: String,
     #[serde(default)]
+    pub update_url: String,
+    #[serde(default)]
+    pub update_auto_check: bool,
+    #[serde(default)]
     pub local_api_enabled: bool,
     #[serde(default = "d_api_port")]
     pub local_api_port: u16,
@@ -191,6 +195,8 @@ impl Default for Settings {
             web_token: String::new(),
             web_clients: Vec::new(),
             language: d_lang(),
+            update_url: String::new(),
+            update_auto_check: false,
             local_api_enabled: false,
             local_api_port: d_api_port(),
             local_api_token: String::new(),

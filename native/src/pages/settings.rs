@@ -17,6 +17,8 @@ impl TwinDeskApp {
         let mut open_data = false;
         let mut export_settings = false;
         let mut import_settings = false;
+        let mut check_update = false;
+        let mut open_update_url: Option<String> = None;
 
         // Language
         theme::card_frame(&p).show(ui, |ui| {
@@ -44,6 +46,61 @@ impl TwinDeskApp {
             });
             ui.add_space(4.0);
             ui.label(RichText::new(format!("Current: {} ({}) · {} of 18 upstream languages started", crate::services::i18n::lang_name(&self.data.settings.language), self.data.settings.language, crate::services::i18n::LANGS.len())).size(11.5).color(p.faint));
+        });
+        ui.add_space(12.0);
+
+        // Updates
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::section_title(ui, &p, "Updates", Some("Update check groundwork: reads a latest.json manifest (http:// on your LAN, file:// or a local path) and compares versions. Downloading or installing updates is not implemented yet — newer versions open in the browser."));
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("Update manifest URL").size(12.5).color(p.muted));
+                let resp = ui.add(egui::TextEdit::singleline(&mut self.data.settings.update_url).hint_text("http://192.168.1.10:8000/latest.json  or  C:\\path\\latest.json").desired_width(430.0).margin(Margin::symmetric(10, 6)));
+                if resp.changed() { save = true; }
+            });
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                let mut auto = self.data.settings.update_auto_check;
+                if theme::toggle(ui, &p, &mut auto, true) {
+                    self.data.settings.update_auto_check = auto;
+                    save = true;
+                }
+                ui.label(RichText::new("Check automatically when the app starts").size(12.5).color(p.text));
+            });
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                let can = !self.update_running && !self.data.settings.update_url.trim().is_empty();
+                if ui.add_enabled(can, egui::Button::new(RichText::new(if self.update_running { "Checking…" } else { "Check now" }).size(12.5).color(p.on_accent).strong()).fill(p.accent).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(96.0, 30.0))).clicked() {
+                    check_update = true;
+                }
+                match &self.update_check {
+                    Some(Ok(c)) => {
+                        if c.newer {
+                            theme::badge(ui, &p, &format!("NEWER {} AVAILABLE", c.latest.to_uppercase()), p.good);
+                        } else {
+                            theme::badge(ui, &p, &format!("UP TO DATE · {}", c.latest.to_uppercase()), p.faint);
+                        }
+                    }
+                    Some(Err(_)) => { theme::badge(ui, &p, "CHECK FAILED", p.bad); }
+                    None => { theme::badge(ui, &p, "NOT CHECKED YET", p.faint); }
+                }
+            });
+            if let Some(res) = &self.update_check {
+                ui.add_space(4.0);
+                match res {
+                    Ok(c) => {
+                        ui.label(RichText::new(crate::services::updater::summary(c)).size(12.5).color(if c.newer { p.good } else { p.text }));
+                        if !c.published.is_empty() { ui.label(RichText::new(format!("Published {}", c.published)).size(11.5).color(p.faint)); }
+                        if !c.notes.is_empty() { ui.add(egui::Label::new(RichText::new(c.notes.clone()).size(12.0).color(p.muted)).wrap()); }
+                        if !c.url.is_empty() {
+                            if theme::button(ui, &p, "Open download page", true, false).clicked() { open_update_url = Some(c.url.clone()); }
+                            ui.add(egui::Label::new(RichText::new(c.url.clone()).size(10.5).color(p.faint).monospace()).wrap());
+                        }
+                    }
+                    Err(e) => { ui.add(egui::Label::new(RichText::new(e.clone()).size(12.0).color(p.bad)).wrap()); }
+                }
+            }
+            ui.label(RichText::new(format!("Current version {}. Manifest format: {{\"version\",\"url\",\"notes\",\"published\"}} — tools/package_release.py writes latest.json.", crate::app::VERSION)).size(11.5).color(p.faint));
         });
         ui.add_space(12.0);
 
@@ -312,6 +369,10 @@ impl TwinDeskApp {
         }
         if changed_theme {
             self.refresh_theme();
+        }
+        if check_update { self.start_update_check(); }
+        if let Some(u) = open_update_url {
+            if let Err(e) = crate::platform::open_external(&u) { self.toast(format!("Could not open: {e}")); }
         }
         if save {
             self.save();

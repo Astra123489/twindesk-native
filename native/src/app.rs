@@ -3,6 +3,7 @@
 use crate::events::{AppEvent, NetEvent};
 use crate::model::*;
 use crate::net::api::{self, ApiHandle, ApiPeer};
+use crate::services::updater::{self, UpdateCheck};
 use crate::net::web::{self, WebHandle};
 use crate::net::{NetHandle, NetStart};
 use crate::pages::Page;
@@ -122,6 +123,9 @@ pub struct TwinDeskApp {
     pub(crate) notif_query: String,
     pub(crate) web_client_name: String,
     pub(crate) target_peer: Option<String>,
+    pub(crate) update_check: Option<Result<UpdateCheck, String>>,
+    pub(crate) update_running: bool,
+    pub(crate) update_auto_done: bool,
     pub(crate) adb_selected: Option<String>,
     pub(crate) adb_info: Vec<(String, String)>,
     pub(crate) phone_tex: Option<egui::TextureHandle>,
@@ -265,7 +269,7 @@ impl TwinDeskApp {
             home_edit: false, term_remote: false, term_ssh: false, term_pending_remote: None, flick_anim: None,
             remote_control: false, remote_text: String::new(),
             adb_devices: Vec::new(), adb_msg: None, adb_path, phone_addr: String::new(),
-            phone_pair_addr: String::new(), phone_pair_code: String::new(), phone_type_text: String::new(), clip_query: String::new(), notif_unread_only: false, drop_query: String::new(), drive_trash_confirm: false, notif_query: String::new(), web_client_name: String::new(), target_peer: None,
+            phone_pair_addr: String::new(), phone_pair_code: String::new(), phone_type_text: String::new(), clip_query: String::new(), notif_unread_only: false, drop_query: String::new(), drive_trash_confirm: false, notif_query: String::new(), web_client_name: String::new(), target_peer: None, update_check: None, update_running: false, update_auto_done: false,
             adb_selected: None, adb_info: Vec::new(), phone_tex: None, phone_tex_info: None,
             phone_path: "/sdcard/".into(), phone_files: Vec::new(), phone_files_msg: None, phone_confirm_delete: None,
             phone_live, phone_live_serial, phone_frames: 0,
@@ -313,6 +317,22 @@ impl TwinDeskApp {
             if let Some(a) = actives.iter().find(|a| &a.id == t) { return Some(a.clone()); }
         }
         actives.first().cloned()
+    }
+
+    /// Run an update check on a background thread and report back as AppEvent::UpdateChecked.
+    pub(crate) fn start_update_check(&mut self) {
+        if self.update_running { return; }
+        let url = self.data.settings.update_url.trim().to_string();
+        if url.is_empty() { self.toast("Enter an update URL first"); return; }
+        self.update_running = true;
+        self.update_check = None;
+        let tx = self.events_tx.clone();
+        let ctx = self.events_ctx();
+        std::thread::spawn(move || {
+            let res = updater::check(VERSION, &url);
+            let _ = tx.send(AppEvent::UpdateChecked(res));
+            ctx.request_repaint();
+        });
     }
 
     pub(crate) fn toast(&mut self, msg: impl Into<String>) {
@@ -468,6 +488,21 @@ impl TwinDeskApp {
                     self.data.push_activity("files", format!("Uploaded {name} from Web ({})", fmt_bytes(size)));
                     self.save();
                     self.toast(format!("Uploaded {name} to Received"));
+                }
+                AppEvent::UpdateChecked(res) => {
+                    self.update_running = false;
+                    match &res {
+                        Ok(c) => {
+                            self.data.push_activity("updates", updater::summary(c));
+                            if c.newer && self.data.settings.notifications_enabled {
+                                self.data.notify("info", "Update available", format!("TwinDesk Native {} is available (current {})", c.latest, c.current));
+                                self.notify_os("Update available", &format!("TwinDesk Native {} is available", c.latest));
+                            }
+                            self.save();
+                        }
+                        Err(e) => self.data.push_activity("updates", format!("Update check failed: {e}")),
+                    }
+                    self.update_check = Some(res);
                 }
                 AppEvent::WebDrop(text) => {
                     let peer = self.net.active().map(|a| a.name);
@@ -1230,6 +1265,10 @@ impl eframe::App for TwinDeskApp {
                 rfiles.truncate(100);
                 a.update(&self.data.settings.device_name, &peer_name, peers, self.data.clipboard.len(), done, act, rfiles);
             }
+            if !self.update_auto_done && self.data.settings.update_auto_check && !self.data.settings.update_url.trim().is_empty() {
+                self.update_auto_done = true;
+                self.start_update_check();
+            }
         }
         ctx.request_repaint_after(Duration::from_secs(1));
     }
@@ -1278,6 +1317,10 @@ impl eframe::App for TwinDeskApp {
                 rfiles.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()));
                 rfiles.truncate(100);
                 a.update(&self.data.settings.device_name, &peer_name, peers, self.data.clipboard.len(), done, act, rfiles);
+            }
+            if !self.update_auto_done && self.data.settings.update_auto_check && !self.data.settings.update_url.trim().is_empty() {
+                self.update_auto_done = true;
+                self.start_update_check();
             }
         }
         // Close-to-tray

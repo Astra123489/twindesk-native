@@ -63,6 +63,7 @@ fn usage() {
            --api <cmd>          Call the running app's local API: status, peers, files, activity,\n\
                                 drop <text>, clipboard <text> (Local API must be on)\n\
            --mcp                Run the MCP stdio server (JSON-RPC) exposing the local API as tools\n\
+           --check-update <t>   Check an update manifest (http://, file:// or local path); exit 0 up to date, 3 newer, 1 error\n\
            --version            Print version and exit\n\
            --help               Print this help and exit\n\
          \n\
@@ -140,6 +141,7 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut opts = Options { profile: "default".into(), smoke: false, screenshot: None, exit_after: None, hidden: false, start_page: None, lang: None };
     let mut mcp_mode = false;
+    let mut update_target: Option<String> = None;
     let mut api_args: Option<Vec<String>> = None;
     let mut i = 0;
     while i < args.len() {
@@ -165,6 +167,12 @@ fn main() {
             "--hidden" => opts.hidden = true,
             "--smoke" => opts.smoke = true,
             "--mcp" => mcp_mode = true,
+            "--check-update" => {
+                i += 1;
+                if let Some(v) = args.get(i) {
+                    update_target = Some(v.clone());
+                }
+            }
             "--api" => {
                 api_args = Some(args[i + 1..].to_vec());
                 break;
@@ -205,6 +213,21 @@ fn main() {
     }
 
     // CLI modes run after all flags are parsed so --profile works in any position.
+    if let Some(target) = update_target {
+        match services::updater::check(app::VERSION, &target) {
+            Ok(c) => {
+                println!("{}", services::updater::summary(&c));
+                if !c.published.is_empty() { println!("published: {}", c.published); }
+                if !c.notes.is_empty() { println!("notes: {}", c.notes); }
+                if !c.url.is_empty() { println!("url: {}", c.url); }
+                std::process::exit(if c.newer { 3 } else { 0 });
+            }
+            Err(e) => {
+                eprintln!("Update check failed: {e}");
+                std::process::exit(1);
+            }
+        }
+    }
     if mcp_mode {
         std::process::exit(services::mcp::serve(&opts.profile));
     }
