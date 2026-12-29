@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.55.0 — 2026-12-29
+
+batch BM - opt-in tdv2 UDP input lane, Web /api/peers + /api/routes, zero-warning cleanup
+
 ## v0.54.1 — 2026-12-29
 
 batch BL - fix Web Drop form field (body, legacy x= accepted), Home Open Deck shortcut
+
+- `9d6db7e` docs: refresh CHANGELOG.md (through v0.54.1)
 
 ## v0.54.0 — 2026-12-29
 
