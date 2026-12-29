@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.99.0 — 2026-12-29
+
+Local API connect/pairing commands + two-instance end-to-end check (10/28 punch-list items closed, 83%)
+
 ## v0.98.1 — 2026-12-29
 
 real-browser verification pass (Chrome render + live endpoint checks), punch list 9/28 closed
+
+- `0e0124d` docs: refresh CHANGELOG.md (through v0.98.1)
 
 ## v0.98.0 — 2026-12-29
 
