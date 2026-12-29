@@ -26,7 +26,7 @@ tags: ["twindesk", "page", "devices"]
 
 ## Native TwinDesk status
 
-**Partial** — Native Phone page: Android ADB groundwork — locates adb, lists USB/wireless-debugging devices, pairs with a pairing code (adb pair), connects by ip:port, shows manufacturer/model/Android/SDK/battery and captures single-frame snapshots and an opt-in live preview (~1 fps via adb screencap), and browses phone storage, pulls files into Received, uploads files to the current folder and deletes with a two-step confirmation (adb ls/pull/push/rm with safety checks). Unlock swipe, app list/launch (pm list packages -3 / monkey), notification mirroring and an external scrcpy launcher are included; TwinDesk Android app pairing, calls, texts, rename/new folder, in-app live mirroring, camera and app bridge remain.
+**Partial** — Native Phone page: Android ADB groundwork — locates adb, lists USB/wireless-debugging devices, pairs with a pairing code (adb pair), connects by ip:port, shows manufacturer/model/Android/SDK/battery and captures single-frame snapshots and an opt-in live preview (~1 fps via adb screencap), and browses phone storage, pulls files into Received, uploads files to the current folder and deletes with a two-step confirmation (adb ls/pull/push/rm with safety checks). Unlock swipe, app list/launch/force-stop/guarded uninstall (pm list packages -3 / monkey / am force-stop / uninstall), open-link, guarded reboot, notification mirroring and an external scrcpy launcher are included; TwinDesk Android app pairing, calls, texts, rename/new folder, in-app live mirroring, camera and app bridge remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 
