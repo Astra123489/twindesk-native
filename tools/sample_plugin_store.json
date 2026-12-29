@@ -1,0 +1,39 @@
+{
+  "name": "TwinDesk Native sample plugin store",
+  "plugins": [
+    {
+      "name": "Quick Links",
+      "version": "1.0.0",
+      "description": "Open the TwinDesk Native repository or copy a ready-made message. Declarative actions only — no code runs.",
+      "author": "TwinDesk Native",
+      "actions": [
+        {
+          "id": "repo",
+          "label": "Open the TwinDesk Native repo",
+          "kind": "open_url",
+          "value": "https://github.com/Astra123489/twindesk-native"
+        },
+        {
+          "id": "hello",
+          "label": "Copy a greeting",
+          "kind": "copy_text",
+          "value": "Hello from the TwinDesk Native plugin store"
+        }
+      ]
+    },
+    {
+      "name": "Focus Reminder",
+      "version": "0.1.0",
+      "description": "Shows a notification with a reminder text.",
+      "author": "TwinDesk Native",
+      "actions": [
+        {
+          "id": "remind",
+          "label": "Remind me to stretch",
+          "kind": "notify",
+          "value": "Stretch break|Stand up and look away from the screen for a minute."
+        }
+      ]
+    }
+  ]
+}

@@ -23,6 +23,8 @@ impl TwinDeskApp {
         let mut copy_mcp_config = false;
         let mut copy_mcp_command = false;
         let mut copy_plugins = false;
+        let mut load_store = false;
+        let mut install_store: Option<usize> = None;
         let mut toggle_plugin: Option<(String, bool)> = None;
         let mut delete_plugin: Option<String> = None;
         let mut run_action: Option<(String, crate::services::plugins::PluginAction)> = None;
@@ -187,6 +189,35 @@ impl TwinDeskApp {
                 });
             });
             ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("Store index").size(12.5).color(p.muted));
+                let resp = ui.add(egui::TextEdit::singleline(&mut self.data.settings.plugin_store_url).hint_text("http://192.168.1.10:8000/index.json  or  local path").desired_width(380.0).margin(Margin::symmetric(10, 6)));
+                if resp.changed() { self.save(); }
+                if theme::button(ui, &p, "Load store", false, false).on_hover_text("Fetch a JSON index of plugin manifests (declarative actions only)").clicked() { load_store = true; }
+                if let Some((ok, msg)) = &self.plugin_store_msg {
+                    ui.label(RichText::new(msg.clone()).size(11.5).color(if *ok { p.good } else { p.bad }));
+                }
+            });
+            if !self.plugin_store.is_empty() {
+                ui.add_space(4.0);
+                ui.label(RichText::new(format!("Store entries ({})", self.plugin_store.len())).size(12.0).color(p.text).strong());
+                for (i, e) in self.plugin_store.iter().enumerate() {
+                    ui.horizontal(|ui| {
+                        ui.label(RichText::new("⇩").size(12.5).color(p.accent));
+                        ui.label(theme::strong(e.name.clone(), 12.5, p.text));
+                        if !e.version.is_empty() { ui.label(RichText::new(format!("v{}", e.version)).size(11.0).color(p.faint).monospace()); }
+                        if !e.author.is_empty() { ui.label(RichText::new(format!("· {}", e.author)).size(11.0).color(p.faint)); }
+                        ui.label(RichText::new(format!("{} action(s)", e.actions.len())).size(11.0).color(p.faint));
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            if theme::small_button(ui, &p, "Install").clicked() { install_store = Some(i); }
+                        });
+                    });
+                    if !e.description.is_empty() {
+                        ui.add(egui::Label::new(RichText::new(e.description.clone()).size(11.5).color(p.muted)).wrap());
+                    }
+                }
+                ui.add_space(4.0);
+            }
             if self.plugins.is_empty() {
                 ui.label(RichText::new("No plugin manifests yet. Add an example manifest to see the format.").size(13.0).color(p.muted));
             } else {
@@ -267,6 +298,37 @@ impl TwinDeskApp {
         }
         if open_plugins {
             crate::store::open_folder(&crate::services::plugins::plugins_dir(&self.paths.dir));
+        }
+        if load_store {
+            let url = self.data.settings.plugin_store_url.trim().to_string();
+            if url.is_empty() {
+                self.plugin_store_msg = Some((false, "Enter a store index URL or path first".into()));
+            } else {
+                match crate::services::plugin_store::fetch_index(&url) {
+                    Ok(list) => {
+                        let n = list.len();
+                        self.plugin_store = list;
+                        self.plugin_store_msg = Some((true, format!("{n} plugin(s) in the store index")));
+                    }
+                    Err(e) => {
+                        self.plugin_store.clear();
+                        self.plugin_store_msg = Some((false, e));
+                    }
+                }
+            }
+        }
+        if let Some(i) = install_store {
+            if let Some(e) = self.plugin_store.get(i).cloned() {
+                match crate::services::plugin_store::install_entry(&self.paths.dir, &e) {
+                    Ok(_) => {
+                        self.plugins = crate::services::plugins::scan(&self.paths.dir);
+                        self.data.push_activity("api", format!("Plugin installed from store: {} (disabled)", e.name));
+                        self.save();
+                        self.toast(format!("{} installed — enable it below to run its actions", e.name));
+                    }
+                    Err(err) => self.plugin_store_msg = Some((false, err)),
+                }
+            }
         }
         if copy_plugins {
             let txt = self.plugins.iter().map(|m| {

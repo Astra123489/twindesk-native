@@ -7,6 +7,7 @@ pub mod i18n_subtitles;
 pub mod keys;
 pub mod mcp;
 pub mod notify;
+pub mod plugin_store;
 pub mod pointer;
 pub mod rezume;
 pub mod ssh;

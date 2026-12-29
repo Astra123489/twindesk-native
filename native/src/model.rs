@@ -151,6 +151,9 @@ pub struct Settings {
     /// Hex Ed25519 public key; when set, update manifests must carry a valid signature.
     #[serde(default)]
     pub update_pubkey: String,
+    /// URL / path of a plugin store index ({"plugins":[...]}) loaded from the Local API page.
+    #[serde(default)]
+    pub plugin_store_url: String,
     #[serde(default)]
     pub update_auto_check: bool,
     #[serde(default)]
@@ -235,6 +238,7 @@ impl Default for Settings {
             route_drive: String::new(),
             update_url: String::new(),
             update_pubkey: String::new(),
+            plugin_store_url: String::new(),
             update_auto_check: false,
             local_api_enabled: false,
             local_api_port: d_api_port(),
