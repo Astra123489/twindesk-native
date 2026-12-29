@@ -70,6 +70,26 @@ impl TwinDeskApp {
                 ui.label(RichText::new("Share notifications with connected computers").size(12.5).color(p.text));
                 ui.label(RichText::new("Events on this PC are sent to every connected peer and appear here tagged with the sender.").size(11.5).color(p.faint));
             });
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                let mut qh = self.data.settings.quiet_hours_enabled;
+                if theme::toggle(ui, &p, &mut qh, true) {
+                    self.data.settings.quiet_hours_enabled = qh;
+                    self.save();
+                }
+                ui.label(RichText::new("Quiet hours").size(12.5).color(p.text));
+                let mut s_hr = self.data.settings.quiet_start.min(23);
+                let mut e_hr = self.data.settings.quiet_end.min(23);
+                let sr = ui.add_enabled(qh, egui::DragValue::new(&mut s_hr).range(0..=23).suffix(":00").speed(1));
+                ui.label(RichText::new("to").size(12.0).color(p.muted));
+                let er = ui.add_enabled(qh, egui::DragValue::new(&mut e_hr).range(0..=23).suffix(":00").speed(1));
+                if sr.changed() { self.data.settings.quiet_start = s_hr; self.save(); }
+                if er.changed() { self.data.settings.quiet_end = e_hr; self.save(); }
+                if self.quiet_now() {
+                    theme::badge(ui, &p, "QUIET NOW", p.accent);
+                }
+                ui.label(RichText::new("During quiet hours events still land in the inbox, but Windows toasts and mesh sharing pause. Start = end disables the window.").size(11.5).color(p.faint));
+            });
         });
         ui.add_space(12.0);
 
@@ -124,6 +144,9 @@ impl TwinDeskApp {
                             ui.label(RichText::new(fmt_ago(n.ts)).size(11.0).color(p.faint));
                             if n.source != "This PC" {
                                 theme::badge(ui, &p, &n.source.to_uppercase(), p.accent);
+                            }
+                            if let Some(code) = crate::services::notify::extract_otp(&format!("{} {}", n.title, n.body)) {
+                                if theme::small_button(ui, &p, &format!("Copy {}", code)).on_hover_text("Copy this verification code").clicked() { copy_n = Some(code); }
                             }
                             if theme::small_button(ui, &p, "Copy").clicked() { copy_n = Some(format!("{}\n{}", n.title, n.body)); }
                             if !n.read {

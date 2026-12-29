@@ -485,7 +485,17 @@ impl TwinDeskApp {
     }
 
     /// Deliver a native OS toast for an event (when enabled).
+    /// True while quiet hours are enabled and the local time is inside the window.
+    pub(crate) fn quiet_now(&self) -> bool {
+        self.data.settings.quiet_hours_enabled
+            && crate::services::notify::in_quiet_hours(crate::services::notify::local_minutes(), self.data.settings.quiet_start, self.data.settings.quiet_end)
+    }
+
     pub(crate) fn notify_os(&self, title: &str, body: &str) {
+        // Quiet hours: events still land in the inbox, but OS toasts and mesh sharing pause.
+        if self.quiet_now() {
+            return;
+        }
         if self.data.settings.os_toasts && self.data.settings.notifications_enabled {
             platform::show_toast(title, body);
         }
@@ -794,7 +804,7 @@ impl TwinDeskApp {
             NetEvent::NotifyReceived { from, kind, title, body } => {
                 if self.data.settings.notifications_enabled {
                     self.data.notify_from(if kind.is_empty() { "info" } else { &kind }, title.clone(), body.clone(), &from);
-                    if self.data.settings.os_toasts {
+                    if self.data.settings.os_toasts && !self.quiet_now() {
                         platform::show_toast(&format!("{} (from {})", title, from), &body);
                     }
                     self.data.push_activity("notifications", format!("Notification shared by {from}: {title}"));

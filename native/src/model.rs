@@ -97,6 +97,12 @@ pub struct Settings {
     #[serde(default = "d_true")]
     pub notify_mesh: bool,
     #[serde(default)]
+    pub quiet_hours_enabled: bool,
+    #[serde(default = "d_quiet_start")]
+    pub quiet_start: u32,
+    #[serde(default = "d_quiet_end")]
+    pub quiet_end: u32,
+    #[serde(default)]
     pub screen_share: bool,
     #[serde(default)]
     pub allow_remote_control: bool,
@@ -197,6 +203,9 @@ impl Default for Settings {
             flick_auto_send: false,
             os_toasts: true,
             notify_mesh: true,
+            quiet_hours_enabled: false,
+            quiet_start: 22,
+            quiet_end: 7,
             screen_share: false,
             allow_remote_control: false,
             rezume_enabled: false,
@@ -311,6 +320,8 @@ pub struct AppNotification {
 
 fn d_info() -> String { "info".into() }
 fn d_this_pc() -> String { "This PC".into() }
+fn d_quiet_start() -> u32 { 22 }
+fn d_quiet_end() -> u32 { 7 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ActivityItem {
