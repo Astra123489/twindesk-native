@@ -1,6 +1,6 @@
 # TwinDesk Native — parity & migration report
 
-**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.95.0
+**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.95.1
 
 ## 1. What was delivered
 
@@ -83,6 +83,7 @@ Method: idle, window open, no device connected, same PC (Windows 10 Pro, i5-1040
 - **0.93.0** — sandboxed JavaScript plugin actions (Boa engine, `log()`/`notify()` only, loop/recursion limits, 64 KB cap) and a Mesh manager **Restart as admin** action (remote UAC prompt).
 - **0.94.0** — microphone sharing (cpal input → stereo 48 kHz → Opus → same `Wire::AudioFrame` channel, toggle on the Audio page) and mount auto-sync (mapped mirror drive pulls new/changed files every 15 s).
 - **0.95.0** — Ed25519-signed plugin store indexes (optional public key, verification on load, `--sign-store` CLI) and per-computer volume sliders for shared sound.
+- **0.95.1** — Connection and Drop page toasts localised (22 shared `ui.toast.*` keys × 18 languages, 1308 keys); Mesh manager subtitle refreshed.
 
 ## 6. Recommended next steps
 

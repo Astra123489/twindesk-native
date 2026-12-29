@@ -135,7 +135,7 @@ impl TwinDeskApp {
         if copy_peer {
             if let Some(peer) = msgs.iter().rev().find(|m| !m.outgoing).map(|m| m.peer.clone()) {
                 self.copy_text(&peer, false);
-                self.toast("Peer name copied");
+                self.toast(tr("ui.toast.peer_name_copied").to_string());
             }
         }
         if copy_summary {
@@ -143,33 +143,33 @@ impl TwinDeskApp {
             let theirs = msgs.len() - mine;
             let txt = format!("Drop: {} message(s) — {} sent, {} received", msgs.len(), mine, theirs);
             self.copy_text(&txt, false);
-            self.toast("Drop summary copied");
+            self.toast(tr("ui.toast.drop_summary_copied").to_string());
         }
         if copy_received {
             let txt = msgs.iter().filter(|m| !m.outgoing).map(|m| m.text.clone()).collect::<Vec<_>>().join("\n");
             self.copy_text(&txt, false);
-            self.toast("Received messages copied");
+            self.toast(tr("ui.toast.received_copied").to_string());
         }
         if copy_mine {
             let txt = msgs.iter().filter(|m| m.outgoing).map(|m| m.text.clone()).collect::<Vec<_>>().join("\n");
             self.copy_text(&txt, false);
-            self.toast("Your messages copied");
+            self.toast(tr("ui.toast.yours_copied").to_string());
         }
         if copy_all_chat {
             let txt = msgs.iter().map(|m| format!("[{}] {}: {}", fmt_datetime(m.ts), if m.outgoing { "You" } else { m.peer.as_str() }, m.text)).collect::<Vec<_>>().join("\n");
             self.copy_text(&txt, false);
-            self.toast("Conversation copied");
+            self.toast(tr("ui.toast.conversation_copied").to_string());
         }
         if copy_last {
             if let Some(m) = msgs.last() {
                 let t = m.text.clone();
                 self.copy_text(&t, false);
-                self.toast("Last message copied");
+                self.toast(tr("ui.toast.last_msg_copied").to_string());
             }
         }
         if let Some(text) = copy_msg {
             self.copy_text(&text, false);
-            self.toast("Message copied");
+            self.toast(tr("ui.toast.message_copied").to_string());
         }
         if export_chat {
             if let Some(path) = rfd::FileDialog::new().set_title("Export Drop conversation").set_file_name("twindesk-drop.txt").add_filter("Text", &["txt"]).save_file() {
@@ -178,8 +178,8 @@ impl TwinDeskApp {
                     out.push_str(&format!("[{}] {}: {}\n", fmt_datetime(m.ts), if m.outgoing { "You" } else { m.peer.as_str() }, m.text));
                 }
                 match std::fs::write(&path, out) {
-                    Ok(_) => self.toast(format!("Conversation exported to {}", path.display())),
-                    Err(e) => self.toast(format!("Export failed: {e}")),
+                    Ok(_) => self.toast(tr("ui.toast.conversation_exported").replacen("{}", &path.display().to_string(), 1)),
+                    Err(e) => self.toast(tr("ui.toast.export_failed").replacen("{}", &e.to_string(), 1)),
                 }
             }
         }
@@ -187,7 +187,7 @@ impl TwinDeskApp {
             self.data.drop_messages.clear();
             self.data.push_activity("drop", "Drop conversation cleared locally");
             self.save();
-            self.toast("Drop conversation cleared on this computer");
+            self.toast(tr("ui.toast.drop_cleared").to_string());
         }
         if send {
             let text = self.drop_input.trim().to_string();
@@ -198,7 +198,7 @@ impl TwinDeskApp {
                 self.drop_input.clear();
                 self.save();
             } else {
-                self.toast("Not connected");
+                self.toast(tr("ui.toast.not_connected").to_string());
             }
         }
         let _ = (p.border, Color32::WHITE);

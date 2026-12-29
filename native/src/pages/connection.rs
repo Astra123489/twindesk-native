@@ -42,7 +42,7 @@ impl TwinDeskApp {
             if theme::button(ui, &p, tr("ui.diag.copy_firewall"), false, false).on_hover_text(tr("ui.diag.firewall_hint")).clicked() {
                 let txt = crate::services::shell_integration::firewall_script(self.data.settings.udp_port, self.data.settings.tcp_port, self.data.settings.udp_lane_port);
                 self.copy_text(&txt, false);
-                self.toast("Firewall commands copied — run them in an elevated prompt");
+                self.toast(tr("ui.toast.fw_copied").to_string());
             }
         });
         ui.add_space(4.0);
@@ -63,32 +63,32 @@ impl TwinDeskApp {
                 if theme::button(ui, &p, tr("ui.conn.copy_device_id"), false, false).clicked() {
                     let id = self.data.device_id.clone();
                     self.copy_text(&id, false);
-                    self.toast("Device ID copied");
+                    self.toast(tr("ui.toast.device_id_copied").to_string());
                 }
                 if theme::button(ui, &p, tr("ui.conn.copy_endpoint"), false, false).clicked() {
                     let ep = format!("{}:{}", self.last_ip, self.net.own_port());
                     self.copy_text(&ep, false);
-                    self.toast("Endpoint copied");
+                    self.toast(tr("ui.toast.endpoint_copied").to_string());
                 }
                 if theme::button(ui, &p, tr("ui.conn.copy_network"), false, false).clicked() {
                     let txt = format!("TwinDesk Native network\nIP: {}\nTCP: {}\nUDP discovery: {} ({})\nProfile: {}", self.last_ip, self.net.own_port(), self.data.settings.udp_port, if self.data.settings.discovery_enabled { "on" } else { "off" }, self.paths.profile);
                     self.copy_text(&txt, false);
-                    self.toast("Network info copied");
+                    self.toast(tr("ui.toast.netinfo_copied").to_string());
                 }
                 if theme::button(ui, &p, tr("ui.conn.copy_pairing_state"), false, false).clicked() {
                     let txt = format!("Allow pairing: {}", if self.allow_pairing { "on" } else { "off" });
                     self.copy_text(&txt, false);
-                    self.toast("Pairing state copied");
+                    self.toast(tr("ui.toast.pairstate_copied").to_string());
                 }
                 if theme::button(ui, &p, tr("ui.conn.copy_ports"), false, false).clicked() {
                     let txt = format!("TCP {} · UDP {}", self.net.own_port(), self.data.settings.udp_port);
                     self.copy_text(&txt, false);
-                    self.toast("Ports copied");
+                    self.toast(tr("ui.toast.ports_copied").to_string());
                 }
                 if theme::button(ui, &p, tr("ui.conn.copy_discovery"), false, false).clicked() {
                     let txt = format!("UDP {} · discovery {} · pairing {}", self.data.settings.udp_port, if self.data.settings.discovery_enabled { "on" } else { "off" }, if self.allow_pairing { "on" } else { "off" });
                     self.copy_text(&txt, false);
-                    self.toast("Discovery info copied");
+                    self.toast(tr("ui.toast.discovery_copied").to_string());
                 }
                 let mut disc = self.data.settings.discovery_enabled;
                 if theme::toggle(ui, &p, &mut disc, true) {
@@ -131,7 +131,7 @@ impl TwinDeskApp {
                             if theme::button(ui, &p, tr("ui.conn.copy_code"), false, false).clicked() {
                                 let c = code.clone();
                                 self.copy_text(&c, false);
-                                self.toast("Pairing code copied");
+                                self.toast(tr("ui.toast.paircode_copied").to_string());
                             }
                         });
                     });
@@ -210,12 +210,12 @@ impl TwinDeskApp {
                     if !paired.is_empty() && theme::button(ui, &p, tr("ui.conn.copy_list"), false, false).clicked() {
                         let txt = paired.iter().map(|x| format!("{} — {}", x.name, x.endpoint())).collect::<Vec<_>>().join("\n");
                         self.copy_text(&txt, false);
-                        self.toast("Paired list copied");
+                        self.toast(tr("ui.toast.paired_copied").to_string());
                     }
                     if !paired.is_empty() && theme::button(ui, &p, tr("ui.conn.copy_endpoints"), false, false).clicked() {
                         let txt = paired.iter().map(|x| x.endpoint()).collect::<Vec<_>>().join("\n");
                         self.copy_text(&txt, false);
-                        self.toast("Paired endpoints copied");
+                        self.toast(tr("ui.toast.paired_eps_copied").to_string());
                     }
                 });
             });
@@ -272,7 +272,7 @@ impl TwinDeskApp {
                     self.data.peers = list;
                     self.data.push_activity("connection", "Forgot a paired computer");
                     self.save();
-                    self.toast("Paired computer forgotten");
+                    self.toast(tr("ui.toast.paired_forgotten").to_string());
                 }
                 Act::Fill(addr) => {
                     self.connect_addr = addr;
