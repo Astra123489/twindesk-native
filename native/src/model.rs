@@ -136,6 +136,9 @@ pub struct Settings {
     pub route_drive: String,
     #[serde(default)]
     pub update_url: String,
+    /// Hex Ed25519 public key; when set, update manifests must carry a valid signature.
+    #[serde(default)]
+    pub update_pubkey: String,
     #[serde(default)]
     pub update_auto_check: bool,
     #[serde(default)]
@@ -214,6 +217,7 @@ impl Default for Settings {
             route_input: String::new(),
             route_drive: String::new(),
             update_url: String::new(),
+            update_pubkey: String::new(),
             update_auto_check: false,
             local_api_enabled: false,
             local_api_port: d_api_port(),

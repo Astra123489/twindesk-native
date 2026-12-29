@@ -60,6 +60,12 @@ impl TwinDeskApp {
                 let resp = ui.add(egui::TextEdit::singleline(&mut self.data.settings.update_url).hint_text("http://192.168.1.10:8000/latest.json  or  C:\\path\\latest.json").desired_width(430.0).margin(Margin::symmetric(10, 6)));
                 if resp.changed() { save = true; }
             });
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("Signing public key").size(12.5).color(p.muted));
+                let resp = ui.add(egui::TextEdit::singleline(&mut self.data.settings.update_pubkey).hint_text("64 hex chars (Ed25519) — empty = accept unsigned manifests").desired_width(430.0).margin(Margin::symmetric(10, 6)));
+                if resp.changed() { save = true; }
+            });
             ui.add_space(6.0);
             ui.horizontal(|ui| {
                 let mut auto = self.data.settings.update_auto_check;
@@ -81,6 +87,11 @@ impl TwinDeskApp {
                             theme::badge(ui, &p, &format!("NEWER {} AVAILABLE", c.latest.to_uppercase()), p.good);
                         } else {
                             theme::badge(ui, &p, &format!("UP TO DATE · {}", c.latest.to_uppercase()), p.faint);
+                        }
+                        if c.signature_ok == Some(true) {
+                            theme::badge(ui, &p, "SIGNED · VERIFIED", p.good);
+                        } else if self.data.settings.update_pubkey.trim().is_empty() {
+                            theme::badge(ui, &p, "UNSIGNED CHECK · NO KEY SET", p.warn);
                         }
                     }
                     Some(Err(_)) => { theme::badge(ui, &p, "CHECK FAILED", p.bad); }
@@ -125,7 +136,7 @@ impl TwinDeskApp {
                     Err(e) => { ui.add(egui::Label::new(RichText::new(format!("Download failed: {e}")).size(12.0).color(p.bad)).wrap()); }
                 }
             }
-            ui.label(RichText::new(format!("Current version {}. Manifest format: {{\"version\",\"url\",\"notes\",\"published\",\"sha256\"}} — tools/package_release.py writes latest.json. Installing a downloaded update is still manual.", crate::app::VERSION)).size(11.5).color(p.faint));
+            ui.label(RichText::new(format!("Current version {}. Manifest format: {{\"version\",\"url\",\"notes\",\"published\",\"sha256\",\"signature\"}} — sign with `--sign-update <latest.json> <seed>` (key pair from `--gen-update-key`). Installing a downloaded update is still manual.", crate::app::VERSION)).size(11.5).color(p.faint));
         });
         ui.add_space(12.0);
 

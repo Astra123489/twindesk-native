@@ -70,8 +70,14 @@ def main() -> int:
         "published": date.today().isoformat(),
         "sha256": sha,
     }
-    with open(os.path.join(DIST, "latest.json"), "w", encoding="utf-8") as f:
+    manifest_path = os.path.join(DIST, "latest.json")
+    with open(manifest_path, "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2)
+    seed = os.environ.get("TDN_UPDATE_SEED", "").strip()
+    if seed:
+        import subprocess
+        r = subprocess.run([EXE, "--sign-update", manifest_path, seed], capture_output=True, text=True)
+        print("signing manifest:", r.stdout.strip().splitlines()[0] if r.stdout.strip() else r.stderr.strip())
     print(f"Packaged TwinDesk Native {version}")
     print(f"  folder : {folder}")
     print(f"  zip    : {zip_path} ({os.path.getsize(zip_path)} bytes)")

@@ -2,8 +2,12 @@
 // Update check + download groundwork: reads an update manifest (latest.json) from an
 // http:// URL, a file:// URL or a local path, compares versions, and can download the
 // new binary into <profile>/updates/<version>/ verifying its SHA-256 against the manifest.
-// Installing/replacing the running exe and signed manifests are not implemented yet.
+// Manifests can be signed with Ed25519: the signature covers "version\nurl\nsha256" and is
+// checked when a public key is configured (Settings → Updates or update_pubkey in settings.json).
+// Installing/replacing the running exe is not implemented yet.
 use ring::digest::{digest, SHA256};
+use ring::rand::{SecureRandom, SystemRandom};
+use ring::signature::{Ed25519KeyPair, KeyPair, UnparsedPublicKey, ED25519};
 use serde::{Deserialize, Serialize};
 use std::io::{Read, Write};
 use std::path::Path;
@@ -21,6 +25,9 @@ pub struct UpdateManifest {
     pub published: String,
     #[serde(default)]
     pub sha256: String,
+    /// Hex Ed25519 signature over the canonical payload "version\nurl\nsha256".
+    #[serde(default)]
+    pub signature: String,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
@@ -33,6 +40,9 @@ pub struct UpdateCheck {
     pub published: String,
     #[serde(default)]
     pub sha256: String,
+    /// None when no public key is configured; Some(true/false) when a key was used to verify.
+    #[serde(default)]
+    pub signature_ok: Option<bool>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
@@ -77,6 +87,66 @@ pub fn sha256_hex(data: &[u8]) -> String {
     d.as_ref().iter().map(|b| format!("{b:02x}")).collect()
 }
 
+/// The exact bytes covered by a manifest signature.
+pub fn canonical_payload(m: &UpdateManifest) -> String {
+    format!("{}\n{}\n{}", m.version.trim(), m.url.trim(), m.sha256.trim().to_lowercase())
+}
+
+/// Generate a new Ed25519 update-signing key pair. Returns (seed hex, public key hex).
+pub fn generate_signing_key() -> Result<(String, String), String> {
+    let rng = SystemRandom::new();
+    let mut seed = [0u8; 32];
+    rng.fill(&mut seed).map_err(|_| "Could not generate a random seed".to_string())?;
+    let kp = Ed25519KeyPair::from_seed_unchecked(&seed).map_err(|e| format!("Key generation failed: {e}"))?;
+    Ok((hex_encode(&seed), hex_encode(kp.public_key().as_ref())))
+}
+
+/// Sign a manifest with the 32-byte Ed25519 seed (hex). Returns the signature as hex.
+pub fn sign_manifest(seed_hex: &str, m: &UpdateManifest) -> Result<String, String> {
+    let seed = hex_decode(seed_hex)?;
+    if seed.len() != 32 {
+        return Err(format!("Signing seed must be 32 bytes (64 hex chars), got {} bytes", seed.len()));
+    }
+    let kp = Ed25519KeyPair::from_seed_unchecked(&seed).map_err(|e| format!("Invalid signing seed: {e}"))?;
+    let sig = kp.sign(canonical_payload(m).as_bytes());
+    Ok(hex_encode(sig.as_ref()))
+}
+
+/// Verify a manifest signature against a 32-byte Ed25519 public key (hex).
+pub fn verify_manifest(pubkey_hex: &str, m: &UpdateManifest) -> Result<(), String> {
+    if m.signature.trim().is_empty() {
+        return Err("Manifest has no signature".into());
+    }
+    let key = hex_decode(pubkey_hex)?;
+    if key.len() != 32 {
+        return Err(format!("Update public key must be 32 bytes (64 hex chars), got {} bytes", key.len()));
+    }
+    let sig = hex_decode(m.signature.trim())?;
+    UnparsedPublicKey::new(&ED25519, &key)
+        .verify(canonical_payload(m).as_bytes(), &sig)
+        .map_err(|_| "Signature does not match the manifest (wrong key or tampered manifest)".to_string())
+}
+
+fn hex_encode(data: &[u8]) -> String {
+    data.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn hex_decode(s: &str) -> Result<Vec<u8>, String> {
+    let t = s.trim();
+    if t.len() % 2 != 0 {
+        return Err("Hex string has an odd length".into());
+    }
+    let mut out = Vec::with_capacity(t.len() / 2);
+    let bytes = t.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        let h = std::str::from_utf8(&bytes[i..i + 2]).map_err(|_| "Invalid hex".to_string())?;
+        out.push(u8::from_str_radix(h, 16).map_err(|_| format!("Invalid hex byte: {h}"))?);
+        i += 2;
+    }
+    Ok(out)
+}
+
 /// Fetch raw bytes from an http:// URL, a file:// URL or a local path.
 /// HTTPS is not fetched in-app (release URLs are opened in the browser instead).
 pub fn fetch_raw(target: &str) -> Result<Vec<u8>, String> {
@@ -118,13 +188,26 @@ pub fn fetch_text(target: &str) -> Result<String, String> {
     fetch_raw(target).map(|b| String::from_utf8_lossy(&b).to_string())
 }
 
-/// Check an update manifest against the current version.
+/// Check an update manifest against the current version (no signature verification).
 pub fn check(current: &str, target: &str) -> Result<UpdateCheck, String> {
+    check_with_key(current, target, None)
+}
+
+/// Check a manifest and, when `pubkey_hex` is Some and non-empty, require a valid Ed25519 signature.
+pub fn check_with_key(current: &str, target: &str, pubkey_hex: Option<&str>) -> Result<UpdateCheck, String> {
     let text = fetch_text(target)?;
     let m: UpdateManifest = serde_json::from_str(&text).map_err(|e| format!("Invalid update manifest: {e}"))?;
     if m.version.trim().is_empty() {
         return Err("Update manifest has no version".into());
     }
+    let key = pubkey_hex.map(|k| k.trim()).filter(|k| !k.is_empty());
+    let signature_ok = match key {
+        Some(k) => {
+            verify_manifest(k, &m)?;
+            Some(true)
+        }
+        None => None,
+    };
     Ok(UpdateCheck {
         current: current.to_string(),
         latest: m.version.clone(),
@@ -133,6 +216,7 @@ pub fn check(current: &str, target: &str) -> Result<UpdateCheck, String> {
         notes: m.notes,
         published: m.published,
         sha256: m.sha256,
+        signature_ok,
     })
 }
 
@@ -225,6 +309,58 @@ mod tests {
         assert!(check("0.14.0", &empty.to_string_lossy()).is_err());
         assert!(check("0.14.0", "").is_err());
         assert!(check("0.14.0", "https://example.invalid/latest.json").unwrap_err().contains("HTTPS"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn ed25519_sign_and_verify_manifest() {
+        let (seed, pubkey) = generate_signing_key().unwrap();
+        assert_eq!(seed.len(), 64);
+        assert_eq!(pubkey.len(), 64);
+        let mut m = UpdateManifest { version: "0.99.0".into(), url: "http://example.test/app.zip".into(), sha256: "AB".repeat(32), notes: "Signed".into(), published: "2026-12-29".into(), signature: String::new() };
+        let sig = sign_manifest(&seed, &m).unwrap();
+        assert_eq!(sig.len(), 128);
+        m.signature = sig;
+        verify_manifest(&pubkey, &m).unwrap();
+        // Tampering any signed field invalidates the signature.
+        let mut tampered = m.clone();
+        tampered.sha256 = "00".repeat(32);
+        assert!(verify_manifest(&pubkey, &tampered).unwrap_err().contains("Signature"));
+        let mut unsigned = m.clone();
+        unsigned.signature.clear();
+        assert!(verify_manifest(&pubkey, &unsigned).unwrap_err().contains("no signature"));
+        // Wrong key fails; malformed keys/seeds are rejected.
+        let (_, other_pub) = generate_signing_key().unwrap();
+        assert!(verify_manifest(&other_pub, &m).is_err());
+        assert!(sign_manifest("abcd", &m).is_err());
+        assert!(verify_manifest("zz", &m).is_err());
+    }
+
+    #[test]
+    fn check_with_key_requires_valid_signature_when_key_configured() {
+        let (seed, pubkey) = generate_signing_key().unwrap();
+        let dir = std::env::temp_dir().join(format!("tdn-upd-sig-{}", crate::model::now_ms()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("latest.json");
+        let mut m = UpdateManifest { version: "0.99.0".into(), url: "http://example.test/app.zip".into(), sha256: "cd".repeat(32), notes: "Signed release".into(), published: "2026-12-29".into(), signature: String::new() };
+        m.signature = sign_manifest(&seed, &m).unwrap();
+        std::fs::write(&f, serde_json::to_string(&m).unwrap()).unwrap();
+        let path = f.to_string_lossy().to_string();
+        // No key configured -> accepted, signature_ok None.
+        let r = check_with_key("0.1.0", &path, None).unwrap();
+        assert_eq!(r.signature_ok, None);
+        assert!(r.newer);
+        // Correct key -> verified.
+        let r = check_with_key("0.1.0", &path, Some(&pubkey)).unwrap();
+        assert_eq!(r.signature_ok, Some(true));
+        // Wrong key -> error.
+        let (_, other) = generate_signing_key().unwrap();
+        assert!(check_with_key("0.1.0", &path, Some(&other)).is_err());
+        // Tampered manifest on disk -> error with the configured key.
+        let mut bad = m.clone();
+        bad.version = "9.9.9".into();
+        std::fs::write(&f, serde_json::to_string(&bad).unwrap()).unwrap();
+        assert!(check_with_key("0.1.0", &path, Some(&pubkey)).is_err());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

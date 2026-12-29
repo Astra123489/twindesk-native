@@ -67,6 +67,8 @@ fn usage() {
            --set-encryption <on|off>  Re-encrypt or decrypt the profile's data.json (DPAPI) and exit\n\
            --ssh-setup          Report SSH client/server/key state, create an ed25519 key if missing and print sshd setup commands\n\
            --download-update <t>  Check a manifest and download the newer payload into <profile>/updates/<version>/, verifying sha256\n\
+           --gen-update-key     Generate an Ed25519 update-signing key pair (seed + public key, hex)\n\
+           --sign-update <file> <seed>  Sign a latest.json manifest in place (Ed25519 over version/url/sha256)\n\
            --version            Print version and exit\n\
            --help               Print this help and exit\n\
          \n\
@@ -148,6 +150,8 @@ fn main() {
     let mut set_encryption: Option<String> = None;
     let mut ssh_setup = false;
     let mut download_target: Option<String> = None;
+    let mut sign_manifest_args: Option<Vec<String>> = None;
+    let mut gen_update_key = false;
     let mut api_args: Option<Vec<String>> = None;
     let mut i = 0;
     while i < args.len() {
@@ -174,6 +178,14 @@ fn main() {
             "--smoke" => opts.smoke = true,
             "--mcp" => mcp_mode = true,
             "--ssh-setup" => ssh_setup = true,
+            "--gen-update-key" => gen_update_key = true,
+            "--sign-update" => {
+                let mut v: Vec<String> = Vec::new();
+                if let Some(a) = args.get(i + 1) { v.push(a.clone()); }
+                if let Some(a) = args.get(i + 2) { v.push(a.clone()); }
+                i += v.len();
+                sign_manifest_args = Some(v);
+            }
             "--download-update" => {
                 i += 1;
                 if let Some(v) = args.get(i) {
@@ -232,6 +244,47 @@ fn main() {
     }
 
     // CLI modes run after all flags are parsed so --profile works in any position.
+    if gen_update_key {
+        match services::updater::generate_signing_key() {
+            Ok((seed, pubkey)) => {
+                println!("Update signing key pair (Ed25519)");
+                println!("  seed (secret, keep offline): {seed}");
+                println!("  public key (put in Settings → Updates or update_pubkey): {pubkey}");
+                std::process::exit(0);
+            }
+            Err(e) => { eprintln!("Key generation failed: {e}"); std::process::exit(1); }
+        }
+    }
+    if let Some(v) = sign_manifest_args {
+        if v.len() < 2 {
+            eprintln!("Usage: --sign-update <latest.json> <seed-hex>");
+            std::process::exit(2);
+        }
+        let path = &v[0];
+        let text = match std::fs::read_to_string(path) {
+            Ok(t) => t,
+            Err(e) => { eprintln!("Could not read {path}: {e}"); std::process::exit(1); }
+        };
+        let mut m: services::updater::UpdateManifest = match serde_json::from_str(&text) {
+            Ok(m) => m,
+            Err(e) => { eprintln!("Invalid manifest: {e}"); std::process::exit(1); }
+        };
+        match services::updater::sign_manifest(&v[1], &m) {
+            Ok(sig) => {
+                m.signature = sig.clone();
+                match serde_json::to_string_pretty(&m) {
+                    Ok(js) => {
+                        if let Err(e) = std::fs::write(path, js) { eprintln!("Could not write {path}: {e}"); std::process::exit(1); }
+                        println!("Signed {path}");
+                        println!("signature: {sig}");
+                        std::process::exit(0);
+                    }
+                    Err(e) => { eprintln!("Could not serialise manifest: {e}"); std::process::exit(1); }
+                }
+            }
+            Err(e) => { eprintln!("Signing failed: {e}"); std::process::exit(1); }
+        }
+    }
     if let Some(target) = download_target {
         match services::updater::check(app::VERSION, &target) {
             Ok(c) => {
@@ -306,9 +359,13 @@ fn main() {
         std::process::exit(0);
     }
     if let Some(target) = update_target {
-        match services::updater::check(app::VERSION, &target) {
+        let paths = store::Paths::new(&opts.profile);
+        let data = store::load(&paths);
+        let pubkey = data.settings.update_pubkey.trim().to_string();
+        match services::updater::check_with_key(app::VERSION, &target, if pubkey.is_empty() { None } else { Some(pubkey.as_str()) }) {
             Ok(c) => {
                 println!("{}", services::updater::summary(&c));
+                println!("signature: {}", if c.signature_ok == Some(true) { "verified against the configured public key" } else { "not checked (no update_pubkey configured)" });
                 if !c.published.is_empty() { println!("published: {}", c.published); }
                 if !c.notes.is_empty() { println!("notes: {}", c.notes); }
                 if !c.url.is_empty() { println!("url: {}", c.url); }

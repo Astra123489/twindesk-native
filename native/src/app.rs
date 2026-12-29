@@ -407,8 +407,9 @@ impl TwinDeskApp {
         self.update_check = None;
         let tx = self.events_tx.clone();
         let ctx = self.events_ctx();
+        let pubkey = self.data.settings.update_pubkey.trim().to_string();
         std::thread::spawn(move || {
-            let res = updater::check(VERSION, &url);
+            let res = updater::check_with_key(VERSION, &url, if pubkey.is_empty() { None } else { Some(pubkey.as_str()) });
             let _ = tx.send(AppEvent::UpdateChecked(res));
             ctx.request_repaint();
         });
