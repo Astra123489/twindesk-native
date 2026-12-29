@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.47.0 — 2026-12-29
+
+batch BD - remote drag gestures (press/move/release on preview + drag in web /api/input), 98%
+
 ## v0.46.0 — 2026-12-29
 
 batch BC - UI scale setting (90-150%), --web-url CLI, ReZume Open on this PC
+
+- `e375c4d` docs: refresh CHANGELOG.md (through v0.46.0)
 
 ## v0.45.0 — 2026-12-29
 
