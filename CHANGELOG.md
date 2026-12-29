@@ -2,9 +2,16 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.53.0 — 2026-12-29
+
+batch BJ - --api input/notify CLI commands (key, text, click, rclick, move, drag, wheel, notify), payload tests
+
 ## v0.52.0 — 2026-12-29
 
 batch BI - guarded ADB app uninstall, Home Open Keyboard quick action
+
+- `47151e1` docs: phone catalogue status includes force-stop, guarded uninstall, open-link and guarded reboot
+- `2f29d0d` docs: refresh CHANGELOG.md (through v0.52.0)
 
 ## v0.51.0 — 2026-12-29
 
