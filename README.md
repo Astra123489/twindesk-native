@@ -32,7 +32,7 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 
 PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `reports/native_benchmark.md` and `TwinDesk-Vault/05 Benchmarks/RAM Reduction Estimate.md`.
 
-## What the native app does today (v0.67.0)
+## What the native app does today (v0.68.0)
 
 **Working / partial (12 of 46 catalogued pages):**
 - **Home** — dashboard with a customizable card deck (reorder / hide / show, Ctrl+E), quick actions, paired/nearby peers, live memory comparison
@@ -46,10 +46,11 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 - **Mesh** — topology overview, simultaneous multi-peer TLS sessions with per-channel routing (files, terminal, input, Drive), shared pointer map, experimental edge handoff and an opt-in **tdv2 UDP input lane** (token-authenticated JSON datagrams, `--udp-input`, `--set-lane on|off`)
 - **Cursor & Input / Keyboard / Quick Deck** — live pointer map, remote-control consent, input routing target, virtual keyboard with Ctrl/Shift/Alt combos, touch-friendly deck tiles
 - **TwinDesk Web (basic)** — opt-in local **HTTPS** (self-signed) + **access-token** protected status page + Drop form + Send clipboard text form + Received-files download + browser upload + screen snapshot with ~1 fps refresh + remote control (`/api/input`) + named full/read-only browser tokens + JSON APIs (`/api/status`, `/api/health`, `/api/files`, `/api/activity`, `/api/clipboard`, `/api/peers`, `/api/routes`) + `POST /api/notify`
+- **Local API / MCP / Plugins** — loopback JSON API (status, peers, files, activity, plugins, routes, drop, clipboard, notify, input), `--api` CLI client, MCP stdio server (`--mcp`, 10 tools) and declarative plugin manifests with a store index; page labels in all 18 languages
 - **ReZume** — explicit handoff of a copied link, existing file path or foreground window title, auto-offer copied links option, Open here / Copy / Dismiss, and **active browser-tab capture** (3-second countdown reads the browser address bar via Ctrl+L, restores the clipboard, Esc; Chrome/Edge/Firefox/Zen/Brave/Vivaldi/Opera; `--detect-url` CLI); page labels in all 18 languages
 - **Notifications** — in-app inbox + native Windows toast notifications (toggle in Settings, test button in Diagnostics) + activity timeline; page labels in all 18 languages
 - **Terminal** — local `cmd /C`, remote commands over the TLS peer session, and **SSH** through the system OpenSSH client (saved host/user/port)
-- **Settings** — theme, accent, UI scale, tray, close-to-tray, start with Windows, ports, clipboard/notifications toggles, **app lock (PIN)** with lock-on-start, idle auto-lock and Ctrl+L (`--set-pin`), maintenance (backup/restore/reset), updates (signed manifests, auto-install), 18-language picker (navigation, titles, subtitles, Settings/Home/Keyboard/Cursor/Deck, Drop, ReZume (incl. browser-tab capture), Diagnostics, TwinDesk iPhone, Notifications, Screen, Explore, Devices, Connection and Clipboard page labels, plus localised relative timestamps everywhere)
+- **Settings** — theme, accent, UI scale, tray, close-to-tray, start with Windows, ports, clipboard/notifications toggles, **app lock (PIN)** with lock-on-start, idle auto-lock and Ctrl+L (`--set-pin`), maintenance (backup/restore/reset), updates (signed manifests, auto-install), 18-language picker (navigation, titles, subtitles, Settings/Home/Keyboard/Cursor/Deck, Drop, ReZume (incl. browser-tab capture), Diagnostics, TwinDesk iPhone, Notifications, Screen, Explore, Devices, Connection, Clipboard and Local API page labels, plus localised relative timestamps everywhere)
 - **Explore** — searchable catalogue of all 46 upstream pages with status; page labels in all 18 languages
 - **Devices** — connected peer overview with permissions, shared-capabilities table and activity stats; page labels in all 18 languages
 - **Diagnostics** — ports, paths, live memory, recent events, one-click diagnostics copy; page labels in all 18 languages

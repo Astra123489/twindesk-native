@@ -8,6 +8,8 @@ use eframe::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Stroke, 
 impl TwinDeskApp {
     pub(crate) fn page_api(&mut self, ui: &mut Ui) {
         let p = self.p;
+        let ui_lang = self.data.settings.language.clone();
+        let tr = |key: &str| crate::services::i18n_ui::tr(&ui_lang, key);
         let port = self.api.as_ref().map(|a| a.port).unwrap_or(self.data.settings.local_api_port);
         let token = self.data.settings.local_api_token.clone();
         let base = format!("http://127.0.0.1:{port}");
@@ -33,7 +35,7 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    theme::section_title(ui, &p, "Local automation API", Some("A loopback-only JSON API for scripts, the CLI client and future MCP/plugin tooling. It listens on 127.0.0.1 only and needs the access token on every request."));
+                    theme::section_title(ui, &p, tr("ui.api.title"), Some(tr("ui.api.subtitle")));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                     let mut on = self.data.settings.local_api_enabled;
@@ -43,55 +45,55 @@ impl TwinDeskApp {
                         self.data.push_activity("api", if on { "Local API on (127.0.0.1)" } else { "Local API off" });
                         self.save();
                     }
-                    ui.label(RichText::new("Local API").size(12.5).color(p.text));
+                    ui.label(RichText::new(tr("ui.api.toggle")).size(12.5).color(p.text));
                 });
             });
             ui.add_space(4.0);
             if self.api.is_none() {
-                ui.label(RichText::new("The local API server could not start on this system. Check that the port is free and restart TwinDesk Native.").size(13.0).color(p.bad));
+                ui.add(egui::Label::new(RichText::new(tr("ui.api.server_failed")).size(13.0).color(p.bad)).wrap());
             } else if !enabled {
-                ui.label(RichText::new("The local API is off. Requests get 503 until you turn it on; other computers cannot reach it even when it is on.").size(13.0).color(p.muted));
+                ui.add(egui::Label::new(RichText::new(tr("ui.api.off_hint")).size(13.0).color(p.muted)).wrap());
             } else {
-                ui.label(RichText::new("The local API is on and bound to 127.0.0.1. Use the token below in an Authorization: Bearer header or a ?k= query parameter.").size(13.0).color(p.text));
+                ui.add(egui::Label::new(RichText::new(tr("ui.api.on_hint")).size(13.0).color(p.text)).wrap());
             }
             ui.add_space(8.0);
             egui::Frame::new().fill(p.inset).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(12)).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.horizontal(|ui| {
                     ui.vertical(|ui| {
-                        ui.label(RichText::new("BASE URL").size(10.5).color(p.faint).strong());
+                        ui.label(RichText::new(tr("ui.api.base_url")).size(10.5).color(p.faint).strong());
                         ui.label(RichText::new(base.clone()).size(20.0).color(p.text).strong().monospace());
                     });
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if theme::button(ui, &p, "Copy curl", false, false).on_hover_text("Copy a ready-to-run curl command for /v1/status").clicked() { copy_curl = true; }
-                        if theme::button(ui, &p, "Copy token", false, false).clicked() { copy_token = true; }
-                        if theme::button(ui, &p, "Copy endpoint", true, false).clicked() { copy_endpoint = true; }
-                        if theme::button(ui, &p, "New token", false, false).on_hover_text("Regenerate the API token; scripts using the old token stop working").clicked() { rotate_token = true; }
+                        if theme::button(ui, &p, tr("ui.api.copy_curl"), false, false).on_hover_text(tr("ui.api.copy_curl_hint")).clicked() { copy_curl = true; }
+                        if theme::button(ui, &p, tr("ui.api.copy_token"), false, false).clicked() { copy_token = true; }
+                        if theme::button(ui, &p, tr("ui.api.copy_endpoint"), true, false).clicked() { copy_endpoint = true; }
+                        if theme::button(ui, &p, tr("ui.api.new_token"), false, false).on_hover_text(tr("ui.api.new_token_hint")).clicked() { rotate_token = true; }
                     });
                 });
             });
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                ui.label(RichText::new("API token").size(12.5).color(p.muted));
+                ui.label(RichText::new(tr("ui.api.token_label")).size(12.5).color(p.muted));
                 ui.label(RichText::new(format!("{}…{}", &token.chars().take(4).collect::<String>(), &token.chars().rev().take(4).collect::<String>().chars().rev().collect::<String>())).size(12.5).color(p.text).monospace());
-                ui.label(RichText::new("(12 digits, stored in settings)").size(11.5).color(p.faint));
+                ui.label(RichText::new(tr("ui.api.token_note")).size(11.5).color(p.faint));
             });
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                ui.label(RichText::new("API port").size(12.5).color(p.muted));
+                ui.label(RichText::new(tr("ui.api.port_label")).size(12.5).color(p.muted));
                 let mut port_edit = self.data.settings.local_api_port as u32;
                 if ui.add(egui::DragValue::new(&mut port_edit).range(1024..=65535).speed(1)).changed() {
                     self.data.settings.local_api_port = port_edit as u16;
                     self.save();
                 }
-                ui.label(RichText::new(format!("(running on {port}; restart to apply a change)")).size(11.5).color(p.faint));
+                ui.label(RichText::new(tr("ui.api.running_on").replace("{}", &port.to_string())).size(11.5).color(p.faint));
             });
             ui.add_space(6.0);
             ui.horizontal_wrapped(|ui| {
-                theme::badge(ui, &p, if enabled { "API ON" } else { "API OFF" }, if enabled { p.good } else { p.faint });
-                theme::badge(ui, &p, &format!("{requests} REQUESTS"), p.accent);
-                theme::badge(ui, &p, &format!("PORT {port}"), p.faint);
-                theme::badge(ui, &p, "LOOPBACK ONLY · TOKEN REQUIRED", p.good);
+                theme::badge(ui, &p, if enabled { tr("ui.api.on") } else { tr("ui.api.off") }, if enabled { p.good } else { p.faint });
+                theme::badge(ui, &p, &tr("ui.api.requests").replace("{}", &requests.to_string()), p.accent);
+                theme::badge(ui, &p, &tr("ui.api.port_badge").replace("{}", &port.to_string()), p.faint);
+                theme::badge(ui, &p, tr("ui.api.badge_loopback"), p.good);
             });
         });
         ui.add_space(12.0);
@@ -99,7 +101,7 @@ impl TwinDeskApp {
         ui.columns(2, |cols| {
             theme::card_frame(&p).show(&mut cols[0], |ui| {
                 ui.set_width(ui.available_width());
-                theme::section_title(ui, &p, "Endpoints", None);
+                theme::section_title(ui, &p, tr("ui.api.endpoints"), None);
                 for (m, path, what) in [
                     ("GET", "/v1/status", "app version, computer name, connected peer, counts, request/drop/clipboard counters"),
                     ("GET", "/v1/peers", "active peer links (id, name, address, primary)"),
@@ -115,11 +117,11 @@ impl TwinDeskApp {
                     ui.add(egui::Label::new(RichText::new(what).size(11.5).color(p.muted)).wrap());
                     ui.add_space(4.0);
                 }
-                ui.label(RichText::new("Responses are JSON with an ok field. Missing/wrong token → 401, API off → 503, bad body → 400, wrong method → 405.").size(11.5).color(p.faint));
+                ui.add(egui::Label::new(RichText::new(tr("ui.api.endpoints_note")).size(11.5).color(p.faint)).wrap());
             });
             theme::card_frame(&p).show(&mut cols[1], |ui| {
                 ui.set_width(ui.available_width());
-                theme::section_title(ui, &p, "CLI and curl", None);
+                theme::section_title(ui, &p, tr("ui.api.cli_title"), None);
                 for line in [
                     "twindesk-native.exe --api status",
                     "twindesk-native.exe --api peers",
@@ -139,7 +141,7 @@ impl TwinDeskApp {
                     ui.add(egui::Label::new(RichText::new(line).size(10.5).color(p.muted).monospace()).wrap());
                     ui.add_space(3.0);
                 }
-                ui.label(RichText::new("The CLI reads the port and token from the selected profile's data.json, so it works without extra flags once the app is running.").size(11.5).color(p.faint));
+                ui.add(egui::Label::new(RichText::new(tr("ui.api.cli_note")).size(11.5).color(p.faint)).wrap());
             });
         });
         ui.add_space(12.0);
@@ -156,11 +158,11 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    theme::section_title(ui, &p, "MCP server", Some("Run TwinDesk Native as a Model Context Protocol server over stdio (--mcp). It forwards tool calls to the running app's Local API, so the Local API must be on."));
+                    theme::section_title(ui, &p, tr("ui.api.mcp_title"), Some(tr("ui.api.mcp_sub")));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                    if theme::button(ui, &p, "Copy MCP config", true, false).on_hover_text("Copy a JSON mcpServers snippet for MCP clients").clicked() { copy_mcp_config = true; }
-                    if theme::button(ui, &p, "Copy command", false, false).clicked() { copy_mcp_command = true; }
+                    if theme::button(ui, &p, tr("ui.api.copy_mcp_config"), true, false).on_hover_text(tr("ui.api.copy_mcp_config_hint")).clicked() { copy_mcp_config = true; }
+                    if theme::button(ui, &p, tr("ui.api.copy_command"), false, false).clicked() { copy_mcp_command = true; }
                 });
             });
             ui.add_space(4.0);
@@ -170,7 +172,7 @@ impl TwinDeskApp {
                 ui.set_width(ui.available_width());
                 ui.add(egui::Label::new(RichText::new(mcp_cfg.clone()).size(10.5).color(p.muted).monospace()).wrap());
             });
-            ui.label(RichText::new("Protocol: JSON-RPC 2.0, one message per line on stdin/stdout (initialize, tools/list, tools/call, ping). Read-only tools plus drop/clipboard writes; no file access or shell tools are exposed.").size(11.5).color(p.faint));
+            ui.add(egui::Label::new(RichText::new(tr("ui.api.mcp_protocol")).size(11.5).color(p.faint)).wrap());
         });
         ui.add_space(12.0);
 
@@ -179,37 +181,37 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    theme::section_title(ui, &p, "Plugins (declarative actions)", Some("Manifests in this profile's plugins folder are listed here. Enabled plugins can run their declared actions — open_url, copy_text, drop_text or notify — with no code execution, shell or file access. Script plugins, a plugin store and API/MCP tool exposure are still planned."));
+                    theme::section_title(ui, &p, tr("ui.api.plugins_title"), Some(tr("ui.api.plugins_sub")));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                    if theme::button(ui, &p, "Open folder", false, false).clicked() { open_plugins = true; }
-                    if theme::button(ui, &p, "Reload", false, false).clicked() { reload_plugins = true; }
-                    if theme::button(ui, &p, "Add example", false, false).clicked() { add_example = true; }
-                    if !self.plugins.is_empty() && theme::button(ui, &p, "Copy plugins", false, false).clicked() { copy_plugins = true; }
+                    if theme::button(ui, &p, tr("ui.api.open_folder"), false, false).clicked() { open_plugins = true; }
+                    if theme::button(ui, &p, tr("ui.api.reload"), false, false).clicked() { reload_plugins = true; }
+                    if theme::button(ui, &p, tr("ui.api.add_example"), false, false).clicked() { add_example = true; }
+                    if !self.plugins.is_empty() && theme::button(ui, &p, tr("ui.api.copy_plugins"), false, false).clicked() { copy_plugins = true; }
                 });
             });
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Store index").size(12.5).color(p.muted));
+                ui.label(RichText::new(tr("ui.api.store_index")).size(12.5).color(p.muted));
                 let resp = ui.add(egui::TextEdit::singleline(&mut self.data.settings.plugin_store_url).hint_text("http://192.168.1.10:8000/index.json  or  local path").desired_width(380.0).margin(Margin::symmetric(10, 6)));
                 if resp.changed() { self.save(); }
-                if theme::button(ui, &p, "Load store", false, false).on_hover_text("Fetch a JSON index of plugin manifests (declarative actions only)").clicked() { load_store = true; }
+                if theme::button(ui, &p, tr("ui.api.load_store"), false, false).on_hover_text(tr("ui.api.load_store_hint")).clicked() { load_store = true; }
                 if let Some((ok, msg)) = &self.plugin_store_msg {
                     ui.label(RichText::new(msg.clone()).size(11.5).color(if *ok { p.good } else { p.bad }));
                 }
             });
             if !self.plugin_store.is_empty() {
                 ui.add_space(4.0);
-                ui.label(RichText::new(format!("Store entries ({})", self.plugin_store.len())).size(12.0).color(p.text).strong());
+                ui.label(RichText::new(tr("ui.api.store_entries").replace("{}", &self.plugin_store.len().to_string())).size(12.0).color(p.text).strong());
                 for (i, e) in self.plugin_store.iter().enumerate() {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("⇩").size(12.5).color(p.accent));
                         ui.label(theme::strong(e.name.clone(), 12.5, p.text));
                         if !e.version.is_empty() { ui.label(RichText::new(format!("v{}", e.version)).size(11.0).color(p.faint).monospace()); }
                         if !e.author.is_empty() { ui.label(RichText::new(format!("· {}", e.author)).size(11.0).color(p.faint)); }
-                        ui.label(RichText::new(format!("{} action(s)", e.actions.len())).size(11.0).color(p.faint));
+                        ui.label(RichText::new(tr("ui.api.actions_count").replace("{}", &e.actions.len().to_string())).size(11.0).color(p.faint));
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if theme::small_button(ui, &p, "Install").clicked() { install_store = Some(i); }
+                            if theme::small_button(ui, &p, tr("ui.api.install")).clicked() { install_store = Some(i); }
                         });
                     });
                     if !e.description.is_empty() {
@@ -219,7 +221,7 @@ impl TwinDeskApp {
                 ui.add_space(4.0);
             }
             if self.plugins.is_empty() {
-                ui.label(RichText::new("No plugin manifests yet. Add an example manifest to see the format.").size(13.0).color(p.muted));
+                ui.add(egui::Label::new(RichText::new(tr("ui.api.no_plugins")).size(13.0).color(p.muted)).wrap());
             } else {
                 for m in &self.plugins {
                     ui.horizontal(|ui| {
@@ -232,9 +234,9 @@ impl TwinDeskApp {
                             ui.label(RichText::new(format!("· {}", m.author)).size(11.0).color(p.faint));
                         }
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if theme::small_button(ui, &p, "Delete").clicked() { delete_plugin = Some(m.name.clone()); }
-                            if theme::small_button(ui, &p, if m.enabled { "Disable" } else { "Enable" }).clicked() { toggle_plugin = Some((m.name.clone(), !m.enabled)); }
-                            theme::badge(ui, &p, if m.enabled { "ENABLED" } else { "DISABLED" }, if m.enabled { p.good } else { p.faint });
+                            if theme::small_button(ui, &p, tr("ui.api.delete")).clicked() { delete_plugin = Some(m.name.clone()); }
+                            if theme::small_button(ui, &p, if m.enabled { tr("ui.api.disable") } else { tr("ui.api.enable") }).clicked() { toggle_plugin = Some((m.name.clone(), !m.enabled)); }
+                            theme::badge(ui, &p, if m.enabled { tr("ui.api.enabled") } else { tr("ui.api.disabled") }, if m.enabled { p.good } else { p.faint });
                         });
                     });
                     if !m.description.is_empty() {
@@ -242,7 +244,7 @@ impl TwinDeskApp {
                     }
                     if !m.actions.is_empty() {
                         ui.horizontal_wrapped(|ui| {
-                            ui.label(RichText::new("Actions:").size(11.5).color(p.faint));
+                            ui.label(RichText::new(tr("ui.api.actions_label")).size(11.5).color(p.faint));
                             for a in &m.actions {
                                 let label = format!("▶ {}", crate::services::plugins::action_label(a));
                                 if m.enabled {
