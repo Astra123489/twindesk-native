@@ -17,15 +17,15 @@
       "weight": 25,
       "percent": 100,
       "status": "done",
-      "note": "Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.47.0) built, tested (90 tests), zero warnings, benchmarked at 74.4 MB WS / 84.2 MB private / 1 process."
+      "note": "Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.48.0) built, tested (90 tests), zero warnings, benchmarked at 74.4 MB WS / 84.2 MB private / 1 process."
     },
     {
       "id": "2",
       "name": "Desktop polish & background service",
       "weight": 10,
-      "percent": 97,
+      "percent": 98,
       "status": "in progress",
-      "note": "Theme, accent, UI scale (90–150%), tray, close-to-tray, autostart, clipboard filters/limits, Home deck customization, OS toast toggle, settings persistence, Settings → Maintenance (clear logs/history, reset Home/routing, copy profile summary, backup & restore profile, restart as administrator), language picker with all 18 upstream languages for navigation, page titles, page subtitles, Settings section titles and Home card headings, update-check + download with SHA-256 verification, Ed25519-signed manifests, auto-install, release packager and per-user installer script work. Translating the remaining in-page labels on the other pages remains."
+      "note": "Theme, accent, UI scale (90–150%), tray, close-to-tray, autostart, clipboard filters/limits, Home deck customization, OS toast toggle, settings persistence, Settings → Maintenance (clear logs/history, reset Home/routing, copy profile summary, backup & restore profile, restart as administrator), language picker with all 18 upstream languages for navigation, page titles, page subtitles, Settings section titles, Home card headings and Keyboard page labels, update-check + download with SHA-256 verification, Ed25519-signed manifests, auto-install, release packager and per-user installer script work. Translating the remaining in-page labels on the other pages remains."
     },
     {
       "id": "3",

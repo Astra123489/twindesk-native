@@ -21,6 +21,8 @@ impl TwinDeskApp {
 
     pub(crate) fn page_keyboard(&mut self, ui: &mut Ui) {
         let p = self.p;
+        let ui_lang = self.data.settings.language.clone();
+        let tr = |key: &str| crate::services::i18n_ui::tr(&ui_lang, key);
         let active = self.net.active();
         let target = self.route_peer("input");
         let mut send_key: Option<String> = None;
@@ -53,7 +55,7 @@ impl TwinDeskApp {
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new("Modifiers:").size(12.0).color(p.muted));
+                ui.label(RichText::new(tr("ui.keyboard.modifiers")).size(12.0).color(p.muted));
                 for (bit, label) in [(MOD_CTRL, "Ctrl"), (MOD_SHIFT, "Shift"), (MOD_ALT, "Alt")] {
                     let on = self.kb_mods & bit != 0;
                     let btn = egui::Button::new(RichText::new(label).size(12.5).color(if on { p.on_accent } else { p.text }).strong())
@@ -64,12 +66,12 @@ impl TwinDeskApp {
                         self.kb_mods ^= bit;
                     }
                 }
-                if self.kb_mods != 0 && theme::small_button(ui, &p, "Clear modifiers").clicked() {
+                if self.kb_mods != 0 && theme::small_button(ui, &p, tr("ui.keyboard.clear_mods")).clicked() {
                     self.kb_mods = 0;
                 }
             });
             ui.add_space(6.0);
-            ui.label(RichText::new("Named keys:").size(12.0).color(p.muted));
+            ui.label(RichText::new(tr("ui.keyboard.named_keys")).size(12.0).color(p.muted));
             ui.horizontal_wrapped(|ui| {
                 for (label, key) in [
                     ("Esc", "esc"), ("Tab", "tab"), ("Enter", "enter"), ("⌫", "backspace"), ("Del", "delete"), ("Ins", "insert"),
@@ -82,7 +84,7 @@ impl TwinDeskApp {
                 }
             });
             ui.add_space(4.0);
-            ui.label(RichText::new("Function keys:").size(12.0).color(p.muted));
+            ui.label(RichText::new(tr("ui.keyboard.function_keys")).size(12.0).color(p.muted));
             ui.horizontal_wrapped(|ui| {
                 for n in 1..=12 {
                     let key = format!("f{n}");
@@ -97,7 +99,7 @@ impl TwinDeskApp {
         // Letter / digit grid
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.label(RichText::new("Keys").size(12.0).color(p.muted));
+            ui.label(RichText::new(tr("ui.keyboard.keys")).size(12.0).color(p.muted));
             ui.add_space(4.0);
             let key_btn = |ui: &mut Ui, label: &str, p: &crate::theme::Palette| -> bool {
                 ui.add(egui::Button::new(RichText::new(label).size(14.0).color(p.text).strong()).fill(p.card_hi).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(38.0, 34.0))).clicked()
@@ -120,11 +122,11 @@ impl TwinDeskApp {
         // Typed text
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.label(RichText::new("Type text").size(12.0).color(p.muted));
+            ui.label(RichText::new(tr("ui.keyboard.type_text")).size(12.0).color(p.muted));
             ui.horizontal(|ui| {
-                let resp = ui.add(egui::TextEdit::singleline(&mut self.kb_text).hint_text("Text to type on the other computer…").desired_width((ui.available_width() - 120.0).max(160.0)).margin(Margin::symmetric(10, 8)));
+                let resp = ui.add(egui::TextEdit::singleline(&mut self.kb_text).hint_text(tr("ui.keyboard.text_hint")).desired_width((ui.available_width() - 120.0).max(160.0)).margin(Margin::symmetric(10, 8)));
                 let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                if (enter || theme::button(ui, &p, "Send text", true, false).clicked()) && !self.kb_text.is_empty() {
+                if (enter || theme::button(ui, &p, tr("ui.keyboard.send_text"), true, false).clicked()) && !self.kb_text.is_empty() {
                     send_text = true;
                 }
             });
