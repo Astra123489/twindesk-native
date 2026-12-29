@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.86.0 — 2026-12-29
+
+batch CT - H.264 screen streaming with OpenH264 (bundled source, zero-delay encode, TLS VideoFrame wire, decoded remote viewer, H.264/PNG badge)
+
 ## v0.85.1 — 2026-12-29
 
 batch CS - accessibility pass (focus rings, Space/Enter activation, larger hit targets setting) and localised status lines for newest pages
+
+- `ea0a946` docs: refresh CHANGELOG.md (through v0.85.1)
 
 ## v0.85.0 — 2026-12-29
 
