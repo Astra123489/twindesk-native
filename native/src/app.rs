@@ -827,7 +827,7 @@ impl TwinDeskApp {
         }
         #[cfg(not(windows))]
         let _ = &script;
-        self.data.push_activity("updates", format!("Installing update from {} — restarting", report.path));
+        self.data.push_activity_key("updates", "ui.act.installing_update", &[&report.path]);
         self.save();
         self.quitting = true;
         ctx.send_viewport_cmd(egui::ViewportCommand::Close);
@@ -978,7 +978,7 @@ impl TwinDeskApp {
                     self.data.settings.web_clients.push(crate::model::WebClient { name: name.clone(), token, created_at: now_ms(), read_only: false });
                     self.sync_web_tokens();
                     self.save();
-                    self.data.push_activity("web", format!("Browser paired with a one-time code: {name}"));
+                    self.data.push_activity_key("web", "ui.act.browser_paired", &[&name]);
                     self.toast(self.tf("ui.toast.web_browser_added", &[&name]));
                 }
                 AppEvent::WebClipImage(png) => {
@@ -1020,7 +1020,7 @@ impl TwinDeskApp {
                     self.scrcpy_info = Some((width as u32, height as u32, now_ms()));
                     self.scrcpy_frames = self.scrcpy_frames.wrapping_add(1);
                     if self.scrcpy_frames == 1 {
-                        self.data.push_activity("phone", format!("scrcpy stream running ({width}×{height}, hardware H.264)"));
+                        self.data.push_activity_key("phone", "ui.act.scrcpy_running", &[&width.to_string(), &height.to_string()]);
                         self.save();
                     }
                 }
@@ -1042,7 +1042,7 @@ impl TwinDeskApp {
                     self.phone_stream_info = Some((width as u32, height as u32, now_ms()));
                     self.phone_stream_frames = self.phone_stream_frames.wrapping_add(1);
                     if self.phone_stream_frames == 1 {
-                        self.data.push_activity("phone", format!("Phone H.264 stream running ({width}×{height})"));
+                        self.data.push_activity_key("phone", "ui.act.phone_stream_running", &[&width.to_string(), &height.to_string()]);
                         self.save();
                     }
                 }
@@ -1073,13 +1073,13 @@ impl TwinDeskApp {
                     let rdir = self.paths.received_dir(&self.data);
                     self.data.transfers.insert(0, TransferRecord { id: new_id("f"), name: name.clone(), direction: "in".into(), bytes: size, total: size, status: "done".into(), path: rdir.join(&name).to_string_lossy().to_string(), ts: now_ms(), error: String::new() });
                     self.data.transfers.truncate(50);
-                    self.data.push_activity("files", format!("Uploaded {name} from Web ({})", fmt_bytes(size)));
+                    self.data.push_activity_key("files", "ui.act.uploaded_web", &[&name, &fmt_bytes(size)]);
                     self.save();
                     self.toast(format!("Uploaded {name} to Received"));
                 }
                 AppEvent::ApiConnect { addr, code } => {
                     self.connect_addr = addr.clone();
-                    self.data.push_activity("connection", format!("Connect requested via Local API: {addr}"));
+                    self.data.push_activity_key("connection", "ui.act.api_connect", &[&addr]);
                     self.save();
                     self.net.connect(&addr, code);
                 }
@@ -1106,17 +1106,17 @@ impl TwinDeskApp {
                         }
                     }
                     if folders > 0 {
-                        self.data.push_activity("files", format!("Sent {folders} folder(s) from the shell"));
+                        self.data.push_activity_key("files", "ui.act.shell_folders", &[&folders.to_string()]);
                     }
                     let flicked = existing.len();
                     if !existing.is_empty() {
                         self.flick_files(existing);
-                        self.data.push_activity("files", format!("Flicked {flicked} item(s) from the shell"));
+                        self.data.push_activity_key("files", "ui.act.shell_flicked", &[&flicked.to_string()]);
                         self.toast(format!("Flicking {flicked} item(s) to the connected computer"));
                     }
                     if added > 0 {
                         self.save_pending();
-                        self.data.push_activity("files", format!("Queued {added} item(s) from the shell"));
+                        self.data.push_activity_key("files", "ui.act.shell_queued", &[&added.to_string()]);
                         self.toast(format!("Added {added} item(s) to the File Shelf"));
                     } else if flicked == 0 && folders == 0 && paths.is_empty() {
                         self.toast("No files to send");
@@ -1128,7 +1128,7 @@ impl TwinDeskApp {
                         if self.data.settings.os_toasts && !self.quiet_now() {
                             platform::show_toast(&title, &body);
                         }
-                        self.data.push_activity("api", format!("Notification from Local API: {title}"));
+                        self.data.push_activity_key("api", "ui.act.notif_api", &[&title]);
                         self.save();
                     }
                 }
@@ -1138,19 +1138,19 @@ impl TwinDeskApp {
                         if self.data.settings.os_toasts && !self.quiet_now() {
                             platform::show_toast(&title, &body);
                         }
-                        self.data.push_activity("web", format!("Notification from TwinDesk Web: {title}"));
+                        self.data.push_activity_key("web", "ui.act.notif_web", &[&title]);
                         self.save();
                     }
                 }
                 AppEvent::BrowserUrl(res) => {
                     match res {
                         Some(u) => {
-                            self.data.push_activity("rezume", format!("Browser tab captured for ReZume: {u}"));
+                            self.data.push_activity_key("rezume", "ui.act.rezume_captured", &[&u]);
                             self.rezume_browser_url = Some(u.clone());
                             self.toast("Browser tab captured — press Share on the ReZume page");
                         }
                         None => {
-                            self.data.push_activity("rezume", "Browser tab capture failed — no browser window was in front");
+                            self.data.push_activity_key("rezume", "ui.act.rezume_capture_failed", &[]);
                             self.toast("No browser tab captured — keep a browser window in front during the 3-second countdown");
                         }
                     }
@@ -1158,18 +1158,18 @@ impl TwinDeskApp {
                 }
                 AppEvent::PointerHanded { to } => {
                     let name = self.net.actives().into_iter().find(|a| a.id == to).map(|a| a.name).unwrap_or_else(|| to.clone());
-                    self.data.push_activity("multi", format!("Pointer handed to {name}"));
+                    self.data.push_activity_key("multi", "ui.act.pointer_handed", &[&name]);
                     self.toast(format!("Pointer handed to {name} — push against the edge there to come back"));
                     self.save();
                 }
                 AppEvent::WebInput { kind, x, y, value } => {
                     if let Some(t) = self.route_peer("input") {
                         if self.net.send_remote_input_to(&t.id, &kind, x, y, &value) {
-                            self.data.push_activity("web", format!("Remote input from TwinDesk Web / Local API ({kind}) → {}", t.name));
+                            self.data.push_activity_key("web", "ui.act.remote_input_web", &[&kind, &t.name]);
                             self.save();
                         }
                     } else {
-                        self.data.push_activity("web", format!("Remote input from TwinDesk Web / Local API ({kind}) ignored — no computer connected"));
+                        self.data.push_activity_key("web", "ui.act.remote_input_web_ignored", &[&kind]);
                         self.save();
                         self.toast("No computer connected for remote input");
                     }
@@ -1177,11 +1177,11 @@ impl TwinDeskApp {
                 AppEvent::LaneInput { kind, x, y, value } => {
                     if let Some(t) = self.route_peer("input") {
                         if self.net.send_remote_input_to(&t.id, &kind, x, y, &value) {
-                            self.data.push_activity("input", format!("Remote input over tdv2 UDP lane ({kind}) → {}", t.name));
+                            self.data.push_activity_key("input", "ui.act.remote_input_lane", &[&kind, &t.name]);
                             self.save();
                         }
                     } else {
-                        self.data.push_activity("input", format!("Remote input over tdv2 UDP lane ({kind}) ignored — no computer connected"));
+                        self.data.push_activity_key("input", "ui.act.remote_input_lane_ignored", &[&kind]);
                         self.save();
                         self.toast("No computer connected for remote input");
                     }
@@ -1271,8 +1271,8 @@ impl TwinDeskApp {
                         self.net.set_drive_dir(dir);
                         let target = self.route_peer("drive").map(|a| a.id);
                         match self.net.start_drive_sync_to(target) {
-                            Ok(_) => self.data.push_activity("files", "Drive auto-sync started on connect"),
-                            Err(e) => self.data.push_activity("warn", format!("Drive auto-sync failed: {e}")),
+                            Ok(_) => self.data.push_activity_key("files", "ui.act.drive_autosync_started", &[]),
+                            Err(e) => self.data.push_activity_key("warn", "ui.act.drive_autosync_failed", &[&e.to_string()]),
                         }
                     }
                 }
