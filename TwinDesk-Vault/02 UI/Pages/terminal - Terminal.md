@@ -30,7 +30,7 @@ Open a terminal on the other computer.
 
 ## Native TwinDesk status
 
-**Partial** — Three modes: local shell, remote commands over the TLS peer session (opt-in on target), and SSH through the system OpenSSH client with saved host/user/port. SSH setup helper: client/sshd/port/key detection, ed25519 key generation + authorized_keys, copyable admin sshd commands, --ssh-setup CLI. Passwordless twindesk alias and an interactive PTY remain.
+**Partial** — Three modes: local shell, remote commands over the TLS peer session (opt-in on target), and SSH through the system OpenSSH client with saved host/user/port. SSH setup helper: client/sshd/port/key detection, ed25519 key generation + authorized_keys, copyable admin sshd commands, --ssh-setup CLI. Passwordless twindesk alias and an interactive PTY remain. Page labels (target selector, SSH panel, consent switch, output toolbar) translated into all 18 languages.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 
