@@ -84,7 +84,49 @@ impl TwinDeskApp {
                     if pr.changed() { self.data.settings.ssh_port = port as u16; }
                     if h.changed() || u.changed() || pr.changed() { self.save(); }
                 });
-                ui.add(egui::Label::new(RichText::new("Uses the system ssh client with BatchMode=yes, ConnectTimeout=6 and StrictHostKeyChecking=accept-new. Key or ssh-agent auth is required; the target needs an SSH server (OpenSSH Server on Windows). Automatic sshd/key setup is not ported yet.").size(11.5).color(p.faint)).wrap());
+                ui.add(egui::Label::new(RichText::new("Uses the system ssh client with BatchMode=yes, ConnectTimeout=6 and StrictHostKeyChecking=accept-new. Key or ssh-agent auth is required; the target needs an SSH server (OpenSSH Server on Windows).").size(11.5).color(p.faint)).wrap());
+                if self.ssh_status.is_none() {
+                    self.ssh_status = Some(crate::services::ssh::detect(&crate::services::ssh::ssh_dir()));
+                }
+                let ssh_dir = crate::services::ssh::ssh_dir();
+                let st = self.ssh_status.clone().unwrap_or_default();
+                ui.add_space(6.0);
+                ui.horizontal_wrapped(|ui| {
+                    theme::badge(ui, &p, if st.client { "SSH CLIENT OK" } else { "NO SSH CLIENT" }, if st.client { p.good } else { p.bad });
+                    theme::badge(ui, &p, if st.sshd_exe { "SSHD INSTALLED" } else { "SSHD NOT INSTALLED" }, if st.sshd_exe { p.good } else { p.warn });
+                    theme::badge(ui, &p, if st.port_open { "PORT 22 OPEN" } else { "PORT 22 CLOSED" }, if st.port_open { p.good } else { p.faint });
+                    theme::badge(ui, &p, if st.key_ready { "KEY READY" } else { "NO KEY" }, if st.key_ready { p.good } else { p.warn });
+                    if st.authorized { theme::badge(ui, &p, "AUTHORIZED_KEYS OK", p.good); }
+                });
+                ui.add_space(4.0);
+                ui.horizontal_wrapped(|ui| {
+                    if theme::button(ui, &p, "Check again", false, false).clicked() {
+                        self.ssh_status = Some(crate::services::ssh::detect(&ssh_dir));
+                    }
+                    if theme::button(ui, &p, "Create / check key", true, false).on_hover_text("Runs ssh-keygen for an ed25519 key in ~/.ssh and adds it to authorized_keys").clicked() {
+                        match crate::services::ssh::ensure_key(&ssh_dir) {
+                            Ok(k) => {
+                                self.ssh_msg = Some((true, format!("{} — {}", if k.created { "Created ed25519 key" } else { "Key already exists" }, k.path.display())));
+                                self.data.push_activity("terminal", if k.created { "SSH ed25519 key created and authorized" } else { "SSH key checked" });
+                                self.save();
+                            }
+                            Err(e) => self.ssh_msg = Some((false, e)),
+                        }
+                        self.ssh_status = Some(crate::services::ssh::detect(&ssh_dir));
+                    }
+                    if theme::button(ui, &p, "Copy admin setup", false, false).on_hover_text("Elevated shell commands to install and start OpenSSH Server on the target computer").clicked() {
+                        let txt = format!("# Run in an elevated admin shell on the computer you want to connect to:\n{}", crate::services::ssh::setup_commands().join("\n"));
+                        self.copy_text(&txt, false);
+                        self.toast("SSH setup commands copied");
+                    }
+                    if theme::button(ui, &p, "Open .ssh folder", false, false).clicked() {
+                        crate::store::open_folder(&ssh_dir);
+                    }
+                });
+                if let Some((ok, msg)) = &self.ssh_msg {
+                    ui.label(RichText::new(msg.clone()).size(11.5).color(if *ok { p.good } else { p.bad }));
+                }
+                ui.add(egui::Label::new(RichText::new("Installing/starting sshd needs Administrator rights, so it is not run from the app — copy the commands into an elevated admin shell on the target computer. Key generation and authorized_keys are handled here (no admin needed).").size(11.5).color(p.faint)).wrap());
                 ui.add_space(6.0);
             }
 

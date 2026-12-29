@@ -65,6 +65,7 @@ fn usage() {
            --mcp                Run the MCP stdio server (JSON-RPC) exposing the local API as tools\n\
            --check-update <t>   Check an update manifest (http://, file:// or local path); exit 0 up to date, 3 newer, 1 error\n\
            --set-encryption <on|off>  Re-encrypt or decrypt the profile's data.json (DPAPI) and exit\n\
+           --ssh-setup          Report SSH client/server/key state, create an ed25519 key if missing and print sshd setup commands\n\
            --version            Print version and exit\n\
            --help               Print this help and exit\n\
          \n\
@@ -144,6 +145,7 @@ fn main() {
     let mut mcp_mode = false;
     let mut update_target: Option<String> = None;
     let mut set_encryption: Option<String> = None;
+    let mut ssh_setup = false;
     let mut api_args: Option<Vec<String>> = None;
     let mut i = 0;
     while i < args.len() {
@@ -169,6 +171,7 @@ fn main() {
             "--hidden" => opts.hidden = true,
             "--smoke" => opts.smoke = true,
             "--mcp" => mcp_mode = true,
+            "--ssh-setup" => ssh_setup = true,
             "--set-encryption" => {
                 i += 1;
                 if let Some(v) = args.get(i) {
@@ -221,6 +224,23 @@ fn main() {
     }
 
     // CLI modes run after all flags are parsed so --profile works in any position.
+    if ssh_setup {
+        let dir = services::ssh::ssh_dir();
+        println!("SSH setup ({})", dir.display());
+        let st = services::ssh::detect(&dir);
+        for l in services::ssh::status_lines(&st, &dir) {
+            println!("  {l}");
+        }
+        match services::ssh::ensure_key(&dir) {
+            Ok(k) => println!("  key action : {} ({})", if k.created { "created ed25519 key" } else { "existing key reused" }, k.path.display()),
+            Err(e) => println!("  key action : could not create key — {e}"),
+        }
+        println!("Admin commands (elevated admin shell on the target computer):");
+        for c in services::ssh::setup_commands() {
+            println!("  {c}");
+        }
+        std::process::exit(0);
+    }
     if let Some(mode) = set_encryption {
         let m = mode.trim().to_lowercase();
         let on = matches!(m.as_str(), "on" | "true" | "1" | "yes" | "enable");
