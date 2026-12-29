@@ -4,13 +4,13 @@ id: "overview"
 title: "Overview"
 group: "Devices"
 source: "upstream/shared/ui-device-pc.js#L17"
-native_status: "planned"
+native_status: "working"
 tags: ["twindesk", "page", "devices"]
 ---
 
 # Overview (`overview`)
 
-> **Group:** Devices · **Source:** `upstream/shared/ui-device-pc.js` line 17 · **Native status:** `planned`
+> **Group:** Devices · **Source:** `upstream/shared/ui-device-pc.js` line 17 · **Native status:** `working`
 
 ## What it is
 
@@ -34,7 +34,7 @@ tags: ["twindesk", "page", "devices"]
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Working** — Native Overview page: this computer card (name, ip:port, profile), desk counters (paired, nearby, clipboard items, notifications, transfers, activity events), connected computers with live uptime, routed channel badges (files, terminal, input, Drive) and Disconnect, quick jumps to Files, Drop, Screen, Activity, Connection and Devices, and the six newest activity events with an Open Activity button. Page labels in all 18 languages.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

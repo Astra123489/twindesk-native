@@ -17,6 +17,7 @@ pub mod iphone;
 pub mod keyboard;
 pub mod mesh;
 pub mod notifications;
+pub mod overview;
 pub mod phone;
 pub mod rezume;
 pub mod roadmap;
@@ -34,6 +35,7 @@ pub enum Page {
     Connection,
     Explore,
     Devices,
+    Overview,
     Phone,
     Drop,
     Screen,
@@ -57,7 +59,7 @@ pub enum Page {
 
 pub const NAV_GROUPS: &[(&str, &[Page])] = &[
     ("Start", &[Page::Home, Page::Deck, Page::Connection, Page::Explore]),
-    ("Devices", &[Page::Devices, Page::Phone, Page::Drop]),
+    ("Devices", &[Page::Overview, Page::Devices, Page::Phone, Page::Drop]),
     ("Screen & Input", &[Page::Screen, Page::Cursor, Page::Keyboard]),
     ("Share", &[Page::Clipboard, Page::Files, Page::Notifications, Page::Activity, Page::Rezume, Page::Terminal]),
     ("Web & Mesh", &[Page::Web, Page::Api, Page::Mesh, Page::Iphone, Page::Roadmap]),
@@ -71,7 +73,7 @@ impl Page {
     pub fn id(self) -> &'static str {
         match self {
             Page::Home => "home", Page::Deck => "deck", Page::Connection => "connection", Page::Explore => "explore",
-            Page::Devices => "devices", Page::Phone => "phone", Page::Drop => "drop", Page::Screen => "screen", Page::Cursor => "cursor", Page::Keyboard => "keyboard",
+            Page::Devices => "devices", Page::Overview => "overview", Page::Phone => "phone", Page::Drop => "drop", Page::Screen => "screen", Page::Cursor => "cursor", Page::Keyboard => "keyboard",
             Page::Clipboard => "clipboard", Page::Files => "files", Page::Notifications => "notifications", Page::Activity => "activity", Page::Rezume => "rezume", Page::Web => "web", Page::Api => "api", Page::Mesh => "multi", Page::Iphone => "iossign",
             Page::Terminal => "terminal", Page::Roadmap => "roadmap", Page::Debug => "debug", Page::Settings => "general", Page::About => "about",
         }
@@ -79,7 +81,7 @@ impl Page {
     pub fn title(self) -> &'static str {
         match self {
             Page::Home => "Home", Page::Deck => "Deck", Page::Connection => "Connection", Page::Explore => "Explore",
-            Page::Devices => "Devices", Page::Phone => "Phone", Page::Drop => "Drop", Page::Screen => "Screen", Page::Cursor => "Cursor & Input", Page::Keyboard => "Keyboard",
+            Page::Devices => "Devices", Page::Overview => "Overview", Page::Phone => "Phone", Page::Drop => "Drop", Page::Screen => "Screen", Page::Cursor => "Cursor & Input", Page::Keyboard => "Keyboard",
             Page::Clipboard => "Clipboard", Page::Files => "File Sharing", Page::Notifications => "Notifications", Page::Activity => "Activity", Page::Rezume => "ReZume", Page::Web => "TwinDesk Web", Page::Api => "Local API", Page::Mesh => "Mesh", Page::Iphone => "TwinDesk iPhone",
             Page::Terminal => "Terminal", Page::Roadmap => "Roadmap", Page::Debug => "Diagnostics", Page::Settings => "Settings", Page::About => "About",
         }
@@ -91,6 +93,7 @@ impl Page {
             Page::Connection => "Pair with another computer on your network.",
             Page::Explore => "Every TwinDesk feature, and how far the native port has got.",
             Page::Devices => "The computer you are connected to.",
+            Page::Overview => "Your computer, the connected computers and the latest events on one screen.",
             Page::Phone => "Android over ADB — groundwork for the full phone bridge.",
             Page::Drop => "Messages and links with your connected device.",
             Page::Screen => "This computer's screen, captured locally.",
@@ -114,7 +117,7 @@ impl Page {
     }
     pub fn glyph(self) -> &'static str {
         match self {
-            Page::Home => "⌂", Page::Deck => "▦", Page::Connection => "⇄", Page::Explore => "✦", Page::Devices => "▣", Page::Phone => "▯",
+            Page::Home => "⌂", Page::Deck => "▦", Page::Connection => "⇄", Page::Explore => "✦", Page::Devices => "▣", Page::Overview => "◨", Page::Phone => "▯",
             Page::Drop => "✉", Page::Screen => "▤", Page::Cursor => "⌖", Page::Keyboard => "⌨", Page::Clipboard => "❐", Page::Files => "⇧",
             Page::Notifications => "●", Page::Activity => "◷", Page::Rezume => "↪", Page::Web => "◍", Page::Api => "⌗", Page::Mesh => "⁂", Page::Iphone => "◉", Page::Terminal => ">_", Page::Roadmap => "◎",
             Page::Debug => "✚", Page::Settings => "⚙", Page::About => "ⓘ",
@@ -127,6 +130,7 @@ impl Page {
             Page::Connection => Color32::from_rgb(0x0a, 0x84, 0xff),
             Page::Explore => Color32::from_rgb(0xff, 0x37, 0x5f),
             Page::Devices => Color32::from_rgb(0x5e, 0x5c, 0xe6),
+            Page::Overview => Color32::from_rgb(0x5e, 0x9b, 0xff),
             Page::Phone => Color32::from_rgb(0x30, 0xd1, 0x58),
             Page::Drop => Color32::from_rgb(0xff, 0x9f, 0x0a),
             Page::Screen => Color32::from_rgb(0x32, 0xad, 0xe6),

@@ -301,6 +301,35 @@ pub fn cli_notify_json(args: &[String]) -> Result<String, String> {
     Ok(serde_json::json!({"title": title, "body": body.trim()}).to_string())
 }
 
+/// Read one query-string parameter (`kind=files`, `q=hello%20world`), decoding %XX and '+' as space.
+pub fn query_param(query: &str, name: &str) -> Option<String> {
+    for kv in query.split('&') {
+        if let Some((k, v)) = kv.split_once('=') {
+            if k == name {
+                let mut out = String::new();
+                let bytes = v.as_bytes();
+                let mut i = 0;
+                while i < bytes.len() {
+                    match bytes[i] {
+                        b'+' => out.push(' '),
+                        b'%' if i + 2 < bytes.len() => {
+                            let hex = &v[i + 1..i + 3];
+                            match u8::from_str_radix(hex, 16) {
+                                Ok(b) => { out.push(b as char); i += 2; }
+                                Err(_) => out.push('%'),
+                            }
+                        }
+                        c => out.push(c as char),
+                    }
+                    i += 1;
+                }
+                return Some(out);
+            }
+        }
+    }
+    None
+}
+
 /// Validate a POST /v1/files/send body: {"paths": ["C:/a.txt", ...], "flick": true|false}.
 pub fn parse_send_files_json(body: &str) -> Result<(Vec<String>, bool), String> {
     let v: serde_json::Value = serde_json::from_str(body).map_err(|_| "Expected a JSON body".to_string())?;
@@ -398,8 +427,12 @@ pub fn build_api_response(
             j("200 OK", serde_json::json!({"ok": true, "files": files}))
         }
         ("GET", "/v1/activity") => {
-            let items: Vec<serde_json::Value> = st.activity.iter().map(|(k, t, ts)| serde_json::json!({"kind": k, "text": t, "ts": ts})).collect();
-            j("200 OK", serde_json::json!({"ok": true, "activity": items}))
+            let kind_f = query_param(query, "kind").unwrap_or_default().to_lowercase();
+            let q_f = query_param(query, "q").unwrap_or_default().to_lowercase();
+            let items: Vec<serde_json::Value> = st.activity.iter()
+                .filter(|(k, t, _)| (kind_f.is_empty() || k.eq_ignore_ascii_case(&kind_f)) && (q_f.is_empty() || t.to_lowercase().contains(&q_f)))
+                .map(|(k, t, ts)| serde_json::json!({"kind": k, "text": t, "ts": ts})).collect();
+            j("200 OK", serde_json::json!({"ok": true, "count": items.len(), "activity": items}))
         }
         ("POST", "/v1/drop") => {
             if json_text(body).is_some() {
@@ -625,6 +658,35 @@ mod tests {
         assert!(body.contains("\"queued\":1"));
         let (st, _, _) = build_api_response(&sh, "POST", "/v1/files/send", "", r#"{"paths":[]}"#, Some("tok123"));
         assert_eq!(st, "400 Bad Request");
+    }
+
+    #[test]
+    fn api_activity_supports_kind_and_text_filters() {
+        let sh = shared(true);
+        {
+            let mut g = sh.lock().unwrap();
+            g.activity = vec![
+                ("files".into(), "Sent report.pdf".into(), 3),
+                ("clipboard".into(), "Copied hello".into(), 2),
+                ("files".into(), "Pulled photo.jpg".into(), 1),
+            ];
+        }
+        let (st, _, body) = build_api_response(&sh, "GET", "/v1/activity", "", "", Some("tok123"));
+        assert_eq!(st, "200 OK");
+        let v: serde_json::Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(v["count"], 3);
+        let (_, _, body) = build_api_response(&sh, "GET", "/v1/activity", "kind=files", "", Some("tok123"));
+        let v: serde_json::Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(v["count"], 2);
+        let (_, _, body) = build_api_response(&sh, "GET", "/v1/activity", "kind=files&q=PHOTO", "", Some("tok123"));
+        let v: serde_json::Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(v["count"], 1);
+        assert_eq!(v["activity"][0]["text"], "Pulled photo.jpg");
+        let (_, _, body) = build_api_response(&sh, "GET", "/v1/activity", "q=hello%20world", "", Some("tok123"));
+        let v: serde_json::Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(v["count"], 0);
+        assert_eq!(query_param("k=t&q=hello+world", "q").as_deref(), Some("hello world"));
+        assert_eq!(query_param("kind=files", "missing"), None);
     }
 
     #[test]

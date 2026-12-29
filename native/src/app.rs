@@ -1441,6 +1441,7 @@ impl TwinDeskApp {
             Page::Connection => self.page_connection(ui),
             Page::Explore => self.page_explore(ui),
             Page::Devices => self.page_devices(ui),
+            Page::Overview => self.page_overview(ui),
             Page::Phone => self.page_phone(ui),
             Page::Drop => self.page_drop(ui),
             Page::Screen => self.page_screen(ui),

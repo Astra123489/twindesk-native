@@ -27,6 +27,7 @@ fn parse_page(s: &str) -> Option<Page> {
         "connection" | "connect" => Some(Page::Connection),
         "explore" | "catalog" => Some(Page::Explore),
         "devices" | "device" => Some(Page::Devices),
+        "overview" => Some(Page::Overview),
         "phone" | "android" => Some(Page::Phone),
         "drop" => Some(Page::Drop),
         "screen" | "mac-pc" | "pc-mac" => Some(Page::Screen),
@@ -64,8 +65,8 @@ fn usage() {
            --smoke              Open the window for a few frames, then exit 0 (CI smoke test)\n\
            --screenshot <path>  Save a PNG of the first rendered frame, then exit\n\
            --exit-after <secs>  Exit automatically after N seconds (benchmarking)\n\
-           --api <cmd>          Call the running app's local API: status, peers, files, activity,\n\
-                                drop <text>, clipboard <text>, notify <title> <body…>,\n\
+           --api <cmd>          Call the running app's local API: status, peers, files, activity [--kind=<k>] [text],\n\
+                                send <path…> [--flick], drop <text>, clipboard <text>, notify <title> <body…>,\n\
                                 input key|text|click|rclick|move|drag|wheel … (Local API must be on)\n\
            --mcp                Run the MCP stdio server (JSON-RPC) exposing the local API as tools\n\
            --udp-input <addr> <json>  Send one tdv2 UDP input lane datagram ({{\"token\":\"…\",\"kind\":\"move\",\"x\":0.5,\"y\":0.5}}) and exit\n\
@@ -120,7 +121,25 @@ fn api_client(profile: &str, args: &[String]) -> i32 {
         Some("status") => ("GET", "/v1/status".into(), None),
         Some("peers") => ("GET", "/v1/peers".into(), None),
         Some("files") => ("GET", "/v1/files".into(), None),
-        Some("activity") => ("GET", "/v1/activity".into(), None),
+        Some("activity") => {
+            let kind = args.iter().skip(1).find_map(|a| a.strip_prefix("--kind=")).unwrap_or("").to_string();
+            let q = args[1..].iter().filter(|a| !a.starts_with("--")).cloned().collect::<Vec<_>>().join(" ");
+            let mut qs: Vec<String> = Vec::new();
+            if !kind.is_empty() { qs.push(format!("kind={kind}")); }
+            if !q.trim().is_empty() { qs.push(format!("q={}", q.trim().replace(' ', "%20"))); }
+            let path = if qs.is_empty() { "/v1/activity".to_string() } else { format!("/v1/activity?{}", qs.join("&")) };
+            ("GET", path, None)
+        }
+        Some("send") => {
+            let rest = &args[1..];
+            let flick = rest.iter().any(|a| a == "--flick");
+            let paths: Vec<&String> = rest.iter().filter(|a| a.as_str() != "--flick").collect();
+            if paths.is_empty() {
+                eprintln!("send needs at least one file or folder path: send <path…> [--flick]");
+                return 2;
+            }
+            ("POST", "/v1/files/send".into(), Some(serde_json::json!({"paths": paths, "flick": flick}).to_string()))
+        }
         Some("drop") => ("POST", "/v1/drop".into(), Some(serde_json::json!({"text": args[1..].join(" ")}).to_string())),
         Some("clipboard") => ("POST", "/v1/clipboard".into(), Some(serde_json::json!({"text": args[1..].join(" ")}).to_string())),
         Some("notify") => match net::api::cli_notify_json(&args[1..]) {
@@ -133,7 +152,7 @@ fn api_client(profile: &str, args: &[String]) -> i32 {
         },
         other => {
             eprintln!("Unknown --api command: {}", other.unwrap_or("(none)"));
-            eprintln!("Use one of: status, peers, files, activity, drop <text>, clipboard <text>, notify <title> <body…>,");
+            eprintln!("Use one of: status, peers, files, activity [--kind=<kind>] [text], send <path…> [--flick], drop <text>, clipboard <text>, notify <title> <body…>,");
             eprintln!("  input key <combo> | text <text…> | click <x> <y> | rclick <x> <y> | move <x> <y> | drag <x1> <y1> <x2> <y2> | wheel <delta>");
             return 2;
         }

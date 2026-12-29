@@ -26,7 +26,7 @@ Complete inventory of the **46 canonical page registrations** found in the Windo
 | 10 | [[02 UI/Pages/deck - Deck\|Deck]] | `deck` | Devices | Tiles on your phone that run shortcuts, media, sound, windows and more on this computer. | 233 | `partial` |
 | 11 | [[02 UI/Pages/android-overview - Overview\|Overview]] | `android-overview` | Devices | Overview of an Android phone (Mac, PC and Linux), in Overview's place while one is connected; its | 48 | `planned` |
 | 12 | [[02 UI/Pages/ios-overview - Overview\|Overview]] | `ios-overview` | Devices | Overview of an iPhone or iPad (Mac, PC and Linux), in Overview's place while one is connected; | 20 | `planned` |
-| 13 | [[02 UI/Pages/overview - Overview\|Overview]] | `overview` | Devices | Overview of another computer (Mac, PC and Linux), shown once one is connected; its tile at the | 26 | `planned` |
+| 13 | [[02 UI/Pages/overview - Overview\|Overview]] | `overview` | Devices | Overview of another computer (Mac, PC and Linux), shown once one is connected; its tile at the | 26 | `working` |
 | 14 | [[02 UI/Pages/tv-overview - Overview\|Overview]] | `tv-overview` | Devices | Overview of a TwinDesk TV (android-tv/), Mac, PC and Linux, in Overview's place while one is connected. | 12 | `planned` |
 | 15 | [[02 UI/Pages/drop - Drop\|Drop]] | `drop` | Devices | One conversation with all your devices: messages, links, pictures and files. | 33 | `partial` |
 | 16 | [[02 UI/Pages/ios-mirror - Mirroring\|Mirroring]] | `ios-mirror` | Devices | Its screen in a window here, shared from the iPhone or iPad itself. | 21 | `planned` |
@@ -63,9 +63,9 @@ Complete inventory of the **46 canonical page registrations** found in the Windo
 
 ## Native coverage at a glance
 
-- **Working native equivalents:** 3 / 46
+- **Working native equivalents:** 4 / 46
 - **Partial native equivalents:** 20 / 46
-- **Planned (catalogued, not yet ported):** 23 / 46
+- **Planned (catalogued, not yet ported):** 22 / 46
 
 > [!warning] Honest parity statement
 > The native app is a working low-RAM core, **not a complete 1:1 replacement** for TwinDesk 3.6.3. Everything is catalogued, but phone bridges, remote screen/input transport, audio, camera, Mesh, plugins and OS integrations still need to be ported. See [[04 Migration/Parity Matrix]].

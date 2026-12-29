@@ -31,6 +31,7 @@ const EN: &[(&str, &str)] = table![
     ("sub.cursor", "Share pointers, hand off at screen edges and control the other computer's mouse and keyboard."),
     ("sub.keyboard", "Send keys, combos and typed text to the routed input computer — a virtual keyboard for touchscreens."),
     ("sub.activity", "Clipboard, notifications, files and calls, newest first."),
+    ("sub.overview", "Your computer, the connected computers and the latest events on one screen."),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -58,6 +59,7 @@ const DE: &[(&str, &str)] = table![
     ("sub.cursor", "Zeiger teilen, an Bildschirmrändern übergeben und Maus und Tastatur des anderen Computers steuern."),
     ("sub.keyboard", "Tasten, Kombinationen und Text an den gerouteten Eingabe-Computer senden — eine virtuelle Tastatur für Touchscreens."),
     ("sub.activity", "Zwischenablage, Benachrichtigungen, Dateien und Anrufe, neueste zuerst."),
+    ("sub.overview", "Dein Computer, die verbundenen Computer und die neuesten Ereignisse auf einem Bildschirm."),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -85,6 +87,7 @@ const ES: &[(&str, &str)] = table![
     ("sub.cursor", "Comparte punteros, pasa en los bordes de la pantalla y controla ratón y teclado del otro equipo."),
     ("sub.keyboard", "Envía teclas, combinaciones y texto al equipo de entrada enrutado: un teclado virtual para pantallas táctiles."),
     ("sub.activity", "Portapapeles, notificaciones, archivos y llamadas, lo más reciente primero."),
+    ("sub.overview", "Tu ordenador, los ordenadores conectados y los últimos eventos en una sola pantalla."),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -112,6 +115,7 @@ const FR: &[(&str, &str)] = table![
     ("sub.cursor", "Partagez les pointeurs, passez aux bords de l'écran et contrôlez la souris et le clavier de l'autre ordinateur."),
     ("sub.keyboard", "Envoyez touches, combinaisons et texte à l'ordinateur d'entrée routé — un clavier virtuel pour écrans tactiles."),
     ("sub.activity", "Presse-papiers, notifications, fichiers et appels, les plus récents d'abord."),
+    ("sub.overview", "Votre ordinateur, les ordinateurs connectés et les derniers événements sur un seul écran."),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -139,6 +143,7 @@ const IT: &[(&str, &str)] = table![
     ("sub.cursor", "Condividi i puntatori, passa dai bordi dello schermo e controlla mouse e tastiera dell'altro computer."),
     ("sub.keyboard", "Invia tasti, combinazioni e testo al computer di input instradato — una tastiera virtuale per touchscreen."),
     ("sub.activity", "Appunti, notifiche, file e chiamate, i più recenti per primi."),
+    ("sub.overview", "Il tuo computer, i computer connessi e gli ultimi eventi in un'unica schermata."),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -166,6 +171,7 @@ const PT: &[(&str, &str)] = table![
     ("sub.cursor", "Compartilhe ponteiros, passe nas bordas da tela e controle mouse e teclado do outro computador."),
     ("sub.keyboard", "Envie teclas, combinações e texto ao computador de entrada roteado — um teclado virtual para telas sensíveis ao toque."),
     ("sub.activity", "Área de transferência, notificações, ficheiros e chamadas, mais recentes primeiro."),
+    ("sub.overview", "O seu computador, os computadores ligados e os eventos mais recentes num só ecrã."),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -193,6 +199,7 @@ const NL: &[(&str, &str)] = table![
     ("sub.cursor", "Deel aanwijzers, wissel bij schermranden en bedien muis en toetsenbord van de andere computer."),
     ("sub.keyboard", "Stuur toetsen, combinaties en tekst naar de gerouteerde invoercomputer — een virtueel toetsenbord voor touchscreens."),
     ("sub.activity", "Klembord, meldingen, bestanden en oproepen, nieuwste eerst."),
+    ("sub.overview", "Je computer, de verbonden computers en de nieuwste gebeurtenissen op één scherm."),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -220,6 +227,7 @@ const RU: &[(&str, &str)] = table![
     ("sub.cursor", "Делитесь указателями, передавайте их на краях экрана и управляйте мышью и клавиатурой другого компьютера."),
     ("sub.keyboard", "Отправляйте клавиши, комбинации и текст на выбранный компьютер ввода — виртуальная клавиатура для сенсорных экранов."),
     ("sub.activity", "Буфер обмена, уведомления, файлы и звонки — сначала новые."),
+    ("sub.overview", "Ваш компьютер, подключённые компьютеры и последние события на одном экране."),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -247,6 +255,7 @@ const TR: &[(&str, &str)] = table![
     ("sub.cursor", "İşaretçileri paylaşın, ekran kenarlarında devredin ve diğer bilgisayarın faresini ve klavyesini kontrol edin."),
     ("sub.keyboard", "Tuşları, kombinasyonları ve metni yönlendirilen giriş bilgisayarına gönderin — dokunmatik ekranlar için sanal klavye."),
     ("sub.activity", "Pano, bildirimler, dosyalar ve aramalar, en yeni önce."),
+    ("sub.overview", "Bilgisayarınız, bağlı bilgisayarlar ve son olaylar tek ekranda."),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -274,6 +283,7 @@ const ZH: &[(&str, &str)] = table![
     ("sub.cursor", "共享指针、在屏幕边缘移交，并控制另一台电脑的鼠标和键盘。"),
     ("sub.keyboard", "向路由的输入电脑发送按键、组合键和文字 —— 触控屏虚拟键盘。"),
     ("sub.activity", "剪贴板、通知、文件和通话，最新的在前。"),
+    ("sub.overview", "你的电脑、已连接的电脑和最新事件，一屏尽览。"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -301,6 +311,7 @@ const JA: &[(&str, &str)] = table![
     ("sub.cursor", "ポインターを共有し、画面の端で引き継ぎ、もう一方のコンピューターのマウスとキーボードを操作します。"),
     ("sub.keyboard", "ルーティングされた入力先コンピューターへキー・組み合わせ・文字を送信 — タッチスクリーン向け仮想キーボード。"),
     ("sub.activity", "クリップボード、通知、ファイル、通話を新しい順に。"),
+    ("sub.overview", "このコンピューター、接続中のコンピューター、最新のイベントを 1 画面にまとめます。"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -328,6 +339,7 @@ const KO: &[(&str, &str)] = table![
     ("sub.cursor", "포인터를 공유하고 화면 가장자리에서 넘기며 다른 컴퓨터의 마우스와 키보드를 제어하세요."),
     ("sub.keyboard", "라우팅된 입력 컴퓨터로 키, 조합, 텍스트를 보내세요 — 터치스크린용 가상 키보드."),
     ("sub.activity", "클립보드, 알림, 파일, 통화를 최신순으로."),
+    ("sub.overview", "이 컴퓨터, 연결된 컴퓨터, 최신 이벤트를 한 화면에 모았습니다."),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -355,6 +367,7 @@ const HI: &[(&str, &str)] = table![
     ("sub.cursor", "पॉइंटर साझा करें, स्क्रीन किनारों पर हैंडऑफ़ करें और दूसरे कंप्यूटर के माउस व कीबोर्ड नियंत्रित करें।"),
     ("sub.keyboard", "रूट किए गए इनपुट कंप्यूटर पर कुंजियाँ, संयोजन और टेक्स्ट भेजें — टचस्क्रीन के लिए वर्चुअल कीबोर्ड।"),
     ("sub.activity", "क्लिपबोर्ड, सूचनाएँ, फ़ाइलें और कॉल, नवीनतम पहले।"),
+    ("sub.overview", "आपका कंप्यूटर, जुड़े कंप्यूटर और नवीनतम घटनाएँ एक स्क्रीन पर।"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -382,6 +395,7 @@ const ID: &[(&str, &str)] = table![
     ("sub.cursor", "Bagikan penunjuk, serahkan di tepi layar, dan kendalikan mouse serta keyboard komputer lain."),
     ("sub.keyboard", "Kirim tombol, kombinasi, dan teks ke komputer input yang dirutekan — keyboard virtual untuk layar sentuh."),
     ("sub.activity", "Papan klip, notifikasi, file, dan panggilan, terbaru lebih dulu."),
+    ("sub.overview", "Komputer Anda, komputer yang terhubung, dan peristiwa terbaru dalam satu layar."),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -409,6 +423,7 @@ const PL: &[(&str, &str)] = table![
     ("sub.cursor", "Udostępniaj wskaźniki, przekazuj na krawędziach ekranu i steruj myszą oraz klawiaturą drugiego komputera."),
     ("sub.keyboard", "Wysyłaj klawisze, kombinacje i tekst do wskazanego komputera wejściowego — wirtualna klawiatura dla ekranów dotykowych."),
     ("sub.activity", "Schowek, powiadomienia, pliki i połączenia, najnowsze najpierw."),
+    ("sub.overview", "Twój komputer, podłączone komputery i najnowsze zdarzenia na jednym ekranie."),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -436,6 +451,7 @@ const SV: &[(&str, &str)] = table![
     ("sub.cursor", "Dela pekare, lämna över vid skärmkanter och styr den andra datorns mus och tangentbord."),
     ("sub.keyboard", "Skicka tangenter, kombinationer och text till den routade inmatningsdatorn — ett virtuellt tangentbord för pekskärmar."),
     ("sub.activity", "Urklipp, aviseringar, filer och samtal, nyaste först."),
+    ("sub.overview", "Din dator, de anslutna datorerna och de senaste händelserna på en skärm."),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -463,6 +479,7 @@ const UK: &[(&str, &str)] = table![
     ("sub.cursor", "Діліться вказівниками, передавайте на краях екрана та керуйте мишею й клавіатурою іншого комп'ютера."),
     ("sub.keyboard", "Надсилайте клавіші, комбінації та текст на вибраний комп'ютер вводу — віртуальна клавіатура для сенсорних екранів."),
     ("sub.activity", "Буфер обміну, сповіщення, файли й дзвінки — спочатку нові."),
+    ("sub.overview", "Ваш комп'ютер, підключені комп'ютери й останні події на одному екрані."),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -490,6 +507,7 @@ const VI: &[(&str, &str)] = table![
     ("sub.cursor", "Chia sẻ con trỏ, chuyển giao ở mép màn hình và điều khiển chuột, bàn phím của máy kia."),
     ("sub.keyboard", "Gửi phím, tổ hợp và văn bản tới máy nhận nhập liệu đã định tuyến — bàn phím ảo cho màn hình cảm ứng."),
     ("sub.activity", "Bảng nhớ tạm, thông báo, tệp và cuộc gọi, mới nhất trước."),
+    ("sub.overview", "Máy tính của bạn, các máy tính đã kết nối và sự kiện mới nhất trên một màn hình."),
 ];
 
 fn sub_key(page: Page) -> &'static str {
@@ -499,6 +517,7 @@ fn sub_key(page: Page) -> &'static str {
         Page::Connection => "sub.connection",
         Page::Explore => "sub.explore",
         Page::Devices => "sub.devices",
+        Page::Overview => "sub.overview",
         Page::Phone => "sub.phone",
         Page::Drop => "sub.drop",
         Page::Screen => "sub.screen",
@@ -548,10 +567,10 @@ mod tests {
 
     #[test]
     fn every_language_has_every_subtitle() {
-        assert_eq!(table("en").len(), 24);
+        assert_eq!(table("en").len(), 25);
         for (code, _) in crate::services::i18n::LANGS {
             let tbl = table(code);
-            assert_eq!(tbl.len(), 24, "language {code} has {} subtitle entries", tbl.len());
+            assert_eq!(tbl.len(), 25, "language {code} has {} subtitle entries", tbl.len());
             for page in Page::all() {
                 let s = page_subtitle(page, code);
                 assert!(!s.is_empty(), "missing subtitle for {:?} in {code}", page);

@@ -54,6 +54,19 @@ pub fn tools() -> Vec<Value> {
             "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false}
         }),
         json!({
+            "name": "twindesk_send_files",
+            "description": "Queue local files or folders on the File Shelf of the running TwinDesk Native app, or Flick them to the connected computer. Paths are resolved on the computer running TwinDesk Native.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "paths": {"type": "array", "items": {"type": "string"}, "description": "Absolute local file or folder paths"},
+                    "flick": {"type": "boolean", "description": "Send immediately when a computer is connected (optional)"}
+                },
+                "required": ["paths"],
+                "additionalProperties": false
+            }
+        }),
+        json!({
             "name": "twindesk_activity",
             "description": "Return the most recent TwinDesk Native activity entries.",
             "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false}
@@ -153,6 +166,16 @@ fn call_tool(params: &Value, call: Caller) -> Result<Value, (i32, String)> {
             ("POST", "/v1/notify", Some(json!({"title": title, "body": body_text, "kind": kind}).to_string()))
         }
         "twindesk_routes" => ("GET", "/v1/routes", None),
+        "twindesk_send_files" => {
+            let paths: Vec<String> = args.get("paths").and_then(|p| p.as_array())
+                .map(|a| a.iter().filter_map(|v| v.as_str().map(|s| s.trim().to_string())).filter(|s| !s.is_empty()).collect())
+                .unwrap_or_default();
+            if paths.is_empty() {
+                return Err((-32602, "Tool twindesk_send_files needs a non-empty \"paths\" array".into()));
+            }
+            let flick = args.get("flick").and_then(|v| v.as_bool()).unwrap_or(false);
+            ("POST", "/v1/files/send", Some(json!({"paths": paths, "flick": flick}).to_string()))
+        }
         "twindesk_drop" | "twindesk_clipboard" => {
             if text_arg.is_empty() {
                 return Err((-32602, format!("Tool {name} needs a non-empty \"text\" argument")));
@@ -241,7 +264,8 @@ mod tests {
         let list = handle_line("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}", &stub).unwrap();
         let v: Value = serde_json::from_str(&list).unwrap();
         let names: Vec<String> = v["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap().to_string()).collect();
-        assert_eq!(names.len(), 10);
+        assert_eq!(names.len(), 11);
+        assert!(names.contains(&"twindesk_send_files".to_string()));
         assert!(names.contains(&"twindesk_status".to_string()));
         assert!(names.contains(&"twindesk_drop".to_string()));
         assert!(names.contains(&"twindesk_plugins".to_string()));
@@ -255,6 +279,28 @@ mod tests {
         assert!(pong.contains("\"result\""));
         let bad = handle_line("{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"nope\"}", &stub).unwrap();
         assert!(bad.contains("-32601"));
+    }
+
+    #[test]
+    fn mcp_send_files_tool_posts_paths() {
+        let seen = std::cell::RefCell::new(Vec::<(String, String, Option<String>)>::new());
+        let rec = |m: &str, p: &str, b: Option<&str>| -> Result<(u16, String), String> {
+            seen.borrow_mut().push((m.to_string(), p.to_string(), b.map(|s| s.to_string())));
+            Ok((200, "{\"ok\":true}".to_string()))
+        };
+        let ok = handle_line("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"twindesk_send_files\",\"arguments\":{\"paths\":[\"C:/a.txt\",\" \",\"C:/b.png\"],\"flick\":true}}}", &rec).unwrap();
+        assert!(ok.contains("\"result\"") && !ok.contains("\"isError\":true"));
+        let calls = seen.borrow();
+        assert_eq!(calls.len(), 1);
+        assert_eq!(calls[0].0, "POST");
+        assert_eq!(calls[0].1, "/v1/files/send");
+        let body: Value = serde_json::from_str(calls[0].2.as_deref().unwrap()).unwrap();
+        assert_eq!(body["paths"], json!(["C:/a.txt", "C:/b.png"]));
+        assert_eq!(body["flick"], true);
+        drop(calls);
+        let bad = handle_line("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"twindesk_send_files\",\"arguments\":{\"paths\":[]}}}", &rec).unwrap();
+        assert!(bad.contains("-32602"));
+        assert_eq!(seen.borrow().len(), 1);
     }
 
     #[test]

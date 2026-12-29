@@ -43,6 +43,7 @@ const EN: &[(&str, &str)] = table![
     ("page.cursor", "Cursor & Input"),
     ("page.keyboard", "Keyboard"),
     ("page.activity", "Activity"),
+    ("page.overview", "Overview"),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -59,6 +60,7 @@ const DE: &[(&str, &str)] = table![
     ("page.cursor", "Cursor & Eingabe"),
     ("page.keyboard", "Tastatur"),
     ("page.activity", "Aktivität"),
+    ("page.overview", "Übersicht"),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -75,6 +77,7 @@ const ES: &[(&str, &str)] = table![
     ("page.cursor", "Cursor y entrada"),
     ("page.keyboard", "Teclado"),
     ("page.activity", "Actividad"),
+    ("page.overview", "Resumen"),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -91,6 +94,7 @@ const FR: &[(&str, &str)] = table![
     ("page.cursor", "Curseur et saisie"),
     ("page.keyboard", "Clavier"),
     ("page.activity", "Activité"),
+    ("page.overview", "Aperçu"),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -107,6 +111,7 @@ const IT: &[(&str, &str)] = table![
     ("page.cursor", "Cursore e input"),
     ("page.keyboard", "Tastiera"),
     ("page.activity", "Attività"),
+    ("page.overview", "Panoramica"),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -123,6 +128,7 @@ const PT: &[(&str, &str)] = table![
     ("page.cursor", "Cursor e entrada"),
     ("page.keyboard", "Teclado"),
     ("page.activity", "Atividade"),
+    ("page.overview", "Visão geral"),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -139,6 +145,7 @@ const NL: &[(&str, &str)] = table![
     ("page.cursor", "Cursor en invoer"),
     ("page.keyboard", "Toetsenbord"),
     ("page.activity", "Activiteit"),
+    ("page.overview", "Overzicht"),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -155,6 +162,7 @@ const RU: &[(&str, &str)] = table![
     ("page.cursor", "Курсор и ввод"),
     ("page.keyboard", "Клавиатура"),
     ("page.activity", "Активность"),
+    ("page.overview", "Обзор"),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -171,6 +179,7 @@ const TR: &[(&str, &str)] = table![
     ("page.cursor", "İmleç ve giriş"),
     ("page.keyboard", "Klavye"),
     ("page.activity", "Etkinlik"),
+    ("page.overview", "Genel bakış"),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -187,6 +196,7 @@ const ZH: &[(&str, &str)] = table![
     ("page.cursor", "光标与输入"),
     ("page.keyboard", "键盘"),
     ("page.activity", "活动"),
+    ("page.overview", "概览"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -203,6 +213,7 @@ const JA: &[(&str, &str)] = table![
     ("page.cursor", "カーソルと入力"),
     ("page.keyboard", "キーボード"),
     ("page.activity", "アクティビティ"),
+    ("page.overview", "概要"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -219,6 +230,7 @@ const KO: &[(&str, &str)] = table![
     ("page.cursor", "커서 및 입력"),
     ("page.keyboard", "키보드"),
     ("page.activity", "활동"),
+    ("page.overview", "개요"),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -235,6 +247,7 @@ const HI: &[(&str, &str)] = table![
     ("page.cursor", "कर्सर और इनपुट"),
     ("page.keyboard", "कीबोर्ड"),
     ("page.activity", "गतिविधि"),
+    ("page.overview", "अवलोकन"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -251,6 +264,7 @@ const ID: &[(&str, &str)] = table![
     ("page.cursor", "Kursor & input"),
     ("page.keyboard", "Keyboard"),
     ("page.activity", "Aktivitas"),
+    ("page.overview", "Ikhtisar"),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -267,6 +281,7 @@ const PL: &[(&str, &str)] = table![
     ("page.cursor", "Kursor i wprowadzanie"),
     ("page.keyboard", "Klawiatura"),
     ("page.activity", "Aktywność"),
+    ("page.overview", "Przegląd"),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -283,6 +298,7 @@ const SV: &[(&str, &str)] = table![
     ("page.cursor", "Markör och inmatning"),
     ("page.keyboard", "Tangentbord"),
     ("page.activity", "Aktivitet"),
+    ("page.overview", "Översikt"),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -299,6 +315,7 @@ const UK: &[(&str, &str)] = table![
     ("page.cursor", "Курсор і введення"),
     ("page.keyboard", "Клавіатура"),
     ("page.activity", "Активність"),
+    ("page.overview", "Огляд"),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -315,6 +332,7 @@ const VI: &[(&str, &str)] = table![
     ("page.cursor", "Con trỏ & nhập liệu"),
     ("page.keyboard", "Bàn phím"),
     ("page.activity", "Hoạt động"),
+    ("page.overview", "Tổng quan"),
 ];
 
 fn table(lang: &str) -> &'static [(&'static str, &'static str)] {
@@ -379,6 +397,7 @@ pub fn page_key(page: Page) -> &'static str {
         Page::Connection => "page.connection",
         Page::Explore => "page.explore",
         Page::Devices => "page.devices",
+        Page::Overview => "page.overview",
         Page::Phone => "page.phone",
         Page::Drop => "page.drop",
         Page::Screen => "page.screen",

@@ -17,7 +17,7 @@
       "weight": 25,
       "percent": 100,
       "status": "done",
-      "note": "Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.76.0) built, tested (115 tests), zero warnings, benchmarked at 74.4 MB WS / 84.2 MB private / 1 process."
+      "note": "Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.77.0) built, tested (117 tests), zero warnings, benchmarked at 74.4 MB WS / 84.2 MB private / 1 process."
     },
     {
       "id": "2",
@@ -25,15 +25,15 @@
       "weight": 10,
       "percent": 99,
       "status": "in progress",
-      "note": "Theme, accent, UI scale (90–150%), tray, close-to-tray, autostart, clipboard filters/limits, Home deck customization, OS toast toggle, settings persistence, app lock (PIN lock screen: lock on start, idle auto-lock, Ctrl+L / palette / top-bar Lock, --set-pin, salted SHA-256 hash), Settings → Maintenance (clear logs/history, reset Home/routing, copy profile summary, backup & restore profile, restart as administrator), language picker with all 18 upstream languages for navigation, page titles, page subtitles, Settings section titles, Home card headings, Keyboard, Cursor & Input Deck, Drop, ReZume (incl. browser-tab capture), Diagnostics, TwinDesk iPhone, Notifications, Screen, Explore, Devices, Connection, Clipboard, Local API, TwinDesk Web, Terminal, Mesh, Files, Phone, About, Roadmap and Activity page labels (912 in-page keys × 18 languages) plus relative timestamps localised on every page, update-check + download with SHA-256 verification, Ed25519-signed manifests, auto-install, release packager and per-user installer script work. Explorer “Send with TwinDesk” context menu (HKCU), --send/--flick CLI and --firewall-cmd helper work. Inline action status messages, toasts and the developer roadmap notes remain English."
+      "note": "Theme, accent, UI scale (90–150%), tray, close-to-tray, autostart, clipboard filters/limits, Home deck customization, OS toast toggle, settings persistence, app lock (PIN lock screen: lock on start, idle auto-lock, Ctrl+L / palette / top-bar Lock, --set-pin, salted SHA-256 hash), Settings → Maintenance (clear logs/history, reset Home/routing, copy profile summary, backup & restore profile, restart as administrator), language picker with all 18 upstream languages for navigation, page titles, page subtitles, Settings section titles, Home card headings, Keyboard, Cursor & Input Deck, Drop, ReZume (incl. browser-tab capture), Diagnostics, TwinDesk iPhone, Notifications, Screen, Explore, Devices, Connection, Clipboard, Local API, TwinDesk Web, Terminal, Mesh, Files, Phone, About, Roadmap, Activity and Overview page labels (938 in-page keys × 18 languages) plus relative timestamps localised on every page, update-check + download with SHA-256 verification, Ed25519-signed manifests, auto-install, release packager and per-user installer script work. Explorer “Send with TwinDesk” context menu (HKCU), --send/--flick CLI and --firewall-cmd helper work. Inline action status messages, toasts and the developer roadmap notes remain English."
     },
     {
       "id": "3",
       "name": "Desktop feature parity",
       "weight": 20,
-      "percent": 98.5,
+      "percent": 99.0,
       "status": "in progress",
-      "note": "Clipboard text + live images with replayable history, filters, DPAPI encryption at rest, chunked files, Send folder, Shared folders, two-way Drive sync with auto-sync + conflict copies + .trash tombstones, Flick quick-send + animation, Windows toasts, notification quiet hours + OTP code copy, experimental phone notification mirroring over ADB, SMB share helper UI (custom share name, create/remove/firewall commands, UNC path, Open in Explorer), Drop, Home deck, expanded Device Overview and Diagnostics work. Phone files: new folder, rename and send-folder over ADB; Explorer “Send with TwinDesk” context menu; Native Activity page (9 kind filters, live search, CSV export, guarded clear). OS edge-throw Flick remains."
+      "note": "Clipboard text + live images with replayable history, filters, DPAPI encryption at rest, chunked files, Send folder, Shared folders, two-way Drive sync with auto-sync + conflict copies + .trash tombstones, Flick quick-send + animation, Windows toasts, notification quiet hours + OTP code copy, experimental phone notification mirroring over ADB, SMB share helper UI (custom share name, create/remove/firewall commands, UNC path, Open in Explorer), Drop, Home deck, expanded Device Overview and Diagnostics work. Phone files: new folder, rename and send-folder over ADB; Explorer “Send with TwinDesk” context menu; Native Activity page (9 kind filters, live search, CSV export, guarded clear). Native Overview page (desk counters, connected computers with route badges, quick jumps, recent events). OS edge-throw Flick remains."
     },
     {
       "id": "4",
@@ -57,7 +57,7 @@
       "weight": 8,
       "percent": 91.0,
       "status": "planned",
-      "note": "Simultaneous multi-peer TLS sessions with broadcast clipboard/images/Drop/screen/ReZume and a per-channel routing table; one shared notification pool; shared pointer map with experimental edge handoff; loopback Local automation API (status, peers, files, activity, plugins, routes, drop, clipboard, notify, input); --api CLI client (incl. input/notify); MCP stdio server with 10 tools; plugin manifests with enable/disable/delete, declarative sandboxed actions and a plugin store index; lite/full edition packaging + CHANGELOG generator; ADB swipe-unlock helper; restart-as-administrator (UAC); SMB share command helper. Script plugins, AirPlay, built-in SMB UI and real Login & UAC remain."
+      "note": "Simultaneous multi-peer TLS sessions with broadcast clipboard/images/Drop/screen/ReZume and a per-channel routing table; one shared notification pool; shared pointer map with experimental edge handoff; loopback Local automation API (status, peers, files, activity, plugins, routes, drop, clipboard, notify, input); --api CLI client (incl. send/input/notify and activity filters); MCP stdio server with 11 tools (incl. twindesk_send_files); plugin manifests with enable/disable/delete, declarative sandboxed actions and a plugin store index; lite/full edition packaging + CHANGELOG generator; ADB swipe-unlock helper; restart-as-administrator (UAC); SMB share command helper. Script plugins, AirPlay, built-in SMB UI and real Login & UAC remain."
     }
   ]
 }
