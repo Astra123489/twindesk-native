@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.36.0 — 2026-12-29
+
+batch AS - plugin store groundwork (JSON index load + install manifests), sample store index
+
 ## v0.35.0 — 2026-12-29
 
 batch AR - profile backup & restore in Maintenance, ReZume auto-offer for copied files
+
+- `ec497f6` docs: refresh CHANGELOG.md (through v0.35.0)
 
 ## v0.34.0 — 2026-12-29
 
