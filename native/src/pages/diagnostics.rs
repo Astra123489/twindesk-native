@@ -45,28 +45,28 @@ impl TwinDeskApp {
                 if theme::button(ui, &p, tr("ui.diag.copy_sys"), false, false).clicked() {
                     let txt = format!("TwinDesk Native {VERSION}\nOS: {} {}\nProfile: {}\nLanguage: {}\nComputer: {}\nEncryption at rest: {}\nUptime: {}\nWorking set: {ws_mb:.1} MB\nPrivate: {priv_mb:.1} MB", std::env::consts::OS, std::env::consts::ARCH, self.paths.profile, self.data.settings.language, self.data.settings.device_name, if self.data.settings.clipboard_encrypt { "DPAPI on" } else { "off (plain text)" }, platform::uptime_text(self.started));
                     self.copy_text(&txt, false);
-                    self.toast("System info copied");
+                    self.toast(tr("ui.toast.sys_info_copied").to_string());
                 }
                 if theme::button(ui, &p, tr("ui.diag.copy_events"), false, false).clicked() {
                     let txt = activity.iter().map(|a| format!("[{}] {} — {}", fmt_time(a.ts), a.kind, a.text)).collect::<Vec<_>>().join("\n");
                     self.copy_text(&txt, false);
-                    self.toast("Recent events copied");
+                    self.toast(tr("ui.toast.recent_events_copied").to_string());
                 }
                 if theme::button(ui, &p, tr("ui.diag.copy_data"), false, false).clicked() {
                     let d = self.paths.dir.to_string_lossy().to_string();
                     self.copy_text(&d, false);
-                    self.toast("Data path copied");
+                    self.toast(tr("ui.toast.data_path_copied").to_string());
                 }
                 if theme::button(ui, &p, tr("ui.diag.copy_api"), false, false).clicked() {
                     let port = self.api.as_ref().map(|a| a.port).unwrap_or(self.data.settings.local_api_port);
                     let txt = format!("http://127.0.0.1:{port} (Local API {})", if self.data.settings.local_api_enabled { "on" } else { "off" });
                     self.copy_text(&txt, false);
-                    self.toast("Local API URL copied");
+                    self.toast(tr("ui.toast.api_url_copied").to_string());
                 }
                 if theme::button(ui, &p, tr("ui.diag.copy_firewall"), false, false).on_hover_text(tr("ui.diag.firewall_hint")).clicked() {
                     let txt = crate::services::shell_integration::firewall_script(self.data.settings.udp_port, self.data.settings.tcp_port, self.data.settings.udp_lane_port);
                     self.copy_text(&txt, false);
-                    self.toast("Firewall commands copied — run them in an elevated prompt");
+                    self.toast(tr("ui.toast.fw_copied").to_string());
                 }
                 if theme::button(ui, &p, tr("ui.diag.test_toast"), false, false).clicked() { test_toast = true; }
                 if theme::button(ui, &p, tr("ui.diag.open_data"), false, false).clicked() { open_data = true; }
@@ -158,11 +158,11 @@ impl TwinDeskApp {
                 data_file = self.paths.data_file.display(), received_path = received.display()
             );
             self.copy_text(&report, false);
-            self.toast("Diagnostics copied to clipboard");
+            self.toast(tr("ui.toast.diag_copied").to_string());
         }
         if test_toast {
             platform::show_toast("TwinDesk Native", "Test notification — OS toasts are working.");
-            self.toast("Toast sent (check the notification area)");
+            self.toast(tr("ui.toast.toast_sent").to_string());
         }
         if open_data { crate::store::open_folder(&self.paths.dir); }
         if open_recv { crate::store::open_folder(&received); }

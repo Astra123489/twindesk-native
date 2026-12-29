@@ -69,7 +69,7 @@ impl TwinDeskApp {
                         if theme::button(ui, &p, tr("ui.web.copy_health"), false, false).clicked() {
                             let h = format!("{scheme}://{}:{}/api/health?k={}", self.last_ip, port, self.data.settings.web_token);
                             self.copy_text(&h, false);
-                            self.toast("Health URL copied");
+                            self.toast(tr("ui.toast.web_health_copied").to_string());
                         }
                         if theme::button(ui, &p, tr("ui.web.new_token"), false, false).on_hover_text(tr("ui.web.new_token_hint")).clicked() { rotate_token = true; }
                     });
@@ -91,7 +91,7 @@ impl TwinDeskApp {
                 if theme::toggle(ui, &p, &mut tls, true) {
                     self.data.settings.web_https = tls;
                     self.save();
-                    self.toast("HTTPS setting saved — restart TwinDesk Native to apply");
+                    self.toast(tr("ui.toast.web_https_saved").to_string());
                 }
                 ui.label(RichText::new(tr("ui.web.https_label")).size(12.5).color(p.text));
                 ui.add(egui::Label::new(RichText::new(if https { tr("ui.web.https_active") } else { tr("ui.web.https_plain") }).size(11.5).color(if https { p.good } else { p.warn })).wrap());
@@ -173,7 +173,7 @@ impl TwinDeskApp {
             self.sync_web_tokens();
             self.data.push_activity("web", format!("Web browser token added: {name}"));
             self.save();
-            self.toast(format!("Browser '{name}' added — use its Copy URL"));
+            self.toast(tr("ui.toast.web_browser_added").replacen("{}", &name, 1));
         }
         if revoke_all_clients {
             let n = self.data.settings.web_clients.len();
@@ -181,7 +181,7 @@ impl TwinDeskApp {
             self.sync_web_tokens();
             self.data.push_activity("web", format!("Revoked all {n} named Web browser token(s)"));
             self.save();
-            self.toast(format!("Revoked {n} named browser token(s) — primary QR still works"));
+            self.toast(tr("ui.toast.web_tokens_revoked").replacen("{}", &n.to_string(), 1));
         }
         if let Some(i) = revoke_client {
             if i < self.data.settings.web_clients.len() {
@@ -189,7 +189,7 @@ impl TwinDeskApp {
                 self.sync_web_tokens();
                 self.data.push_activity("web", format!("Web browser token revoked: {}", c.name));
                 self.save();
-                self.toast(format!("Revoked '{}' — its URL stops working now", c.name));
+                self.toast(tr("ui.toast.web_client_revoked").replacen("{}", &c.name, 1));
             }
         }
         if let Some(i) = toggle_readonly {
@@ -204,7 +204,7 @@ impl TwinDeskApp {
         }
         if let Some(u) = copy_client_url {
             self.copy_text(&u, false);
-            self.toast("Browser URL copied");
+            self.toast(tr("ui.toast.web_url_copied").to_string());
         }
         if rotate_token {
             let token = format!("{}{}", crate::net::random_pairing_code(), crate::net::random_pairing_code());
@@ -212,15 +212,15 @@ impl TwinDeskApp {
             if let Some(w) = &self.web { w.set_token(&token); }
             self.data.push_activity("web", "Web access token regenerated");
             self.save();
-            self.toast("New Web token generated — rescan the QR or copy the new URL");
+            self.toast(tr("ui.toast.web_token_new").to_string());
         }
         if copy_url {
             self.copy_text(&url, false);
-            self.toast("Web address copied");
+            self.toast(tr("ui.toast.web_address_copied").to_string());
         }
         if open_browser {
             if let Err(e) = platform::open_external(&url) {
-                self.toast(format!("Could not open browser: {e}"));
+                self.toast(tr("ui.toast.browser_failed").replacen("{}", &e.to_string(), 1));
             }
         }
     }

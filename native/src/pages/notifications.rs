@@ -67,7 +67,7 @@ impl TwinDeskApp {
                 if theme::toggle(ui, &p, &mut share, true) {
                     self.data.settings.notify_mesh = share;
                     self.save();
-                    self.toast(if share { "Notifications will be shared with connected computers" } else { "Notifications stay on this computer" });
+                    self.toast(tr(if share { "ui.toast.notif_share_on" } else { "ui.toast.notif_share_off" }).to_string());
                 }
                 ui.label(RichText::new(tr("ui.notif.share_mesh")).size(12.5).color(p.text));
                 ui.add(egui::Label::new(RichText::new(tr("ui.notif.share_mesh_hint")).size(11.5).color(p.faint)).wrap());
@@ -187,40 +187,40 @@ impl TwinDeskApp {
         if copy_summary_n {
             let txt = format!("{} notifications — {} unread", items.len(), unread);
             self.copy_text(&txt, false);
-            self.toast("Notification summary copied");
+            self.toast(tr("ui.toast.notif_summary_copied").to_string());
         }
         if copy_filtered {
             let nq = self.notif_query.trim().to_lowercase();
             let txt = items.iter().filter(|n| (!self.notif_unread_only || !n.read) && (self.notif_source.is_empty() || n.source == self.notif_source) && (nq.is_empty() || n.title.to_lowercase().contains(&nq) || n.body.to_lowercase().contains(&nq))).map(|n| format!("[{}] {} — {}", n.source, n.title, n.body)).collect::<Vec<_>>().join("\n");
-            if txt.is_empty() { self.toast("Nothing matches the current filter"); } else { self.copy_text(&txt, false); self.toast("Filtered notifications copied"); }
+            if txt.is_empty() { self.toast(tr("ui.toast.notif_no_match").to_string()); } else { self.copy_text(&txt, false); self.toast(tr("ui.toast.notif_filtered_copied").to_string()); }
         }
         if copy_latest {
             if let Some(n) = items.first() {
                 let txt = format!("{}\n{}", n.title, n.body);
                 self.copy_text(&txt, false);
-                self.toast("Latest notification copied");
+                self.toast(tr("ui.toast.notif_latest_copied").to_string());
             }
         }
         if copy_titles {
             let txt = items.iter().map(|n| n.title.clone()).collect::<Vec<_>>().join("\n");
             self.copy_text(&txt, false);
-            self.toast("Notification titles copied");
+            self.toast(tr("ui.toast.notif_titles_copied").to_string());
         }
         if copy_all_n {
             let txt = items.iter().map(|n| format!("{} — {}", n.title, n.body)).collect::<Vec<_>>().join("\n");
             self.copy_text(&txt, false);
-            self.toast("All notifications copied");
+            self.toast(tr("ui.toast.notif_all_copied").to_string());
         }
         if copy_unread {
             let txt = items.iter().filter(|n| !n.read).map(|n| format!("{} — {}", n.title, n.body)).collect::<Vec<_>>().join("\n");
             if !txt.is_empty() {
                 self.copy_text(&txt, false);
-                self.toast(format!("{unread} unread notification(s) copied"));
+                self.toast(tr("ui.toast.notif_unread_copied").replacen("{}", &unread.to_string(), 1));
             }
         }
         if let Some(text) = copy_n {
             self.copy_text(&text, false);
-            self.toast("Notification copied");
+            self.toast(tr("ui.toast.notif_copied").to_string());
         }
         if mark_all {
             for n in self.data.notifications.iter_mut() { n.read = true; }
@@ -229,7 +229,7 @@ impl TwinDeskApp {
         if clear_read {
             self.data.notifications.retain(|n| !n.read);
             self.save();
-            self.toast("Read notifications cleared");
+            self.toast(tr("ui.toast.notif_read_cleared").to_string());
         }
         if clear {
             self.data.notifications.clear();

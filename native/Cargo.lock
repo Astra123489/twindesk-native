@@ -3792,7 +3792,7 @@ dependencies = [
 
 [[package]]
 name = "twindesk-native"
-version = "0.95.3"
+version = "0.95.4"
 dependencies = [
  "arboard",
  "audiopus",
