@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.54.1 — 2026-12-29
+
+batch BL - fix Web Drop form field (body, legacy x= accepted), Home Open Deck shortcut
+
 ## v0.54.0 — 2026-12-29
 
 batch BK - save phone screenshots as PNG, copy-to-device buttons for recent text on Web page, Home Open Cursor & Input
+
+- `6dc5661` docs: refresh CHANGELOG.md (through v0.54.0)
 
 ## v0.53.0 — 2026-12-29
 
