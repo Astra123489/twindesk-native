@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.99.5 — 2026-12-29
+
+finish Settings localisation (Appearance/Behaviour/Network/Folders, update badges, file dialogs, language subtitle, PIN badges, API hints; 61 keys x 18 languages); 16/33 closed (83%)
+
 ## v0.99.4 — 2026-12-29
 
 Settings clear/reset/copy buttons and PIN form localised (14 keys x 18 languages); 14/33 closed (83%)
+
+- `d6d508c` docs: refresh CHANGELOG.md (through v0.99.4)
 
 ## v0.99.3 — 2026-12-29
 
