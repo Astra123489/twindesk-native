@@ -2,9 +2,16 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.99.3 — 2026-12-29
+
+Settings Maintenance / App lock / Updates blocks localised (25 keys x 18 languages); 13/31 closed (83%)
+
 ## v0.99.2 — 2026-12-29
 
 Cursor & Input, Keyboard and Screen inline hints localised (21 keys x 18 languages); loc-inline-input closed (12/30, 83%)
+
+- `7903707` docs: binary size 16.6 MB for v0.99.2
+- `9da6e18` docs: refresh CHANGELOG.md (through v0.99.2)
 
 ## v0.99.1 — 2026-12-29
 
