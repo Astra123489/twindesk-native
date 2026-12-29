@@ -337,6 +337,12 @@ impl TwinDeskApp {
         }
         let web_identity = crate::net::tls::Identity::load_or_create(&paths.dir).ok().map(Arc::new);
         let web = web::start(data.settings.web_port, data.settings.web_enabled, paths.received_dir(&data), data.settings.web_https, data.settings.web_token.clone(), web_identity, tx.clone(), ctx.clone()).ok();
+        // Shared audio tap: sound sharing pushes its Opus packets here so browsers can listen on /audio.opus.
+        let audio_tap = std::sync::Arc::new(std::sync::Mutex::new(crate::net::web::AudioTap::default()));
+        let web_audio_listeners = match &web {
+            Some(w) => { w.set_audio_tap(audio_tap.clone()); w.audio_listeners() }
+            None => std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)),
+        };
         if data.settings.local_api_token.trim().is_empty() {
             data.settings.local_api_token = format!("{}{}", crate::net::random_pairing_code(), crate::net::random_pairing_code());
         }
@@ -493,12 +499,14 @@ impl TwinDeskApp {
             let mic_flag = audio_share_mic.clone();
             let sent = audio_sent.clone();
             let net2 = net.clone();
+            let tap2 = audio_tap.clone();
+            let listeners2 = web_audio_listeners.clone();
             let _ = std::thread::Builder::new().name("td-audio-share-ctl".into()).spawn(move || {
                 use crate::services::audio_share::ShareSource;
                 let mut capture: Option<(ShareSource, crate::services::audio_share::SystemAudio)> = None;
                 loop {
                     std::thread::sleep(Duration::from_millis(300));
-                    let want = flag.load(Ordering::Relaxed) && net2.active().is_some();
+                    let want = flag.load(Ordering::Relaxed) && (net2.active().is_some() || listeners2.load(Ordering::Relaxed) > 0);
                     let source = if mic_flag.load(Ordering::Relaxed) { ShareSource::Microphone } else { ShareSource::System };
                     if !want {
                         if let Some((_, mut c)) = capture.take() {
@@ -517,7 +525,9 @@ impl TwinDeskApp {
                     if capture.is_none() {
                         let net3 = net2.clone();
                         let sent3 = sent.clone();
+                        let tap3 = tap2.clone();
                         let sink = move |pkt: Vec<u8>| {
+                            tap3.lock().unwrap().push(pkt.clone());
                             if net3.send_audio_frame(&pkt) {
                                 sent3.fetch_add(1, Ordering::Relaxed);
                             }
@@ -960,6 +970,15 @@ impl TwinDeskApp {
                     }
                     self.data.push_activity("clipboard", format!("Copied an image {}×{}", img.width, img.height));
                     self.save();
+                }
+                AppEvent::WebPaired { token } => {
+                    let n = self.data.settings.web_clients.len() + 1;
+                    let name = self.tf("ui.web.browser_default_name", &[&n.to_string()]);
+                    self.data.settings.web_clients.push(crate::model::WebClient { name: name.clone(), token, created_at: now_ms(), read_only: false });
+                    self.sync_web_tokens();
+                    self.save();
+                    self.data.push_activity("web", format!("Browser paired with a one-time code: {name}"));
+                    self.toast(self.tf("ui.toast.web_browser_added", &[&name]));
                 }
                 AppEvent::WebClipImage(png) => {
                     if png.len() > crate::services::clipboard::MAX_IMAGE_BYTES {

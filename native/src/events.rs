@@ -48,6 +48,7 @@ pub enum AppEvent {
     LaneInput { kind: String, x: f32, y: f32, value: String },
     WebClip(String),
     WebClipImage(Vec<u8>),
+    WebPaired { token: String },
     /// Result of a ReZume "Capture browser tab" attempt (URL or None).
     BrowserUrl(Option<String>),
     /// POST /api/notify from TwinDesk Web: (kind, title, body).

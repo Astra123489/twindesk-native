@@ -4,6 +4,7 @@ use crate::events::AppEvent;
 use crate::net::tls;
 use std::io::{Read, Write};
 use std::net::TcpListener;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -40,6 +41,40 @@ pub struct WebShared {
     pub resolved_routes: Vec<String>,
     /// Latest clipboard image on the computer (PNG bytes) for GET /clipboard.png.
     pub clip_image: Option<Vec<u8>>,
+    /// One-time browser pairing code: (6 digits, expiry ms). Created on the computer, typed on the browser.
+    pub pair_code: Option<(String, i64)>,
+    /// Wrong pairing attempts against the current code; the code is cancelled after five.
+    pub pair_fails: u32,
+    /// Opus packets captured by sound sharing, streamed to browsers on GET /audio.opus.
+    pub audio_tap: Option<Arc<Mutex<AudioTap>>>,
+    /// Browsers currently listening on /audio.opus (keeps sound capture running without a peer).
+    pub audio_listeners: Arc<AtomicUsize>,
+}
+
+/// Ring buffer of the latest Opus packets produced by sound sharing (20 ms frames, 48 kHz stereo).
+#[derive(Default)]
+pub struct AudioTap {
+    seq: u64,
+    frames: std::collections::VecDeque<(u64, Vec<u8>)>,
+}
+
+impl AudioTap {
+    pub fn push(&mut self, packet: Vec<u8>) {
+        self.seq = self.seq.wrapping_add(1);
+        self.frames.push_back((self.seq, packet));
+        while self.frames.len() > 100 {
+            self.frames.pop_front();
+        }
+    }
+
+    pub fn latest_seq(&self) -> u64 {
+        self.seq
+    }
+
+    /// Packets newer than `after` (oldest first).
+    pub fn since(&self, after: u64) -> Vec<(u64, Vec<u8>)> {
+        self.frames.iter().filter(|(s, _)| *s > after).cloned().collect()
+    }
 }
 
 #[derive(Clone)]
@@ -58,6 +93,18 @@ impl WebHandle {
     pub fn enabled(&self) -> bool { self.shared.lock().unwrap().enabled }
     pub fn requests(&self) -> u64 { self.shared.lock().unwrap().requests }
     pub fn last_used(&self) -> std::collections::HashMap<String, i64> { self.shared.lock().unwrap().last_used.clone() }
+    /// Arm a one-time pairing code for `ttl_ms` milliseconds.
+    pub fn set_pair_code(&self, code: &str, ttl_ms: i64) {
+        let mut s = self.shared.lock().unwrap();
+        s.pair_code = Some((code.to_string(), crate::model::now_ms() + ttl_ms));
+        s.pair_fails = 0;
+    }
+    pub fn pair_code_state(&self) -> Option<(String, i64)> { self.shared.lock().unwrap().pair_code.clone() }
+    pub fn clear_pair_code(&self) { self.shared.lock().unwrap().pair_code = None; }
+    /// Attach the shared-audio tap so browsers can listen on /audio.opus.
+    pub fn set_audio_tap(&self, tap: Arc<Mutex<AudioTap>>) { self.shared.lock().unwrap().audio_tap = Some(tap); }
+    /// Counter of browsers currently listening to /audio.opus.
+    pub fn audio_listeners(&self) -> Arc<AtomicUsize> { self.shared.lock().unwrap().audio_listeners.clone() }
     pub fn set_topology(&self, peers: Vec<(String, String, bool)>, routes: Vec<String>, resolved_routes: Vec<String>) {
         let mut s = self.shared.lock().unwrap();
         s.peers = peers;
@@ -232,6 +279,26 @@ fn handle_client<S: Read + Write>(shared: Arc<Mutex<WebShared>>, mut stream: S, 
         let _ = stream.flush();
         return;
     }
+    if method == "POST" && path == "/pair" {
+        let raw = body_text.split('&').find_map(|kv| kv.strip_prefix("code=")).unwrap_or("").to_string();
+        let code = percent_decode(&raw);
+        match pair_with_code(&shared, &code) {
+            Ok(token) => {
+                let _ = events.send(AppEvent::WebPaired { token: token.clone() });
+                ctx.request_repaint();
+                let resp = format!("HTTP/1.1 303 See Other\r\nLocation: /?k={token}\r\nContent-Length: 0\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n");
+                let _ = stream.write_all(resp.as_bytes());
+                let _ = stream.flush();
+            }
+            Err(msg) => {
+                let body = page_pair_failed(&msg);
+                let resp = format!("HTTP/1.1 403 Forbidden\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\r\n{body}", body.len());
+                let _ = stream.write_all(resp.as_bytes());
+                let _ = stream.flush();
+            }
+        }
+        return;
+    }
     if method == "POST" && path == "/api/clipboard-image" {
         const MAX_IMG: usize = 4 * 1024 * 1024;
         let (ok, msg, code) = if !token_ok(&shared, &query) {
@@ -306,6 +373,24 @@ fn handle_client<S: Read + Write>(shared: Arc<Mutex<WebShared>>, mut stream: S, 
         let resp = format!("HTTP/1.1 {status}\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{msg}", msg.len());
         let _ = stream.write_all(resp.as_bytes());
         let _ = stream.flush();
+        return;
+    }
+    if method == "GET" && path == "/audio.opus" {
+        let authorized = token_ok(&shared, &query);
+        let (enabled, tap) = { let s = shared.lock().unwrap(); (s.enabled, s.audio_tap.clone()) };
+        if authorized && enabled {
+            let head = "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nCache-Control: no-store\r\nConnection: close\r\nX-Content-Type-Options: nosniff\r\n\r\n";
+            if stream.write_all(head.as_bytes()).is_ok() && stream.flush().is_ok() {
+                if let Some(tap) = tap {
+                    stream_audio(&mut stream, shared.clone(), tap);
+                }
+            }
+        } else {
+            let (status, msg) = if !authorized { ("401 Unauthorized", "Access token missing or wrong") } else { ("503 Service Unavailable", "Web companion is off") };
+            let resp = format!("HTTP/1.1 {status}\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{msg}", msg.len());
+            let _ = stream.write_all(resp.as_bytes());
+            let _ = stream.flush();
+        }
         return;
     }
     if method == "GET" && path == "/screen.png" {
@@ -653,7 +738,7 @@ fn token_role(shared: &Arc<Mutex<WebShared>>, query: &str) -> Option<bool> {
 }
 
 fn page_login() -> String {
-    "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>TwinDesk Native Web</title></head><body style=\"font-family:Segoe UI,sans-serif;background:#0c1118;color:#e9eef6;padding:32px\"><div style=\"max-width:480px;margin:0 auto\"><h1>TwinDesk <span style=\"color:#0a84ff\">Web</span></h1><p style=\"color:#8d9aae\">This page is protected. Scan the QR code on the computer's TwinDesk iPhone page, or paste the full address with its token.</p><form method=\"get\" action=\"/\"><input name=\"k\" placeholder=\"Access token\" style=\"width:100%;box-sizing:border-box;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:10px;font:inherit\"><button type=\"submit\" style=\"margin-top:8px;background:#0a84ff;color:white;border:0;border-radius:9px;padding:9px 16px;font-weight:600\">Open</button></form></div></body></html>".to_string()
+    "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>TwinDesk Native Web</title></head><body style=\"font-family:Segoe UI,sans-serif;background:#0c1118;color:#e9eef6;padding:32px\"><div style=\"max-width:480px;margin:0 auto\"><h1>TwinDesk <span style=\"color:#0a84ff\">Web</span></h1><p style=\"color:#8d9aae\">This page is protected. Scan the QR code on the computer's TwinDesk iPhone page, or paste the full address with its token.</p><form method=\"get\" action=\"/\"><input name=\"k\" placeholder=\"Access token\" style=\"width:100%;box-sizing:border-box;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:10px;font:inherit\"><button type=\"submit\" style=\"margin-top:8px;background:#0a84ff;color:white;border:0;border-radius:9px;padding:9px 16px;font-weight:600\">Open</button></form><h3 style=\"margin:18px 0 6px;font-size:15px\">Have a pairing code?</h3><p style=\"color:#8d9aae;font-size:13px;margin:0 0 6px\">Create a one-time code on the computer (TwinDesk Web page) and type it here. This browser gets its own token.</p><form method=\"post\" action=\"/pair\"><input name=\"code\" inputmode=\"numeric\" maxlength=\"6\" placeholder=\"6-digit code\" style=\"width:100%;box-sizing:border-box;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:10px;font:inherit\"><button type=\"submit\" style=\"margin-top:8px;background:#30b0c7;color:white;border:0;border-radius:9px;padding:9px 16px;font-weight:600\">Pair this browser</button></form></div></body></html>".to_string()
 }
 
 /// Pure request router so it can be unit-tested without sockets.
@@ -785,7 +870,7 @@ fn page_home(name: &str, peer: &str, clipboard: usize, transfers: usize, activit
     let out = html.replace("{K}", &esc(token)).replace("{{REQ}}", &requests.to_string()).replace("{{DRP}}", &drops.to_string()).replace("{{CLP}}", &clips_n.to_string()).replace("{{UPL}}", &uploads.to_string()).replace("{{DLD}}", &downloads.to_string());
     let marker = "<h2 style=\"margin:0 0 8px;font-size:17px\">Recent activity</h2>";
     let mut out = if out.contains(marker) {
-        out.replace(marker, &format!("{}{}{}{}{}", clipboard_image_html(&esc(token)), deck_link_html(&esc(token)), remote_control_html(&esc(token)), video_html(token), marker))
+        out.replace(marker, &format!("{}{}{}{}{}{}", clipboard_image_html(&esc(token)), deck_link_html(&esc(token)), remote_control_html(&esc(token)), video_html(token), audio_html(&esc(token)), marker))
     } else {
         out
     };
@@ -799,6 +884,79 @@ fn page_home(name: &str, peer: &str, clipboard: usize, transfers: usize, activit
 /// and lets the phone send a picture (converted to PNG in the browser) to the computer's clipboard.
 fn clipboard_image_html(token: &str) -> String {
     let tpl = r##"<div style="background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0"><h2 style="margin:0 0 8px;font-size:17px">Clipboard image</h2><img id="cimg" src="/clipboard.png?k=__TOKEN__&amp;t=0" alt="Clipboard image" onerror="this.style.display='none';document.getElementById('cimgnone').style.display='block'" style="width:100%;border-radius:10px;border:1px solid #232d3d;display:block"><p id="cimgnone" style="display:none;color:#5f6c80;font-size:12px;margin:0 0 8px">No image on the computer's clipboard right now.</p><div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"><button type="button" onclick="cimgCopy()" style="background:#232d3d;color:#e9eef6;border:0;border-radius:8px;padding:7px 11px">Copy image to this device</button><label style="background:#232d3d;color:#e9eef6;border-radius:8px;padding:7px 11px;cursor:pointer">Send an image to the computer<input type="file" accept="image/png,image/jpeg,image/webp" onchange="cimgSend(this)" style="display:none"></label></div><div id="cimgs" style="color:#8d9aae;font-size:12px"></div></div><script>function cimgCopy(){var s=document.getElementById('cimgs');fetch('/clipboard.png?k=__TOKEN__&t='+Date.now()).then(function(r){if(!r.ok)throw new Error('no image');return r.blob()}).then(function(b){if(navigator.clipboard&&window.ClipboardItem){return navigator.clipboard.write([new ClipboardItem({'image/png':b})])}throw new Error('image clipboard unsupported here')}).then(function(){s.textContent='Image copied to this device'}).catch(function(e){s.textContent='Could not copy: '+e.message})}function cimgSend(inp){var f=inp.files&&inp.files[0];if(!f)return;var s=document.getElementById('cimgs');s.textContent='Converting…';var fr=new FileReader();fr.onload=function(){var im=new Image();im.onload=function(){var c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);c.toBlob(function(b){fetch('/api/clipboard-image?k=__TOKEN__',{method:'POST',headers:{'Content-Type':'image/png'},body:b}).then(function(r){return r.json()}).then(function(j){s.textContent=j.message||j.error||'done'}).catch(function(){s.textContent='request failed'})},'image/png')};im.onerror=function(){s.textContent='Not an image'};im.src=fr.result};fr.readAsDataURL(f)}</script>"##;
+    tpl.replace("__TOKEN__", token)
+}
+
+/// Exchange a valid one-time pairing code for a fresh browser token (registered as a full-permission browser).
+pub fn pair_with_code(shared: &Arc<Mutex<WebShared>>, raw_code: &str) -> Result<String, String> {
+    let code: String = raw_code.chars().filter(|c| c.is_ascii_digit()).collect();
+    let mut s = shared.lock().unwrap();
+    if !s.enabled {
+        return Err("Web access is off on the computer".to_string());
+    }
+    let now = crate::model::now_ms();
+    let (expected, expires) = match &s.pair_code {
+        Some((c, e)) => (c.clone(), *e),
+        None => return Err("No pairing code is active. Create one on the computer's TwinDesk Web page.".to_string()),
+    };
+    if now > expires {
+        s.pair_code = None;
+        return Err("The pairing code expired. Create a new one on the computer.".to_string());
+    }
+    if code.len() != 6 || code != expected {
+        s.pair_fails += 1;
+        if s.pair_fails >= 5 {
+            s.pair_code = None;
+            s.pair_fails = 0;
+            return Err("Too many wrong codes. The pairing code was cancelled.".to_string());
+        }
+        return Err("Wrong pairing code.".to_string());
+    }
+    s.pair_code = None;
+    s.pair_fails = 0;
+    let token = format!("{}{}", crate::net::random_pairing_code(), crate::net::random_pairing_code());
+    s.valid_tokens.push(token.clone());
+    Ok(token)
+}
+
+/// Error page for a failed pairing attempt (wrong, expired or cancelled code).
+fn page_pair_failed(msg: &str) -> String {
+    format!("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>TwinDesk Web pairing</title></head><body style=\"font-family:Segoe UI,sans-serif;background:#0c1118;color:#e9eef6;padding:32px\"><div style=\"max-width:480px;margin:0 auto\"><h1 style=\"font-size:20px\">Pairing failed</h1><p style=\"color:#ff9f0a\">{}</p><p style=\"color:#8d9aae;font-size:13px\">Create a fresh code on the computer (TwinDesk Web page → Pair a browser with a code) and try again.</p><form method=\"post\" action=\"/pair\"><input name=\"code\" inputmode=\"numeric\" maxlength=\"6\" placeholder=\"6-digit code\" style=\"width:100%;box-sizing:border-box;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:10px;font:inherit\"><button type=\"submit\" style=\"margin-top:8px;background:#0a84ff;color:white;border:0;border-radius:9px;padding:9px 16px;font-weight:600\">Try again</button></form></div></body></html>", esc(msg))
+}
+
+/// Streams Opus packets from the shared-audio tap as [u32 BE seq][u16 BE len][packet] chunks.
+fn stream_audio<S: Write>(mut stream: S, shared: Arc<Mutex<WebShared>>, tap: Arc<Mutex<AudioTap>>) {
+    let listeners = { shared.lock().unwrap().audio_listeners.clone() };
+    listeners.fetch_add(1, Ordering::Relaxed);
+    let mut after = { tap.lock().unwrap().latest_seq() };
+    let mut idle = 0u32;
+    loop {
+        thread::sleep(Duration::from_millis(20));
+        if !shared.lock().unwrap().enabled { break; }
+        let frames = tap.lock().unwrap().since(after);
+        if frames.is_empty() {
+            idle += 1;
+            if idle > 1500 { break; } // ~30 s without audio: end the stream so abandoned tabs do not linger
+            continue;
+        }
+        idle = 0;
+        let mut out = Vec::with_capacity(frames.len() * 600);
+        for (seq, pkt) in frames {
+            after = after.max(seq);
+            let n = pkt.len().min(65535);
+            out.extend_from_slice(&(seq as u32).to_be_bytes());
+            out.extend_from_slice(&(n as u16).to_be_bytes());
+            out.extend_from_slice(&pkt[..n]);
+        }
+        if stream.write_all(&out).is_err() || stream.flush().is_err() { break; }
+    }
+    listeners.fetch_sub(1, Ordering::Relaxed);
+}
+
+/// "Computer sound" card: the phone browser plays the computer's shared sound (or microphone) over
+/// GET /audio.opus using WebCodecs AudioDecoder + Web Audio. Needs Sound sharing switched on (Audio page).
+fn audio_html(token: &str) -> String {
+    let tpl = r##"<div style="background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0"><h2 style="margin:0 0 8px;font-size:17px">Computer sound</h2><p style="color:#5f6c80;font-size:12px;margin:0 0 8px">Hear what this computer is playing (or its microphone). Switch on Sound sharing on the computer's Audio page first; audio is Opus over this page, Chrome/Edge only.</p><div style="display:flex;gap:6px;margin:0 0 8px"><button type="button" onclick="audStart()" style="background:#30b0c7;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:600">Listen</button><button type="button" onclick="audStop()" style="background:#232d3d;color:#e9eef6;border:0;border-radius:8px;padding:8px 14px">Stop</button></div><div id="auds" style="color:#8d9aae;font-size:12px"></div></div><script>var audCtx=null,audDec=null,audAbort=null,audNext=0;function audShow(t){document.getElementById('auds').textContent=t}function audStart(){if(audAbort){audShow('Already listening');return}if(!('AudioDecoder' in window)){audShow('This browser has no WebCodecs AudioDecoder — use Chrome or Edge');return}var mr=document.querySelector('meta[http-equiv="refresh"]');if(mr){mr.parentNode.removeChild(mr)}audCtx=audCtx||new (window.AudioContext||window.webkitAudioContext)();audCtx.resume();audNext=0;audDec=new AudioDecoder({output:function(ad){try{var ch=ad.numberOfChannels,frames=ad.numberOfFrames,sr=ad.sampleRate;var ab=audCtx.createBuffer(ch,frames,sr);for(var c=0;c<ch;c++){var tmp=new Float32Array(frames);ad.copyTo(tmp,{planeIndex:c,format:'f32-planar'});ab.copyToChannel(tmp,c)}var src=audCtx.createBufferSource();src.buffer=ab;src.connect(audCtx.destination);var t=Math.max(audCtx.currentTime+0.08,audNext);src.start(t);audNext=t+frames/sr}finally{ad.close()}},error:function(e){audShow('Decode error: '+e.message)}});audDec.configure({codec:'opus',sampleRate:48000,numberOfChannels:2});audAbort=new AbortController();audShow('Listening…');fetch('/audio.opus?k=__TOKEN__',{signal:audAbort.signal}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);var rd=r.body.getReader(),buf=new Uint8Array(0);return (function pump(){return rd.read().then(function(x){if(x.done){audShow('Stream ended — press Listen again');audAbort=null;audNext=0;return}var nb=new Uint8Array(buf.length+x.value.length);nb.set(buf);nb.set(x.value,buf.length);buf=nb;while(buf.length>=6){var dv=new DataView(buf.buffer,buf.byteOffset,6);var len=dv.getUint16(4);if(buf.length<6+len)break;var pkt=buf.slice(6,6+len);buf=buf.slice(6+len);try{audDec.decode(new EncodedAudioChunk({type:'key',timestamp:Math.round(audCtx.currentTime*1e6),data:pkt}))}catch(e){audShow('Decode error: '+e.message)}}return pump()})})()}).catch(function(e){if(e.name!=='AbortError'){audShow('Audio stream error: '+e.message)}audAbort=null;audNext=0})}function audStop(){if(audAbort){try{audAbort.abort()}catch(e){}audAbort=null}audNext=0;audShow('Stopped')}</script>"##;
     tpl.replace("__TOKEN__", token)
 }
 
@@ -909,7 +1067,7 @@ mod tests {
             let _ = std::fs::write(&tmp, b"hi from received");
             let _ = std::fs::rename(&tmp, &target);
         }
-        Arc::new(Mutex::new(WebShared { enabled, token: "tok".into(), valid_tokens: Vec::new(), read_only_tokens: Vec::new(), name: "PC".into(), peer: "Laptop".into(), clipboard: 3, transfers_done: 2, clip_preview: vec!["hello".into()], received_dir: dir, received_files: vec![("hello file.txt".into(), 16)], activity: vec!["Connected".into()], requests: 0, drops: 0, clips: 0, uploads: 0, downloads: 0, notifies: 0, port: 47810, last_used: std::collections::HashMap::new(), peers: Vec::new(), routes: Vec::new(), resolved_routes: Vec::new(), clip_image: None }))
+        Arc::new(Mutex::new(WebShared { enabled, token: "tok".into(), valid_tokens: Vec::new(), read_only_tokens: Vec::new(), name: "PC".into(), peer: "Laptop".into(), clipboard: 3, transfers_done: 2, clip_preview: vec!["hello".into()], received_dir: dir, received_files: vec![("hello file.txt".into(), 16)], activity: vec!["Connected".into()], requests: 0, drops: 0, clips: 0, uploads: 0, downloads: 0, notifies: 0, port: 47810, last_used: std::collections::HashMap::new(), peers: Vec::new(), routes: Vec::new(), resolved_routes: Vec::new(), clip_image: None, pair_code: None, pair_fails: 0, audio_tap: None, audio_listeners: Arc::new(AtomicUsize::new(0)) }))
     }
 
     #[test]
@@ -992,6 +1150,107 @@ mod tests {
         let png = vec![0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3];
         sh.lock().unwrap().clip_image = Some(png.clone());
         assert_eq!(sh.lock().unwrap().clip_image.as_deref(), Some(png.as_slice()));
+    }
+
+    #[test]
+    fn web_pairing_code_issues_one_browser_token() {
+        let sh = snap(true);
+        // No code armed yet.
+        assert!(pair_with_code(&sh, "123456").is_err());
+        let now = crate::model::now_ms();
+        sh.lock().unwrap().pair_code = Some(("482913".into(), now + 60_000));
+        // Wrong code: rejected and counted.
+        assert!(pair_with_code(&sh, "000000").is_err());
+        assert_eq!(sh.lock().unwrap().pair_fails, 1);
+        assert!(sh.lock().unwrap().pair_code.is_some());
+        // Correct code: token issued and registered as a valid (non read-only) browser token.
+        let token = pair_with_code(&sh, " 482-913 ").expect("code accepted");
+        assert_eq!(token.len(), 12);
+        assert!(sh.lock().unwrap().valid_tokens.contains(&token));
+        assert!(!sh.lock().unwrap().read_only_tokens.contains(&token));
+        assert!(sh.lock().unwrap().pair_code.is_none(), "code is one-time");
+        let (st, _, _) = build_response(&sh, "GET", "/api/health", &format!("k={token}"), "");
+        assert_eq!(st, "200 OK", "paired token works");
+        // Second use of the same code fails.
+        assert!(pair_with_code(&sh, "482913").is_err());
+        // Expired code is rejected and cleared.
+        sh.lock().unwrap().pair_code = Some(("111111".into(), now - 1));
+        assert!(pair_with_code(&sh, "111111").is_err());
+        assert!(sh.lock().unwrap().pair_code.is_none());
+        // Five wrong codes cancel the active code.
+        sh.lock().unwrap().pair_code = Some(("222222".into(), now + 60_000));
+        for _ in 0..5 { let _ = pair_with_code(&sh, "999999"); }
+        assert!(sh.lock().unwrap().pair_code.is_none(), "cancelled after five wrong codes");
+        assert!(pair_with_code(&sh, "222222").is_err());
+        // Login page offers the pairing form.
+        let (st_login, _, login) = build_response(&sh, "GET", "/", "k=bad", "");
+        assert_eq!(st_login, "401 Unauthorized");
+        assert!(login.contains("action=\"/pair\"") && login.contains("Pair this browser"));
+        // Audio tap ring keeps the newest packets and reports only newer ones.
+        let mut tap = AudioTap::default();
+        for i in 0..120u8 { tap.push(vec![i; 10]); }
+        assert_eq!(tap.latest_seq(), 120);
+        let newer = tap.since(118);
+        assert_eq!(newer.len(), 2);
+        assert_eq!(newer[0].0, 119);
+        assert!(newer[1].1.iter().all(|b| *b == 119));
+    }
+
+    #[test]
+    fn web_audio_stream_sends_framed_opus_packets() {
+        use std::io::{Read, Write};
+        let port = {
+            let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            l.local_addr().unwrap().port()
+        };
+        let recv = std::env::temp_dir().join("tdn-web-audio-test");
+        let _ = std::fs::create_dir_all(&recv);
+        let (tx, _rx) = std::sync::mpsc::channel();
+        let handle = match start(port, true, recv, false, "tok".into(), None, tx, egui::Context::default()) {
+            Ok(h) => h,
+            Err(e) => panic!("web server did not start: {e}"),
+        };
+        let tap = Arc::new(Mutex::new(AudioTap::default()));
+        handle.set_audio_tap(tap.clone());
+        let pusher = tap.clone();
+        let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let stop2 = stop.clone();
+        let t = std::thread::spawn(move || {
+            let mut n = 0u8;
+            while !stop2.load(Ordering::Relaxed) {
+                n = n.wrapping_add(1);
+                pusher.lock().unwrap().push(vec![n; 48]);
+                std::thread::sleep(std::time::Duration::from_millis(25));
+            }
+        });
+        let addr = std::net::SocketAddr::from(([127, 0, 0, 1], handle.port));
+        let mut conn = std::net::TcpStream::connect(addr).expect("connect");
+        let _ = conn.set_read_timeout(Some(std::time::Duration::from_secs(5)));
+        conn.write_all(b"GET /audio.opus?k=tok HTTP/1.1\r\nHost: localhost\r\n\r\n").unwrap();
+        conn.flush().unwrap();
+        let mut head = Vec::new();
+        let mut b = [0u8; 1];
+        while !head.ends_with(b"\r\n\r\n") {
+            match conn.read(&mut b) { Ok(1) => head.push(b[0]), _ => break }
+            if head.len() > 4096 { break; }
+        }
+        let head_s = String::from_utf8_lossy(&head).to_string();
+        assert!(head_s.starts_with("HTTP/1.1 200 OK"), "unexpected response: {}", head_s.lines().next().unwrap_or(""));
+        assert!(head_s.contains("application/octet-stream"));
+        let mut hdr = [0u8; 6];
+        conn.read_exact(&mut hdr).expect("chunk header");
+        let seq = u32::from_be_bytes([hdr[0], hdr[1], hdr[2], hdr[3]]);
+        let len = u16::from_be_bytes([hdr[4], hdr[5]]) as usize;
+        assert!(seq >= 1, "sequence starts at 1");
+        assert_eq!(len, 48);
+        let mut pkt = vec![0u8; len];
+        conn.read_exact(&mut pkt).expect("packet body");
+        assert!(pkt.iter().all(|x| *x == pkt[0]), "packet bytes intact");
+        assert!(handle.audio_listeners().load(Ordering::Relaxed) >= 1, "listener counted while streaming");
+        stop.store(true, Ordering::Relaxed);
+        handle.set_enabled(false);
+        drop(conn);
+        let _ = t.join();
     }
 
     #[test]

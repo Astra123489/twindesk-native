@@ -27,6 +27,8 @@ impl TwinDeskApp {
         let mut copy_client_url: Option<String> = None;
         let mut revoke_all_clients = false;
         let mut toggle_readonly: Option<usize> = None;
+        let mut pair_new = false;
+        let mut pair_cancel = false;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -122,6 +124,28 @@ impl TwinDeskApp {
                 if theme::button(ui, &p, tr("ui.web.add_browser"), false, false).clicked() { add_client = true; }
                 if !clients.is_empty() && theme::button(ui, &p, tr("ui.web.revoke_all"), false, true).clicked() { revoke_all_clients = true; }
             });
+            ui.add_space(6.0);
+            ui.label(RichText::new(tr("ui.web.pair_title")).size(12.5).color(p.text).strong());
+            ui.add(egui::Label::new(RichText::new(tr("ui.web.pair_hint")).size(11.5).color(p.muted)).wrap());
+            let pair_state = self.web.as_ref().and_then(|w| w.pair_code_state());
+            let now = crate::model::now_ms();
+            ui.horizontal(|ui| {
+                match &pair_state {
+                    Some((code, expires)) if *expires > now => {
+                        ui.label(RichText::new(tr("ui.web.pair_code_label")).size(10.5).color(p.faint).strong());
+                        ui.label(theme::strong(code.clone(), 22.0, p.accent).monospace());
+                        ui.label(RichText::new(tr("ui.web.pair_expires").replace("{}", &((*expires - now + 999) / 1000).to_string())).size(11.5).color(p.warn));
+                        if theme::button(ui, &p, tr("ui.web.pair_cancel"), false, false).clicked() { pair_cancel = true; }
+                    }
+                    _ => {
+                        ui.label(RichText::new(tr("ui.web.pair_none")).size(11.5).color(p.faint));
+                        if theme::button(ui, &p, tr("ui.web.pair_btn"), false, false).clicked() { pair_new = true; }
+                    }
+                }
+            });
+            if matches!(&pair_state, Some((_, e)) if *e > now) {
+                ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
+            }
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
                 theme::badge(ui, &p, if self.data.settings.web_enabled { tr("ui.web.web_on") } else { tr("ui.web.web_off") }, if self.data.settings.web_enabled { p.good } else { p.faint });
@@ -205,6 +229,15 @@ impl TwinDeskApp {
         if let Some(u) = copy_client_url {
             self.copy_text(&u, false);
             self.toast(tr("ui.toast.web_url_copied").to_string());
+        }
+        if pair_new {
+            if let Some(w) = &self.web {
+                let code = crate::net::random_pairing_code();
+                w.set_pair_code(&code, 120_000);
+            }
+        }
+        if pair_cancel {
+            if let Some(w) = &self.web { w.clear_pair_code(); }
         }
         if rotate_token {
             let token = format!("{}{}", crate::net::random_pairing_code(), crate::net::random_pairing_code());

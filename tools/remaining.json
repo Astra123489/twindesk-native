@@ -28,9 +28,9 @@
 
     { "id": "web-image-clipboard", "phase": "5", "area": "TwinDesk Web", "title": "Image clipboard in TwinDesk Web", "effort": 2, "state": "closed", "blocker": null },
     { "id": "web-deck-page", "phase": "5", "area": "TwinDesk Web", "title": "Deck page in TwinDesk Web", "effort": 2, "state": "closed", "blocker": null },
-    { "id": "web-pairing", "phase": "5", "area": "TwinDesk Web", "title": "Per-browser pairing codes for TwinDesk Web", "effort": 3, "state": "open", "blocker": null },
+    { "id": "web-pairing", "phase": "5", "area": "TwinDesk Web", "title": "Per-browser pairing codes for TwinDesk Web", "effort": 3, "state": "closed", "blocker": null },
 
-    { "id": "phone-pc-to-phone-audio", "phase": "5", "area": "Phone & audio", "title": "Send computer sound to the phone", "effort": 3, "state": "open", "blocker": null },
+    { "id": "phone-pc-to-phone-audio", "phase": "5", "area": "Phone & audio", "title": "Send computer sound to the phone", "effort": 3, "state": "closed", "blocker": null },
 
     { "id": "phone-camera-webcam-driver", "phase": "5", "area": "Phone & camera", "title": "Phone camera/microphone as a real PC webcam (virtual camera driver)", "effort": 4, "state": "open", "blocker": "driver" },
 
