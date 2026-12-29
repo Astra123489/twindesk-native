@@ -74,6 +74,8 @@ pub enum Wire {
     Drop { text: String },
     TerminalReq { id: String, command: String },
     TerminalRes { id: String, command: String, ok: bool, output: String, code: i32 },
+    MeshPower { id: String, action: String },
+    MeshPowerRes { id: String, ok: bool, message: String },
     FileStart { id: String, name: String, size: u64 },
     FileChunk { id: String, data: String },
     FileEnd { id: String },
@@ -131,6 +133,7 @@ pub struct NetShared {
     pub bind_error: Option<String>,
     pub allow_remote_terminal: bool,
     pub allow_remote_control: bool,
+    pub allow_mesh_manager: bool,
     pub rezume_enabled: bool,
     pub drive_dir: PathBuf,
     pub device_name: String,
@@ -290,6 +293,7 @@ impl NetHandle {
             bind_error,
             allow_remote_terminal: cfg.allow_remote_terminal,
             allow_remote_control: cfg.allow_remote_control,
+            allow_mesh_manager: false,
             rezume_enabled: cfg.rezume_enabled,
             drive_dir: cfg.drive_dir,
             device_name: cfg.device_name.clone(),
@@ -358,6 +362,13 @@ impl NetHandle {
     pub fn set_discovery(&self, on: bool) { self.ctx.shared.lock().unwrap().discovery_enabled = on; }
     pub fn set_allow_remote_terminal(&self, on: bool) { self.ctx.shared.lock().unwrap().allow_remote_terminal = on; }
     pub fn set_allow_remote_control(&self, on: bool) { self.ctx.shared.lock().unwrap().allow_remote_control = on; }
+    pub fn set_allow_mesh_manager(&self, on: bool) { self.ctx.shared.lock().unwrap().allow_mesh_manager = on; }
+
+    /// Ask a connected computer to lock, sleep, restart or shut down. Returns the request id when sent.
+    pub fn send_mesh_power(&self, peer_id: &str, action: &str) -> Option<String> {
+        let id = new_id("mp");
+        if self.ctx.send_wire_to(peer_id, &Wire::MeshPower { id: id.clone(), action: action.to_string() }).is_ok() { Some(id) } else { None }
+    }
     pub fn set_rezume_enabled(&self, on: bool) { self.ctx.shared.lock().unwrap().rezume_enabled = on; }
     pub fn set_drive_dir(&self, dir: PathBuf) { self.ctx.shared.lock().unwrap().drive_dir = dir; }
 
@@ -1004,6 +1015,25 @@ fn read_loop(c: Arc<Ctx>, stream: Arc<Mutex<tls::ConnStream>>, peer_id: String) 
                     });
                 }
             }
+            Wire::MeshPower { id, action } => {
+                let allowed = c.shared.lock().unwrap().allow_mesh_manager;
+                let (ok, message) = if !allowed {
+                    (false, "Mesh manager actions are switched off on this computer".to_string())
+                } else if !crate::platform::is_power_action(&action) {
+                    (false, format!("Unknown power action: {action}"))
+                } else {
+                    let from = c.shared.lock().unwrap().actives.iter().find(|a| a.id == peer_id).map(|a| a.name.clone()).unwrap_or_else(|| "peer".into());
+                    c.emit(NetEvent::NotifyReceived { from: from.clone(), kind: "warn".into(), title: "Mesh manager".into(), body: format!("{from} asked this computer to {action}") });
+                    match crate::platform::run_power_action(&action) {
+                        Ok(_) => (true, format!("{action} requested")),
+                        Err(e) => (false, e),
+                    }
+                };
+                let _ = c.send_wire(&Wire::MeshPowerRes { id, ok, message });
+            }
+            Wire::MeshPowerRes { id, ok, message } => {
+                c.emit(NetEvent::MeshPowerRes { id, ok, message });
+            }
             Wire::TerminalRes { id: _, command, ok, output, code } => {
                 c.emit(NetEvent::TerminalResult { command, output, code, ok });
             }
@@ -1555,5 +1585,19 @@ mod tests {
         let p = unique_path(&dir, "a.txt");
         assert_eq!(p.file_name().unwrap().to_string_lossy(), "a (1).txt");
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn mesh_power_wire_messages_roundtrip() {
+        let req = Wire::MeshPower { id: "mp1".into(), action: "lock".into() };
+        let js = serde_json::to_string(&req).unwrap();
+        assert!(js.contains("\"t\":\"mesh_power\""), "{js}");
+        let back: Wire = serde_json::from_str(&js).unwrap();
+        match back { Wire::MeshPower { id, action } => { assert_eq!(id, "mp1"); assert_eq!(action, "lock"); } _ => panic!("wrong variant") }
+        let res = Wire::MeshPowerRes { id: "mp1".into(), ok: false, message: "off".into() };
+        let js2 = serde_json::to_string(&res).unwrap();
+        assert!(js2.contains("\"t\":\"mesh_power_res\""), "{js2}");
+        let back2: Wire = serde_json::from_str(&js2).unwrap();
+        match back2 { Wire::MeshPowerRes { ok, message, .. } => { assert!(!ok); assert_eq!(message, "off"); } _ => panic!("wrong variant") }
     }
 }

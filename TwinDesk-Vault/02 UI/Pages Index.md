@@ -70,7 +70,7 @@ All 46 canonical page registrations found in the Windows renderer, grouped as in
 | Page | ID | Native | Controls captured | Source |
 |---|---|---|---|---|
 | [[02 UI/Pages/multi - Multi-device\|Multi-device]] | `multi` | `partial` | 9 | `windows/ui-multi.js:6` |
-| [[02 UI/Pages/meshmgr - Mesh manager\|Mesh manager]] | `meshmgr` | `planned` | 78 | `shared/ui-meshmgr.js:292` |
+| [[02 UI/Pages/meshmgr - Mesh manager\|Mesh manager]] | `meshmgr` | `partial` | 78 | `shared/ui-meshmgr.js:292` |
 | [[02 UI/Pages/web - TwinDesk Web\|TwinDesk Web]] | `web` | `partial` | 271 | `shared/ui-web.js:105` |
 | [[02 UI/Pages/airplay - AirPlay & SMB\|AirPlay & SMB]] | `airplay` | `partial` | 271 | `shared/ui-web.js:270` |
 

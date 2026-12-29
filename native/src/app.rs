@@ -179,6 +179,9 @@ pub struct TwinDeskApp {
     pub(crate) activity_query: String,
     pub(crate) activity_clear_confirm: bool,
     pub(crate) phone_new_folder: String,
+    pub(crate) mesh_power_msg: Option<(bool, String)>,
+    pub(crate) mesh_power_pending: Option<String>,
+    pub(crate) mesh_power_arm: Option<(String, String)>,
     pub(crate) pf_phone_path: String,
     pub(crate) pf_phone_files: Vec<crate::services::adb::AdbFile>,
     pub(crate) pf_phone_msg: Option<(bool, String)>,
@@ -249,6 +252,7 @@ impl TwinDeskApp {
             drive_dir: std::path::PathBuf::from(&data.settings.drive_dir),
             data_dir: paths.dir.clone(),
         }, tx.clone(), ctx.clone()).expect("failed to start network services");
+        net.set_allow_mesh_manager(data.settings.allow_mesh_manager);
         if data.settings.web_token.trim().is_empty() {
             data.settings.web_token = format!("{}{}", crate::net::random_pairing_code(), crate::net::random_pairing_code());
         }
@@ -372,6 +376,7 @@ impl TwinDeskApp {
             phone_pair_addr: String::new(), phone_pair_code: String::new(), phone_type_text: String::new(), clip_query: String::new(), notif_unread_only: false, drop_query: String::new(), drive_trash_confirm: false, notif_query: String::new(), notif_source: String::new(), web_client_name: String::new(), smb_share_name: crate::services::smb::DEFAULT_SHARE.to_string(), target_peer: None, update_check: None, update_running: false, update_auto_done: false, update_download: None, update_downloading: false, confirm_install_update: false,
             adb_selected: None, adb_info: Vec::new(), phone_tex: None, phone_tex_info: None,
             activity_filter: "all".into(), activity_query: String::new(), activity_clear_confirm: false,
+            mesh_power_msg: None, mesh_power_pending: None, mesh_power_arm: None,
             pf_phone_path: "/sdcard/".into(), pf_phone_files: Vec::new(), pf_phone_msg: None, pf_phone_confirm: None, pf_phone_rename: None, pf_phone_new: String::new(), pf_local_path: String::new(), pf_local_entries: Vec::new(), pf_local_msg: None, pf_local_confirm: None, pf_local_rename: None, pf_local_new: String::new(),
             phone_path: "/sdcard/".into(), phone_files: Vec::new(), phone_files_msg: None, phone_confirm_delete: None, phone_new_folder: String::new(), phone_rename: None,
             phone_live, phone_live_serial, phone_frames: 0,
@@ -942,6 +947,17 @@ impl TwinDeskApp {
                 }
                 self.save();
             }
+            NetEvent::MeshPowerRes { id, ok, message } => {
+                if self.mesh_power_pending.as_deref() == Some(id.as_str()) {
+                    self.mesh_power_pending = None;
+                }
+                let who = self.net.actives().iter().map(|a| a.name.clone()).collect::<Vec<_>>().join(", ");
+                let text = if ok { format!("Mesh manager action done: {message}") } else { format!("Mesh manager action refused: {message}") };
+                self.mesh_power_msg = Some((ok, text.clone()));
+                self.data.push_activity("multi", format!("{text}{}", if who.is_empty() { String::new() } else { format!(" ({who})") }));
+                self.save();
+                self.toast(text);
+            }
             NetEvent::Disconnected { peer_id: _, reason } => {
                 self.data.push_activity("connection", format!("Disconnected: {reason}"));
                 if self.data.settings.notifications_enabled {
@@ -1469,6 +1485,7 @@ impl TwinDeskApp {
             Page::Web => self.page_web(ui),
             Page::Api => self.page_api(ui),
             Page::Mesh => self.page_mesh(ui),
+            Page::MeshManager => self.page_mesh_manager(ui),
             Page::Iphone => self.page_iphone(ui),
             Page::Terminal => self.page_terminal(ui),
             Page::Roadmap => self.page_roadmap(ui),

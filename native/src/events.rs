@@ -29,6 +29,8 @@ pub enum NetEvent {
     PointerReceived { from: String, x: f32, y: f32 },
     DriveFileReceived { path: String, size: u64, ok: bool },
     DriveTrashed { path: String },
+    /// Reply to a mesh-manager power request (lock/sleep/restart/shutdown).
+    MeshPowerRes { id: String, ok: bool, message: String },
     Error(String),
 }
 

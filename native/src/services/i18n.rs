@@ -45,6 +45,7 @@ const EN: &[(&str, &str)] = table![
     ("page.activity", "Activity"),
     ("page.overview", "Overview"),
     ("page.pfiles", "Phone Files"),
+    ("page.meshmgr", "Mesh manager"),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -63,6 +64,7 @@ const DE: &[(&str, &str)] = table![
     ("page.activity", "Aktivität"),
     ("page.overview", "Übersicht"),
     ("page.pfiles", "Telefon-Dateien"),
+    ("page.meshmgr", "Mesh-Manager"),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -81,6 +83,7 @@ const ES: &[(&str, &str)] = table![
     ("page.activity", "Actividad"),
     ("page.overview", "Resumen"),
     ("page.pfiles", "Archivos del teléfono"),
+    ("page.meshmgr", "Gestor de malla"),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -99,6 +102,7 @@ const FR: &[(&str, &str)] = table![
     ("page.activity", "Activité"),
     ("page.overview", "Aperçu"),
     ("page.pfiles", "Fichiers du téléphone"),
+    ("page.meshmgr", "Gestionnaire de maillage"),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -117,6 +121,7 @@ const IT: &[(&str, &str)] = table![
     ("page.activity", "Attività"),
     ("page.overview", "Panoramica"),
     ("page.pfiles", "File del telefono"),
+    ("page.meshmgr", "Gestore mesh"),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -135,6 +140,7 @@ const PT: &[(&str, &str)] = table![
     ("page.activity", "Atividade"),
     ("page.overview", "Visão geral"),
     ("page.pfiles", "Ficheiros do telemóvel"),
+    ("page.meshmgr", "Gestor de malha"),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -153,6 +159,7 @@ const NL: &[(&str, &str)] = table![
     ("page.activity", "Activiteit"),
     ("page.overview", "Overzicht"),
     ("page.pfiles", "Telefoonbestanden"),
+    ("page.meshmgr", "Mesh-manager"),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -171,6 +178,7 @@ const RU: &[(&str, &str)] = table![
     ("page.activity", "Активность"),
     ("page.overview", "Обзор"),
     ("page.pfiles", "Файлы телефона"),
+    ("page.meshmgr", "Менеджер сетки"),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -189,6 +197,7 @@ const TR: &[(&str, &str)] = table![
     ("page.activity", "Etkinlik"),
     ("page.overview", "Genel bakış"),
     ("page.pfiles", "Telefon dosyaları"),
+    ("page.meshmgr", "Mesh yöneticisi"),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -207,6 +216,7 @@ const ZH: &[(&str, &str)] = table![
     ("page.activity", "活动"),
     ("page.overview", "概览"),
     ("page.pfiles", "手机文件"),
+    ("page.meshmgr", "网格管理器"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -225,6 +235,7 @@ const JA: &[(&str, &str)] = table![
     ("page.activity", "アクティビティ"),
     ("page.overview", "概要"),
     ("page.pfiles", "スマートフォンのファイル"),
+    ("page.meshmgr", "メッシュ マネージャー"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -243,6 +254,7 @@ const KO: &[(&str, &str)] = table![
     ("page.activity", "활동"),
     ("page.overview", "개요"),
     ("page.pfiles", "휴대폰 파일"),
+    ("page.meshmgr", "메시 관리자"),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -261,6 +273,7 @@ const HI: &[(&str, &str)] = table![
     ("page.activity", "गतिविधि"),
     ("page.overview", "अवलोकन"),
     ("page.pfiles", "फ़ोन फ़ाइलें"),
+    ("page.meshmgr", "मेश प्रबंधक"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -279,6 +292,7 @@ const ID: &[(&str, &str)] = table![
     ("page.activity", "Aktivitas"),
     ("page.overview", "Ikhtisar"),
     ("page.pfiles", "File ponsel"),
+    ("page.meshmgr", "Manajer mesh"),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -297,6 +311,7 @@ const PL: &[(&str, &str)] = table![
     ("page.activity", "Aktywność"),
     ("page.overview", "Przegląd"),
     ("page.pfiles", "Pliki telefonu"),
+    ("page.meshmgr", "Menedżer siatki"),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -315,6 +330,7 @@ const SV: &[(&str, &str)] = table![
     ("page.activity", "Aktivitet"),
     ("page.overview", "Översikt"),
     ("page.pfiles", "Telefonfiler"),
+    ("page.meshmgr", "Mesh-hanterare"),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -333,6 +349,7 @@ const UK: &[(&str, &str)] = table![
     ("page.activity", "Активність"),
     ("page.overview", "Огляд"),
     ("page.pfiles", "Файли телефону"),
+    ("page.meshmgr", "Менеджер сітки"),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -351,6 +368,7 @@ const VI: &[(&str, &str)] = table![
     ("page.activity", "Hoạt động"),
     ("page.overview", "Tổng quan"),
     ("page.pfiles", "Tệp điện thoại"),
+    ("page.meshmgr", "Trình quản lý lưới"),
 ];
 
 fn table(lang: &str) -> &'static [(&'static str, &'static str)] {
@@ -430,6 +448,7 @@ pub fn page_key(page: Page) -> &'static str {
         Page::Web => "page.web",
         Page::Api => "page.api",
         Page::Mesh => "page.multi",
+        Page::MeshManager => "page.meshmgr",
         Page::Iphone => "page.iossign",
         Page::Terminal => "page.terminal",
         Page::Roadmap => "page.roadmap",

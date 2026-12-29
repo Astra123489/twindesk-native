@@ -42,6 +42,7 @@ fn parse_page(s: &str) -> Option<Page> {
         "web" => Some(Page::Web),
         "api" | "local-api" => Some(Page::Api),
         "mesh" | "multi" => Some(Page::Mesh),
+        "meshmgr" | "mesh-manager" => Some(Page::MeshManager),
         "iphone" | "ios" | "iossign" => Some(Page::Iphone),
         "terminal" | "term" => Some(Page::Terminal),
         "roadmap" => Some(Page::Roadmap),

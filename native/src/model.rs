@@ -115,6 +115,9 @@ pub struct Settings {
     pub screen_share: bool,
     #[serde(default)]
     pub allow_remote_control: bool,
+    /// Let paired mesh managers lock, sleep, restart or shut down this computer (off by default).
+    #[serde(default)]
+    pub allow_mesh_manager: bool,
     #[serde(default)]
     pub rezume_enabled: bool,
     #[serde(default)]
@@ -241,6 +244,7 @@ impl Default for Settings {
             quiet_end: 7,
             screen_share: false,
             allow_remote_control: false,
+            allow_mesh_manager: false,
             rezume_enabled: false,
             rezume_auto: false,
             drive_dir: String::new(),

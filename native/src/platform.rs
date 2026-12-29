@@ -512,6 +512,66 @@ pub fn foreground_browser_url_via_clipboard() -> Option<String> {
 }
 
 /// Open an http/https URL or an existing local file/folder from a ReZume offer.
+/// True for the power actions a mesh manager may request.
+pub fn is_power_action(action: &str) -> bool {
+    matches!(action.trim().to_lowercase().as_str(), "lock" | "sleep" | "restart" | "shutdown")
+}
+
+/// External command for restart/shutdown (lock and sleep use Windows APIs directly).
+pub fn power_command(action: &str) -> Option<(&'static str, Vec<&'static str>)> {
+    match action.trim().to_lowercase().as_str() {
+        "restart" => Some(("shutdown", vec!["/r", "/t", "3"])),
+        "shutdown" => Some(("shutdown", vec!["/s", "/t", "3"])),
+        _ => None,
+    }
+}
+
+/// Execute a power action requested by an accepted mesh manager. Only called when this computer allows it.
+pub fn run_power_action(action: &str) -> Result<(), String> {
+    let a = action.trim().to_lowercase();
+    match a.as_str() {
+        "lock" => {
+            #[cfg(windows)]
+            {
+                let ok = unsafe { windows_sys::Win32::System::Shutdown::LockWorkStation() };
+                if ok != 0 { return Ok(()); }
+                return Err(format!("LockWorkStation failed (error {})", std::io::Error::last_os_error()));
+            }
+            #[cfg(not(windows))]
+            return Err("Lock is only supported on Windows".into());
+        }
+        "sleep" => {
+            #[cfg(windows)]
+            {
+                let ok = unsafe { windows_sys::Win32::System::Power::SetSuspendState(false, false, false) };
+                if ok { return Ok(()); }
+                return Err(format!("SetSuspendState failed (error {})", std::io::Error::last_os_error()));
+            }
+            #[cfg(not(windows))]
+            return Err("Sleep is only supported on Windows".into());
+        }
+        "restart" | "shutdown" => {
+            let (prog, args) = power_command(&a).ok_or_else(|| format!("Unknown power action: {action}"))?;
+            let mut cmd = std::process::Command::new(prog);
+            cmd.args(&args);
+            #[cfg(windows)]
+            {
+                use std::os::windows::process::CommandExt;
+                const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+                cmd.creation_flags(CREATE_NO_WINDOW);
+            }
+            let out = cmd.output().map_err(|e| format!("{prog} could not run: {e}"))?;
+            if out.status.success() {
+                Ok(())
+            } else {
+                let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)).trim().to_string();
+                Err(if text.is_empty() { format!("{prog} failed") } else { text })
+            }
+        }
+        _ => Err(format!("Unknown power action: {action}")),
+    }
+}
+
 pub fn open_external(value: &str) -> Result<(), String> {
     let v = value.trim();
     if v.starts_with("http://") || v.starts_with("https://") {
@@ -614,5 +674,15 @@ mod tests {
         for n in ["notepad.exe", "explorer.exe", "code.exe", "twindesk-native.exe", "chrome_helper.exe", ""] {
             assert!(!is_browser_process(n), "{n} should not be a browser");
         }
+    }
+
+    #[test]
+    fn power_actions_map_to_expected_commands() {
+        assert!(is_power_action("lock") && is_power_action("sleep") && is_power_action("RESTART") && is_power_action(" shutdown "));
+        assert!(!is_power_action("format") && !is_power_action(""));
+        assert_eq!(power_command("restart"), Some(("shutdown", vec!["/r", "/t", "3"])));
+        assert_eq!(power_command("shutdown"), Some(("shutdown", vec!["/s", "/t", "3"])));
+        assert!(power_command("lock").is_none() && power_command("sleep").is_none());
+        assert!(run_power_action("format").is_err());
     }
 }
