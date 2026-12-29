@@ -68,6 +68,8 @@ fn usage() {
            --ssh-setup          Report SSH client/server/key state, create an ed25519 key if missing and print sshd setup commands\n\
            --download-update <t>  Check a manifest and download the newer payload into <profile>/updates/<version>/, verifying sha256\n\
            --gen-update-key     Generate an Ed25519 update-signing key pair (seed + public key, hex)\n\
+           --install-update <f> Install a downloaded update (.zip or .exe): extract, swap the exe after exit, restart\n\
+           --dry-run            With --install-update: extract the payload and print the install script without running it\n\
            --sign-update <file> <seed>  Sign a latest.json manifest in place (Ed25519 over version/url/sha256)\n\
            --version            Print version and exit\n\
            --help               Print this help and exit\n\
@@ -152,6 +154,8 @@ fn main() {
     let mut download_target: Option<String> = None;
     let mut sign_manifest_args: Option<Vec<String>> = None;
     let mut gen_update_key = false;
+    let mut install_target: Option<String> = None;
+    let mut dry_run = false;
     let mut api_args: Option<Vec<String>> = None;
     let mut i = 0;
     while i < args.len() {
@@ -179,6 +183,13 @@ fn main() {
             "--mcp" => mcp_mode = true,
             "--ssh-setup" => ssh_setup = true,
             "--gen-update-key" => gen_update_key = true,
+            "--dry-run" => dry_run = true,
+            "--install-update" => {
+                i += 1;
+                if let Some(v) = args.get(i) {
+                    install_target = Some(v.clone());
+                }
+            }
             "--sign-update" => {
                 let mut v: Vec<String> = Vec::new();
                 if let Some(a) = args.get(i + 1) { v.push(a.clone()); }
@@ -244,6 +255,40 @@ fn main() {
     }
 
     // CLI modes run after all flags are parsed so --profile works in any position.
+    if let Some(file) = install_target {
+        let downloaded = std::path::PathBuf::from(&file);
+        let work_dir = downloaded.parent().map(|d| d.to_path_buf()).unwrap_or_else(|| std::path::PathBuf::from("."));
+        match services::updater::prepare_install_payload(&downloaded, &work_dir) {
+            Ok(new_exe) => {
+                let current = match std::env::current_exe() {
+                    Ok(p) => p,
+                    Err(e) => { eprintln!("Could not locate this executable: {e}"); std::process::exit(1); }
+                };
+                let script = services::updater::install_script(std::process::id(), &current, &new_exe, true);
+                if dry_run {
+                    println!("Payload ready: {}", new_exe.display());
+                    println!("Target exe   : {}", current.display());
+                    println!("--- install script (not executed, dry run) ---");
+                    println!("{script}");
+                    std::process::exit(0);
+                }
+                match services::updater::write_install_script(std::process::id(), &current, &new_exe, true) {
+                    Ok(script_path) => {
+                        #[cfg(windows)]
+                        {
+                            use std::os::windows::process::CommandExt;
+                            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+                            let _ = std::process::Command::new("cmd").arg("/C").arg(&script_path).creation_flags(CREATE_NO_WINDOW).spawn();
+                        }
+                        println!("Installing {} -> {} and restarting", new_exe.display(), current.display());
+                        std::process::exit(0);
+                    }
+                    Err(e) => { eprintln!("Install failed: {e}"); std::process::exit(1); }
+                }
+            }
+            Err(e) => { eprintln!("Cannot prepare update payload: {e}"); std::process::exit(1); }
+        }
+    }
     if gen_update_key {
         match services::updater::generate_signing_key() {
             Ok((seed, pubkey)) => {

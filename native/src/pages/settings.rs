@@ -21,6 +21,9 @@ impl TwinDeskApp {
         let mut open_update_url: Option<String> = None;
         let mut download_update: Option<(String, String, String)> = None;
         let mut open_update_folder: Option<String> = None;
+        let mut ask_install = false;
+        let mut cancel_install = false;
+        let mut do_install = false;
 
         // Language
         theme::card_frame(&p).show(ui, |ui| {
@@ -132,6 +135,21 @@ impl TwinDeskApp {
                             if theme::button(ui, &p, "Open folder", false, false).clicked() { open_update_folder = Some(r.path.clone()); }
                         });
                         ui.add(egui::Label::new(RichText::new(format!("sha256 {}", r.sha256)).size(10.5).color(p.faint).monospace()).wrap());
+                        ui.add_space(2.0);
+                        if r.verified {
+                            if self.confirm_install_update {
+                                ui.horizontal_wrapped(|ui| {
+                                    theme::badge(ui, &p, "CONFIRM INSTALL & RESTART", p.warn);
+                                    if theme::button(ui, &p, "Install & restart now", true, false).clicked() { do_install = true; }
+                                    if theme::button(ui, &p, "Cancel", false, false).clicked() { cancel_install = true; }
+                                });
+                                ui.label(RichText::new("TwinDesk Native will close, replace its executable with the downloaded build and start again. Open pages and transfers end.").size(11.5).color(p.muted));
+                            } else if theme::button(ui, &p, "Install & restart", false, false).clicked() {
+                                ask_install = true;
+                            }
+                        } else {
+                            ui.label(RichText::new("Auto-install needs a SHA-256 verified download.").size(11.5).color(p.warn));
+                        }
                     }
                     Err(e) => { ui.add(egui::Label::new(RichText::new(format!("Download failed: {e}")).size(12.0).color(p.bad)).wrap()); }
                 }
@@ -408,6 +426,12 @@ impl TwinDeskApp {
         }
         if check_update { self.start_update_check(); }
         if let Some((url, sha, ver)) = download_update { self.start_update_download(url, sha, ver); }
+        if ask_install { self.confirm_install_update = true; }
+        if cancel_install { self.confirm_install_update = false; }
+        if do_install {
+            self.confirm_install_update = false;
+            self.install_update(ui.ctx());
+        }
         if let Some(path) = open_update_folder {
             let dir = std::path::Path::new(&path).parent().map(|d| d.to_path_buf()).unwrap_or_else(|| self.paths.dir.clone());
             crate::store::open_folder(&dir);

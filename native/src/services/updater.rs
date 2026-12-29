@@ -4,7 +4,8 @@
 // new binary into <profile>/updates/<version>/ verifying its SHA-256 against the manifest.
 // Manifests can be signed with Ed25519: the signature covers "version\nurl\nsha256" and is
 // checked when a public key is configured (Settings → Updates or update_pubkey in settings.json).
-// Installing/replacing the running exe is not implemented yet.
+// Downloaded updates (zip or exe) can be installed: the payload is extracted, then a detached
+// .cmd helper waits for this process to exit, swaps the exe and restarts it.
 use ring::digest::{digest, SHA256};
 use ring::rand::{SecureRandom, SystemRandom};
 use ring::signature::{Ed25519KeyPair, KeyPair, UnparsedPublicKey, ED25519};
@@ -244,6 +245,70 @@ pub fn download_to(url: &str, dest: &Path, expected_sha256: &str) -> Result<Down
     })
 }
 
+/// True when the file starts with a zip local-file header (PK\x03\x04).
+pub fn is_zip(path: &Path) -> bool {
+    std::fs::read(path).map(|b| b.len() >= 4 && &b[..4] == b"PK\x03\x04").unwrap_or(false)
+}
+
+/// Extract the first `twindesk-native.exe` entry from a release zip into `dest`.
+pub fn extract_exe_from_zip(zip_path: &Path, dest: &Path) -> Result<(), String> {
+    let file = std::fs::File::open(zip_path).map_err(|e| format!("Could not open {}: {e}", zip_path.display()))?;
+    let mut archive = zip::ZipArchive::new(std::io::BufReader::new(file)).map_err(|e| format!("Not a valid zip file: {e}"))?;
+    let mut found: Option<String> = None;
+    for i in 0..archive.len() {
+        if let Ok(entry) = archive.by_index(i) {
+            let name = entry.name().to_string();
+            if !entry.is_dir() && name.to_lowercase().ends_with("twindesk-native.exe") {
+                found = Some(name);
+                break;
+            }
+        }
+    }
+    let name = found.ok_or_else(|| "The zip does not contain twindesk-native.exe".to_string())?;
+    let mut entry = archive.by_name(&name).map_err(|e| format!("Could not read {name}: {e}"))?;
+    let mut bytes: Vec<u8> = Vec::with_capacity(entry.size() as usize);
+    std::io::Read::read_to_end(&mut entry, &mut bytes).map_err(|e| format!("Could not extract {name}: {e}"))?;
+    if let Some(parent) = dest.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| format!("Could not create {}: {e}", parent.display()))?;
+    }
+    std::fs::write(dest, &bytes).map_err(|e| format!("Could not write {}: {e}", dest.display()))?;
+    Ok(())
+}
+
+/// Prepare the executable to install from a downloaded payload (zip or raw exe).
+pub fn prepare_install_payload(downloaded: &Path, work_dir: &Path) -> Result<std::path::PathBuf, String> {
+    if !downloaded.is_file() {
+        return Err(format!("Downloaded file not found: {}", downloaded.display()));
+    }
+    if is_zip(downloaded) {
+        let dest = work_dir.join("twindesk-native.exe");
+        extract_exe_from_zip(downloaded, &dest)?;
+        Ok(dest)
+    } else if downloaded.extension().map(|e| e.to_string_lossy().eq_ignore_ascii_case("exe")).unwrap_or(false) {
+        Ok(downloaded.to_path_buf())
+    } else {
+        Err("Downloaded file is neither a .zip nor a .exe".into())
+    }
+}
+
+/// Build the detached .cmd helper that waits for `pid` to exit, swaps the exe and optionally restarts it.
+pub fn install_script(pid: u32, current_exe: &Path, new_exe: &Path, restart: bool) -> String {
+    let cur = current_exe.display().to_string();
+    let new = new_exe.display().to_string();
+    let start = if restart { format!("start \"\" \"{cur}\"\r\n") } else { String::new() };
+    format!(
+        "@echo off\r\nsetlocal\r\n:wait\r\ntasklist /FI \"PID eq {pid}\" 2>nul | find \"{pid}\" >nul\r\nif not errorlevel 1 (\r\n  ping -n 2 127.0.0.1 >nul\r\n  goto wait\r\n)\r\nif exist \"{cur}.old\" del /f /q \"{cur}.old\"\r\nmove /Y \"{cur}\" \"{cur}.old\" >nul\r\ncopy /Y \"{new}\" \"{cur}\" >nul\r\n{start}del /f /q \"{cur}.old\" >nul 2>nul\r\ndel \"%~f0\"\r\n"
+    )
+}
+
+/// Write the install helper script next to the new executable and return its path.
+pub fn write_install_script(pid: u32, current_exe: &Path, new_exe: &Path, restart: bool) -> Result<std::path::PathBuf, String> {
+    let dir = new_exe.parent().unwrap_or_else(|| Path::new("."));
+    let script_path = dir.join("twindesk-install.cmd");
+    std::fs::write(&script_path, install_script(pid, current_exe, new_exe, restart)).map_err(|e| format!("Could not write install script: {e}"))?;
+    Ok(script_path)
+}
+
 /// One-line human summary of a check result.
 pub fn summary(c: &UpdateCheck) -> String {
     if c.newer {
@@ -361,6 +426,55 @@ mod tests {
         bad.version = "9.9.9".into();
         std::fs::write(&f, serde_json::to_string(&bad).unwrap()).unwrap();
         assert!(check_with_key("0.1.0", &path, Some(&pubkey)).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn install_script_and_zip_payload_extraction() {
+        use std::io::Write as _;
+        let script = install_script(4242, Path::new(r"C://Apps//TwinDesk Native//twindesk-native.exe"), Path::new(r"C://Updates//twindesk-native.exe"), true);
+        assert!(script.contains("PID eq 4242"));
+        assert!(script.contains(r#"move /Y "C://Apps//TwinDesk Native//twindesk-native.exe""#));
+        assert!(script.contains(r#"copy /Y "C://Updates//twindesk-native.exe""#));
+        assert!(script.contains(r#"start "" "C://Apps//TwinDesk Native//twindesk-native.exe""#));
+        assert!(script.contains(".old"));
+        assert!(!install_script(1, Path::new("a.exe"), Path::new("b.exe"), false).contains(r#"start """#));
+        // Build a small zip containing a fake exe and extract it.
+        let dir = std::env::temp_dir().join(format!("tdn-upd-inst-{}", crate::model::now_ms()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let zip_path = dir.join("release.zip");
+        {
+            let f = std::fs::File::create(&zip_path).unwrap();
+            let mut zw = zip::ZipWriter::new(f);
+            let opts = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+            zw.start_file("twindesk-native-0.99.0/twindesk-native.exe", opts).unwrap();
+            zw.write_all(b"MZ fake exe payload").unwrap();
+            zw.finish().unwrap();
+        }
+        assert!(is_zip(&zip_path));
+        let payload = prepare_install_payload(&zip_path, &dir.join("work")).unwrap();
+        assert_eq!(payload.file_name().unwrap().to_string_lossy(), "twindesk-native.exe");
+        assert_eq!(std::fs::read(&payload).unwrap(), b"MZ fake exe payload");
+        // A zip without the exe is rejected.
+        let bad_zip = dir.join("bad.zip");
+        {
+            let f = std::fs::File::create(&bad_zip).unwrap();
+            let mut zw = zip::ZipWriter::new(f);
+            let opts = zip::write::SimpleFileOptions::default();
+            zw.start_file("readme.txt", opts).unwrap();
+            zw.write_all(b"nothing here").unwrap();
+            zw.finish().unwrap();
+        }
+        assert!(prepare_install_payload(&bad_zip, &dir.join("work2")).unwrap_err().contains("does not contain"));
+        // Raw exe passes through; other files are rejected.
+        let raw = dir.join("twindesk-native.exe");
+        std::fs::write(&raw, b"MZ raw").unwrap();
+        assert_eq!(prepare_install_payload(&raw, &dir).unwrap(), raw);
+        let txt = dir.join("notes.txt");
+        std::fs::write(&txt, b"hi").unwrap();
+        assert!(prepare_install_payload(&txt, &dir).is_err());
+        let script_path = write_install_script(99, &raw, &raw, false).unwrap();
+        assert!(std::fs::read_to_string(&script_path).unwrap().contains("PID eq 99"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

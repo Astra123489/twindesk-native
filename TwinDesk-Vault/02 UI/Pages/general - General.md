@@ -27,7 +27,7 @@ tags: ["twindesk", "page", "system"]
 
 ## Native TwinDesk status
 
-**Partial** — Theme, accent, language picker (all 18 upstream languages for navigation/page titles, --lang override), update check + download with SHA-256 verification and Ed25519-signed manifests (latest.json manifest, --check-update, --download-update, --gen-update-key, --sign-update), start-with-Windows, received folder, discovery port, clipboard sync, notifications, reset, open data folder. Many upstream settings (permissions, firewall, Bluetooth roles, helper/VDD installers, Tailscale, encoder) are not yet ported.
+**Partial** — Theme, accent, language picker (all 18 upstream languages for navigation/page titles, --lang override), update check + download with SHA-256 verification, Ed25519-signed manifests and auto-install (latest.json manifest, --check-update, --download-update, --gen-update-key, --sign-update, --install-update), start-with-Windows, received folder, discovery port, clipboard sync, notifications, reset, open data folder. Many upstream settings (permissions, firewall, Bluetooth roles, helper/VDD installers, Tailscale, encoder) are not yet ported.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

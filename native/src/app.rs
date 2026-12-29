@@ -132,6 +132,7 @@ pub struct TwinDeskApp {
     pub(crate) update_auto_done: bool,
     pub(crate) update_download: Option<Result<DownloadReport, String>>,
     pub(crate) update_downloading: bool,
+    pub(crate) confirm_install_update: bool,
     pub(crate) adb_selected: Option<String>,
     pub(crate) adb_info: Vec<(String, String)>,
     pub(crate) phone_tex: Option<egui::TextureHandle>,
@@ -275,7 +276,7 @@ impl TwinDeskApp {
             home_edit: false, term_remote: false, term_ssh: false, term_pending_remote: None, flick_anim: None,
             remote_control: false, remote_text: String::new(), remote_move_at: None, ssh_status: None, ssh_msg: None,
             adb_devices: Vec::new(), adb_msg: None, adb_path, phone_addr: String::new(),
-            phone_pair_addr: String::new(), phone_pair_code: String::new(), phone_type_text: String::new(), clip_query: String::new(), notif_unread_only: false, drop_query: String::new(), drive_trash_confirm: false, notif_query: String::new(), notif_source: String::new(), web_client_name: String::new(), target_peer: None, update_check: None, update_running: false, update_auto_done: false, update_download: None, update_downloading: false,
+            phone_pair_addr: String::new(), phone_pair_code: String::new(), phone_type_text: String::new(), clip_query: String::new(), notif_unread_only: false, drop_query: String::new(), drive_trash_confirm: false, notif_query: String::new(), notif_source: String::new(), web_client_name: String::new(), target_peer: None, update_check: None, update_running: false, update_auto_done: false, update_download: None, update_downloading: false, confirm_install_update: false,
             adb_selected: None, adb_info: Vec::new(), phone_tex: None, phone_tex_info: None,
             phone_path: "/sdcard/".into(), phone_files: Vec::new(), phone_files_msg: None, phone_confirm_delete: None,
             phone_live, phone_live_serial, phone_frames: 0,
@@ -435,6 +436,48 @@ impl TwinDeskApp {
             let _ = tx.send(AppEvent::UpdateDownloaded(res));
             ctx.request_repaint();
         });
+    }
+
+    /// Replace this executable with the downloaded (SHA-256 verified) update and restart.
+    pub(crate) fn install_update(&mut self, ctx: &egui::Context) {
+        let report = match &self.update_download {
+            Some(Ok(r)) => r.clone(),
+            _ => { self.toast("Download an update first"); return; }
+        };
+        if !report.verified {
+            self.toast("Refusing to install an update that was not SHA-256 verified");
+            return;
+        }
+        let downloaded = std::path::PathBuf::from(&report.path);
+        let work_dir = downloaded.parent().map(|d| d.to_path_buf()).unwrap_or_else(|| self.paths.dir.clone());
+        let new_exe = match updater::prepare_install_payload(&downloaded, &work_dir) {
+            Ok(p) => p,
+            Err(e) => { self.toast(e); return; }
+        };
+        let current = match std::env::current_exe() {
+            Ok(p) => p,
+            Err(e) => { self.toast(format!("Could not locate this executable: {e}")); return; }
+        };
+        if !current.file_name().map(|n| n.to_string_lossy().eq_ignore_ascii_case("twindesk-native.exe")).unwrap_or(false) {
+            self.toast("Auto-install only replaces twindesk-native.exe");
+            return;
+        }
+        let script = match updater::write_install_script(std::process::id(), &current, &new_exe, true) {
+            Ok(p) => p,
+            Err(e) => { self.toast(e); return; }
+        };
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            let _ = std::process::Command::new("cmd").arg("/C").arg(&script).creation_flags(CREATE_NO_WINDOW).spawn();
+        }
+        #[cfg(not(windows))]
+        let _ = &script;
+        self.data.push_activity("updates", format!("Installing update from {} — restarting", report.path));
+        self.save();
+        self.quitting = true;
+        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
     }
 
     pub(crate) fn toast(&mut self, msg: impl Into<String>) {
