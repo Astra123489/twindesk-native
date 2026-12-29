@@ -35,7 +35,7 @@ impl TwinDeskApp {
         // Maintenance
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.maintenance"), Some("Clear local history or reset layout and routing overrides. These actions only touch this profile and take effect immediately."));
+            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.maintenance"), Some(tr("ui.settings.maintenance_sub")));
             ui.horizontal_wrapped(|ui| {
                 if theme::button(ui, &p, "Clear activity log", false, false).clicked() { maint = Some("activity"); }
                 if theme::button(ui, &p, "Clear transfers", false, false).clicked() { maint = Some("transfers"); }
@@ -45,9 +45,9 @@ impl TwinDeskApp {
                 if theme::button(ui, &p, "Reset Home layout", false, false).clicked() { maint = Some("home"); }
                 if theme::button(ui, &p, "Reset routing", false, false).clicked() { maint = Some("routes"); }
                 if theme::button(ui, &p, "Copy profile summary", false, false).clicked() { maint = Some("summary"); }
-                if theme::button(ui, &p, "Backup profile…", false, false).on_hover_text("Save a copy of this profile's data.json (encrypted entries stay encrypted)").clicked() { maint = Some("backup"); }
-                if theme::button(ui, &p, "Restore profile…", false, true).on_hover_text("Replace this profile's data with a backup file; the app should be restarted afterwards").clicked() { maint = Some("restore"); }
-                if theme::button(ui, &p, "Restart as administrator…", false, false).on_hover_text("Launch another copy of TwinDesk Native with a UAC prompt (needed for firewall or SSH server changes)").clicked() { maint = Some("elevate"); }
+                if theme::button(ui, &p, tr("ui.settings.backup_btn"), false, false).on_hover_text(tr("ui.settings.backup_hint")).clicked() { maint = Some("backup"); }
+                if theme::button(ui, &p, tr("ui.settings.restore_btn"), false, true).on_hover_text(tr("ui.settings.restore_hint")).clicked() { maint = Some("restore"); }
+                if theme::button(ui, &p, tr("ui.settings.elevate_btn"), false, false).on_hover_text(tr("ui.settings.elevate_hint")).clicked() { maint = Some("elevate"); }
                 let menu_on = crate::services::shell_integration::is_explorer_menu_installed();
                 let menu_label = if menu_on { crate::services::i18n_ui::tr(&ui_lang, "ui.settings.explorer_remove") } else { crate::services::i18n_ui::tr(&ui_lang, "ui.settings.explorer_install") };
                 if theme::button(ui, &p, menu_label, false, false).on_hover_text(crate::services::i18n_ui::tr(&ui_lang, "ui.settings.explorer_hint")).clicked() { maint = Some("explorer"); }
@@ -61,7 +61,7 @@ impl TwinDeskApp {
         let has_pin = crate::services::applock::has_pin(&self.data.settings.lock_pin_hash);
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "App lock (PIN)", Some("Require a 4–12 digit PIN when TwinDesk Native starts, after idle time, or when you lock it (Ctrl+L, command palette or the Lock button in the top bar). The PIN is stored only as a salted SHA-256 hash in this profile; it guards the window, not the data files (those use DPAPI encryption at rest)."));
+            theme::section_title(ui, &p, tr("ui.settings.lock_title"), Some(tr("ui.settings.lock_sub")));
             ui.horizontal_wrapped(|ui| {
                 theme::badge(ui, &p, if has_pin { "PIN SET" } else { "NO PIN" }, if has_pin { p.good } else { p.faint });
                 if has_pin {
@@ -73,15 +73,15 @@ impl TwinDeskApp {
             ui.add_space(6.0);
             if !has_pin {
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new("New PIN (4–12 digits)").size(12.5).color(p.muted));
+                    ui.label(RichText::new(tr("ui.settings.lock_new")).size(12.5).color(p.muted));
                     ui.add(egui::TextEdit::singleline(&mut self.lock_new).password(true).hint_text("PIN").desired_width(110.0).margin(Margin::symmetric(8, 6)));
                     ui.label(RichText::new("Confirm").size(12.5).color(p.muted));
-                    ui.add(egui::TextEdit::singleline(&mut self.lock_new2).password(true).hint_text("Repeat PIN").desired_width(110.0).margin(Margin::symmetric(8, 6)));
+                    ui.add(egui::TextEdit::singleline(&mut self.lock_new2).password(true).hint_text(tr("ui.settings.lock_repeat")).desired_width(110.0).margin(Margin::symmetric(8, 6)));
                     if theme::button(ui, &p, "Set PIN", true, false).clicked() { set_pin = true; }
                 });
             } else {
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new("Current PIN").size(12.5).color(p.muted));
+                    ui.label(RichText::new(tr("ui.settings.lock_current")).size(12.5).color(p.muted));
                     ui.add(egui::TextEdit::singleline(&mut self.lock_cur).password(true).desired_width(100.0).margin(Margin::symmetric(8, 6)));
                     ui.label(RichText::new("New PIN").size(12.5).color(p.muted));
                     ui.add(egui::TextEdit::singleline(&mut self.lock_new).password(true).desired_width(100.0).margin(Margin::symmetric(8, 6)));
@@ -98,17 +98,17 @@ impl TwinDeskApp {
                         self.data.push_activity("security", if los { "Lock on start on" } else { "Lock on start off" });
                         self.save();
                     }
-                    ui.label(RichText::new("Lock on start").size(12.5).color(p.text));
+                    ui.label(RichText::new(tr("ui.settings.lock_start")).size(12.5).color(p.text));
                     ui.add_space(10.0);
-                    ui.label(RichText::new("Auto-lock after").size(12.5).color(p.muted));
+                    ui.label(RichText::new(tr("ui.settings.lock_auto")).size(12.5).color(p.muted));
                     let mut m = self.data.settings.lock_auto_minutes;
                     if ui.add(egui::DragValue::new(&mut m).range(0..=240).speed(1).suffix(" min")).changed() {
                         self.data.settings.lock_auto_minutes = m;
                         self.save();
                     }
-                    ui.label(RichText::new("(0 = never; idle time without keyboard or mouse input)").size(11.5).color(p.faint));
+                    ui.label(RichText::new(tr("ui.settings.lock_auto_hint")).size(11.5).color(p.faint));
                     ui.add_space(10.0);
-                    if theme::button(ui, &p, "Lock now", false, false).on_hover_text("Lock immediately (also Ctrl+L)").clicked() { lock_now = true; }
+                    if theme::button(ui, &p, tr("ui.settings.lock_now"), false, false).on_hover_text(tr("ui.settings.lock_now_hint")).clicked() { lock_now = true; }
                 });
             }
             if let Some((ok, msg)) = &self.lock_msg {
@@ -121,7 +121,7 @@ impl TwinDeskApp {
             let confirm = self.lock_new2.trim().to_string();
             let mut result: Result<(), String> = Ok(());
             if change_pin && !crate::services::applock::verify_pin(&self.data.settings.lock_pin_hash, &self.lock_cur) {
-                result = Err("Current PIN is wrong".into());
+                result = Err(tr("ui.settings.lock_wrong").into());
             } else if new != confirm {
                 result = Err("The two PIN entries do not match".into());
             } else {
@@ -199,16 +199,16 @@ impl TwinDeskApp {
         // Updates
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.updates"), Some("Reads a latest.json manifest (http:// on your LAN, file:// or a local path), verifies the Ed25519 signature when a public key is set, downloads the newer build into the profile's updates folder with SHA-256 verification and can install it: the exe is swapped after exit and the app restarts."));
+            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.updates"), Some(tr("ui.settings.updates_sub")));
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Update manifest URL").size(12.5).color(p.muted));
+                ui.label(RichText::new(tr("ui.settings.upd_url")).size(12.5).color(p.muted));
                 let resp = ui.add(egui::TextEdit::singleline(&mut self.data.settings.update_url).hint_text("http://192.168.1.10:8000/latest.json  or  C:\\path\\latest.json").desired_width(430.0).margin(Margin::symmetric(10, 6)));
                 if resp.changed() { save = true; }
             });
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Signing public key").size(12.5).color(p.muted));
-                let resp = ui.add(egui::TextEdit::singleline(&mut self.data.settings.update_pubkey).hint_text("64 hex chars (Ed25519) — empty = accept unsigned manifests").desired_width(430.0).margin(Margin::symmetric(10, 6)));
+                ui.label(RichText::new(tr("ui.settings.upd_pubkey")).size(12.5).color(p.muted));
+                let resp = ui.add(egui::TextEdit::singleline(&mut self.data.settings.update_pubkey).hint_text(tr("ui.settings.upd_pubkey_hint")).desired_width(430.0).margin(Margin::symmetric(10, 6)));
                 if resp.changed() { save = true; }
             });
             ui.add_space(6.0);
@@ -218,7 +218,7 @@ impl TwinDeskApp {
                     self.data.settings.update_auto_check = auto;
                     save = true;
                 }
-                ui.label(RichText::new("Check automatically when the app starts").size(12.5).color(p.text));
+                ui.label(RichText::new(tr("ui.settings.upd_auto")).size(12.5).color(p.text));
             });
             ui.add_space(6.0);
             ui.horizontal(|ui| {
@@ -285,12 +285,12 @@ impl TwinDeskApp {
                                     if theme::button(ui, &p, "Install & restart now", true, false).clicked() { do_install = true; }
                                     if theme::button(ui, &p, "Cancel", false, false).clicked() { cancel_install = true; }
                                 });
-                                ui.label(RichText::new("TwinDesk Native will close, replace its executable with the downloaded build and start again. Open pages and transfers end.").size(11.5).color(p.muted));
+                                ui.label(RichText::new(tr("ui.settings.install_warn")).size(11.5).color(p.muted));
                             } else if theme::button(ui, &p, "Install & restart", false, false).clicked() {
                                 ask_install = true;
                             }
                         } else {
-                            ui.label(RichText::new("Auto-install needs a SHA-256 verified download.").size(11.5).color(p.warn));
+                            ui.label(RichText::new(tr("ui.settings.install_need_sha")).size(11.5).color(p.warn));
                         }
                     }
                     Err(e) => { ui.add(egui::Label::new(RichText::new(format!("Download failed: {e}")).size(12.0).color(p.bad)).wrap()); }

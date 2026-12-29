@@ -16,7 +16,8 @@
     { "id": "loc-settings-toasts", "phase": "2", "area": "Localisation", "title": "Localise the Settings page toasts (28 strings)", "effort": 2, "state": "closed", "blocker": null },
     { "id": "loc-inline-home", "phase": "2", "area": "Localisation", "title": "Localise the inline hints on Home (empty states, quick links) and Quick Deck (16 strings)", "effort": 1, "state": "closed", "blocker": null },
     { "id": "loc-inline-input", "phase": "2", "area": "Localisation", "title": "Localise the inline hints on Cursor & Input, Keyboard and Screen (19 strings: lane controls, script hint, key hints, H.264 toggle)", "effort": 1, "state": "closed", "blocker": null },
-    { "id": "loc-inline-settings", "phase": "2", "area": "Localisation", "title": "Localise the Settings subtitles/hints (47 strings) and the Local API / About inline hints", "effort": 1, "state": "open", "blocker": null },
+    { "id": "loc-inline-settings-maint", "phase": "2", "area": "Localisation", "title": "Localise the Settings Maintenance, App lock (PIN) and Updates blocks (25 strings: buttons, hovers, labels, subtitles)", "effort": 1, "state": "closed", "blocker": null },
+    { "id": "loc-inline-settings-rest", "phase": "2", "area": "Localisation", "title": "Localise the remaining Settings blocks (Appearance, Behaviour, Network, Folders, language subtitle, file dialogs) and the Local API / About inline hints", "effort": 1, "state": "open", "blocker": null },
     { "id": "loc-activity-lines", "phase": "2", "area": "Localisation", "title": "Localise activity-log lines (currently English only)", "effort": 4, "state": "open", "blocker": null },
 
     { "id": "files-shelf-reorder", "phase": "3", "area": "Files & Drive", "title": "Draggable File Shelf reordering", "effort": 2, "state": "closed", "blocker": null },
