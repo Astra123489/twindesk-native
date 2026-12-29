@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.75.0 — 2026-12-29
+
+batch CG - phone files new folder/rename/send folder, Explorer Send with TwinDesk menu, --send CLI, /v1/files/send API, firewall helper
+
 ## v0.74.0 — 2026-12-29
 
 batch CF - i18n phase 18: About and Roadmap pages in all 18 languages (65 keys)
+
+- `4a26d90` docs: refresh CHANGELOG.md (through v0.74.0)
 
 ## v0.73.0 — 2026-12-29
 
