@@ -83,8 +83,8 @@ tags: ["twindesk", "migration", "parity"]
 | ReZume | Cross-platform activity handoff | None | `planned` | 5 |
 | AirPlay / SMB | AirPlay receiver, SMB share | None | `planned` | 6 |
 | Login & UAC / Phone unlock | Professional service + biometric | None | `planned` | 6 |
-| Plugins | JS plugin store + phone pages | None | `planned` | 6 |
-| Local API / MCP / CLI | HTTP API, MCP server, CLI plugin | None | `planned` | 6 |
+| Plugins | JS plugin store + phone pages | Manifest discovery in `<profile>/plugins/*.json` + example manifest + list on the Local API page; no execution, sandbox or store yet | `partial` | 6 |
+| Local API / MCP / CLI | HTTP API, MCP server, CLI plugin | Loopback-only JSON API (`/v1/status`, `/v1/peers`, `/v1/files`, `/v1/activity`, `POST /v1/drop`, `POST /v1/clipboard`) with bearer token + `--api` CLI client; MCP server and plugin CLI remain | `partial` | 6 |
 
 ## Definition of done for parity
 

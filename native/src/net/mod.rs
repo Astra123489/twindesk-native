@@ -1,6 +1,7 @@
 // TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
 // Native-to-native LAN protocol v1: UDP discovery + plain TCP newline-JSON session.
 // PROTOTYPE ONLY: no TLS, no certificate pinning. Use on trusted LANs for testing.
+pub mod api;
 pub mod tls;
 pub mod web;
 

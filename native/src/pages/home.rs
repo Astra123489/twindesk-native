@@ -293,6 +293,9 @@ impl TwinDeskApp {
                 if theme::button(ui, &p, "Open Settings", false, false).clicked() {
                     self.page = Page::Settings;
                 }
+                if theme::button(ui, &p, "Open Local API", false, false).clicked() {
+                    self.page = Page::Api;
+                }
             });
         });
     }

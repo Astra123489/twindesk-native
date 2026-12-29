@@ -34,6 +34,7 @@ fn parse_page(s: &str) -> Option<Page> {
         "notifications" | "notifs" => Some(Page::Notifications),
         "rezume" => Some(Page::Rezume),
         "web" => Some(Page::Web),
+        "api" | "local-api" => Some(Page::Api),
         "mesh" | "multi" => Some(Page::Mesh),
         "iphone" | "ios" | "iossign" => Some(Page::Iphone),
         "terminal" | "term" => Some(Page::Terminal),
@@ -58,12 +59,65 @@ fn usage() {
            --smoke              Open the window for a few frames, then exit 0 (CI smoke test)\n\
            --screenshot <path>  Save a PNG of the first rendered frame, then exit\n\
            --exit-after <secs>  Exit automatically after N seconds (benchmarking)\n\
+           --api <cmd>          Call the running app's local API: status, peers, files, activity,\n\
+                                drop <text>, clipboard <text> (Local API must be on)\n\
            --version            Print version and exit\n\
            --help               Print this help and exit\n\
          \n\
          Environment overrides (local multi-instance testing):\n\
            TDN_TCP_PORT, TDN_UDP_PORT\n"
     );
+}
+
+/// Thin CLI client for the running app's local automation API (reads port + token from the profile).
+fn api_client(profile: &str, args: &[String]) -> i32 {
+    use std::io::{Read, Write};
+    let paths = store::Paths::new(profile);
+    let data: serde_json::Value = std::fs::read_to_string(&paths.data_file).ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or(serde_json::Value::Null);
+    let settings = &data["settings"];
+    let port = settings["local_api_port"].as_u64().unwrap_or(47811) as u16;
+    let token = settings["local_api_token"].as_str().unwrap_or("").to_string();
+    let (method, path, body): (&str, String, Option<String>) = match args.first().map(|s| s.as_str()) {
+        Some("status") => ("GET", "/v1/status".into(), None),
+        Some("peers") => ("GET", "/v1/peers".into(), None),
+        Some("files") => ("GET", "/v1/files".into(), None),
+        Some("activity") => ("GET", "/v1/activity".into(), None),
+        Some("drop") => ("POST", "/v1/drop".into(), Some(serde_json::json!({"text": args[1..].join(" ")}).to_string())),
+        Some("clipboard") => ("POST", "/v1/clipboard".into(), Some(serde_json::json!({"text": args[1..].join(" ")}).to_string())),
+        other => {
+            eprintln!("Unknown --api command: {}", other.unwrap_or("(none)"));
+            eprintln!("Use one of: status, peers, files, activity, drop <text>, clipboard <text>");
+            return 2;
+        }
+    };
+    match std::net::TcpStream::connect(("127.0.0.1", port)) {
+        Ok(mut s) => {
+            let b = body.unwrap_or_default();
+            let req = format!(
+                "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nAuthorization: Bearer {token}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{b}",
+                b.len()
+            );
+            let _ = s.write_all(req.as_bytes());
+            let mut resp = String::new();
+            let _ = s.read_to_string(&mut resp);
+            if let Some((head, body)) = resp.split_once("\r\n\r\n") {
+                let status = head.lines().next().unwrap_or("");
+                println!("{status}");
+                println!("{body}");
+                if status.contains(" 200 ") { 0 } else { 1 }
+            } else {
+                println!("{resp}");
+                1
+            }
+        }
+        Err(e) => {
+            eprintln!("Could not reach the TwinDesk Native local API on 127.0.0.1:{port}: {e}");
+            eprintln!("Start TwinDesk Native and turn on Local API (Web & Mesh → Local API).");
+            1
+        }
+    }
 }
 
 fn main() {
@@ -86,6 +140,11 @@ fn main() {
             }
             "--hidden" => opts.hidden = true,
             "--smoke" => opts.smoke = true,
+            "--api" => {
+                let rest: Vec<String> = args[i + 1..].to_vec();
+                let code = api_client(&opts.profile, &rest);
+                std::process::exit(code);
+            }
             "--test-toast" => {
                 platform::show_toast("TwinDesk Native", "Test notification — OS toasts are working.");
                 std::thread::sleep(std::time::Duration::from_millis(400));

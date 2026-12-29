@@ -55,6 +55,12 @@ impl TwinDeskApp {
                     self.copy_text(&d, false);
                     self.toast("Data path copied");
                 }
+                if theme::button(ui, &p, "Copy API URL", false, false).clicked() {
+                    let port = self.api.as_ref().map(|a| a.port).unwrap_or(self.data.settings.local_api_port);
+                    let txt = format!("http://127.0.0.1:{port} (Local API {})", if self.data.settings.local_api_enabled { "on" } else { "off" });
+                    self.copy_text(&txt, false);
+                    self.toast("Local API URL copied");
+                }
                 if theme::button(ui, &p, "Test toast", false, false).clicked() { test_toast = true; }
                 if theme::button(ui, &p, "Open data folder", false, false).clicked() { open_data = true; }
                 if theme::button(ui, &p, "Open app folder", false, false).clicked() {

@@ -121,6 +121,12 @@ pub struct Settings {
     #[serde(default)]
     pub web_clients: Vec<WebClient>,
     #[serde(default)]
+    pub local_api_enabled: bool,
+    #[serde(default = "d_api_port")]
+    pub local_api_port: u16,
+    #[serde(default)]
+    pub local_api_token: String,
+    #[serde(default)]
     pub ssh_host: String,
     #[serde(default)]
     pub ssh_user: String,
@@ -144,6 +150,7 @@ fn d_accent() -> String { "blue".into() }
 fn d_true() -> bool { true }
 fn d_ssh_port() -> u16 { 22 }
 fn d_web_port() -> u16 { 47810 }
+fn d_api_port() -> u16 { 47811 }
 fn d_tcp() -> u16 { 47801 }
 fn d_udp() -> u16 { 47800 }
 
@@ -180,6 +187,9 @@ impl Default for Settings {
             web_https: true,
             web_token: String::new(),
             web_clients: Vec::new(),
+            local_api_enabled: false,
+            local_api_port: d_api_port(),
+            local_api_token: String::new(),
             ssh_host: String::new(),
             ssh_user: String::new(),
             ssh_port: 22,

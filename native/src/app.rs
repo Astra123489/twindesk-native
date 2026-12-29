@@ -2,6 +2,7 @@
 // Application state, background event handling, sidebar, top bar, page dispatch, command palette.
 use crate::events::{AppEvent, NetEvent};
 use crate::model::*;
+use crate::net::api::{self, ApiHandle, ApiPeer};
 use crate::net::web::{self, WebHandle};
 use crate::net::{NetHandle, NetStart};
 use crate::pages::Page;
@@ -66,6 +67,8 @@ pub struct TwinDeskApp {
     pub(crate) data: StoreData,
     pub(crate) net: NetHandle,
     pub(crate) web: Option<WebHandle>,
+    pub(crate) api: Option<ApiHandle>,
+    pub(crate) plugins: Vec<crate::services::plugins::PluginManifest>,
     pub(crate) clip: ClipService,
     pub(crate) events_tx: Sender<AppEvent>,
     events_rx: Receiver<AppEvent>,
@@ -182,6 +185,11 @@ impl TwinDeskApp {
         }
         let web_identity = crate::net::tls::Identity::load_or_create(&paths.dir).ok().map(Arc::new);
         let web = web::start(data.settings.web_port, data.settings.web_enabled, paths.received_dir(&data), data.settings.web_https, data.settings.web_token.clone(), web_identity, tx.clone(), ctx.clone()).ok();
+        if data.settings.local_api_token.trim().is_empty() {
+            data.settings.local_api_token = format!("{}{}", crate::net::random_pairing_code(), crate::net::random_pairing_code());
+        }
+        let api = api::start(data.settings.local_api_port, data.settings.local_api_enabled, data.settings.local_api_token.clone(), tx.clone(), ctx.clone()).ok();
+        let plugins = crate::services::plugins::scan(&paths.dir);
         let clip = ClipService::spawn(tx.clone(), ctx.clone());
 
         let adb_path = crate::services::adb::find_adb();
@@ -240,7 +248,7 @@ impl TwinDeskApp {
 
         let initial_pending: Vec<PathBuf> = data.pending_files.iter().filter(|p| std::path::Path::new(p).is_file()).map(PathBuf::from).collect();
         let mut app = Self {
-            paths, data, net, web, clip, events_tx: tx, events_rx: rx,
+            paths, data, net, web, api, plugins, clip, events_tx: tx, events_rx: rx,
             page: Page::Home, p, started: Instant::now(), mem: platform::mem_info(), last_mem: Instant::now(),
             allow_pairing: false, connect_addr: String::new(), connect_code: String::new(), connect_msg: None,
             pending_files: initial_pending, screen_tex: None, screen_info: None, screen_error: None,
@@ -432,7 +440,7 @@ impl TwinDeskApp {
                     if self.data.settings.clipboard_sync && self.connected() {
                         self.net.send_clip(&text);
                     }
-                    self.data.push_activity("clipboard", "Clipboard text from TwinDesk Web");
+                    self.data.push_activity("clipboard", "Clipboard text from TwinDesk Web / Local API");
                     self.save();
                     self.toast("Clipboard set from TwinDesk Web");
                 }
@@ -461,7 +469,7 @@ impl TwinDeskApp {
                     if let Some(p) = peer {
                         if self.net.send_drop(&text) {
                             self.data.drop_messages.push(DropMessage { id: new_id("d"), text: text.clone(), ts: now_ms(), outgoing: true, peer: p.clone() });
-                            self.data.push_activity("drop", format!("Drop sent from Web to {p}"));
+                            self.data.push_activity("drop", format!("Drop sent from Web/API to {p}"));
                         } else {
                             incoming_from_web = true;
                         }
@@ -470,14 +478,14 @@ impl TwinDeskApp {
                     }
                     if incoming_from_web {
                         self.data.drop_messages.push(DropMessage { id: new_id("d"), text: text.clone(), ts: now_ms(), outgoing: false, peer: "Web".into() });
-                        self.data.push_activity("drop", "Drop received from TwinDesk Web");
+                        self.data.push_activity("drop", "Drop received from TwinDesk Web / Local API");
                         if self.data.settings.notifications_enabled {
-                            self.data.notify("info", "Drop from Web", text.chars().take(120).collect::<String>());
+                            self.data.notify("info", "Drop from Web/API", text.chars().take(120).collect::<String>());
                         }
                     }
                     self.data.drop_messages.truncate(200);
                     self.save();
-                    self.toast("Drop from TwinDesk Web");
+                    self.toast("Drop from TwinDesk Web / Local API");
                 }
                 AppEvent::TerminalDone { command, output, code, remote, ssh } => {
                     self.term_running = false;
@@ -1013,6 +1021,7 @@ impl TwinDeskApp {
             Page::Notifications => self.page_notifications(ui),
             Page::Rezume => self.page_rezume(ui),
             Page::Web => self.page_web(ui),
+            Page::Api => self.page_api(ui),
             Page::Mesh => self.page_mesh(ui),
             Page::Iphone => self.page_iphone(ui),
             Page::Terminal => self.page_terminal(ui),
@@ -1197,7 +1206,22 @@ impl eframe::App for TwinDeskApp {
                 }).collect()).unwrap_or_default();
                 rfiles.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()));
                 rfiles.truncate(50);
-                w.update(&self.data.settings.device_name, &peer, self.data.clipboard.len(), done, activity, clip_preview, rdir, rfiles);
+                w.update(&self.data.settings.device_name, &peer, self.data.clipboard.len(), done, activity, clip_preview, rdir.clone(), rfiles.clone());
+            }
+            if let Some(a) = &self.api {
+                let act: Vec<(String, String, i64)> = self.data.activity.iter().take(10).map(|x| (x.kind.clone(), x.text.clone(), x.ts)).collect();
+                let primary = self.net.active().map(|x| x.id).unwrap_or_default();
+                let peers: Vec<ApiPeer> = self.net.actives().into_iter().map(|x| ApiPeer { id: x.id.clone(), name: x.name, address: x.address, primary: x.id == primary }).collect();
+                let peer_name = self.net.active().map(|a| a.name).unwrap_or_default();
+                let done = self.data.transfers.iter().filter(|t| t.status == "done").count();
+                let rdir = self.paths.received_dir(&self.data);
+                let mut rfiles: Vec<(String, u64)> = std::fs::read_dir(&rdir).ok().map(|rd| rd.filter_map(|e| e.ok()).filter_map(|e| {
+                    let md = e.metadata().ok()?;
+                    if md.is_file() { Some((e.file_name().to_string_lossy().to_string(), md.len())) } else { None }
+                }).collect()).unwrap_or_default();
+                rfiles.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()));
+                rfiles.truncate(100);
+                a.update(&self.data.settings.device_name, &peer_name, peers, self.data.clipboard.len(), done, act, rfiles);
             }
         }
         ctx.request_repaint_after(Duration::from_secs(1));
@@ -1231,7 +1255,22 @@ impl eframe::App for TwinDeskApp {
                 }).collect()).unwrap_or_default();
                 rfiles.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()));
                 rfiles.truncate(50);
-                w.update(&self.data.settings.device_name, &peer, self.data.clipboard.len(), done, activity, clip_preview, rdir, rfiles);
+                w.update(&self.data.settings.device_name, &peer, self.data.clipboard.len(), done, activity, clip_preview, rdir.clone(), rfiles.clone());
+            }
+            if let Some(a) = &self.api {
+                let act: Vec<(String, String, i64)> = self.data.activity.iter().take(10).map(|x| (x.kind.clone(), x.text.clone(), x.ts)).collect();
+                let primary = self.net.active().map(|x| x.id).unwrap_or_default();
+                let peers: Vec<ApiPeer> = self.net.actives().into_iter().map(|x| ApiPeer { id: x.id.clone(), name: x.name, address: x.address, primary: x.id == primary }).collect();
+                let peer_name = self.net.active().map(|a| a.name).unwrap_or_default();
+                let done = self.data.transfers.iter().filter(|t| t.status == "done").count();
+                let rdir = self.paths.received_dir(&self.data);
+                let mut rfiles: Vec<(String, u64)> = std::fs::read_dir(&rdir).ok().map(|rd| rd.filter_map(|e| e.ok()).filter_map(|e| {
+                    let md = e.metadata().ok()?;
+                    if md.is_file() { Some((e.file_name().to_string_lossy().to_string(), md.len())) } else { None }
+                }).collect()).unwrap_or_default();
+                rfiles.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()));
+                rfiles.truncate(100);
+                a.update(&self.data.settings.device_name, &peer_name, peers, self.data.clipboard.len(), done, act, rfiles);
             }
         }
         // Close-to-tray

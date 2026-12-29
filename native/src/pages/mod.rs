@@ -1,6 +1,7 @@
 // TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
 // Native page registry and sidebar model.
 pub mod about;
+pub mod api;
 pub mod clipboard;
 pub mod connection;
 pub mod devices;
@@ -36,6 +37,7 @@ pub enum Page {
     Notifications,
     Rezume,
     Web,
+    Api,
     Mesh,
     Iphone,
     Terminal,
@@ -50,7 +52,7 @@ pub const NAV_GROUPS: &[(&str, &[Page])] = &[
     ("Devices", &[Page::Devices, Page::Phone, Page::Drop]),
     ("Screen & Input", &[Page::Screen]),
     ("Share", &[Page::Clipboard, Page::Files, Page::Notifications, Page::Rezume, Page::Terminal]),
-    ("Web & Mesh", &[Page::Web, Page::Mesh, Page::Iphone, Page::Roadmap]),
+    ("Web & Mesh", &[Page::Web, Page::Api, Page::Mesh, Page::Iphone, Page::Roadmap]),
     ("System", &[Page::Debug, Page::Settings, Page::About]),
 ];
 
@@ -62,7 +64,7 @@ impl Page {
         match self {
             Page::Home => "home", Page::Connection => "connection", Page::Explore => "explore",
             Page::Devices => "devices", Page::Phone => "phone", Page::Drop => "drop", Page::Screen => "screen",
-            Page::Clipboard => "clipboard", Page::Files => "files", Page::Notifications => "notifications", Page::Rezume => "rezume", Page::Web => "web", Page::Mesh => "multi", Page::Iphone => "iossign",
+            Page::Clipboard => "clipboard", Page::Files => "files", Page::Notifications => "notifications", Page::Rezume => "rezume", Page::Web => "web", Page::Api => "api", Page::Mesh => "multi", Page::Iphone => "iossign",
             Page::Terminal => "terminal", Page::Roadmap => "roadmap", Page::Debug => "debug", Page::Settings => "general", Page::About => "about",
         }
     }
@@ -70,7 +72,7 @@ impl Page {
         match self {
             Page::Home => "Home", Page::Connection => "Connection", Page::Explore => "Explore",
             Page::Devices => "Devices", Page::Phone => "Phone", Page::Drop => "Drop", Page::Screen => "Screen",
-            Page::Clipboard => "Clipboard", Page::Files => "File Sharing", Page::Notifications => "Notifications", Page::Rezume => "ReZume", Page::Web => "TwinDesk Web", Page::Mesh => "Mesh", Page::Iphone => "TwinDesk iPhone",
+            Page::Clipboard => "Clipboard", Page::Files => "File Sharing", Page::Notifications => "Notifications", Page::Rezume => "ReZume", Page::Web => "TwinDesk Web", Page::Api => "Local API", Page::Mesh => "Mesh", Page::Iphone => "TwinDesk iPhone",
             Page::Terminal => "Terminal", Page::Roadmap => "Roadmap", Page::Debug => "Diagnostics", Page::Settings => "Settings", Page::About => "About",
         }
     }
@@ -88,6 +90,7 @@ impl Page {
             Page::Notifications => "What happened on your desk.",
             Page::Rezume => "Pick up where you left off on the other computer.",
             Page::Web => "Join from any browser on your network — basic status and Drop.",
+            Page::Api => "Automate TwinDesk Native from scripts over a localhost JSON API.",
             Page::Mesh => "Every device on one desk — topology now, simultaneous mesh later.",
             Page::Iphone => "Join an iPhone or iPad — QR to TwinDesk Web now; ANCS and the app are planned.",
             Page::Terminal => "Run commands on this computer or the connected one.",
@@ -101,7 +104,7 @@ impl Page {
         match self {
             Page::Home => "⌂", Page::Connection => "⇄", Page::Explore => "✦", Page::Devices => "▣", Page::Phone => "▯",
             Page::Drop => "✉", Page::Screen => "▤", Page::Clipboard => "❐", Page::Files => "⇧",
-            Page::Notifications => "●", Page::Rezume => "↪", Page::Web => "◍", Page::Mesh => "⁂", Page::Iphone => "◉", Page::Terminal => ">_", Page::Roadmap => "◎",
+            Page::Notifications => "●", Page::Rezume => "↪", Page::Web => "◍", Page::Api => "⌗", Page::Mesh => "⁂", Page::Iphone => "◉", Page::Terminal => ">_", Page::Roadmap => "◎",
             Page::Debug => "✚", Page::Settings => "⚙", Page::About => "ⓘ",
         }
     }
@@ -119,6 +122,7 @@ impl Page {
             Page::Notifications => Color32::from_rgb(0xff, 0x45, 0x3a),
             Page::Rezume => Color32::from_rgb(0xbf, 0x5a, 0xf2),
             Page::Web => Color32::from_rgb(0x30, 0xd5, 0xc8),
+            Page::Api => Color32::from_rgb(0xff, 0xd6, 0x0a),
             Page::Mesh => Color32::from_rgb(0xbf, 0x5a, 0xf2),
             Page::Iphone => Color32::from_rgb(0xff, 0x37, 0x5f),
             Page::Terminal => Color32::from_rgb(0x30, 0xd1, 0x58),
