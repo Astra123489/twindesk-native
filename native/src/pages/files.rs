@@ -7,6 +7,8 @@ use eframe::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Stroke, 
 impl TwinDeskApp {
     pub(crate) fn page_files(&mut self, ui: &mut Ui) {
         let p = self.p;
+        let ui_lang = self.data.settings.language.clone();
+        let tr = |key: &str| crate::services::i18n_ui::tr(&ui_lang, key);
         let active = self.net.active();
         let pending: Vec<std::path::PathBuf> = self.pending_files.clone();
         let transfers: Vec<TransferRecord> = self.data.transfers.clone();
@@ -50,13 +52,13 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    theme::section_title(ui, &p, "Send files", Some("Pick files, drop them anywhere on this window, or Flick them straight to the connected computer. Queued files are sent in 128 KB chunks."));
+                    theme::section_title(ui, &p, tr("ui.files.title"), Some(tr("ui.files.subtitle")));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                     if let Some(a) = &active {
-                        theme::badge(ui, &p, &format!("READY · {}", a.name.to_uppercase()), p.good);
+                        theme::badge(ui, &p, &tr("ui.files.ready").replace("{}", &a.name.to_uppercase()), p.good);
                     } else {
-                        theme::badge(ui, &p, "NO DEVICE CONNECTED", p.warn);
+                        theme::badge(ui, &p, tr("ui.files.no_device"), p.warn);
                     }
                 });
             });
@@ -65,23 +67,23 @@ impl TwinDeskApp {
                 ui.set_width(ui.available_width());
                 ui.vertical_centered(|ui| {
                     ui.label(RichText::new("⇧").size(26.0).color(p.accent));
-                    ui.label(RichText::new("Drop files here").size(14.0).color(p.text).strong());
-                    ui.label(RichText::new("or choose them from disk").size(12.0).color(p.muted));
+                    ui.label(RichText::new(tr("ui.files.drop_here")).size(14.0).color(p.text).strong());
+                    ui.label(RichText::new(tr("ui.files.or_choose")).size(12.0).color(p.muted));
                     ui.add_space(6.0);
                     ui.horizontal(|ui| {
-                        if theme::button(ui, &p, "Choose files…", true, false).clicked() {
+                        if theme::button(ui, &p, tr("ui.files.choose_files"), true, false).clicked() {
                             pick_files = true;
                         }
-                        if theme::button(ui, &p, "Choose & Flick ⚡", false, false).on_hover_text("Pick files and send them straight to the connected computer with the Flick animation").clicked() {
+                        if theme::button(ui, &p, tr("ui.files.choose_flick"), false, false).on_hover_text(tr("ui.files.choose_flick_hint")).clicked() {
                             choose_flick = true;
                         }
                     });
-                    ui.label(RichText::new(if active.is_some() { "Flick sends straight to the connected computer; the queue below is your File Shelf." } else { "Connect a computer to Flick; files wait on the File Shelf below." }).size(11.5).color(p.faint));
+                    ui.label(RichText::new(if active.is_some() { tr("ui.files.flick_hint_on") } else { tr("ui.files.flick_hint_off") }).size(11.5).color(p.faint));
                 });
             });
             ui.add_space(8.0);
             if pending.is_empty() {
-                ui.label(RichText::new("File Shelf is empty — queued files survive restarts.").size(12.5).color(p.muted));
+                ui.label(RichText::new(tr("ui.files.shelf_empty")).size(12.5).color(p.muted));
             } else {
                 for (i, path) in pending.iter().enumerate() {
                     let name = path.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| path.display().to_string());
@@ -91,10 +93,10 @@ impl TwinDeskApp {
                         ui.label(RichText::new(name).size(13.0).color(p.text));
                         ui.label(RichText::new(fmt_bytes(size)).size(11.5).color(p.faint));
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if theme::small_button(ui, &p, "Remove").clicked() {
+                            if theme::small_button(ui, &p, tr("ui.files.remove")).clicked() {
                                 remove_idx = Some(i);
                             }
-                            if active.is_some() && theme::small_button(ui, &p, "Flick ⚡").on_hover_text("Send this file to the connected computer right now (native Flick quick-send; edge-throw animation is still planned)").clicked() {
+                            if active.is_some() && theme::small_button(ui, &p, tr("ui.files.flick_btn")).on_hover_text(tr("ui.files.flick_btn_hint")).clicked() {
                                 flick_idx = Some(i);
                             }
                         });
@@ -104,27 +106,27 @@ impl TwinDeskApp {
             ui.add_space(8.0);
             ui.horizontal_wrapped(|ui| {
                 let can_send = !pending.is_empty() && active.is_some();
-                let label = if let Some(a) = &active { format!("Send to {}", a.name) } else { "Connect to send files".to_string() };
+                let label = if let Some(a) = &active { tr("ui.files.send_to").replace("{}", &a.name) } else { tr("ui.files.connect_to_send").to_string() };
                 let resp = ui.add_enabled(can_send, egui::Button::new(RichText::new(label).size(13.0).color(if can_send { p.on_accent } else { p.faint }).strong()).fill(if can_send { p.accent } else { p.card_hi }).stroke(if can_send { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 30.0)));
                 if resp.clicked() {
                     send_peer = true;
                 }
-                if theme::button(ui, &p, "Send to this PC (test)", false, false).on_hover_text("Copies the queued files into the Received folder — useful for trying the queue without a peer.").clicked() {
+                if theme::button(ui, &p, tr("ui.files.send_test"), false, false).on_hover_text(tr("ui.files.send_test_hint")).clicked() {
                     send_self = true;
                 }
-                if active.is_some() && theme::button(ui, &p, "Send folder…", false, false).on_hover_text("Pick a folder and send all its files recursively (max 200) to the connected computer").clicked() {
+                if active.is_some() && theme::button(ui, &p, tr("ui.files.send_folder"), false, false).on_hover_text(tr("ui.files.send_folder_hint")).clicked() {
                     choose_folder = true;
                 }
-                if !pending.is_empty() && theme::button(ui, &p, "Copy paths", false, false).clicked() {
+                if !pending.is_empty() && theme::button(ui, &p, tr("ui.files.copy_paths"), false, false).clicked() {
                     copy_queue = true;
                 }
-                if !pending.is_empty() && theme::button(ui, &p, "Copy names", false, false).clicked() {
+                if !pending.is_empty() && theme::button(ui, &p, tr("ui.files.copy_names"), false, false).clicked() {
                     copy_queue_names = true;
                 }
-                if !pending.is_empty() && theme::button(ui, &p, "Copy summary", false, false).clicked() {
+                if !pending.is_empty() && theme::button(ui, &p, tr("ui.drop.copy_summary"), false, false).clicked() {
                     copy_queue_summary = true;
                 }
-                if !pending.is_empty() && theme::button(ui, &p, "Clear queue", false, false).clicked() {
+                if !pending.is_empty() && theme::button(ui, &p, tr("ui.files.clear_queue"), false, false).clicked() {
                     clear_queue = true;
                 }
             });
@@ -137,8 +139,8 @@ impl TwinDeskApp {
                 }
                 ui.vertical(|ui| {
                     ui.spacing_mut().item_spacing.y = 1.0;
-                    ui.label(RichText::new("Flick: send dropped files immediately").size(13.0).color(p.text));
-                    ui.label(RichText::new("When on and a computer is connected, dropping files on the window sends them at once instead of queueing them. Edge-throw gestures, animations and the File Shelf are still planned.").size(11.5).color(p.muted));
+                    ui.label(RichText::new(tr("ui.files.flick_auto")).size(13.0).color(p.text));
+                    ui.label(RichText::new(tr("ui.files.flick_auto_hint")).size(11.5).color(p.muted));
                 });
             });
         });
@@ -148,31 +150,31 @@ impl TwinDeskApp {
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
-                theme::section_title(ui, &p, "Transfers", Some("Incoming and outgoing files, newest first."));
+                theme::section_title(ui, &p, tr("ui.files.transfers_title"), Some(tr("ui.files.transfers_sub")));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if !transfers.is_empty() && theme::button(ui, &p, "Clear finished", false, false).clicked() {
+                    if !transfers.is_empty() && theme::button(ui, &p, tr("ui.files.clear_finished"), false, false).clicked() {
                         clear_done = true;
                     }
-                    if !transfers.is_empty() && theme::button(ui, &p, "Copy list", false, false).clicked() {
+                    if !transfers.is_empty() && theme::button(ui, &p, tr("ui.dev.copy_list"), false, false).clicked() {
                         copy_transfers = true;
                     }
-                    if transfers.iter().any(|t| t.status == "done" && !t.path.is_empty()) && theme::button(ui, &p, "Copy done paths", false, false).clicked() {
+                    if transfers.iter().any(|t| t.status == "done" && !t.path.is_empty()) && theme::button(ui, &p, tr("ui.files.copy_done_paths"), false, false).clicked() {
                         copy_done_paths = true;
                     }
                 });
             });
             if transfers.is_empty() {
                 ui.add_space(6.0);
-                ui.label(RichText::new("No transfers yet.").size(13.0).color(p.muted));
+                ui.label(RichText::new(tr("ui.files.no_transfers")).size(13.0).color(p.muted));
                 ui.add_space(6.0);
             }
             for t in &transfers {
                 let frac = if t.total > 0 { t.bytes as f32 / t.total as f32 } else { 0.0 };
                 let (col, status_txt) = match t.status.as_str() {
-                    "done" => (p.good, "Done".to_string()),
-                    "failed" => (p.bad, format!("Failed{}", if t.error.is_empty() { String::new() } else { format!(" · {}", t.error) })),
-                    "canceled" => (p.warn, "Canceled".to_string()),
-                    _ => (p.accent, format!("Sending {} / {}", fmt_bytes(t.bytes), fmt_bytes(t.total))),
+                    "done" => (p.good, tr("ui.files.st_done").to_string()),
+                    "failed" => (p.bad, if t.error.is_empty() { tr("ui.files.st_failed").to_string() } else { tr("ui.files.st_failed_why").replace("{}", &t.error) }),
+                    "canceled" => (p.warn, tr("ui.files.st_canceled").to_string()),
+                    _ => (p.accent, tr("ui.files.st_sending").replacen("{}", &fmt_bytes(t.bytes), 1).replacen("{}", &fmt_bytes(t.total), 1)),
                 };
                 egui::Frame::new().fill(p.inset).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(10)).show(ui, |ui| {
                     ui.set_width(ui.available_width());
@@ -181,25 +183,25 @@ impl TwinDeskApp {
                         ui.vertical(|ui| {
                             ui.set_width((ui.available_width() - 100.0).max(120.0));
                             ui.add(egui::Label::new(RichText::new(t.name.clone()).size(13.0).color(p.text)).truncate());
-                            ui.label(RichText::new(format!("{} · {} · {}", if t.direction == "out" { "To peer" } else { "Received" }, fmt_bytes(t.total), status_txt)).size(11.0).color(if t.status == "failed" { p.bad } else { p.faint }));
+                            ui.label(RichText::new(format!("{} · {} · {}", if t.direction == "out" { tr("ui.files.dir_out") } else { tr("ui.files.dir_in") }, fmt_bytes(t.total), status_txt)).size(11.0).color(if t.status == "failed" { p.bad } else { p.faint }));
                             if t.status == "sending" || t.status == "queued" {
                                 theme::progress_bar(ui, &p, frac, ui.available_width(), col);
                             }
                         });
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             if t.status == "sending" && t.direction == "out" {
-                                if theme::small_button(ui, &p, "Cancel").clicked() {
+                                if theme::small_button(ui, &p, tr("ui.files.cancel")).clicked() {
                                     cancel_id = Some(t.id.clone());
                                 }
                             }
                             if t.status == "done" && !t.path.is_empty() && std::path::Path::new(&t.path).exists() {
-                                if theme::small_button(ui, &p, "Open").on_hover_text("Open this file with the default app").clicked() {
+                                if theme::small_button(ui, &p, tr("ui.files.open")).on_hover_text(tr("ui.files.open_hint")).clicked() {
                                     open_path = Some(t.path.clone());
                                 }
-                                if theme::small_button(ui, &p, "Folder").on_hover_text("Show this file in its folder").clicked() {
+                                if theme::small_button(ui, &p, tr("ui.files.folder")).on_hover_text(tr("ui.files.folder_hint")).clicked() {
                                     show_path = Some(t.path.clone());
                                 }
-                                if theme::small_button(ui, &p, "Path").on_hover_text("Copy the file path").clicked() {
+                                if theme::small_button(ui, &p, tr("ui.files.path")).on_hover_text(tr("ui.files.path_hint")).clicked() {
                                     copy_path = Some(t.path.clone());
                                 }
                             }
@@ -217,26 +219,26 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    theme::section_title(ui, &p, "TwinDesk Drive (basic)", Some("Two-way folder sync between paired computers. Sync now exchanges a file manifest over TLS and each side pulls the files it lacks or has older. The other computer must also choose its Drive folder."));
+                    theme::section_title(ui, &p, tr("ui.files.drive_title"), Some(tr("ui.files.drive_sub")));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                    theme::badge(ui, &p, "TWO-WAY MANIFEST SYNC · V0.6", p.warn);
+                    theme::badge(ui, &p, tr("ui.files.drive_badge"), p.warn);
                 });
             });
             egui::Frame::new().fill(p.inset).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(8)).inner_margin(Margin::symmetric(10, 8)).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(RichText::new(if drive_dir.is_empty() { "No Drive folder chosen yet.".to_string() } else { drive_dir.clone() }).size(12.5).color(if drive_dir.is_empty() { p.muted } else { p.text }).monospace());
+                ui.label(RichText::new(if drive_dir.is_empty() { tr("ui.files.drive_none").to_string() } else { drive_dir.clone() }).size(12.5).color(if drive_dir.is_empty() { p.muted } else { p.text }).monospace());
             });
             ui.add_space(8.0);
             ui.horizontal_wrapped(|ui| {
-                if theme::button(ui, &p, "Choose folder…", false, false).clicked() { choose_drive = true; }
+                if theme::button(ui, &p, tr("ui.files.choose_folder"), false, false).clicked() { choose_drive = true; }
                 let can_sync = !drive_dir.is_empty() && active.is_some();
-                let btn = egui::Button::new(RichText::new(if active.is_some() { "Sync now" } else { "Connect to sync" }).size(13.0).color(if can_sync { p.on_accent } else { p.faint }).strong()).fill(if can_sync { p.accent } else { p.card_hi }).stroke(if can_sync { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 30.0));
+                let btn = egui::Button::new(RichText::new(if active.is_some() { tr("ui.files.sync_now") } else { tr("ui.files.connect_to_sync") }).size(13.0).color(if can_sync { p.on_accent } else { p.faint }).strong()).fill(if can_sync { p.accent } else { p.card_hi }).stroke(if can_sync { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 30.0));
                 if ui.add_enabled(can_sync, btn).clicked() { sync_drive = true; }
-                if !drive_dir.is_empty() && theme::button(ui, &p, "Open folder", false, false).clicked() { open_drive = true; }
-                if !drive_dir.is_empty() && theme::button(ui, &p, "Open .trash", false, false).clicked() { open_trash = true; }
+                if !drive_dir.is_empty() && theme::button(ui, &p, tr("ui.api.open_folder"), false, false).clicked() { open_drive = true; }
+                if !drive_dir.is_empty() && theme::button(ui, &p, tr("ui.files.open_trash"), false, false).clicked() { open_trash = true; }
                 if !drive_dir.is_empty() {
-                    let label = if self.drive_trash_confirm { "Confirm empty .trash" } else { "Empty .trash" };
+                    let label = if self.drive_trash_confirm { tr("ui.files.confirm_trash") } else { tr("ui.files.empty_trash") };
                     if theme::button(ui, &p, label, false, true).clicked() { empty_trash = true; }
                 }
             });
@@ -247,10 +249,10 @@ impl TwinDeskApp {
                     self.data.settings.drive_auto = auto;
                     self.save();
                 }
-                ui.label(RichText::new("Sync Drive automatically when a computer connects").size(12.5).color(p.text));
+                ui.label(RichText::new(tr("ui.files.drive_auto")).size(12.5).color(p.text));
             });
             ui.add_space(4.0);
-            ui.label(RichText::new("How it works: each side scans up to 500 files; missing files and files with a newer mtime are pulled. If both sides changed the same file, the newer local copy is kept and the older incoming one is saved as a “(conflict)” copy. Path traversal is rejected. Still to port: deletions/Trash, per-device shared folders, phone sync.").size(11.5).color(p.faint));
+            ui.label(RichText::new(tr("ui.files.drive_howto")).size(11.5).color(p.faint));
         });
         ui.add_space(12.0);
 
@@ -260,23 +262,23 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    theme::section_title(ui, &p, "Shared folders", Some("Up to 10 folders you can send to the connected computer in one click. Each Send pushes that folder's files (recursive, max 200) to the peer's Received folder."));
+                    theme::section_title(ui, &p, tr("ui.files.shared_title"), Some(tr("ui.files.shared_sub")));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                    if theme::button(ui, &p, "Add folder…", false, false).clicked() { add_shared = true; }
+                    if theme::button(ui, &p, tr("ui.files.add_folder"), false, false).clicked() { add_shared = true; }
                 });
             });
             if shared.is_empty() {
-                ui.label(RichText::new("No shared folders yet.").size(12.5).color(p.muted));
+                ui.label(RichText::new(tr("ui.files.shared_empty")).size(12.5).color(p.muted));
             }
             for (i, dir) in shared.iter().enumerate() {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("▸").size(13.0).color(p.accent));
                     ui.add(egui::Label::new(RichText::new(dir.clone()).size(12.0).color(p.text).monospace()).truncate());
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if theme::small_button(ui, &p, "Remove").clicked() { remove_shared = Some(i); }
-                        if active.is_some() && theme::small_button(ui, &p, "Send").clicked() { send_shared = Some(i); }
-                        if theme::small_button(ui, &p, "Open").clicked() { open_shared = Some(i); }
+                        if theme::small_button(ui, &p, tr("ui.files.remove")).clicked() { remove_shared = Some(i); }
+                        if active.is_some() && theme::small_button(ui, &p, tr("ui.drop.send")).clicked() { send_shared = Some(i); }
+                        if theme::small_button(ui, &p, tr("ui.files.open")).clicked() { open_shared = Some(i); }
                     });
                 });
             }
@@ -287,21 +289,21 @@ impl TwinDeskApp {
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
             let n_recv = std::fs::read_dir(&received_dir).map(|rd| rd.flatten().filter(|e| e.path().is_file()).count()).unwrap_or(0);
-            theme::section_title(ui, &p, "Received files", Some(&format!("{n_recv} file(s) in this folder. Incoming files are saved here.")));
+            theme::section_title(ui, &p, tr("ui.files.received_title"), Some(&tr("ui.files.received_sub").replace("{}", &n_recv.to_string())));
             egui::Frame::new().fill(p.inset).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(8)).inner_margin(Margin::symmetric(10, 8)).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.label(RichText::new(received_dir.display().to_string()).size(12.5).color(p.text).monospace());
             });
             ui.add_space(8.0);
             ui.horizontal_wrapped(|ui| {
-                if theme::button(ui, &p, "Open folder", false, false).clicked() { open_received = true; }
-                if theme::button(ui, &p, "Copy paths", false, false).clicked() { copy_received_paths = true; }
-                if theme::button(ui, &p, "Copy names", false, false).clicked() { copy_received_names = true; }
-                if theme::button(ui, &p, "Copy count", false, false).clicked() { copy_received_count = true; }
-                if theme::button(ui, &p, "Change folder…", false, false).clicked() { change_received = true; }
+                if theme::button(ui, &p, tr("ui.api.open_folder"), false, false).clicked() { open_received = true; }
+                if theme::button(ui, &p, tr("ui.files.copy_paths"), false, false).clicked() { copy_received_paths = true; }
+                if theme::button(ui, &p, tr("ui.files.copy_names"), false, false).clicked() { copy_received_names = true; }
+                if theme::button(ui, &p, tr("ui.files.copy_count"), false, false).clicked() { copy_received_count = true; }
+                if theme::button(ui, &p, tr("ui.files.change_folder"), false, false).clicked() { change_received = true; }
             });
             ui.add_space(4.0);
-            ui.label(RichText::new("Not yet ported: Flick, File Shelf, TwinDesk Drive, shared folders, QR share, Explorer integration, resume and wire encryption. See Explore → files.").size(11.5).color(p.faint));
+            ui.label(RichText::new(tr("ui.files.more_note")).size(11.5).color(p.faint));
         });
 
         // Apply actions
@@ -345,17 +347,17 @@ impl TwinDeskApp {
         // SMB share helper
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Share Received over SMB", Some("Windows can expose the Received folder as a read-only network share so other PCs, phones and the Files app can open it. Creating the share and opening the firewall need Administrator rights, so TwinDesk Native does not run these commands — copy them into an elevated command prompt."));
+            theme::section_title(ui, &p, tr("ui.files.smb_title"), Some(tr("ui.files.smb_sub")));
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new("Share name").size(12.5).color(p.muted));
+                ui.label(RichText::new(tr("ui.files.smb_name")).size(12.5).color(p.muted));
                 ui.add(egui::TextEdit::singleline(&mut self.smb_share_name).hint_text(crate::services::smb::DEFAULT_SHARE).desired_width(170.0).margin(Margin::symmetric(8, 6)));
                 let typed = self.smb_share_name.trim().to_string();
                 if typed.is_empty() {
-                    ui.label(RichText::new("1–32 letters, digits, - _ . (empty = default)").size(11.5).color(p.faint));
+                    ui.label(RichText::new(tr("ui.files.smb_hint")).size(11.5).color(p.faint));
                 } else if crate::services::smb::valid_share_name(&typed) {
-                    ui.label(RichText::new("valid share name").size(11.5).color(p.good));
+                    ui.label(RichText::new(tr("ui.files.smb_valid")).size(11.5).color(p.good));
                 } else {
-                    ui.label(RichText::new(format!("invalid — using {}", crate::services::smb::DEFAULT_SHARE)).size(11.5).color(p.warn));
+                    ui.label(RichText::new(tr("ui.files.smb_invalid").replace("{}", crate::services::smb::DEFAULT_SHARE)).size(11.5).color(p.warn));
                 }
             });
             let name = {
@@ -368,7 +370,7 @@ impl TwinDeskApp {
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
                 ui.add(egui::Label::new(RichText::new(create.clone()).size(11.0).color(p.muted).monospace()).wrap());
-                if theme::small_button(ui, &p, "Copy share command").clicked() {
+                if theme::small_button(ui, &p, tr("ui.files.copy_share_cmd")).clicked() {
                     self.copy_text(&create, false);
                     self.toast("SMB share command copied");
                 }
@@ -376,7 +378,7 @@ impl TwinDeskApp {
             ui.add_space(2.0);
             ui.horizontal_wrapped(|ui| {
                 ui.add(egui::Label::new(RichText::new(fw.clone()).size(11.0).color(p.muted).monospace()).wrap());
-                if theme::small_button(ui, &p, "Copy firewall command").clicked() {
+                if theme::small_button(ui, &p, tr("ui.files.copy_fw_cmd")).clicked() {
                     self.copy_text(&fw, false);
                     self.toast("Firewall command copied — run it once in an elevated prompt");
                 }
@@ -384,25 +386,25 @@ impl TwinDeskApp {
             ui.add_space(2.0);
             ui.horizontal_wrapped(|ui| {
                 ui.add(egui::Label::new(RichText::new(remove.clone()).size(11.0).color(p.muted).monospace()).wrap());
-                if theme::small_button(ui, &p, "Copy remove command").clicked() {
+                if theme::small_button(ui, &p, tr("ui.files.copy_rm_cmd")).clicked() {
                     self.copy_text(&remove, false);
                     self.toast("SMB remove command copied");
                 }
             });
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new(format!("UNC path  {unc}")).size(12.0).color(p.text).monospace());
-                if theme::small_button(ui, &p, "Copy UNC path").clicked() {
+                ui.label(RichText::new(tr("ui.files.unc_label").replace("{}", &unc)).size(12.0).color(p.text).monospace());
+                if theme::small_button(ui, &p, tr("ui.files.copy_unc")).clicked() {
                     self.copy_text(&unc, false);
                     self.toast("UNC path copied");
                 }
-                if theme::small_button(ui, &p, "Open in Explorer").on_hover_text("Open the share in Explorer (works once the share exists)").clicked() {
+                if theme::small_button(ui, &p, tr("ui.files.open_explorer")).on_hover_text(tr("ui.files.open_explorer_hint")).clicked() {
                     if let Err(e) = crate::platform::open_external(&unc) {
                         self.toast(format!("Could not open Explorer: {e}"));
                     }
                 }
             });
-            ui.label(RichText::new(format!("After creating the share and opening the firewall once, other devices open {unc} (or \\\\<this computer>\\{name}) on the LAN. The share is read-only and lasts until Windows restarts or you run the remove command.")).size(11.0).color(p.faint));
+            ui.label(RichText::new(tr("ui.files.smb_note").replace("{}", &unc)).size(11.0).color(p.faint));
         });
         ui.add_space(12.0);
 
