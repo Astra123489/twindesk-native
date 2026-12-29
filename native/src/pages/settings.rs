@@ -342,6 +342,17 @@ impl TwinDeskApp {
             });
             ui.add_space(6.0);
             ui.horizontal(|ui| {
+                let mut large = self.data.settings.large_targets;
+                if theme::toggle(ui, &p, &mut large, true) {
+                    self.data.settings.large_targets = large;
+                    changed_theme = true;
+                    save = true;
+                }
+                ui.label(RichText::new("Larger buttons and hit targets (accessibility)").size(12.5).color(p.text));
+                ui.label(RichText::new("Tab moves focus; focused controls show an accent ring and Space/Enter activates them.").size(11.5).color(p.faint));
+            });
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
                 ui.label(RichText::new("Accent colour").size(13.0).color(p.muted));
                 ui.add_space(8.0);
                 for (value, label) in theme::accent_names() {

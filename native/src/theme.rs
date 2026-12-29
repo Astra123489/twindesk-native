@@ -127,7 +127,15 @@ pub fn install_fonts(ctx: &egui::Context, lang: &str) {
     ctx.set_fonts(fonts);
 }
 
-pub fn apply_style(ctx: &egui::Context, p: &Palette) {
+/// Temp-data key: true when the accessibility option "larger buttons and hit targets" is on.
+pub fn large_targets_key() -> egui::Id { egui::Id::new("tdn.large_targets") }
+
+/// True when the user turned on larger buttons and hit targets.
+pub fn large_targets(ui: &Ui) -> bool {
+    ui.ctx().data(|d| d.get_temp::<bool>(large_targets_key()).unwrap_or(false))
+}
+
+pub fn apply_style(ctx: &egui::Context, p: &Palette, large: bool) {
     let mut visuals = if p.dark { egui::Visuals::dark() } else { egui::Visuals::light() };
     visuals.override_text_color = Some(p.text);
     visuals.panel_fill = p.bg;
@@ -160,10 +168,12 @@ pub fn apply_style(ctx: &egui::Context, p: &Palette) {
     visuals.widgets.open = visuals.widgets.active;
     ctx.set_theme(if p.dark { egui::ThemePreference::Dark } else { egui::ThemePreference::Light });
     ctx.set_visuals(visuals);
+    ctx.data_mut(|d| d.insert_temp(large_targets_key(), large));
     ctx.all_styles_mut(|style| {
-        style.spacing.item_spacing = egui::vec2(10.0, 8.0);
-        style.spacing.button_padding = egui::vec2(12.0, 6.0);
-        style.spacing.interact_size.y = 30.0;
+        style.spacing.item_spacing = egui::vec2(10.0, if large { 10.0 } else { 8.0 });
+        style.spacing.button_padding = if large { egui::vec2(14.0, 9.0) } else { egui::vec2(12.0, 6.0) };
+        style.spacing.interact_size.y = if large { 38.0 } else { 30.0 };
+        style.spacing.icon_width_inner = if large { 12.0 } else { 10.0 };
         style.spacing.scroll.bar_width = 8.0;
         style.text_styles.insert(TextStyle::Body, FontId::new(14.0, FontFamily::Proportional));
         style.text_styles.insert(TextStyle::Button, FontId::new(14.0, FontFamily::Proportional));
@@ -219,30 +229,41 @@ pub fn button(ui: &mut Ui, p: &Palette, label: &str, primary: bool, danger: bool
     } else {
         (p.card_hi, p.text, Stroke::new(1.0, p.border))
     };
-    let btn = egui::Button::new(RichText::new(label).size(13.0).color(txt).strong())
+    let large = large_targets(ui);
+    let btn = egui::Button::new(RichText::new(label).size(if large { 14.0 } else { 13.0 }).color(txt).strong())
         .fill(fill)
         .stroke(stroke)
         .corner_radius(CornerRadius::same(8))
-        .min_size(egui::vec2(0.0, 30.0));
+        .min_size(egui::vec2(0.0, if large { 38.0 } else { 30.0 }));
     let resp = ui.add(btn);
     if resp.hovered() && !primary {
         ui.painter().rect_stroke(resp.rect, CornerRadius::same(8), Stroke::new(1.0, p.border_hi), egui::StrokeKind::Inside);
+    }
+    // Keyboard focus ring: custom fills hide egui's own focus style, so draw an accent ring instead.
+    if resp.has_focus() {
+        ui.painter().rect_stroke(resp.rect.expand(2.0), CornerRadius::same(10), Stroke::new(2.0, p.accent), egui::StrokeKind::Outside);
     }
     resp
 }
 
 pub fn small_button(ui: &mut Ui, p: &Palette, label: &str) -> Response {
-    let btn = egui::Button::new(RichText::new(label).size(12.0).color(p.muted))
+    let large = large_targets(ui);
+    let btn = egui::Button::new(RichText::new(label).size(if large { 13.0 } else { 12.0 }).color(if large { p.text } else { p.muted }))
         .fill(Color32::TRANSPARENT)
         .stroke(Stroke::new(1.0, p.border))
         .corner_radius(CornerRadius::same(7))
-        .min_size(egui::vec2(0.0, 24.0));
-    ui.add(btn)
+        .min_size(egui::vec2(0.0, if large { 32.0 } else { 24.0 }));
+    let resp = ui.add(btn);
+    if resp.has_focus() {
+        ui.painter().rect_stroke(resp.rect.expand(1.5), CornerRadius::same(9), Stroke::new(2.0, p.accent), egui::StrokeKind::Outside);
+    }
+    resp
 }
 
 /// Custom pill toggle. Returns true if clicked.
 pub fn toggle(ui: &mut Ui, p: &Palette, on: &mut bool, enabled: bool) -> bool {
-    let desired = egui::vec2(42.0, 24.0);
+    let large = large_targets(ui);
+    let desired = if large { egui::vec2(52.0, 30.0) } else { egui::vec2(42.0, 24.0) };
     let (rect, mut resp) = ui.allocate_exact_size(desired, if enabled { egui::Sense::click() } else { egui::Sense::hover() });
     if enabled {
         resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
@@ -256,10 +277,15 @@ pub fn toggle(ui: &mut Ui, p: &Palette, on: &mut bool, enabled: bool) -> bool {
         p.border_hi
     };
     let bg = lerp_color(if *on { p.border_hi } else { p.border }, bg, t);
-    ui.painter().rect_filled(rect, CornerRadius::same(12), bg);
-    let r = 9.0;
+    let radius: u8 = if large { 15 } else { 12 };
+    ui.painter().rect_filled(rect, CornerRadius::same(radius), bg);
+    let r = if large { 11.0 } else { 9.0 };
     let cx = egui::lerp((rect.left() + r + 3.0)..=(rect.right() - r - 3.0), t);
     ui.painter().circle_filled(egui::pos2(cx, rect.center().y), r, Color32::WHITE);
+    // Focus ring for keyboard users (Tab to the switch, Space/Enter flips it).
+    if resp.has_focus() {
+        ui.painter().rect_stroke(rect.expand(2.0), CornerRadius::same(radius + 2), Stroke::new(2.0, p.accent), egui::StrokeKind::Outside);
+    }
     if resp.clicked() && enabled {
         *on = !*on;
         return true;

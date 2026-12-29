@@ -1175,6 +1175,15 @@ const EN: &[(&str, &str)] = table![
     ("ui.files.shares_create", "Create share"),
     ("ui.files.shares_none", "No folder shares found."),
     ("ui.files.shares_confirm", "Confirm remove"),
+    ("ui.calls.loaded", "{} call(s) loaded"),
+    ("ui.msg.loaded", "{} message(s) loaded"),
+    ("ui.mount.bad_letter", "Drive letter must be one letter A–Z (not C): {}"),
+    ("ui.apps.count", "{} Start menu app(s)"),
+    ("ui.comp.copied", "Companion URL copied"),
+    ("ui.files.shares_count", "{} share(s) on this computer"),
+    ("ui.api.script_confirm", "Script action needs confirmation — click Confirm to run it"),
+    ("ui.api.script_done", "{}: script finished"),
+    ("ui.api.script_no_output", "{} finished without output"),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -2341,6 +2350,15 @@ const DE: &[(&str, &str)] = table![
     ("ui.files.shares_create", "Freigabe erstellen"),
     ("ui.files.shares_none", "Keine Ordnerfreigaben gefunden."),
     ("ui.files.shares_confirm", "Entfernen bestätigen"),
+    ("ui.calls.loaded", "{} Anruf(e) geladen"),
+    ("ui.msg.loaded", "{} Nachricht(en) geladen"),
+    ("ui.mount.bad_letter", "Der Laufwerksbuchstabe muss ein Buchstabe A–Z sein (nicht C): {}"),
+    ("ui.apps.count", "{} Startmenü-App(s)"),
+    ("ui.comp.copied", "Begleiter-URL kopiert"),
+    ("ui.files.shares_count", "{} Freigabe(n) auf diesem Computer"),
+    ("ui.api.script_confirm", "Skriptaktion braucht Bestätigung — klicke auf Bestätigen, um sie auszuführen"),
+    ("ui.api.script_done", "{}: Skript beendet"),
+    ("ui.api.script_no_output", "{} wurde ohne Ausgabe beendet"),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -3507,6 +3525,15 @@ const ES: &[(&str, &str)] = table![
     ("ui.files.shares_create", "Crear recurso compartido"),
     ("ui.files.shares_none", "No se encontraron recursos compartidos."),
     ("ui.files.shares_confirm", "Confirmar quitar"),
+    ("ui.calls.loaded", "{} llamada(s) cargada(s)"),
+    ("ui.msg.loaded", "{} mensaje(s) cargado(s)"),
+    ("ui.mount.bad_letter", "La letra de unidad debe ser una letra A–Z (no C): {}"),
+    ("ui.apps.count", "{} app(s) del menú Inicio"),
+    ("ui.comp.copied", "URL del compañero copiada"),
+    ("ui.files.shares_count", "{} recurso(s) compartido(s) en este ordenador"),
+    ("ui.api.script_confirm", "La acción de script necesita confirmación: pulsa Confirmar para ejecutarla"),
+    ("ui.api.script_done", "{}: script terminado"),
+    ("ui.api.script_no_output", "{} terminó sin salida"),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -4673,6 +4700,15 @@ const FR: &[(&str, &str)] = table![
     ("ui.files.shares_create", "Créer le partage"),
     ("ui.files.shares_none", "Aucun partage de dossier trouvé."),
     ("ui.files.shares_confirm", "Confirmer la suppression"),
+    ("ui.calls.loaded", "{} appel(s) chargé(s)"),
+    ("ui.msg.loaded", "{} message(s) chargé(s)"),
+    ("ui.mount.bad_letter", "La lettre de lecteur doit être une lettre A–Z (pas C) : {}"),
+    ("ui.apps.count", "{} applis du menu Démarrer"),
+    ("ui.comp.copied", "URL du compagnon copiée"),
+    ("ui.files.shares_count", "{} partage(s) sur cet ordinateur"),
+    ("ui.api.script_confirm", "L'action de script nécessite une confirmation — cliquez sur Confirmer pour l'exécuter"),
+    ("ui.api.script_done", "{} : script terminé"),
+    ("ui.api.script_no_output", "{} s'est terminé sans sortie"),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -5839,6 +5875,15 @@ const IT: &[(&str, &str)] = table![
     ("ui.files.shares_create", "Crea condivisione"),
     ("ui.files.shares_none", "Nessuna condivisione di cartelle trovata."),
     ("ui.files.shares_confirm", "Conferma rimozione"),
+    ("ui.calls.loaded", "{} chiamata/e caricata/e"),
+    ("ui.msg.loaded", "{} messaggio/i caricato/i"),
+    ("ui.mount.bad_letter", "La lettera di unità deve essere una lettera A–Z (non C): {}"),
+    ("ui.apps.count", "{} app del menu Start"),
+    ("ui.comp.copied", "URL del compagno copiata"),
+    ("ui.files.shares_count", "{} condivisione/i su questo computer"),
+    ("ui.api.script_confirm", "L'azione script richiede conferma: fai clic su Conferma per eseguirla"),
+    ("ui.api.script_done", "{}: script terminato"),
+    ("ui.api.script_no_output", "{} è terminato senza output"),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -7005,6 +7050,15 @@ const PT: &[(&str, &str)] = table![
     ("ui.files.shares_create", "Criar compartilhamento"),
     ("ui.files.shares_none", "Nenhum compartilhamento de pasta encontrado."),
     ("ui.files.shares_confirm", "Confirmar remoção"),
+    ("ui.calls.loaded", "{} chamada(s) carregada(s)"),
+    ("ui.msg.loaded", "{} mensagem(ns) carregada(s)"),
+    ("ui.mount.bad_letter", "A letra da unidade deve ser uma letra A–Z (não C): {}"),
+    ("ui.apps.count", "{} app(s) do menu Iniciar"),
+    ("ui.comp.copied", "URL do companheiro copiada"),
+    ("ui.files.shares_count", "{} compartilhamento(s) neste computador"),
+    ("ui.api.script_confirm", "A ação de script precisa de confirmação — clique em Confirmar para executá-la"),
+    ("ui.api.script_done", "{}: script concluído"),
+    ("ui.api.script_no_output", "{} terminou sem saída"),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -8171,6 +8225,15 @@ const NL: &[(&str, &str)] = table![
     ("ui.files.shares_create", "Freigave maken"),
     ("ui.files.shares_none", "Geen mapfreigaven gevonden."),
     ("ui.files.shares_confirm", "Verwijderen bevestigen"),
+    ("ui.calls.loaded", "{} gesprek(ken) geladen"),
+    ("ui.msg.loaded", "{} bericht(en) geladen"),
+    ("ui.mount.bad_letter", "De stationsletter moet één letter A–Z zijn (niet C): {}"),
+    ("ui.apps.count", "{} startmenu-app(s)"),
+    ("ui.comp.copied", "Begeleider-URL gekopieerd"),
+    ("ui.files.shares_count", "{} freigave(n) op deze computer"),
+    ("ui.api.script_confirm", "Scriptactie vereist bevestiging — klik op Bevestigen om deze uit te voeren"),
+    ("ui.api.script_done", "{}: script voltooid"),
+    ("ui.api.script_no_output", "{} is voltooid zonder uitvoer"),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -9337,6 +9400,15 @@ const RU: &[(&str, &str)] = table![
     ("ui.files.shares_create", "Создать общую папку"),
     ("ui.files.shares_none", "Общие папки не найдены."),
     ("ui.files.shares_confirm", "Подтвердить удаление"),
+    ("ui.calls.loaded", "Загружено звонков: {}"),
+    ("ui.msg.loaded", "Загружено сообщений: {}"),
+    ("ui.mount.bad_letter", "Буква диска должна быть одной буквой A–Z (не C): {}"),
+    ("ui.apps.count", "Приложений меню «Пуск»: {}"),
+    ("ui.comp.copied", "URL компаньона скопирован"),
+    ("ui.files.shares_count", "Общих папок на этом компьютере: {}"),
+    ("ui.api.script_confirm", "Действие-скрипт требует подтверждения — нажмите «Подтвердить», чтобы запустить"),
+    ("ui.api.script_done", "{}: скрипт завершён"),
+    ("ui.api.script_no_output", "{} завершён без вывода"),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -10503,6 +10575,15 @@ const TR: &[(&str, &str)] = table![
     ("ui.files.shares_create", "Paylaşım oluştur"),
     ("ui.files.shares_none", "Klasör paylaşımı bulunamadı."),
     ("ui.files.shares_confirm", "Kaldırmayı onayla"),
+    ("ui.calls.loaded", "{} arama yüklendi"),
+    ("ui.msg.loaded", "{} mesaj yüklendi"),
+    ("ui.mount.bad_letter", "Sürücü harfi A–Z arasında tek bir harf olmalı (C değil): {}"),
+    ("ui.apps.count", "{} Başlat menüsü uygulaması"),
+    ("ui.comp.copied", "Yardımcı URL kopyalandı"),
+    ("ui.files.shares_count", "Bu bilgisayarda {} paylaşım"),
+    ("ui.api.script_confirm", "Betik işlemi onay gerektirir — çalıştırmak için Onayla'ya tıklayın"),
+    ("ui.api.script_done", "{}: betik tamamlandı"),
+    ("ui.api.script_no_output", "{} çıktı olmadan tamamlandı"),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -11669,6 +11750,15 @@ const ZH: &[(&str, &str)] = table![
     ("ui.files.shares_create", "创建共享"),
     ("ui.files.shares_none", "未找到文件夹共享。"),
     ("ui.files.shares_confirm", "确认删除"),
+    ("ui.calls.loaded", "已加载 {} 条通话"),
+    ("ui.msg.loaded", "已加载 {} 条消息"),
+    ("ui.mount.bad_letter", "盘符必须是 A–Z 中的一个字母（不能是 C）：{}"),
+    ("ui.apps.count", "{} 个开始菜单应用"),
+    ("ui.comp.copied", "已复制配套地址"),
+    ("ui.files.shares_count", "本机有 {} 个共享"),
+    ("ui.api.script_confirm", "脚本操作需要确认——点击“确认”运行"),
+    ("ui.api.script_done", "{}：脚本已完成"),
+    ("ui.api.script_no_output", "{} 已完成，无输出"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -12835,6 +12925,15 @@ const JA: &[(&str, &str)] = table![
     ("ui.files.shares_create", "共有を作成"),
     ("ui.files.shares_none", "フォルダー共有が見つかりません。"),
     ("ui.files.shares_confirm", "削除を確認"),
+    ("ui.calls.loaded", "{} 件の通話を読み込みました"),
+    ("ui.msg.loaded", "{} 件のメッセージを読み込みました"),
+    ("ui.mount.bad_letter", "ドライブ文字は A–Z の 1 文字にしてください（C は不可）: {}"),
+    ("ui.apps.count", "スタート メニューのアプリ {} 件"),
+    ("ui.comp.copied", "コンパニオン URL をコピーしました"),
+    ("ui.files.shares_count", "このコンピューターに共有 {} 件"),
+    ("ui.api.script_confirm", "スクリプト アクションには確認が必要です — 実行するには [確認] をクリックしてください"),
+    ("ui.api.script_done", "{}: スクリプトが完了しました"),
+    ("ui.api.script_no_output", "{} は出力なしで完了しました"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -14001,6 +14100,15 @@ const KO: &[(&str, &str)] = table![
     ("ui.files.shares_create", "공유 만들기"),
     ("ui.files.shares_none", "폴더 공유를 찾지 못했습니다."),
     ("ui.files.shares_confirm", "제거 확인"),
+    ("ui.calls.loaded", "통화 {}건 불러옴"),
+    ("ui.msg.loaded", "메시지 {}건 불러옴"),
+    ("ui.mount.bad_letter", "드라이브 문자는 A–Z 중 한 글자여야 합니다(C 제외): {}"),
+    ("ui.apps.count", "시작 메뉴 앱 {}개"),
+    ("ui.comp.copied", "컴패니언 URL을 복사했습니다"),
+    ("ui.files.shares_count", "이 컴퓨터에 공유 {}개"),
+    ("ui.api.script_confirm", "스크립트 작업은 확인이 필요합니다 — 실행하려면 확인을 클릭하세요"),
+    ("ui.api.script_done", "{}: 스크립트 완료"),
+    ("ui.api.script_no_output", "{}이(가) 출력 없이 완료되었습니다"),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -15167,6 +15275,15 @@ const HI: &[(&str, &str)] = table![
     ("ui.files.shares_create", "शेयर बनाएँ"),
     ("ui.files.shares_none", "कोई फ़ोल्डर शेयर नहीं मिला।"),
     ("ui.files.shares_confirm", "हटाने की पुष्टि करें"),
+    ("ui.calls.loaded", "{} कॉल लोड हुईं"),
+    ("ui.msg.loaded", "{} संदेश लोड हुए"),
+    ("ui.mount.bad_letter", "ड्राइव अक्षर A–Z में से एक होना चाहिए (C नहीं): {}"),
+    ("ui.apps.count", "{} स्टार्ट मेनू ऐप"),
+    ("ui.comp.copied", "साथी URL कॉपी हुआ"),
+    ("ui.files.shares_count", "इस कंप्यूटर पर {} शेयर"),
+    ("ui.api.script_confirm", "स्क्रिप्ट क्रिया को पुष्टि चाहिए — चलाने के लिए पुष्टि करें पर क्लिक करें"),
+    ("ui.api.script_done", "{}: स्क्रिप्ट पूरी हुई"),
+    ("ui.api.script_no_output", "{} बिना आउटपुट के पूरी हुई"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -16333,6 +16450,15 @@ const ID: &[(&str, &str)] = table![
     ("ui.files.shares_create", "Buat berbagi"),
     ("ui.files.shares_none", "Tidak ada berbagi folder ditemukan."),
     ("ui.files.shares_confirm", "Konfirmasi hapus"),
+    ("ui.calls.loaded", "{} panggilan dimuat"),
+    ("ui.msg.loaded", "{} pesan dimuat"),
+    ("ui.mount.bad_letter", "Huruf drive harus satu huruf A–Z (bukan C): {}"),
+    ("ui.apps.count", "{} aplikasi menu Mulai"),
+    ("ui.comp.copied", "URL pendamping disalin"),
+    ("ui.files.shares_count", "{} berbagi di komputer ini"),
+    ("ui.api.script_confirm", "Aksi skrip perlu konfirmasi — klik Konfirmasi untuk menjalankannya"),
+    ("ui.api.script_done", "{}: skrip selesai"),
+    ("ui.api.script_no_output", "{} selesai tanpa keluaran"),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -17499,6 +17625,15 @@ const PL: &[(&str, &str)] = table![
     ("ui.files.shares_create", "Utwórz udział"),
     ("ui.files.shares_none", "Nie znaleziono udziałów folderów."),
     ("ui.files.shares_confirm", "Potwierdź usunięcie"),
+    ("ui.calls.loaded", "Wczytano połączenia: {}"),
+    ("ui.msg.loaded", "Wczytano wiadomości: {}"),
+    ("ui.mount.bad_letter", "Litera dysku musi być jedną literą A–Z (nie C): {}"),
+    ("ui.apps.count", "Aplikacje menu Start: {}"),
+    ("ui.comp.copied", "Skopiowano adres URL towarzysza"),
+    ("ui.files.shares_count", "Udziały na tym komputerze: {}"),
+    ("ui.api.script_confirm", "Akcja skryptu wymaga potwierdzenia — kliknij Potwierdź, aby ją uruchomić"),
+    ("ui.api.script_done", "{}: skrypt zakończony"),
+    ("ui.api.script_no_output", "{} zakończono bez wyniku"),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -18665,6 +18800,15 @@ const SV: &[(&str, &str)] = table![
     ("ui.files.shares_create", "Skapa delning"),
     ("ui.files.shares_none", "Inga mappdelningar hittades."),
     ("ui.files.shares_confirm", "Bekräfta borttagning"),
+    ("ui.calls.loaded", "{} samtal inlästa"),
+    ("ui.msg.loaded", "{} meddelanden inlästa"),
+    ("ui.mount.bad_letter", "Enhetsbokstaven måste vara en bokstav A–Z (inte C): {}"),
+    ("ui.apps.count", "{} startmenyappar"),
+    ("ui.comp.copied", "Följe-URL kopierad"),
+    ("ui.files.shares_count", "{} delningar på den här datorn"),
+    ("ui.api.script_confirm", "Skriptåtgärden kräver bekräftelse — klicka på Bekräfta för att köra den"),
+    ("ui.api.script_done", "{}: skriptet är klart"),
+    ("ui.api.script_no_output", "{} avslutades utan utdata"),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -19831,6 +19975,15 @@ const UK: &[(&str, &str)] = table![
     ("ui.files.shares_create", "Створити спільну папку"),
     ("ui.files.shares_none", "Спільних папок не знайдено."),
     ("ui.files.shares_confirm", "Підтвердити видалення"),
+    ("ui.calls.loaded", "Завантажено дзвінків: {}"),
+    ("ui.msg.loaded", "Завантажено повідомлень: {}"),
+    ("ui.mount.bad_letter", "Літера диска має бути однією літерою A–Z (не C): {}"),
+    ("ui.apps.count", "Програм меню «Пуск»: {}"),
+    ("ui.comp.copied", "URL супутника скопійовано"),
+    ("ui.files.shares_count", "Спільних папок на цьому комп'ютері: {}"),
+    ("ui.api.script_confirm", "Дія-скрипт потребує підтвердження — натисніть «Підтвердити», щоб запустити"),
+    ("ui.api.script_done", "{}: скрипт завершено"),
+    ("ui.api.script_no_output", "{} завершено без виводу"),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -20997,6 +21150,15 @@ const VI: &[(&str, &str)] = table![
     ("ui.files.shares_create", "Tạo chia sẻ"),
     ("ui.files.shares_none", "Không tìm thấy chia sẻ thư mục nào."),
     ("ui.files.shares_confirm", "Xác nhận xóa"),
+    ("ui.calls.loaded", "Đã tải {} cuộc gọi"),
+    ("ui.msg.loaded", "Đã tải {} tin nhắn"),
+    ("ui.mount.bad_letter", "Ký tự ổ đĩa phải là một chữ cái A–Z (không phải C): {}"),
+    ("ui.apps.count", "{} ứng dụng menu Bắt đầu"),
+    ("ui.comp.copied", "Đã sao chép URL đồng hành"),
+    ("ui.files.shares_count", "{} chia sẻ trên máy này"),
+    ("ui.api.script_confirm", "Hành động script cần xác nhận — nhấn Xác nhận để chạy"),
+    ("ui.api.script_done", "{}: script đã xong"),
+    ("ui.api.script_no_output", "{} đã xong không có đầu ra"),
 ];
 
 fn table(lang: &str) -> &'static [(&'static str, &'static str)] {
@@ -21032,10 +21194,10 @@ mod tests {
 
     #[test]
     fn every_language_has_every_ui_label() {
-        assert_eq!(EN.len(), 1174);
+        assert_eq!(EN.len(), 1183);
         for (code, _) in crate::services::i18n::LANGS {
             let t = table(code);
-            assert_eq!(t.len(), 1174, "language {code} has {} labels", t.len());
+            assert_eq!(t.len(), 1183, "language {code} has {} labels", t.len());
             for (key, _) in EN {
                 let v = tr(code, key);
                 assert!(!v.is_empty(), "missing {key} for {code}");
@@ -21063,7 +21225,7 @@ mod tests {
         assert_eq!(tr("zh", "ui.deck.flick"), "快传文件");
         assert_eq!(tr("fr", "ui.deck.copy_sync"), "Copier et synchroniser");
         // Drop page
-        assert_eq!(key_count(), 1174);
+        assert_eq!(key_count(), 1183);
         assert_eq!(tr("en", "ui.drop.send"), "Send");
         assert_eq!(tr("de", "ui.drop.send"), "Senden");
         assert_eq!(tr("zh", "ui.drop.empty_connected"), "还没有消息。打个招呼或粘贴一个链接吧。");

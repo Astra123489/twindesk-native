@@ -465,7 +465,7 @@ impl TwinDeskApp {
         if smb_cancel { self.smb_remove_confirm = None; }
         if smb_refresh {
             match crate::services::smb::list_shares() {
-                Ok(list) => { let n = list.len(); self.smb_shares = list; self.smb_msg = Some((true, format!("{n} share(s)"))); }
+                Ok(list) => { let n = list.len(); self.smb_shares = list; self.smb_msg = Some((true, tr("ui.files.shares_count").replace("{}", &n.to_string()))); }
                 Err(e) => self.smb_msg = Some((false, e)),
             }
         }

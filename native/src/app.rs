@@ -280,7 +280,7 @@ impl TwinDeskApp {
             }
         }
         let p = Palette::new(data.settings.theme != "light", &data.settings.accent);
-        theme::apply_style(&ctx, &p);
+        theme::apply_style(&ctx, &p, data.settings.large_targets);
 
         let (tx, rx) = channel::<AppEvent>();
         let received_dir = paths.received_dir(&data);
@@ -705,7 +705,7 @@ impl TwinDeskApp {
 
     pub(crate) fn refresh_theme(&mut self) {
         self.p = Palette::new(self.data.settings.theme != "light", &self.data.settings.accent);
-        theme::apply_style(&self.events_ctx(), &self.p);
+        theme::apply_style(&self.events_ctx(), &self.p, self.data.settings.large_targets);
     }
 
     fn events_ctx(&self) -> egui::Context {

@@ -388,7 +388,7 @@ impl TwinDeskApp {
         }
         if let Some(x) = ask_script {
             self.plugin_script_confirm = Some(x);
-            self.toast("Script action needs confirmation — click Confirm to run it");
+            self.toast(tr("ui.api.script_confirm").to_string());
         }
         if cancel_script {
             self.plugin_script_confirm = None;
@@ -438,9 +438,12 @@ impl TwinDeskApp {
                             match crate::services::plugins::run_script(&script) {
                                 Ok(out) => {
                                     let first = out.lines().next().unwrap_or("").trim().to_string();
-                                    self.toast(format!("{name}: {}", if first.is_empty() { "script finished".to_string() } else { first.clone() }));
-                                    self.data.notify("info", format!("Plugin {plugin}: {name}"), if out.is_empty() { format!("{file} finished without output") } else { out.clone() });
-                                    self.notify_os(&format!("Plugin {plugin}: {name}"), &if out.is_empty() { format!("{file} finished without output") } else { out.clone() });
+                                    let done = tr("ui.api.script_done").replace("{}", &name);
+                                    let empty_body = tr("ui.api.script_no_output").replace("{}", &name);
+                                    self.toast(if first.is_empty() { done } else { format!("{name}: {first}") });
+                                    let body = if out.is_empty() { empty_body } else { out.clone() };
+                                    self.data.notify("info", format!("Plugin {plugin}: {name}"), body.clone());
+                                    self.notify_os(&format!("Plugin {plugin}: {name}"), &body);
                                     self.data.push_activity("api", format!("Plugin {plugin} ran script {file}"));
                                 }
                                 Err(e) => {

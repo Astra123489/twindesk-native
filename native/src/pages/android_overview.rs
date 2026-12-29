@@ -144,7 +144,7 @@ impl TwinDeskApp {
                 match adb::shell(pb, serial, &rotate_command(next)) {
                     Ok(_) => {
                         self.aov_rotate = Some(next);
-                        self.aov_msg = Some((true, format!("{}: {}", tr("ui.aov.rotate"), if next { "on" } else { "off" })));
+                        self.aov_msg = Some((true, format!("{}: {}", tr("ui.aov.rotate"), if next { "✓" } else { "✗" })));
                         self.data.push_activity("phone", format!("Auto-rotate turned {} on the phone", if next { "on" } else { "off" }));
                         self.save();
                     }

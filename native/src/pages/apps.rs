@@ -118,7 +118,8 @@ impl TwinDeskApp {
 
         if rescan {
             self.apps_list = list_start_menu_apps().into_iter().map(|(n, path)| (n, path.to_string_lossy().to_string())).collect();
-            self.toast(format!("{} Start menu apps", self.apps_list.len()));
+            let msg = tr("ui.apps.count").replace("{}", &self.apps_list.len().to_string());
+            self.toast(msg);
         }
         if let Some(path) = launch {
             match platform::open_external(&path) {

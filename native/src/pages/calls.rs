@@ -165,7 +165,7 @@ impl TwinDeskApp {
                             let rows = parse_call_log(&text);
                             let n = rows.len();
                             self.calls_log = rows;
-                            self.calls_msg = if n == 0 { Some((false, tr("ui.calls.denied").to_string())) } else { Some((true, format!("{n} calls"))) };
+                            self.calls_msg = if n == 0 { Some((false, tr("ui.calls.denied").to_string())) } else { Some((true, tr("ui.calls.loaded").replace("{}", &n.to_string()))) };
                         }
                     }
                     Err(e) => {

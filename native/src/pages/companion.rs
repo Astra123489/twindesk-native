@@ -90,7 +90,7 @@ impl TwinDeskApp {
 
         if copy_url {
             self.copy_text(&url, false);
-            self.toast("Companion URL copied");
+            self.toast(tr("ui.comp.copied").to_string());
         }
         if open_here {
             if let Err(e) = platform::open_external(&url) {

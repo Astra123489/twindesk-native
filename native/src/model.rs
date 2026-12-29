@@ -65,6 +65,9 @@ pub struct Settings {
     /// UI zoom factor (0.8–1.6; 1.0 = default).
     #[serde(default = "d_ui_scale")]
     pub ui_scale: f32,
+    /// Accessibility: larger buttons and hit targets (bigger minimum heights and padding).
+    #[serde(default)]
+    pub large_targets: bool,
     #[serde(default = "d_accent")]
     pub accent: String,
     #[serde(default)]
@@ -220,6 +223,7 @@ impl Default for Settings {
         Self {
             theme: d_theme(),
             ui_scale: d_ui_scale(),
+            large_targets: false,
             accent: d_accent(),
             start_with_windows: false,
             minimize_on_close: false,

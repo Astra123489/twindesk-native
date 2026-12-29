@@ -195,7 +195,7 @@ impl TwinDeskApp {
         if map {
             let dir = self.mount_dir.trim().to_string();
             match (valid_drive_letter(&self.mount_letter), dir.is_empty()) {
-                (None, _) => self.mount_msg = Some((false, format!("Drive letter must be one letter A–Z (not C): {}", self.mount_letter))),
+                (None, _) => self.mount_msg = Some((false, tr("ui.mount.bad_letter").replace("{}", self.mount_letter.trim()))),
                 (Some(_), true) => self.mount_msg = Some((false, tr("ui.mount.need_folder").to_string())),
                 (Some(c), false) => match run_subst(&subst_map_args(c, &dir)) {
                     Ok(_) => {

@@ -1,6 +1,6 @@
 # TwinDesk Native — parity & migration report
 
-**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.85.0
+**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.85.1
 
 ## 1. What was delivered
 
@@ -69,10 +69,11 @@ Method: idle, window open, no device connected, same PC (Windows 10 Pro, i5-1040
 - **0.83.0** — Audio, Calls, Camera & Controller, Login & UAC and Phone unlock pages.
 - **0.84.0** — Android overview page and seven iPhone/TV companion pages; the last 8 `planned` pages now have native pages (page parity 5 / 41 / 0).
 - **0.85.0** — in-app SMS conversations with reply, XInput gamepad forwarding over the tdv2 UDP lane, built-in SMB share manager, manifest script plugins with two-step confirmation, edge handoff over the UDP lane.
+- **0.85.1** — accessibility pass (keyboard focus rings on custom buttons/toggles, Space/Enter activation, larger-buttons-and-hit-targets setting) and localised status lines for the newest pages.
 
 ## 6. Recommended next steps
 
-1. **Phase 2:** finish remaining inline status/toast localisation and the accessibility pass.
+1. **Phase 2:** finish the remaining inline status/toast localisation on older pages.
 2. **Phase 3:** clipboard images/filters/encrypted history; Flick/File Shelf/Drive/shared folders; Windows toast mirroring; Home card deck; computer Overview/Activity/Debug pages.
 3. **Phase 4 (critical path):** TLS, tdv2 UDP input lane, SSH terminal and ReZume are done; next DXGI/WGC capture + hardware encode and virtual display.
 4. **Phase 5–6:** the remaining heavy integrations (H.264 streaming, ANCS/Bluetooth calling, sound/camera sharing, live phone mount), then the localisation/accessibility pass and real-device verification before 1.0.0.

@@ -266,7 +266,7 @@ impl TwinDeskApp {
                             let rows = parse_sms_messages(&text);
                             let n = rows.len();
                             self.msg_msgs = rows;
-                            self.msg_msg = if n == 0 { Some((false, tr("ui.msg.denied").to_string())) } else { Some((true, format!("{n} SMS"))) };
+                            self.msg_msg = if n == 0 { Some((false, tr("ui.msg.denied").to_string())) } else { Some((true, tr("ui.msg.loaded").replace("{}", &n.to_string()))) };
                         }
                     }
                     Err(e) => {
