@@ -1,7 +1,8 @@
 // TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
 // Translated in-page labels in all 18 languages: Settings section titles, Home card headings,
-// Keyboard, Cursor & Input and Quick Deck labels, and the Drop page (buttons, search, empty states,
-// composer). The remaining in-page text across the other pages is still English.
+// Keyboard, Cursor & Input and Quick Deck labels, and the Drop and ReZume pages (buttons, search,
+// empty states, composer, handoff cards). The remaining in-page text across the other pages is
+// still English.
 
 macro_rules! table {
     ($(($k:literal, $v:literal)),* $(,)?) => { &[$(($k, $v)),*] };
@@ -67,6 +68,31 @@ const EN: &[(&str, &str)] = table![
     ("ui.drop.input_disabled", "Connect a device first"),
     ("ui.drop.send", "Send"),
     ("ui.drop.you", "You"),
+    ("ui.rezume.title", "ReZume"),
+    ("ui.rezume.subtitle", "Pick up where you left off on the other computer. Off by default — nothing is read or sent until you turn it on."),
+    ("ui.rezume.auto_offer", "Auto-offer copied links & files"),
+    ("ui.rezume.auto_offer_hint", "When a computer is connected, copying an http/https link offers it automatically. Off by default; turn ReZume on first."),
+    ("ui.rezume.how_title", "How the native handoff works"),
+    ("ui.rezume.how_body", "Share sends one explicit offer: a copied http/https link, else a copied existing file path, else this window's title. With Auto-offer copied links & files on, copying a link sends it automatically. Only the last offer is kept, and the other side must click Open here (links and existing files only). Automatic browser-tab/document detection with UI Automation is still planned."),
+    ("ui.rezume.now_title", "What I'm doing now"),
+    ("ui.rezume.kind_link", "LINK"),
+    ("ui.rezume.kind_file", "FILE"),
+    ("ui.rezume.kind_title", "WINDOW TITLE"),
+    ("ui.rezume.kind_none", "NOTHING"),
+    ("ui.rezume.nothing", "Nothing to share yet. Copy a link or a file path, or focus a window, then come back."),
+    ("ui.rezume.title_hint", "A window title cannot be opened on the other computer — it is shown as a hint. Copy a link or file path to hand something openable over."),
+    ("ui.rezume.share_with", "Share with {}"),
+    ("ui.rezume.connect_to_share", "Connect a computer to share"),
+    ("ui.rezume.copy_detected", "Copy detected"),
+    ("ui.rezume.open_pc", "Open on this PC"),
+    ("ui.rezume.turn_on_first", "Turn ReZume on above first."),
+    ("ui.rezume.offer_title", "Offer from the other computer"),
+    ("ui.rezume.offer_subtitle", "The newest ReZume offer received on this profile."),
+    ("ui.rezume.no_offer", "No offer yet. On the other computer, copy a link or file and press Share on its ReZume page."),
+    ("ui.rezume.open_here", "Open here"),
+    ("ui.rezume.title_info", "Titles are informational only."),
+    ("ui.rezume.copy", "Copy"),
+    ("ui.rezume.dismiss", "Dismiss"),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -129,6 +155,31 @@ const DE: &[(&str, &str)] = table![
     ("ui.drop.input_disabled", "Zuerst ein Gerät verbinden"),
     ("ui.drop.send", "Senden"),
     ("ui.drop.you", "Du"),
+    ("ui.rezume.title", "ReZume"),
+    ("ui.rezume.subtitle", "Mach auf dem anderen Computer dort weiter, wo du aufgehört hast. Standardmäßig aus — nichts wird gelesen oder gesendet, bis du es einschaltest."),
+    ("ui.rezume.auto_offer", "Kopierte Links & Dateien automatisch anbieten"),
+    ("ui.rezume.auto_offer_hint", "Wenn ein Computer verbunden ist, wird eine kopierte http/https-Adresse automatisch angeboten. Standardmäßig aus; schalte zuerst ReZume ein."),
+    ("ui.rezume.how_title", "So funktioniert die native Übergabe"),
+    ("ui.rezume.how_body", "Teilen sendet ein ausdrückliches Angebot: eine kopierte http/https-Adresse, sonst einen kopierten vorhandenen Dateipfad, sonst den Titel dieses Fensters. Mit aktiviertem automatischem Anbieten wird eine kopierte Adresse automatisch gesendet. Nur das letzte Angebot bleibt erhalten, und die andere Seite muss auf „Hier öffnen“ klicken (nur Links und vorhandene Dateien). Die automatische Erkennung von Browser-Tabs/Dokumenten per UI Automation ist noch geplant."),
+    ("ui.rezume.now_title", "Was ich gerade mache"),
+    ("ui.rezume.kind_link", "LINK"),
+    ("ui.rezume.kind_file", "DATEI"),
+    ("ui.rezume.kind_title", "FENSTERTITEL"),
+    ("ui.rezume.kind_none", "NICHTS"),
+    ("ui.rezume.nothing", "Noch nichts zum Teilen. Kopiere einen Link oder einen Dateipfad oder aktiviere ein Fenster und komm dann zurück."),
+    ("ui.rezume.title_hint", "Ein Fenstertitel lässt sich auf dem anderen Computer nicht öffnen — er wird nur als Hinweis angezeigt. Kopiere einen Link oder Dateipfad, um etwas Öffnbares zu übergeben."),
+    ("ui.rezume.share_with", "Mit {} teilen"),
+    ("ui.rezume.connect_to_share", "Computer verbinden, um zu teilen"),
+    ("ui.rezume.copy_detected", "Erkanntes kopieren"),
+    ("ui.rezume.open_pc", "Auf diesem PC öffnen"),
+    ("ui.rezume.turn_on_first", "Schalte zuerst oben ReZume ein."),
+    ("ui.rezume.offer_title", "Angebot vom anderen Computer"),
+    ("ui.rezume.offer_subtitle", "Das neueste ReZume-Angebot, das auf diesem Profil eingegangen ist."),
+    ("ui.rezume.no_offer", "Noch kein Angebot. Kopiere auf dem anderen Computer einen Link oder eine Datei und drücke auf dessen ReZume-Seite auf Teilen."),
+    ("ui.rezume.open_here", "Hier öffnen"),
+    ("ui.rezume.title_info", "Titel sind nur informativ."),
+    ("ui.rezume.copy", "Kopieren"),
+    ("ui.rezume.dismiss", "Verwerfen"),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -191,6 +242,31 @@ const ES: &[(&str, &str)] = table![
     ("ui.drop.input_disabled", "Conecta un dispositivo primero"),
     ("ui.drop.send", "Enviar"),
     ("ui.drop.you", "Tú"),
+    ("ui.rezume.title", "ReZume"),
+    ("ui.rezume.subtitle", "Continúa en el otro ordenador donde lo dejaste. Desactivado por defecto: no se lee ni se envía nada hasta que lo actives."),
+    ("ui.rezume.auto_offer", "Ofrecer automáticamente enlaces y archivos copiados"),
+    ("ui.rezume.auto_offer_hint", "Cuando hay un ordenador conectado, copiar un enlace http/https lo ofrece automáticamente. Desactivado por defecto; activa primero ReZume."),
+    ("ui.rezume.how_title", "Cómo funciona el traspaso nativo"),
+    ("ui.rezume.how_body", "Compartir envía una oferta explícita: un enlace http/https copiado, si no una ruta de archivo existente copiada, si no el título de esta ventana. Con la oferta automática activada, copiar un enlace lo envía solo. Solo se guarda la última oferta y el otro lado debe pulsar Abrir aquí (solo enlaces y archivos existentes). La detección automática de pestañas/documentos con UI Automation sigue planificada."),
+    ("ui.rezume.now_title", "Qué estoy haciendo ahora"),
+    ("ui.rezume.kind_link", "ENLACE"),
+    ("ui.rezume.kind_file", "ARCHIVO"),
+    ("ui.rezume.kind_title", "TÍTULO DE VENTANA"),
+    ("ui.rezume.kind_none", "NADA"),
+    ("ui.rezume.nothing", "Aún no hay nada que compartir. Copia un enlace o una ruta de archivo, o enfoca una ventana, y vuelve."),
+    ("ui.rezume.title_hint", "El título de una ventana no se puede abrir en el otro ordenador: solo se muestra como pista. Copia un enlace o una ruta de archivo para pasar algo que se pueda abrir."),
+    ("ui.rezume.share_with", "Compartir con {}"),
+    ("ui.rezume.connect_to_share", "Conecta un ordenador para compartir"),
+    ("ui.rezume.copy_detected", "Copiar detectado"),
+    ("ui.rezume.open_pc", "Abrir en este PC"),
+    ("ui.rezume.turn_on_first", "Activa ReZume arriba primero."),
+    ("ui.rezume.offer_title", "Oferta del otro ordenador"),
+    ("ui.rezume.offer_subtitle", "La oferta ReZume más reciente recibida en este perfil."),
+    ("ui.rezume.no_offer", "Aún no hay oferta. En el otro ordenador, copia un enlace o archivo y pulsa Compartir en su página ReZume."),
+    ("ui.rezume.open_here", "Abrir aquí"),
+    ("ui.rezume.title_info", "Los títulos son solo informativos."),
+    ("ui.rezume.copy", "Copiar"),
+    ("ui.rezume.dismiss", "Descartar"),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -253,6 +329,31 @@ const FR: &[(&str, &str)] = table![
     ("ui.drop.input_disabled", "Connectez d'abord un appareil"),
     ("ui.drop.send", "Envoyer"),
     ("ui.drop.you", "Vous"),
+    ("ui.rezume.title", "ReZume"),
+    ("ui.rezume.subtitle", "Reprenez là où vous en étiez sur l'autre ordinateur. Désactivé par défaut — rien n'est lu ni envoyé tant que vous ne l'activez pas."),
+    ("ui.rezume.auto_offer", "Proposer automatiquement les liens et fichiers copiés"),
+    ("ui.rezume.auto_offer_hint", "Quand un ordinateur est connecté, copier un lien http/https le propose automatiquement. Désactivé par défaut ; activez d'abord ReZume."),
+    ("ui.rezume.how_title", "Comment fonctionne le passage natif"),
+    ("ui.rezume.how_body", "Partager envoie une offre explicite : un lien http/https copié, sinon un chemin de fichier existant copié, sinon le titre de cette fenêtre. Avec la proposition automatique activée, copier un lien l'envoie tout seul. Seule la dernière offre est conservée, et l'autre côté doit cliquer Ouvrir ici (liens et fichiers existants uniquement). La détection automatique des onglets/documents par UI Automation est encore prévue."),
+    ("ui.rezume.now_title", "Ce que je fais en ce moment"),
+    ("ui.rezume.kind_link", "LIEN"),
+    ("ui.rezume.kind_file", "FICHIER"),
+    ("ui.rezume.kind_title", "TITRE DE FENÊTRE"),
+    ("ui.rezume.kind_none", "RIEN"),
+    ("ui.rezume.nothing", "Rien à partager pour l'instant. Copiez un lien ou un chemin de fichier, ou activez une fenêtre, puis revenez."),
+    ("ui.rezume.title_hint", "Le titre d'une fenêtre ne peut pas être ouvert sur l'autre ordinateur — il s'affiche comme indice. Copiez un lien ou un chemin de fichier pour transmettre quelque chose d'ouvrable."),
+    ("ui.rezume.share_with", "Partager avec {}"),
+    ("ui.rezume.connect_to_share", "Connectez un ordinateur pour partager"),
+    ("ui.rezume.copy_detected", "Copier le détecté"),
+    ("ui.rezume.open_pc", "Ouvrir sur ce PC"),
+    ("ui.rezume.turn_on_first", "Activez d'abord ReZume ci-dessus."),
+    ("ui.rezume.offer_title", "Offre de l'autre ordinateur"),
+    ("ui.rezume.offer_subtitle", "La dernière offre ReZume reçue sur ce profil."),
+    ("ui.rezume.no_offer", "Aucune offre. Sur l'autre ordinateur, copiez un lien ou un fichier et appuyez sur Partager dans sa page ReZume."),
+    ("ui.rezume.open_here", "Ouvrir ici"),
+    ("ui.rezume.title_info", "Les titres sont purement informatifs."),
+    ("ui.rezume.copy", "Copier"),
+    ("ui.rezume.dismiss", "Ignorer"),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -315,6 +416,31 @@ const IT: &[(&str, &str)] = table![
     ("ui.drop.input_disabled", "Collega prima un dispositivo"),
     ("ui.drop.send", "Invia"),
     ("ui.drop.you", "Tu"),
+    ("ui.rezume.title", "ReZume"),
+    ("ui.rezume.subtitle", "Riprendi da dove eri rimasto sull'altro computer. Disattivato per impostazione predefinita: nulla viene letto o inviato finché non lo attivi."),
+    ("ui.rezume.auto_offer", "Offri automaticamente link e file copiati"),
+    ("ui.rezume.auto_offer_hint", "Quando un computer è collegato, copiare un link http/https lo offre automaticamente. Disattivato per impostazione predefinita; attiva prima ReZume."),
+    ("ui.rezume.how_title", "Come funziona il passaggio nativo"),
+    ("ui.rezume.how_body", "Condividi invia un'offerta esplicita: un link http/https copiato, altrimenti un percorso di file esistente copiato, altrimenti il titolo di questa finestra. Con l'offerta automatica attiva, copiare un link lo invia da solo. Viene conservata solo l'ultima offerta e l'altro lato deve fare clic su Apri qui (solo link e file esistenti). Il rilevamento automatico di schede/documenti con UI Automation è ancora in programma."),
+    ("ui.rezume.now_title", "Cosa sto facendo ora"),
+    ("ui.rezume.kind_link", "LINK"),
+    ("ui.rezume.kind_file", "FILE"),
+    ("ui.rezume.kind_title", "TITOLO FINESTRA"),
+    ("ui.rezume.kind_none", "NIENTE"),
+    ("ui.rezume.nothing", "Ancora nulla da condividere. Copia un link o un percorso di file, oppure attiva una finestra, poi torna qui."),
+    ("ui.rezume.title_hint", "Il titolo di una finestra non può essere aperto sull'altro computer: viene mostrato come suggerimento. Copia un link o un percorso di file per passare qualcosa di apribile."),
+    ("ui.rezume.share_with", "Condividi con {}"),
+    ("ui.rezume.connect_to_share", "Collega un computer per condividere"),
+    ("ui.rezume.copy_detected", "Copia rilevato"),
+    ("ui.rezume.open_pc", "Apri su questo PC"),
+    ("ui.rezume.turn_on_first", "Attiva prima ReZume qui sopra."),
+    ("ui.rezume.offer_title", "Offerta dall'altro computer"),
+    ("ui.rezume.offer_subtitle", "L'ultima offerta ReZume ricevuta su questo profilo."),
+    ("ui.rezume.no_offer", "Nessuna offerta. Sull'altro computer, copia un link o un file e premi Condividi nella sua pagina ReZume."),
+    ("ui.rezume.open_here", "Apri qui"),
+    ("ui.rezume.title_info", "I titoli sono solo informativi."),
+    ("ui.rezume.copy", "Copia"),
+    ("ui.rezume.dismiss", "Ignora"),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -377,6 +503,31 @@ const PT: &[(&str, &str)] = table![
     ("ui.drop.input_disabled", "Conecte um dispositivo primeiro"),
     ("ui.drop.send", "Enviar"),
     ("ui.drop.you", "Você"),
+    ("ui.rezume.title", "ReZume"),
+    ("ui.rezume.subtitle", "Continue de onde parou no outro computador. Desativado por padrão — nada é lido ou enviado até você ativá-lo."),
+    ("ui.rezume.auto_offer", "Oferecer automaticamente links e arquivos copiados"),
+    ("ui.rezume.auto_offer_hint", "Quando há um computador conectado, copiar um link http/https o oferece automaticamente. Desativado por padrão; ative o ReZume primeiro."),
+    ("ui.rezume.how_title", "Como funciona a transferência nativa"),
+    ("ui.rezume.how_body", "Compartilhar envia uma oferta explícita: um link http/https copiado, senão um caminho de arquivo existente copiado, senão o título desta janela. Com a oferta automática ativada, copiar um link o envia sozinho. Só a última oferta é mantida, e o outro lado precisa clicar em Abrir aqui (apenas links e arquivos existentes). A detecção automática de abas/documentos com UI Automation ainda está planejada."),
+    ("ui.rezume.now_title", "O que estou fazendo agora"),
+    ("ui.rezume.kind_link", "LINK"),
+    ("ui.rezume.kind_file", "ARQUIVO"),
+    ("ui.rezume.kind_title", "TÍTULO DE JANELA"),
+    ("ui.rezume.kind_none", "NADA"),
+    ("ui.rezume.nothing", "Ainda não há nada para compartilhar. Copie um link ou um caminho de arquivo, ou foque uma janela, e volte."),
+    ("ui.rezume.title_hint", "O título de uma janela não pode ser aberto no outro computador — ele aparece apenas como dica. Copie um link ou caminho de arquivo para entregar algo que possa ser aberto."),
+    ("ui.rezume.share_with", "Compartilhar com {}"),
+    ("ui.rezume.connect_to_share", "Conecte um computador para compartilhar"),
+    ("ui.rezume.copy_detected", "Copiar detectado"),
+    ("ui.rezume.open_pc", "Abrir neste PC"),
+    ("ui.rezume.turn_on_first", "Ative o ReZume acima primeiro."),
+    ("ui.rezume.offer_title", "Oferta do outro computador"),
+    ("ui.rezume.offer_subtitle", "A oferta ReZume mais recente recebida neste perfil."),
+    ("ui.rezume.no_offer", "Nenhuma oferta ainda. No outro computador, copie um link ou arquivo e pressione Compartilhar na página ReZume dele."),
+    ("ui.rezume.open_here", "Abrir aqui"),
+    ("ui.rezume.title_info", "Títulos são apenas informativos."),
+    ("ui.rezume.copy", "Copiar"),
+    ("ui.rezume.dismiss", "Dispensar"),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -439,6 +590,31 @@ const NL: &[(&str, &str)] = table![
     ("ui.drop.input_disabled", "Verbind eerst een apparaat"),
     ("ui.drop.send", "Verzenden"),
     ("ui.drop.you", "Jij"),
+    ("ui.rezume.title", "ReZume"),
+    ("ui.rezume.subtitle", "Ga verder waar je gebleven was op de andere computer. Standaard uit — er wordt niets gelezen of verzonden tot je het inschakelt."),
+    ("ui.rezume.auto_offer", "Gekopieerde links en bestanden automatisch aanbieden"),
+    ("ui.rezume.auto_offer_hint", "Als er een computer is verbonden, wordt een gekopieerde http/https-link automatisch aangeboden. Standaard uit; schakel eerst ReZume in."),
+    ("ui.rezume.how_title", "Hoe de native overdracht werkt"),
+    ("ui.rezume.how_body", "Delen stuurt één expliciet aanbod: een gekopieerde http/https-link, anders een gekopieerd bestaand bestandspad, anders de titel van dit venster. Met automatisch aanbieden aan wordt een gekopieerde link vanzelf verzonden. Alleen het laatste aanbod wordt bewaard en de andere kant moet op Hier openen klikken (alleen links en bestaande bestanden). Automatische herkenning van browsertabbladen/documenten met UI Automation is nog gepland."),
+    ("ui.rezume.now_title", "Waar ik nu mee bezig ben"),
+    ("ui.rezume.kind_link", "LINK"),
+    ("ui.rezume.kind_file", "BESTAND"),
+    ("ui.rezume.kind_title", "VENSTERTITEL"),
+    ("ui.rezume.kind_none", "NIETS"),
+    ("ui.rezume.nothing", "Nog niets om te delen. Kopieer een link of een bestandspad, of focus een venster, en kom dan terug."),
+    ("ui.rezume.title_hint", "Een venstertitel kan niet op de andere computer worden geopend — hij wordt alleen als hint getoond. Kopieer een link of bestandspad om iets opensbaars door te geven."),
+    ("ui.rezume.share_with", "Delen met {}"),
+    ("ui.rezume.connect_to_share", "Verbind een computer om te delen"),
+    ("ui.rezume.copy_detected", "Gedetecteerde kopiëren"),
+    ("ui.rezume.open_pc", "Openen op deze pc"),
+    ("ui.rezume.turn_on_first", "Schakel hierboven eerst ReZume in."),
+    ("ui.rezume.offer_title", "Aanbod van de andere computer"),
+    ("ui.rezume.offer_subtitle", "Het nieuwste ReZume-aanbod dat op dit profiel is ontvangen."),
+    ("ui.rezume.no_offer", "Nog geen aanbod. Kopieer op de andere computer een link of bestand en druk op Delen op de ReZume-pagina."),
+    ("ui.rezume.open_here", "Hier openen"),
+    ("ui.rezume.title_info", "Titels zijn alleen informatief."),
+    ("ui.rezume.copy", "Kopiëren"),
+    ("ui.rezume.dismiss", "Negeren"),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -501,6 +677,31 @@ const RU: &[(&str, &str)] = table![
     ("ui.drop.input_disabled", "Сначала подключите устройство"),
     ("ui.drop.send", "Отправить"),
     ("ui.drop.you", "Вы"),
+    ("ui.rezume.title", "ReZume"),
+    ("ui.rezume.subtitle", "Продолжите на другом компьютере с того места, где остановились. По умолчанию выключено — ничего не читается и не отправляется, пока вы его не включите."),
+    ("ui.rezume.auto_offer", "Автоматически предлагать скопированные ссылки и файлы"),
+    ("ui.rezume.auto_offer_hint", "Когда компьютер подключён, копирование ссылки http/https автоматически предлагает её. По умолчанию выключено; сначала включите ReZume."),
+    ("ui.rezume.how_title", "Как работает нативная передача"),
+    ("ui.rezume.how_body", "«Поделиться» отправляет одно явное предложение: скопированную ссылку http/https, иначе путь к существующему файлу, иначе заголовок этого окна. При включённом автопредложении копирование ссылки отправляет её само. Хранится только последнее предложение, а другая сторона должна нажать «Открыть здесь» (только ссылки и существующие файлы). Автоматическое определение вкладок и документов через UI Automation пока запланировано."),
+    ("ui.rezume.now_title", "Чем я сейчас занимаюсь"),
+    ("ui.rezume.kind_link", "ССЫЛКА"),
+    ("ui.rezume.kind_file", "ФАЙЛ"),
+    ("ui.rezume.kind_title", "ЗАГОЛОВОК ОКНА"),
+    ("ui.rezume.kind_none", "НИЧЕГО"),
+    ("ui.rezume.nothing", "Пока нечем поделиться. Скопируйте ссылку или путь к файлу либо переключитесь на окно и вернитесь."),
+    ("ui.rezume.title_hint", "Заголовок окна нельзя открыть на другом компьютере — он показывается только как подсказка. Скопируйте ссылку или путь к файлу, чтобы передать то, что можно открыть."),
+    ("ui.rezume.share_with", "Поделиться с {}"),
+    ("ui.rezume.connect_to_share", "Подключите компьютер, чтобы делиться"),
+    ("ui.rezume.copy_detected", "Копировать найденное"),
+    ("ui.rezume.open_pc", "Открыть на этом ПК"),
+    ("ui.rezume.turn_on_first", "Сначала включите ReZume выше."),
+    ("ui.rezume.offer_title", "Предложение с другого компьютера"),
+    ("ui.rezume.offer_subtitle", "Последнее предложение ReZume, полученное в этом профиле."),
+    ("ui.rezume.no_offer", "Предложений пока нет. На другом компьютере скопируйте ссылку или файл и нажмите «Поделиться» на странице ReZume."),
+    ("ui.rezume.open_here", "Открыть здесь"),
+    ("ui.rezume.title_info", "Заголовки носят только справочный характер."),
+    ("ui.rezume.copy", "Копировать"),
+    ("ui.rezume.dismiss", "Отклонить"),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -563,6 +764,31 @@ const TR: &[(&str, &str)] = table![
     ("ui.drop.input_disabled", "Önce bir cihaz bağlayın"),
     ("ui.drop.send", "Gönder"),
     ("ui.drop.you", "Siz"),
+    ("ui.rezume.title", "ReZume"),
+    ("ui.rezume.subtitle", "Diğer bilgisayarda kaldığınız yerden devam edin. Varsayılan olarak kapalı — siz açana kadar hiçbir şey okunmaz veya gönderilmez."),
+    ("ui.rezume.auto_offer", "Kopyalanan bağlantıları ve dosyaları otomatik öner"),
+    ("ui.rezume.auto_offer_hint", "Bir bilgisayar bağlıyken kopyalanan bir http/https bağlantısı otomatik olarak önerilir. Varsayılan olarak kapalı; önce ReZume'u açın."),
+    ("ui.rezume.how_title", "Yerel aktarım nasıl çalışır"),
+    ("ui.rezume.how_body", "Paylaş tek bir açık öneri gönderir: kopyalanmış bir http/https bağlantısı, yoksa kopyalanmış var olan bir dosya yolu, yoksa bu pencerenin başlığı. Otomatik öner açıkken bir bağlantı kopyalamak onu kendiliğinden gönderir. Yalnızca son öneri saklanır ve diğer taraf Burada aç'a tıklamalıdır (yalnızca bağlantılar ve var olan dosyalar). UI Automation ile otomatik sekme/belge algılama hâlâ planlanıyor."),
+    ("ui.rezume.now_title", "Şu anda ne yapıyorum"),
+    ("ui.rezume.kind_link", "BAĞLANTI"),
+    ("ui.rezume.kind_file", "DOSYA"),
+    ("ui.rezume.kind_title", "PENCERE BAŞLIĞI"),
+    ("ui.rezume.kind_none", "HİÇBİR ŞEY"),
+    ("ui.rezume.nothing", "Henüz paylaşılacak bir şey yok. Bir bağlantı veya dosya yolu kopyalayın ya da bir pencereyi etkinleştirip geri dönün."),
+    ("ui.rezume.title_hint", "Pencere başlığı diğer bilgisayarda açılamaz — yalnızca ipucu olarak gösterilir. Açılabilir bir şey aktarmak için bir bağlantı veya dosya yolu kopyalayın."),
+    ("ui.rezume.share_with", "{} ile paylaş"),
+    ("ui.rezume.connect_to_share", "Paylaşmak için bir bilgisayar bağlayın"),
+    ("ui.rezume.copy_detected", "Algılananı kopyala"),
+    ("ui.rezume.open_pc", "Bu PC'de aç"),
+    ("ui.rezume.turn_on_first", "Önce yukarıdan ReZume'u açın."),
+    ("ui.rezume.offer_title", "Diğer bilgisayardan öneri"),
+    ("ui.rezume.offer_subtitle", "Bu profilde alınan en yeni ReZume önerisi."),
+    ("ui.rezume.no_offer", "Henüz öneri yok. Diğer bilgisayarda bir bağlantı veya dosya kopyalayın ve ReZume sayfasında Paylaş'a basın."),
+    ("ui.rezume.open_here", "Burada aç"),
+    ("ui.rezume.title_info", "Başlıklar yalnızca bilgi amaçlıdır."),
+    ("ui.rezume.copy", "Kopyala"),
+    ("ui.rezume.dismiss", "Yoksay"),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -625,6 +851,31 @@ const ZH: &[(&str, &str)] = table![
     ("ui.drop.input_disabled", "请先连接设备"),
     ("ui.drop.send", "发送"),
     ("ui.drop.you", "你"),
+    ("ui.rezume.title", "ReZume"),
+    ("ui.rezume.subtitle", "在另一台电脑上从上次中断的地方继续。默认关闭——开启前不会读取或发送任何内容。"),
+    ("ui.rezume.auto_offer", "自动提供已复制的链接和文件"),
+    ("ui.rezume.auto_offer_hint", "连接电脑后，复制 http/https 链接会自动提供。默认关闭；请先开启 ReZume。"),
+    ("ui.rezume.how_title", "本机接力如何工作"),
+    ("ui.rezume.how_body", "“共享”会发送一条明确的提供：已复制的 http/https 链接，否则是已复制的现有文件路径，否则是此窗口的标题。开启自动提供后，复制链接会自动发送。只保留最后一条提供，对方需点击“在此打开”（仅限链接和现有文件）。基于 UI Automation 的浏览器标签页/文档自动检测仍在计划中。"),
+    ("ui.rezume.now_title", "我正在做什么"),
+    ("ui.rezume.kind_link", "链接"),
+    ("ui.rezume.kind_file", "文件"),
+    ("ui.rezume.kind_title", "窗口标题"),
+    ("ui.rezume.kind_none", "无"),
+    ("ui.rezume.nothing", "暂无可共享的内容。复制一个链接或文件路径，或切换到某个窗口后再回来。"),
+    ("ui.rezume.title_hint", "窗口标题无法在另一台电脑上打开——它只作为提示显示。请复制链接或文件路径来传递可打开的内容。"),
+    ("ui.rezume.share_with", "共享给 {}"),
+    ("ui.rezume.connect_to_share", "连接电脑后即可共享"),
+    ("ui.rezume.copy_detected", "复制检测到的内容"),
+    ("ui.rezume.open_pc", "在本机打开"),
+    ("ui.rezume.turn_on_first", "请先在上方开启 ReZume。"),
+    ("ui.rezume.offer_title", "来自另一台电脑的提供"),
+    ("ui.rezume.offer_subtitle", "此配置收到的最新 ReZume 提供。"),
+    ("ui.rezume.no_offer", "还没有提供。请在另一台电脑上复制链接或文件，并在其 ReZume 页面点击共享。"),
+    ("ui.rezume.open_here", "在此打开"),
+    ("ui.rezume.title_info", "标题仅供参考。"),
+    ("ui.rezume.copy", "复制"),
+    ("ui.rezume.dismiss", "忽略"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -687,6 +938,31 @@ const JA: &[(&str, &str)] = table![
     ("ui.drop.input_disabled", "先にデバイスを接続してください"),
     ("ui.drop.send", "送信"),
     ("ui.drop.you", "自分"),
+    ("ui.rezume.title", "ReZume"),
+    ("ui.rezume.subtitle", "もう一方のコンピューターで続きから再開します。既定ではオフ — オンにするまで何も読み取られず、送信されません。"),
+    ("ui.rezume.auto_offer", "コピーしたリンクとファイルを自動で提案"),
+    ("ui.rezume.auto_offer_hint", "コンピューターが接続されているとき、http/https リンクをコピーすると自動的に提案します。既定ではオフ。先に ReZume をオンにしてください。"),
+    ("ui.rezume.how_title", "ネイティブ引き継ぎの仕組み"),
+    ("ui.rezume.how_body", "「共有」は 1 件の明示的な提案を送ります: コピーした http/https リンク、なければコピーした既存のファイル パス、なければこのウィンドウのタイトル。自動提案がオンのときは、リンクをコピーすると自動で送信されます。保持されるのは最後の提案だけで、相手側が「ここで開く」を押す必要があります（リンクと既存ファイルのみ）。UI Automation によるブラウザー タブ/ドキュメントの自動検出はまだ予定です。"),
+    ("ui.rezume.now_title", "現在の作業"),
+    ("ui.rezume.kind_link", "リンク"),
+    ("ui.rezume.kind_file", "ファイル"),
+    ("ui.rezume.kind_title", "ウィンドウ タイトル"),
+    ("ui.rezume.kind_none", "なし"),
+    ("ui.rezume.nothing", "共有できるものはまだありません。リンクかファイル パスをコピーするか、ウィンドウをアクティブにしてから戻ってください。"),
+    ("ui.rezume.title_hint", "ウィンドウ タイトルはもう一方のコンピューターでは開けません — ヒントとしてのみ表示されます。開けるものを渡すにはリンクかファイル パスをコピーしてください。"),
+    ("ui.rezume.share_with", "{} と共有"),
+    ("ui.rezume.connect_to_share", "共有するにはコンピューターを接続"),
+    ("ui.rezume.copy_detected", "検出したものをコピー"),
+    ("ui.rezume.open_pc", "この PC で開く"),
+    ("ui.rezume.turn_on_first", "先に上で ReZume をオンにしてください。"),
+    ("ui.rezume.offer_title", "もう一方のコンピューターからの提案"),
+    ("ui.rezume.offer_subtitle", "このプロファイルで受信した最新の ReZume 提案。"),
+    ("ui.rezume.no_offer", "提案はまだありません。もう一方のコンピューターでリンクかファイルをコピーし、ReZume ページの「共有」を押してください。"),
+    ("ui.rezume.open_here", "ここで開く"),
+    ("ui.rezume.title_info", "タイトルは情報表示のみです。"),
+    ("ui.rezume.copy", "コピー"),
+    ("ui.rezume.dismiss", "閉じる"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -749,6 +1025,31 @@ const KO: &[(&str, &str)] = table![
     ("ui.drop.input_disabled", "먼저 기기를 연결하세요"),
     ("ui.drop.send", "보내기"),
     ("ui.drop.you", "나"),
+    ("ui.rezume.title", "ReZume"),
+    ("ui.rezume.subtitle", "다른 컴퓨터에서 하던 작업을 이어서 하세요. 기본적으로 꺼져 있으며, 켜기 전에는 아무것도 읽거나 보내지 않습니다."),
+    ("ui.rezume.auto_offer", "복사한 링크와 파일 자동 제안"),
+    ("ui.rezume.auto_offer_hint", "컴퓨터가 연결되어 있을 때 http/https 링크를 복사하면 자동으로 제안합니다. 기본적으로 꺼져 있으니 먼저 ReZume을 켜세요."),
+    ("ui.rezume.how_title", "네이티브 인계 방식"),
+    ("ui.rezume.how_body", "공유는 명시적인 제안 하나를 보냅니다: 복사한 http/https 링크, 없으면 복사한 기존 파일 경로, 없으면 이 창의 제목. 자동 제안이 켜져 있으면 링크를 복사할 때 자동으로 전송됩니다. 마지막 제안만 유지되며 상대방이 '여기에서 열기'를 눌러야 합니다(링크와 기존 파일만). UI Automation을 이용한 브라우저 탭/문서 자동 감지는 아직 계획 중입니다."),
+    ("ui.rezume.now_title", "지금 하는 작업"),
+    ("ui.rezume.kind_link", "링크"),
+    ("ui.rezume.kind_file", "파일"),
+    ("ui.rezume.kind_title", "창 제목"),
+    ("ui.rezume.kind_none", "없음"),
+    ("ui.rezume.nothing", "아직 공유할 것이 없습니다. 링크나 파일 경로를 복사하거나 창을 활성화한 뒤 다시 오세요."),
+    ("ui.rezume.title_hint", "창 제목은 다른 컴퓨터에서 열 수 없으며 힌트로만 표시됩니다. 열 수 있는 것을 넘기려면 링크나 파일 경로를 복사하세요."),
+    ("ui.rezume.share_with", "{}에게 공유"),
+    ("ui.rezume.connect_to_share", "공유하려면 컴퓨터를 연결하세요"),
+    ("ui.rezume.copy_detected", "감지된 항목 복사"),
+    ("ui.rezume.open_pc", "이 PC에서 열기"),
+    ("ui.rezume.turn_on_first", "먼저 위에서 ReZume을 켜세요."),
+    ("ui.rezume.offer_title", "다른 컴퓨터의 제안"),
+    ("ui.rezume.offer_subtitle", "이 프로필에서 받은 최신 ReZume 제안입니다."),
+    ("ui.rezume.no_offer", "아직 제안이 없습니다. 다른 컴퓨터에서 링크나 파일을 복사한 뒤 ReZume 페이지에서 공유를 누르세요."),
+    ("ui.rezume.open_here", "여기에서 열기"),
+    ("ui.rezume.title_info", "제목은 참고용입니다."),
+    ("ui.rezume.copy", "복사"),
+    ("ui.rezume.dismiss", "닫기"),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -811,6 +1112,31 @@ const HI: &[(&str, &str)] = table![
     ("ui.drop.input_disabled", "पहले डिवाइस कनेक्ट करें"),
     ("ui.drop.send", "भेजें"),
     ("ui.drop.you", "आप"),
+    ("ui.rezume.title", "ReZume"),
+    ("ui.rezume.subtitle", "दूसरे कंप्यूटर पर वहीं से शुरू करें जहाँ आपने छोड़ा था। डिफ़ॉल्ट रूप से बंद — इसे चालू करने तक कुछ भी पढ़ा या भेजा नहीं जाता।"),
+    ("ui.rezume.auto_offer", "कॉपी किए गए लिंक और फ़ाइलें अपने आप प्रस्तावित करें"),
+    ("ui.rezume.auto_offer_hint", "कंप्यूटर कनेक्ट होने पर http/https लिंक कॉपी करने से वह अपने आप प्रस्तावित हो जाता है। डिफ़ॉल्ट रूप से बंद; पहले ReZume चालू करें।"),
+    ("ui.rezume.how_title", "नेटिव हैंडऑफ़ कैसे काम करता है"),
+    ("ui.rezume.how_body", "साझा करें एक स्पष्ट प्रस्ताव भेजता है: कॉपी किया गया http/https लिंक, वरना कॉपी किया गया मौजूदा फ़ाइल पथ, वरना इस विंडो का शीर्षक। ऑटो-प्रस्ताव चालू होने पर लिंक कॉपी करते ही वह अपने आप भेज दिया जाता है। केवल अंतिम प्रस्ताव रखा जाता है और दूसरे पक्ष को यहाँ खोलें पर क्लिक करना होगा (केवल लिंक और मौजूदा फ़ाइलें)। UI Automation से ब्राउज़र टैब/दस्तावेज़ की स्वचालित पहचान अभी योजनाबद्ध है।"),
+    ("ui.rezume.now_title", "मैं अभी क्या कर रहा हूँ"),
+    ("ui.rezume.kind_link", "लिंक"),
+    ("ui.rezume.kind_file", "फ़ाइल"),
+    ("ui.rezume.kind_title", "विंडो शीर्षक"),
+    ("ui.rezume.kind_none", "कुछ नहीं"),
+    ("ui.rezume.nothing", "अभी साझा करने के लिए कुछ नहीं। कोई लिंक या फ़ाइल पथ कॉपी करें, या किसी विंडो को फ़ोकस करें और फिर वापस आएँ।"),
+    ("ui.rezume.title_hint", "विंडो शीर्षक दूसरे कंप्यूटर पर खोला नहीं जा सकता — यह केवल संकेत के रूप में दिखता है। खोलने योग्य चीज़ भेजने के लिए लिंक या फ़ाइल पथ कॉपी करें।"),
+    ("ui.rezume.share_with", "{} के साथ साझा करें"),
+    ("ui.rezume.connect_to_share", "साझा करने के लिए कंप्यूटर कनेक्ट करें"),
+    ("ui.rezume.copy_detected", "पहचाना गया कॉपी करें"),
+    ("ui.rezume.open_pc", "इस PC पर खोलें"),
+    ("ui.rezume.turn_on_first", "पहले ऊपर ReZume चालू करें।"),
+    ("ui.rezume.offer_title", "दूसरे कंप्यूटर से प्रस्ताव"),
+    ("ui.rezume.offer_subtitle", "इस प्रोफ़ाइल पर प्राप्त नवीनतम ReZume प्रस्ताव।"),
+    ("ui.rezume.no_offer", "अभी कोई प्रस्ताव नहीं। दूसरे कंप्यूटर पर लिंक या फ़ाइल कॉपी करें और उसके ReZume पृष्ठ पर साझा करें दबाएँ।"),
+    ("ui.rezume.open_here", "यहाँ खोलें"),
+    ("ui.rezume.title_info", "शीर्षक केवल जानकारी के लिए हैं।"),
+    ("ui.rezume.copy", "कॉपी करें"),
+    ("ui.rezume.dismiss", "ख़ारिज करें"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -873,6 +1199,31 @@ const ID: &[(&str, &str)] = table![
     ("ui.drop.input_disabled", "Hubungkan perangkat terlebih dahulu"),
     ("ui.drop.send", "Kirim"),
     ("ui.drop.you", "Anda"),
+    ("ui.rezume.title", "ReZume"),
+    ("ui.rezume.subtitle", "Lanjutkan dari tempat Anda berhenti di komputer lain. Nonaktif secara default — tidak ada yang dibaca atau dikirim sampai Anda mengaktifkannya."),
+    ("ui.rezume.auto_offer", "Tawarkan tautan dan file yang disalin secara otomatis"),
+    ("ui.rezume.auto_offer_hint", "Saat komputer terhubung, menyalin tautan http/https akan menawarkannya secara otomatis. Nonaktif secara default; aktifkan ReZume terlebih dahulu."),
+    ("ui.rezume.how_title", "Cara kerja handoff native"),
+    ("ui.rezume.how_body", "Bagikan mengirim satu tawaran eksplisit: tautan http/https yang disalin, jika tidak ada maka jalur file yang ada yang disalin, jika tidak ada maka judul jendela ini. Dengan tawaran otomatis aktif, menyalin tautan akan mengirimnya sendiri. Hanya tawaran terakhir yang disimpan, dan pihak lain harus mengeklik Buka di sini (hanya tautan dan file yang ada). Deteksi tab/dokumen browser otomatis dengan UI Automation masih direncanakan."),
+    ("ui.rezume.now_title", "Apa yang saya lakukan sekarang"),
+    ("ui.rezume.kind_link", "TAUTAN"),
+    ("ui.rezume.kind_file", "FILE"),
+    ("ui.rezume.kind_title", "JUDUL JENDELA"),
+    ("ui.rezume.kind_none", "TIDAK ADA"),
+    ("ui.rezume.nothing", "Belum ada yang bisa dibagikan. Salin tautan atau jalur file, atau fokuskan sebuah jendela, lalu kembali."),
+    ("ui.rezume.title_hint", "Judul jendela tidak dapat dibuka di komputer lain — hanya ditampilkan sebagai petunjuk. Salin tautan atau jalur file untuk memberikan sesuatu yang bisa dibuka."),
+    ("ui.rezume.share_with", "Bagikan dengan {}"),
+    ("ui.rezume.connect_to_share", "Hubungkan komputer untuk berbagi"),
+    ("ui.rezume.copy_detected", "Salin yang terdeteksi"),
+    ("ui.rezume.open_pc", "Buka di PC ini"),
+    ("ui.rezume.turn_on_first", "Aktifkan ReZume di atas terlebih dahulu."),
+    ("ui.rezume.offer_title", "Tawaran dari komputer lain"),
+    ("ui.rezume.offer_subtitle", "Tawaran ReZume terbaru yang diterima di profil ini."),
+    ("ui.rezume.no_offer", "Belum ada tawaran. Di komputer lain, salin tautan atau file lalu tekan Bagikan di halaman ReZume-nya."),
+    ("ui.rezume.open_here", "Buka di sini"),
+    ("ui.rezume.title_info", "Judul hanya bersifat informasi."),
+    ("ui.rezume.copy", "Salin"),
+    ("ui.rezume.dismiss", "Abaikan"),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -935,6 +1286,31 @@ const PL: &[(&str, &str)] = table![
     ("ui.drop.input_disabled", "Najpierw połącz urządzenie"),
     ("ui.drop.send", "Wyślij"),
     ("ui.drop.you", "Ty"),
+    ("ui.rezume.title", "ReZume"),
+    ("ui.rezume.subtitle", "Kontynuuj na drugim komputerze od miejsca, w którym skończyłeś. Domyślnie wyłączone — nic nie jest czytane ani wysyłane, dopóki go nie włączysz."),
+    ("ui.rezume.auto_offer", "Automatycznie proponuj skopiowane linki i pliki"),
+    ("ui.rezume.auto_offer_hint", "Gdy komputer jest połączony, skopiowanie linku http/https automatycznie go proponuje. Domyślnie wyłączone; najpierw włącz ReZume."),
+    ("ui.rezume.how_title", "Jak działa natywne przekazanie"),
+    ("ui.rezume.how_body", "Udostępnij wysyła jedną wyraźną propozycję: skopiowany link http/https, w przeciwnym razie skopiowaną ścieżkę istniejącego pliku, w przeciwnym razie tytuł tego okna. Przy włączonym automatycznym proponowaniu skopiowanie linku wysyła go samo. Zachowywana jest tylko ostatnia propozycja, a druga strona musi kliknąć Otwórz tutaj (tylko linki i istniejące pliki). Automatyczne wykrywanie kart/dokumentów przez UI Automation jest wciąż planowane."),
+    ("ui.rezume.now_title", "Co teraz robię"),
+    ("ui.rezume.kind_link", "LINK"),
+    ("ui.rezume.kind_file", "PLIK"),
+    ("ui.rezume.kind_title", "TYTUŁ OKNA"),
+    ("ui.rezume.kind_none", "NIC"),
+    ("ui.rezume.nothing", "Nie ma jeszcze czego udostępniać. Skopiuj link lub ścieżkę pliku albo ustaw fokus na oknie i wróć."),
+    ("ui.rezume.title_hint", "Tytułu okna nie można otworzyć na drugim komputerze — jest pokazywany tylko jako podpowiedź. Skopiuj link lub ścieżkę pliku, aby przekazać coś, co można otworzyć."),
+    ("ui.rezume.share_with", "Udostępnij: {}"),
+    ("ui.rezume.connect_to_share", "Połącz komputer, aby udostępniać"),
+    ("ui.rezume.copy_detected", "Kopiuj wykryte"),
+    ("ui.rezume.open_pc", "Otwórz na tym PC"),
+    ("ui.rezume.turn_on_first", "Najpierw włącz ReZume powyżej."),
+    ("ui.rezume.offer_title", "Propozycja z drugiego komputera"),
+    ("ui.rezume.offer_subtitle", "Najnowsza propozycja ReZume otrzymana w tym profilu."),
+    ("ui.rezume.no_offer", "Brak propozycji. Na drugim komputerze skopiuj link lub plik i naciśnij Udostępnij na stronie ReZume."),
+    ("ui.rezume.open_here", "Otwórz tutaj"),
+    ("ui.rezume.title_info", "Tytuły mają charakter wyłącznie informacyjny."),
+    ("ui.rezume.copy", "Kopiuj"),
+    ("ui.rezume.dismiss", "Odrzuć"),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -997,6 +1373,31 @@ const SV: &[(&str, &str)] = table![
     ("ui.drop.input_disabled", "Anslut en enhet först"),
     ("ui.drop.send", "Skicka"),
     ("ui.drop.you", "Du"),
+    ("ui.rezume.title", "ReZume"),
+    ("ui.rezume.subtitle", "Fortsätt där du slutade på den andra datorn. Av som standard — inget läses eller skickas förrän du slår på det."),
+    ("ui.rezume.auto_offer", "Erbjud kopierade länkar och filer automatiskt"),
+    ("ui.rezume.auto_offer_hint", "När en dator är ansluten erbjuds en kopierad http/https-länk automatiskt. Av som standard; slå på ReZume först."),
+    ("ui.rezume.how_title", "Så fungerar den inbyggda överlämningen"),
+    ("ui.rezume.how_body", "Dela skickar ett uttryckligt erbjudande: en kopierad http/https-länk, annars en kopierad befintlig filsökväg, annars den här fönstertiteln. Med automatiskt erbjudande på skickas en kopierad länk direkt. Bara det senaste erbjudandet sparas och andra sidan måste klicka på Öppna här (endast länkar och befintliga filer). Automatisk identifiering av webbläsarflikar/dokument med UI Automation är fortfarande planerad."),
+    ("ui.rezume.now_title", "Vad jag gör just nu"),
+    ("ui.rezume.kind_link", "LÄNK"),
+    ("ui.rezume.kind_file", "FIL"),
+    ("ui.rezume.kind_title", "FÖNSTERTITEL"),
+    ("ui.rezume.kind_none", "INGET"),
+    ("ui.rezume.nothing", "Inget att dela än. Kopiera en länk eller en filsökväg, eller fokusera ett fönster och kom tillbaka."),
+    ("ui.rezume.title_hint", "En fönstertitel kan inte öppnas på den andra datorn — den visas bara som en ledtråd. Kopiera en länk eller filsökväg för att lämna över något som går att öppna."),
+    ("ui.rezume.share_with", "Dela med {}"),
+    ("ui.rezume.connect_to_share", "Anslut en dator för att dela"),
+    ("ui.rezume.copy_detected", "Kopiera identifierat"),
+    ("ui.rezume.open_pc", "Öppna på denna dator"),
+    ("ui.rezume.turn_on_first", "Slå på ReZume ovan först."),
+    ("ui.rezume.offer_title", "Erbjudande från den andra datorn"),
+    ("ui.rezume.offer_subtitle", "Det senaste ReZume-erbjudandet som tagits emot på den här profilen."),
+    ("ui.rezume.no_offer", "Inget erbjudande än. Kopiera en länk eller fil på den andra datorn och tryck på Dela på dess ReZume-sida."),
+    ("ui.rezume.open_here", "Öppna här"),
+    ("ui.rezume.title_info", "Titlar är bara information."),
+    ("ui.rezume.copy", "Kopiera"),
+    ("ui.rezume.dismiss", "Avfärda"),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -1059,6 +1460,31 @@ const UK: &[(&str, &str)] = table![
     ("ui.drop.input_disabled", "Спочатку підключіть пристрій"),
     ("ui.drop.send", "Надіслати"),
     ("ui.drop.you", "Ви"),
+    ("ui.rezume.title", "ReZume"),
+    ("ui.rezume.subtitle", "Продовжте на іншому комп'ютері з того місця, де зупинилися. Типово вимкнено — нічого не читається й не надсилається, доки ви його не увімкнете."),
+    ("ui.rezume.auto_offer", "Автоматично пропонувати скопійовані посилання та файли"),
+    ("ui.rezume.auto_offer_hint", "Коли комп'ютер підключено, копіювання посилання http/https автоматично пропонує його. Типово вимкнено; спершу увімкніть ReZume."),
+    ("ui.rezume.how_title", "Як працює нативна передача"),
+    ("ui.rezume.how_body", "«Поділитися» надсилає одну явну пропозицію: скопійоване посилання http/https, інакше шлях до наявного файлу, інакше заголовок цього вікна. Коли автопропозиція увімкнена, копіювання посилання надсилає його саме. Зберігається лише остання пропозиція, а інша сторона має натиснути «Відкрити тут» (лише посилання та наявні файли). Автоматичне визначення вкладок і документів через UI Automation ще заплановане."),
+    ("ui.rezume.now_title", "Чим я зараз займаюся"),
+    ("ui.rezume.kind_link", "ПОСИЛАННЯ"),
+    ("ui.rezume.kind_file", "ФАЙЛ"),
+    ("ui.rezume.kind_title", "ЗАГОЛОВОК ВІКНА"),
+    ("ui.rezume.kind_none", "НІЧОГО"),
+    ("ui.rezume.nothing", "Поки немає чим поділитися. Скопіюйте посилання або шлях до файлу чи перемкніться на вікно й поверніться."),
+    ("ui.rezume.title_hint", "Заголовок вікна не можна відкрити на іншому комп'ютері — він показується лише як підказка. Скопіюйте посилання або шлях до файлу, щоб передати те, що можна відкрити."),
+    ("ui.rezume.share_with", "Поділитися з {}"),
+    ("ui.rezume.connect_to_share", "Підключіть комп'ютер, щоб ділитися"),
+    ("ui.rezume.copy_detected", "Копіювати знайдене"),
+    ("ui.rezume.open_pc", "Відкрити на цьому ПК"),
+    ("ui.rezume.turn_on_first", "Спершу увімкніть ReZume вище."),
+    ("ui.rezume.offer_title", "Пропозиція з іншого комп'ютера"),
+    ("ui.rezume.offer_subtitle", "Остання пропозиція ReZume, отримана в цьому профілі."),
+    ("ui.rezume.no_offer", "Пропозицій ще немає. На іншому комп'ютері скопіюйте посилання або файл і натисніть «Поділитися» на сторінці ReZume."),
+    ("ui.rezume.open_here", "Відкрити тут"),
+    ("ui.rezume.title_info", "Заголовки мають лише довідковий характер."),
+    ("ui.rezume.copy", "Копіювати"),
+    ("ui.rezume.dismiss", "Відхилити"),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -1121,6 +1547,31 @@ const VI: &[(&str, &str)] = table![
     ("ui.drop.input_disabled", "Hãy kết nối thiết bị trước"),
     ("ui.drop.send", "Gửi"),
     ("ui.drop.you", "Bạn"),
+    ("ui.rezume.title", "ReZume"),
+    ("ui.rezume.subtitle", "Tiếp tục nơi bạn đã dừng trên máy tính kia. Mặc định tắt — không có gì được đọc hay gửi cho đến khi bạn bật."),
+    ("ui.rezume.auto_offer", "Tự động đề xuất liên kết và tệp đã sao chép"),
+    ("ui.rezume.auto_offer_hint", "Khi có máy tính kết nối, sao chép liên kết http/https sẽ tự động đề xuất nó. Mặc định tắt; hãy bật ReZume trước."),
+    ("ui.rezume.how_title", "Cách hoạt động của chuyển tiếp gốc"),
+    ("ui.rezume.how_body", "Chia sẻ gửi một đề xuất rõ ràng: liên kết http/https đã sao chép, nếu không thì đường dẫn tệp hiện có đã sao chép, nếu không thì tiêu đề cửa sổ này. Khi bật tự động đề xuất, sao chép liên kết sẽ tự gửi nó. Chỉ giữ đề xuất cuối cùng và bên kia phải nhấn Mở tại đây (chỉ liên kết và tệp hiện có). Tự động phát hiện tab/tài liệu của trình duyệt bằng UI Automation vẫn đang được lên kế hoạch."),
+    ("ui.rezume.now_title", "Tôi đang làm gì"),
+    ("ui.rezume.kind_link", "LIÊN KẾT"),
+    ("ui.rezume.kind_file", "TỆP"),
+    ("ui.rezume.kind_title", "TIÊU ĐỀ CỬA SỔ"),
+    ("ui.rezume.kind_none", "KHÔNG CÓ GÌ"),
+    ("ui.rezume.nothing", "Chưa có gì để chia sẻ. Hãy sao chép liên kết hoặc đường dẫn tệp, hoặc chuyển sang một cửa sổ rồi quay lại."),
+    ("ui.rezume.title_hint", "Tiêu đề cửa sổ không thể mở trên máy tính kia — nó chỉ hiện như gợi ý. Hãy sao chép liên kết hoặc đường dẫn tệp để gửi thứ có thể mở được."),
+    ("ui.rezume.share_with", "Chia sẻ với {}"),
+    ("ui.rezume.connect_to_share", "Kết nối máy tính để chia sẻ"),
+    ("ui.rezume.copy_detected", "Sao chép mục đã phát hiện"),
+    ("ui.rezume.open_pc", "Mở trên PC này"),
+    ("ui.rezume.turn_on_first", "Hãy bật ReZume ở trên trước."),
+    ("ui.rezume.offer_title", "Đề xuất từ máy tính kia"),
+    ("ui.rezume.offer_subtitle", "Đề xuất ReZume mới nhất nhận được trong hồ sơ này."),
+    ("ui.rezume.no_offer", "Chưa có đề xuất. Trên máy tính kia, hãy sao chép liên kết hoặc tệp rồi nhấn Chia sẻ trên trang ReZume của máy đó."),
+    ("ui.rezume.open_here", "Mở tại đây"),
+    ("ui.rezume.title_info", "Tiêu đề chỉ mang tính thông tin."),
+    ("ui.rezume.copy", "Sao chép"),
+    ("ui.rezume.dismiss", "Bỏ qua"),
 ];
 
 fn table(lang: &str) -> &'static [(&'static str, &'static str)] {
@@ -1137,7 +1588,7 @@ pub fn key_count() -> usize { EN.len() }
 
 /// Human-readable list of what is translated so far (shown on the Settings → Language card).
 pub fn coverage() -> &'static str {
-    "navigation, page titles, page subtitles, Settings / Home / Keyboard / Cursor & Input / Quick Deck labels and the Drop page"
+    "navigation, page titles, page subtitles, Settings / Home / Keyboard / Cursor & Input / Quick Deck labels and the Drop and ReZume pages"
 }
 
 /// Translate an in-page label key, falling back to English.
@@ -1156,10 +1607,10 @@ mod tests {
 
     #[test]
     fn every_language_has_every_ui_label() {
-        assert_eq!(EN.len(), 70);
+        assert_eq!(EN.len(), 95);
         for (code, _) in crate::services::i18n::LANGS {
             let t = table(code);
-            assert_eq!(t.len(), 70, "language {code} has {} labels", t.len());
+            assert_eq!(t.len(), 95, "language {code} has {} labels", t.len());
             for (key, _) in EN {
                 let v = tr(code, key);
                 assert!(!v.is_empty(), "missing {key} for {code}");
@@ -1187,7 +1638,7 @@ mod tests {
         assert_eq!(tr("zh", "ui.deck.flick"), "快传文件");
         assert_eq!(tr("fr", "ui.deck.copy_sync"), "Copier et synchroniser");
         // Drop page
-        assert_eq!(key_count(), 70);
+        assert_eq!(key_count(), 95);
         assert_eq!(tr("en", "ui.drop.send"), "Send");
         assert_eq!(tr("de", "ui.drop.send"), "Senden");
         assert_eq!(tr("zh", "ui.drop.empty_connected"), "还没有消息。打个招呼或粘贴一个链接吧。");
@@ -1196,11 +1647,23 @@ mod tests {
         assert_eq!(tr("vi", "ui.drop.go_connect"), "Đến Kết nối");
         assert_eq!(tr("uk", "ui.drop.clear_chat"), "Очистити чат");
         assert_eq!(tr("xx", "ui.drop.send"), "Send");
-        // Every language translates the Drop page composer, not just copies the English hint.
+        // ReZume page
+        assert_eq!(tr("en", "ui.rezume.dismiss"), "Dismiss");
+        assert_eq!(tr("de", "ui.rezume.dismiss"), "Verwerfen");
+        assert_eq!(tr("zh", "ui.rezume.share_with"), "共享给 {}");
+        assert_eq!(tr("fr", "ui.rezume.open_here"), "Ouvrir ici");
+        assert_eq!(tr("ja", "ui.rezume.kind_title"), "ウィンドウ タイトル");
+        assert_eq!(tr("ko", "ui.rezume.offer_title"), "다른 컴퓨터의 제안");
+        assert_eq!(tr("vi", "ui.rezume.dismiss"), "Bỏ qua");
+        assert_eq!(tr("xx", "ui.rezume.dismiss"), "Dismiss");
+        // Every language translates the Drop and ReZume pages, not just copies the English text.
         for (code, _) in crate::services::i18n::LANGS {
             if *code == "en" { continue; }
             assert_ne!(tr(code, "ui.drop.input_disabled"), "Connect a device first", "untranslated Drop hint for {code}");
             assert_ne!(tr(code, "ui.drop.send"), "Send", "untranslated Send for {code}");
+            assert_ne!(tr(code, "ui.rezume.dismiss"), "Dismiss", "untranslated ReZume dismiss for {code}");
+            assert_ne!(tr(code, "ui.rezume.open_here"), "Open here", "untranslated ReZume open-here for {code}");
+            assert!(tr(code, "ui.rezume.share_with").contains("{}"), "share_with placeholder lost for {code}");
         }
     }
 }
