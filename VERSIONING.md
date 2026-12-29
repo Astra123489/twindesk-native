@@ -12,7 +12,7 @@ TwinDesk Native uses `0.MINOR.PATCH` while it is pre-1.0 (parity incomplete). Ve
 
 ## Current line
 
-- **0.72.0** — current minor release (Batch CD: i18n phase 16 — Files page translated into all 18 languages (80 keys: File Shelf and Flick controls, transfers list with statuses, TwinDesk Drive card, shared folders, Received files and the SMB share helper), stale not-yet-ported note and V0.6 badge cleaned up; 721 in-page keys per language).
+- **0.73.0** — current minor release (Batch CE: i18n phase 17 — Phone page translated into all 18 languages (92 keys: ADB status and device list, pairing, live preview and control keys, quick actions, apps panel, phone files browser and the still-to-port list), stale claims that files, typing and force-stop were not ported corrected; 813 in-page keys per language).
 - **Next expected minor:** `0.8.0` for the first substantive Batch D/E item (e.g., simultaneous multi-peer Mesh or real Android scrcpy/ANCS bridge). Small fixes ship as patch releases (e.g. `0.7.3`) only when batched.
 - **1.0.0** — reserved for complete parity: no `planned` rows in `TwinDesk-Vault/04 Migration/Parity Matrix.md`, plus end-to-end verification against real devices.
 

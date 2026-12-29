@@ -10,6 +10,8 @@ use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText,
 impl TwinDeskApp {
     pub(crate) fn page_phone(&mut self, ui: &mut Ui) {
         let p = self.p;
+        let ui_lang = self.data.settings.language.clone();
+        let tr = |key: &str| crate::services::i18n_ui::tr(&ui_lang, key);
         let path = self.adb_path.clone();
         let mut scan = false;
         let mut connect = false;
@@ -51,32 +53,32 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    theme::section_title(ui, &p, "Android over ADB", Some("Groundwork for the phone bridge: find adb, list USB and wireless-debugging devices, and connect by ip:port. Calls, texts, files, mirroring and apps are not ported yet."));
+                    theme::section_title(ui, &p, tr("ui.phone.title"), Some(tr("ui.phone.subtitle")));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                    if path.is_some() { theme::badge(ui, &p, "ADB FOUND", p.good); } else { theme::badge(ui, &p, "ADB MISSING", p.bad); }
+                    if path.is_some() { theme::badge(ui, &p, tr("ui.phone.badge_found"), p.good); } else { theme::badge(ui, &p, tr("ui.phone.badge_missing"), p.bad); }
                 });
             });
             ui.add_space(4.0);
             match &path {
                 Some(pb) => {
-                    theme::kv(ui, &p, "ADB executable", &pb.display().to_string());
-                    theme::kv(ui, &p, "Version", &adb::version(pb));
+                    theme::kv(ui, &p, tr("ui.phone.kv_adb"), &pb.display().to_string());
+                    theme::kv(ui, &p, tr("ui.diag.version"), &adb::version(pb));
                 }
                 None => {
-                    ui.label(RichText::new("No adb executable found. Install Android platform-tools and add adb to PATH, install TwinDesk (its bundle ships adb), or set the TDN_ADB environment variable to adb.exe.").size(13.0).color(p.warn));
+                    ui.label(RichText::new(tr("ui.phone.no_adb")).size(13.0).color(p.warn));
                 }
             }
             ui.add_space(8.0);
             ui.horizontal_wrapped(|ui| {
-                if ui.add_enabled(path.is_some(), egui::Button::new(RichText::new("Scan devices").size(13.0).color(if path.is_some() { p.on_accent } else { p.faint }).strong()).fill(if path.is_some() { p.accent } else { p.card_hi }).stroke(if path.is_some() { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 30.0))).clicked() {
+                if ui.add_enabled(path.is_some(), egui::Button::new(RichText::new(tr("ui.phone.scan")).size(13.0).color(if path.is_some() { p.on_accent } else { p.faint }).strong()).fill(if path.is_some() { p.accent } else { p.card_hi }).stroke(if path.is_some() { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 30.0))).clicked() {
                     scan = true;
                 }
-                ui.add(egui::TextEdit::singleline(&mut self.phone_addr).hint_text("ip:port from Wireless debugging").desired_width(230.0).margin(Margin::symmetric(10, 6)));
-                if ui.add_enabled(path.is_some() && !self.phone_addr.trim().is_empty(), egui::Button::new(RichText::new("Connect").size(13.0).color(if path.is_some() && !self.phone_addr.trim().is_empty() { p.on_accent } else { p.faint }).strong()).fill(if path.is_some() && !self.phone_addr.trim().is_empty() { p.accent } else { p.card_hi }).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 30.0))).clicked() {
+                ui.add(egui::TextEdit::singleline(&mut self.phone_addr).hint_text(tr("ui.phone.addr_hint")).desired_width(230.0).margin(Margin::symmetric(10, 6)));
+                if ui.add_enabled(path.is_some() && !self.phone_addr.trim().is_empty(), egui::Button::new(RichText::new(tr("ui.mesh.connect")).size(13.0).color(if path.is_some() && !self.phone_addr.trim().is_empty() { p.on_accent } else { p.faint }).strong()).fill(if path.is_some() && !self.phone_addr.trim().is_empty() { p.accent } else { p.card_hi }).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 30.0))).clicked() {
                     connect = true;
                 }
-                if theme::button(ui, &p, "Refresh", false, false).clicked() {
+                if theme::button(ui, &p, tr("ui.phone.refresh"), false, false).clicked() {
                     scan = true;
                 }
             });
@@ -85,26 +87,26 @@ impl TwinDeskApp {
                 ui.add(egui::Label::new(RichText::new(msg).size(12.0).color(if *ok { p.good } else { p.bad })).wrap());
             }
             ui.add_space(6.0);
-            ui.label(RichText::new("Pair a new phone (Wireless debugging → Pair device with pairing code)").size(12.5).color(p.text).strong());
+            ui.label(RichText::new(tr("ui.phone.pair_title")).size(12.5).color(p.text).strong());
             ui.horizontal(|ui| {
-                let a = ui.add(egui::TextEdit::singleline(&mut self.phone_pair_addr).hint_text("Pairing ip:port").desired_width(200.0).margin(Margin::symmetric(10, 6)));
-                let c = ui.add(egui::TextEdit::singleline(&mut self.phone_pair_code).hint_text("6-digit code").desired_width(130.0).margin(Margin::symmetric(10, 6)));
+                let a = ui.add(egui::TextEdit::singleline(&mut self.phone_pair_addr).hint_text(tr("ui.phone.pair_addr_hint")).desired_width(200.0).margin(Margin::symmetric(10, 6)));
+                let c = ui.add(egui::TextEdit::singleline(&mut self.phone_pair_code).hint_text(tr("ui.phone.pair_code_hint")).desired_width(130.0).margin(Margin::symmetric(10, 6)));
                 let can = path.is_some() && !self.phone_pair_addr.trim().is_empty() && !self.phone_pair_code.trim().is_empty();
-                let resp = ui.add_enabled(can, egui::Button::new(RichText::new("Pair").size(13.0).color(if can { p.on_accent } else { p.faint }).strong()).fill(if can { p.accent } else { p.card_hi }).stroke(if can { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 30.0)));
+                let resp = ui.add_enabled(can, egui::Button::new(RichText::new(tr("ui.phone.pair_btn")).size(13.0).color(if can { p.on_accent } else { p.faint }).strong()).fill(if can { p.accent } else { p.card_hi }).stroke(if can { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 30.0)));
                 let _ = (a, c);
                 if resp.clicked() { pair_now = true; }
             });
-            ui.label(RichText::new("Pairing uses a different port from the debug connection: after Pair succeeds, go back to the phone's Wireless debugging screen and use the ip:port shown there with Connect above.").size(11.5).color(p.faint));
+            ui.label(RichText::new(tr("ui.phone.pair_note")).size(11.5).color(p.faint));
         });
         ui.add_space(12.0);
 
         let devices = self.adb_devices.clone();
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "ADB devices", Some("Output of adb devices -l. An Android device shows here once USB debugging or wireless debugging is active."));
+            theme::section_title(ui, &p, tr("ui.phone.devices_title"), Some(tr("ui.phone.devices_sub")));
             if devices.is_empty() {
                 ui.add_space(6.0);
-                ui.label(RichText::new("No ADB devices listed yet. Press Scan devices, or connect wirelessly above.").size(13.0).color(p.muted));
+                ui.label(RichText::new(tr("ui.phone.devices_empty")).size(13.0).color(p.muted));
                 ui.add_space(6.0);
             }
             for d in &devices {
@@ -122,11 +124,11 @@ impl TwinDeskApp {
                             let col = match d.state.as_str() { "device" => p.good, "unauthorized" | "authorizing" => p.warn, _ => p.faint };
                             theme::badge(ui, &p, &d.state.to_uppercase(), col);
                             if sel {
-                                theme::badge(ui, &p, "SELECTED", p.accent);
-                            } else if theme::button(ui, &p, "Select", false, false).clicked() {
+                                theme::badge(ui, &p, tr("ui.phone.selected_badge"), p.accent);
+                            } else if theme::button(ui, &p, tr("ui.phone.select"), false, false).clicked() {
                                 select = Some(d.serial.clone());
                             }
-                            if d.serial.contains(':') && theme::small_button(ui, &p, "Disconnect").clicked() {
+                            if d.serial.contains(':') && theme::small_button(ui, &p, tr("ui.mesh.disconnect")).clicked() {
                                 disconnect_dev = Some(d.serial.clone());
                             }
                         });
@@ -144,34 +146,34 @@ impl TwinDeskApp {
                 ui.set_width(ui.available_width());
                 ui.horizontal(|ui| {
                     ui.vertical(|ui| {
-                        theme::section_title(ui, &p, "Selected phone", Some("Basic facts, screen snapshots/live preview, and simple control over ADB (tap the preview, Back/Home/Recent/Power keys). Full scrcpy mirroring, typing and apps in windows are still planned."));
-                        ui.label(RichText::new(format!("Serial: {serial}")).size(12.0).color(p.muted).monospace());
+                        theme::section_title(ui, &p, tr("ui.phone.sel_title"), Some(tr("ui.phone.sel_sub")));
+                        ui.label(RichText::new(tr("ui.phone.serial_label").replace("{}", &serial)).size(12.0).color(p.muted).monospace());
                         ui.horizontal(|ui| {
                             let mut live = self.phone_live.load(Ordering::Relaxed);
                             if theme::toggle(ui, &p, &mut live, ready) {
                                 self.phone_live.store(live, Ordering::Relaxed);
                                 if live { *self.phone_live_serial.lock().unwrap() = Some(serial.clone()); }
                             }
-                            ui.label(RichText::new("Live preview (~1 fps via adb screencap)").size(12.0).color(p.text));
-                            if live { theme::badge(ui, &p, &format!("LIVE · {:.0} FRAMES", self.phone_frames), p.good); }
+                            ui.label(RichText::new(tr("ui.phone.live_preview")).size(12.0).color(p.text));
+                            if live { theme::badge(ui, &p, &tr("ui.phone.live_badge").replace("{}", &format!("{:.0}", self.phone_frames)), p.good); }
                         });
                     });
                     ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                        if theme::button(ui, &p, "Capture screen", true, false).clicked() { want_shot = true; }
-                        if theme::button(ui, &p, "Save PNG…", false, false).on_hover_text("Save the last captured phone screenshot as a PNG file").clicked() { save_shot = true; }
-                        if theme::button(ui, &p, "Install APK…", false, false).clicked() { want_install = true; }
-                        if theme::button(ui, &p, "Mirror notifications", false, false).on_hover_text("Reads active notifications with adb shell dumpsys notification and adds new ones to the inbox with source Phone (experimental)").clicked() { want_mirror = true; }
-                        if theme::button(ui, &p, "Copy info", false, false).clicked() { copy_info = true; }
-                        if theme::button(ui, &p, "Copy serial", false, false).clicked() {
+                        if theme::button(ui, &p, tr("ui.phone.capture"), true, false).clicked() { want_shot = true; }
+                        if theme::button(ui, &p, tr("ui.phone.save_png"), false, false).on_hover_text(tr("ui.phone.save_png_hint")).clicked() { save_shot = true; }
+                        if theme::button(ui, &p, tr("ui.phone.install_apk"), false, false).clicked() { want_install = true; }
+                        if theme::button(ui, &p, tr("ui.phone.mirror_notif"), false, false).on_hover_text(tr("ui.phone.mirror_notif_hint")).clicked() { want_mirror = true; }
+                        if theme::button(ui, &p, tr("ui.phone.copy_info"), false, false).clicked() { copy_info = true; }
+                        if theme::button(ui, &p, tr("ui.phone.copy_serial"), false, false).clicked() {
                             let s0 = serial.clone();
                             self.copy_text(&s0, false);
                             self.toast("Serial copied");
                         }
-                        if theme::button(ui, &p, "Device info", false, false).clicked() { want_info = true; }
+                        if theme::button(ui, &p, tr("ui.phone.device_info"), false, false).clicked() { want_info = true; }
                     });
                 });
                 if !ready {
-                    ui.label(RichText::new("This device is not in the 'device' state (authorise USB debugging on the phone, or reconnect).").size(12.0).color(p.warn));
+                    ui.label(RichText::new(tr("ui.phone.not_ready")).size(12.0).color(p.warn));
                 }
                 if !self.adb_info.is_empty() {
                     ui.add_space(6.0);
@@ -186,8 +188,8 @@ impl TwinDeskApp {
                     let (w, h, ts) = self.phone_tex_info.unwrap_or((1, 1, 0));
                     ui.add_space(8.0);
                     ui.horizontal_wrapped(|ui| {
-                        theme::badge(ui, &p, &format!("{w}×{h} SNAPSHOT"), p.good);
-                        ui.label(RichText::new(format!("captured {}", crate::services::i18n_time::fmt_ago(&self.data.settings.language, ts))).size(11.5).color(p.faint));
+                        theme::badge(ui, &p, &tr("ui.phone.snapshot_badge").replacen("{}", &w.to_string(), 1).replacen("{}", &h.to_string(), 1), p.good);
+                        ui.label(RichText::new(tr("ui.phone.captured").replace("{}", &crate::services::i18n_time::fmt_ago(&ui_lang, ts))).size(11.5).color(p.faint));
                     });
                     let max_w = (ui.available_width() - 4.0).min(420.0);
                     let scale = (max_w / w.max(1) as f32).min(1.0);
@@ -208,45 +210,45 @@ impl TwinDeskApp {
                     });
                     ui.add_space(4.0);
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new("Tap the preview or send a key:").size(12.0).color(p.muted));
-                        for (label, key) in [("Back", 4), ("Home", 3), ("Recent", 187), ("Power", 26)] {
+                        ui.label(RichText::new(tr("ui.phone.tap_hint")).size(12.0).color(p.muted));
+                        for (label, key) in [(tr("ui.phone.key_back"), 4), (tr("ui.phone.key_home"), 3), (tr("ui.phone.key_recent"), 187), (tr("ui.phone.key_power"), 26)] {
                             if theme::button(ui, &p, label, false, false).clicked() { key_ev = Some(key); }
                         }
-                        ui.label(RichText::new("Uses adb shell input; the Mirror (scrcpy) button launches an installed scrcpy for live H.264 mirroring.").size(11.0).color(p.faint));
+                        ui.label(RichText::new(tr("ui.phone.keys_note")).size(11.0).color(p.faint));
                     });
                     ui.add_space(4.0);
                     ui.horizontal(|ui| {
-                        let resp = ui.add(egui::TextEdit::singleline(&mut self.phone_type_text).hint_text("Text to type into the focused field on the phone…").desired_width(ui.available_width() - 110.0).margin(Margin::symmetric(10, 7)));
+                        let resp = ui.add(egui::TextEdit::singleline(&mut self.phone_type_text).hint_text(tr("ui.phone.type_hint")).desired_width(ui.available_width() - 110.0).margin(Margin::symmetric(10, 7)));
                         let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                        let clicked = theme::button(ui, &p, "Type text", false, false).clicked();
+                        let clicked = theme::button(ui, &p, tr("ui.phone.type_btn"), false, false).clicked();
                         if (enter || clicked) && !self.phone_type_text.trim().is_empty() { type_text = true; }
                     });
                     ui.add_space(4.0);
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new("Swipe:").size(12.0).color(p.muted));
+                        ui.label(RichText::new(tr("ui.phone.swipe")).size(12.0).color(p.muted));
                         let cx = w / 2;
                         let cy = h / 2;
                         let dx = (w as f32 * 0.28) as u32;
                         let dy = (h as f32 * 0.28) as u32;
-                        if theme::button(ui, &p, "↑", false, false).on_hover_text("Swipe up").clicked() { swipe = Some((cx, cy + dy, cx, cy.saturating_sub(dy))); }
-                        if theme::button(ui, &p, "↓", false, false).on_hover_text("Swipe down").clicked() { swipe = Some((cx, cy.saturating_sub(dy), cx, cy + dy)); }
-                        if theme::button(ui, &p, "←", false, false).on_hover_text("Swipe left").clicked() { swipe = Some((cx + dx, cy, cx.saturating_sub(dx), cy)); }
-                        if theme::button(ui, &p, "→", false, false).on_hover_text("Swipe right").clicked() { swipe = Some((cx.saturating_sub(dx), cy, cx + dx, cy)); }
-                        ui.label(RichText::new(format!("from the {w}×{h} screen centre, 220 ms")).size(11.0).color(p.faint));
+                        if theme::button(ui, &p, "↑", false, false).on_hover_text(tr("ui.phone.swipe_up")).clicked() { swipe = Some((cx, cy + dy, cx, cy.saturating_sub(dy))); }
+                        if theme::button(ui, &p, "↓", false, false).on_hover_text(tr("ui.phone.swipe_down")).clicked() { swipe = Some((cx, cy.saturating_sub(dy), cx, cy + dy)); }
+                        if theme::button(ui, &p, "←", false, false).on_hover_text(tr("ui.phone.swipe_left")).clicked() { swipe = Some((cx + dx, cy, cx.saturating_sub(dx), cy)); }
+                        if theme::button(ui, &p, "→", false, false).on_hover_text(tr("ui.phone.swipe_right")).clicked() { swipe = Some((cx.saturating_sub(dx), cy, cx + dx, cy)); }
+                        ui.label(RichText::new(tr("ui.phone.swipe_note").replacen("{}", &w.to_string(), 1).replacen("{}", &h.to_string(), 1)).size(11.0).color(p.faint));
                     });
                     ui.add_space(4.0);
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new("Quick actions:").size(12.0).color(p.muted));
-                        if theme::button(ui, &p, "Wake", false, false).clicked() { quick_wake = true; }
-                        if theme::button(ui, &p, "Unlock", false, false).on_hover_text("Wake, swipe up and press menu (works without a PIN/pattern; type your PIN with Type text if needed)").clicked() { quick_unlock = true; }
-                        if theme::button(ui, &p, "Screenshot", false, false).clicked() { want_shot = true; }
-                        if theme::button(ui, &p, "Open Settings", false, false).clicked() { quick_settings = true; }
-                        if theme::button(ui, &p, "Mirror (scrcpy)", false, false).on_hover_text("Launch an installed scrcpy for live H.264 mirroring of this device (separate window). scrcpy is not bundled; install it or set TDN_SCRCPY.").clicked() { want_scrcpy = true; }
-                        if theme::button(ui, &p, "Apps", false, false).on_hover_text("List user-installed apps over ADB and open one on the phone").clicked() { want_apps = true; }
+                        ui.label(RichText::new(tr("ui.phone.quick_actions")).size(12.0).color(p.muted));
+                        if theme::button(ui, &p, tr("ui.phone.wake"), false, false).clicked() { quick_wake = true; }
+                        if theme::button(ui, &p, tr("ui.phone.unlock"), false, false).on_hover_text(tr("ui.phone.unlock_hint")).clicked() { quick_unlock = true; }
+                        if theme::button(ui, &p, tr("ui.phone.screenshot"), false, false).clicked() { want_shot = true; }
+                        if theme::button(ui, &p, tr("ui.phone.open_settings"), false, false).clicked() { quick_settings = true; }
+                        if theme::button(ui, &p, tr("ui.phone.mirror_scrcpy"), false, false).on_hover_text(tr("ui.phone.mirror_scrcpy_hint")).clicked() { want_scrcpy = true; }
+                        if theme::button(ui, &p, tr("ui.phone.apps"), false, false).on_hover_text(tr("ui.phone.apps_hint")).clicked() { want_apps = true; }
                         if self.phone_reboot_confirm {
-                            if theme::button(ui, &p, "Confirm reboot", false, true).on_hover_text("Reboot the phone now (adb reboot)").clicked() { do_reboot = true; }
-                            if theme::small_button(ui, &p, "Cancel").clicked() { cancel_reboot = true; }
-                        } else if theme::button(ui, &p, "Reboot…", false, false).on_hover_text("Reboot the selected phone (adb reboot) — the device disconnects for a minute or two").clicked() { ask_reboot = true; }
+                            if theme::button(ui, &p, tr("ui.phone.confirm_reboot"), false, true).on_hover_text(tr("ui.phone.confirm_reboot_hint")).clicked() { do_reboot = true; }
+                            if theme::small_button(ui, &p, tr("ui.files.cancel")).clicked() { cancel_reboot = true; }
+                        } else if theme::button(ui, &p, tr("ui.phone.reboot"), false, false).on_hover_text(tr("ui.phone.reboot_hint")).clicked() { ask_reboot = true; }
                     });
                 }
             });
@@ -260,25 +262,25 @@ impl TwinDeskApp {
                     ui.set_width(ui.available_width());
                     ui.horizontal(|ui| {
                         ui.vertical(|ui| {
-                            theme::section_title(ui, &p, "Phone apps", Some("Third-party apps installed on the selected phone (adb shell pm list packages -3). Open launches the app on the phone with monkey. Apps in windows, icon lists and force-stop are not ported."));
+                            theme::section_title(ui, &p, tr("ui.phone.apps_title"), Some(tr("ui.phone.apps_sub")));
                         });
                         ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                            if theme::button(ui, &p, "List apps", false, false).clicked() { want_apps = true; }
+                            if theme::button(ui, &p, tr("ui.phone.list_apps"), false, false).clicked() { want_apps = true; }
                         });
                     });
                     if let Some((ok, msg)) = &self.phone_apps_msg {
                         ui.label(RichText::new(msg.clone()).size(11.5).color(if *ok { p.good } else { p.bad }));
                     }
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new("Open link on phone").size(12.0).color(p.muted));
+                        ui.label(RichText::new(tr("ui.phone.open_link_label")).size(12.0).color(p.muted));
                         let resp = ui.add(egui::TextEdit::singleline(&mut self.phone_url).hint_text("https://…").desired_width(320.0).margin(Margin::symmetric(10, 6)));
                         let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                        if (enter || theme::small_button(ui, &p, "Open link").clicked()) && !self.phone_url.trim().is_empty() {
+                        if (enter || theme::small_button(ui, &p, tr("ui.phone.open_link")).clicked()) && !self.phone_url.trim().is_empty() {
                             open_link = true;
                         }
                     });
                     if self.phone_apps.is_empty() {
-                        ui.label(RichText::new("No app list yet — press List apps (needs an authorised device).").size(12.5).color(p.muted));
+                        ui.label(RichText::new(tr("ui.phone.apps_empty")).size(12.5).color(p.muted));
                     } else {
                         egui::ScrollArea::vertical().id_salt("phone-apps").max_height(200.0).show(ui, |ui| {
                             for pkg in &self.phone_apps {
@@ -286,13 +288,13 @@ impl TwinDeskApp {
                                     ui.label(RichText::new(pkg.clone()).size(12.0).color(p.text).monospace());
                                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                         if self.phone_uninstall_confirm.as_deref() == Some(pkg.as_str()) {
-                                            if theme::small_button(ui, &p, "Confirm uninstall").clicked() { uninstall_pkg = Some(pkg.clone()); }
-                                            if theme::small_button(ui, &p, "Cancel").clicked() { cancel_uninstall = true; }
+                                            if theme::small_button(ui, &p, tr("ui.phone.confirm_uninstall")).clicked() { uninstall_pkg = Some(pkg.clone()); }
+                                            if theme::small_button(ui, &p, tr("ui.files.cancel")).clicked() { cancel_uninstall = true; }
                                         } else {
-                                            if theme::small_button(ui, &p, "Uninstall").on_hover_text("Uninstall this app from the phone (asks for confirmation first)").clicked() { uninstall_pkg = Some(pkg.clone()); }
+                                            if theme::small_button(ui, &p, tr("ui.phone.uninstall")).on_hover_text(tr("ui.phone.uninstall_hint")).clicked() { uninstall_pkg = Some(pkg.clone()); }
                                         }
-                                        if theme::small_button(ui, &p, "Stop").on_hover_text("Force-stop this app on the phone").clicked() { stop_pkg = Some(pkg.clone()); }
-                                        if theme::small_button(ui, &p, "Open").clicked() { launch_pkg = Some(pkg.clone()); }
+                                        if theme::small_button(ui, &p, tr("ui.phone.stop")).on_hover_text(tr("ui.phone.stop_hint")).clicked() { stop_pkg = Some(pkg.clone()); }
+                                        if theme::small_button(ui, &p, tr("ui.files.open")).clicked() { launch_pkg = Some(pkg.clone()); }
                                     });
                                 });
                             }
@@ -310,19 +312,19 @@ impl TwinDeskApp {
                 ui.set_width(ui.available_width());
                 ui.horizontal(|ui| {
                     ui.vertical(|ui| {
-                        theme::section_title(ui, &p, "Phone files", Some("Browse the phone's storage, pull files into Received, upload files to the current folder, and delete with a two-step confirmation. Rename, new folder and shared folders are not ported yet."));
+                        theme::section_title(ui, &p, tr("ui.phone.files_title"), Some(tr("ui.phone.files_sub")));
                     });
                     ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                        theme::badge(ui, &p, "ADB FILES", p.good);
-                        if theme::button(ui, &p, "Upload file…", true, false).clicked() { upload_file = true; }
+                        theme::badge(ui, &p, tr("ui.phone.adb_files_badge"), p.good);
+                        if theme::button(ui, &p, tr("ui.phone.upload"), true, false).clicked() { upload_file = true; }
                     });
                 });
                 ui.add_space(4.0);
                 ui.horizontal(|ui| {
                     let resp = ui.add(egui::TextEdit::singleline(&mut self.phone_path).hint_text("/sdcard/").desired_width(ui.available_width() - 190.0).margin(Margin::symmetric(10, 7)));
                     let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                    if theme::button(ui, &p, "Browse", true, false).clicked() || enter { browse = true; }
-                    if theme::button(ui, &p, "Up", false, false).clicked() { go_up = true; }
+                    if theme::button(ui, &p, tr("ui.phone.browse"), true, false).clicked() || enter { browse = true; }
+                    if theme::button(ui, &p, tr("ui.phone.up"), false, false).clicked() { go_up = true; }
                 });
                 if let Some((ok, msg)) = &self.phone_files_msg {
                     ui.add_space(4.0);
@@ -330,7 +332,7 @@ impl TwinDeskApp {
                 }
                 ui.add_space(6.0);
                 if self.phone_files.is_empty() {
-                    ui.label(RichText::new(if ready { "Press Browse to list this folder." } else { "Device is not ready (authorise USB debugging)." }).size(13.0).color(p.muted));
+                    ui.label(RichText::new(if ready { tr("ui.phone.files_browse_hint") } else { tr("ui.phone.files_not_ready") }).size(13.0).color(p.muted));
                 }
                 egui::ScrollArea::vertical().id_salt("phone-files-scroll").max_height(280.0).show(ui, |ui| {
                     for f in &self.phone_files {
@@ -339,17 +341,17 @@ impl TwinDeskApp {
                             ui.vertical(|ui| {
                                 ui.spacing_mut().item_spacing.y = 0.0;
                                 ui.label(RichText::new(f.name.clone()).size(13.0).color(p.text));
-                                ui.label(RichText::new(if f.is_dir { format!("folder · {}", f.perms) } else { format!("{} · {}", fmt_bytes(f.size), f.perms) }).size(10.5).color(p.faint).monospace());
+                                ui.label(RichText::new(if f.is_dir { tr("ui.phone.folder_meta").replace("{}", &f.perms) } else { format!("{} · {}", fmt_bytes(f.size), f.perms) }).size(10.5).color(p.faint).monospace());
                             });
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 if self.phone_confirm_delete.as_deref() == Some(f.name.as_str()) {
-                                    if theme::button(ui, &p, "Confirm delete", false, true).clicked() { delete_file = Some(f.name.clone()); }
-                                    if theme::small_button(ui, &p, "Cancel").clicked() { cancel_delete = true; }
+                                    if theme::button(ui, &p, tr("ui.phone.confirm_delete"), false, true).clicked() { delete_file = Some(f.name.clone()); }
+                                    if theme::small_button(ui, &p, tr("ui.files.cancel")).clicked() { cancel_delete = true; }
                                 } else {
                                     if f.is_dir {
-                                        if theme::small_button(ui, &p, "Open").clicked() { open_dir = Some(f.name.clone()); }
-                                    } else if theme::small_button(ui, &p, "Pull").clicked() { pull_file = Some(f.name.clone()); }
-                                    if theme::small_button(ui, &p, "Delete").clicked() { self.phone_confirm_delete = Some(f.name.clone()); }
+                                        if theme::small_button(ui, &p, tr("ui.files.open")).clicked() { open_dir = Some(f.name.clone()); }
+                                    } else if theme::small_button(ui, &p, tr("ui.phone.pull")).clicked() { pull_file = Some(f.name.clone()); }
+                                    if theme::small_button(ui, &p, tr("ui.clip.delete")).clicked() { self.phone_confirm_delete = Some(f.name.clone()); }
                                 }
                             });
                         });
@@ -361,13 +363,13 @@ impl TwinDeskApp {
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Still to port for the Android bridge", None);
+            theme::section_title(ui, &p, tr("ui.phone.todo_title"), None);
             for line in [
-                "TwinDesk Android app pairing over TLS and the phone-hub protocol",
-                "Calls, SMS/chat apps, contacts and notification mirroring/actions",
-                "Photos, Phone Files, photo backup and shared folders",
-                "Screen mirroring, apps in windows, input injection and scrcpy",
-                "Phone camera/microphone, remote/Deck, sound and unlock",
+                tr("ui.phone.todo_1"),
+                tr("ui.phone.todo_2"),
+                tr("ui.phone.todo_3"),
+                tr("ui.phone.todo_4"),
+                tr("ui.phone.todo_5"),
             ] {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("○").size(12.0).color(p.faint));
