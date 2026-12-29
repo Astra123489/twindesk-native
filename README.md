@@ -32,9 +32,9 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 
 PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `reports/native_benchmark.md` and `TwinDesk-Vault/05 Benchmarks/RAM Reduction Estimate.md`.
 
-## What the native app does today (v0.75.0)
+## What the native app does today (v0.76.0)
 
-**Working / partial (12 of 46 catalogued pages):**
+**Working / partial (13 of 46 catalogued pages):**
 - **Home** — dashboard with a customizable card deck (reorder / hide / show, Ctrl+E), quick actions, paired/nearby peers, live memory comparison
 - **Connection** — TLS-encrypted sessions (rustls, self-signed cert, pinned on reconnect), UDP LAN discovery, connect by address, 6-digit pairing, paired computers (native-to-native only); page labels in all 18 languages
 - **Clipboard** — live text and PNG image capture/sync (≤10 MB), replayable image history (5 × 2 MB), pin/copy/delete/clear, excluded-app filter, 16/64/256 KB text limit; page labels in all 18 languages
@@ -49,8 +49,9 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 - **Local API / MCP / Plugins** — loopback JSON API (status, peers, files, files/send, activity, plugins, routes, drop, clipboard, notify, input), `--api` CLI client, MCP stdio server (`--mcp`, 10 tools) and declarative plugin manifests with a store index; page labels in all 18 languages
 - **ReZume** — explicit handoff of a copied link, existing file path or foreground window title, auto-offer copied links option, Open here / Copy / Dismiss, and **active browser-tab capture** (3-second countdown reads the browser address bar via Ctrl+L, restores the clipboard, Esc; Chrome/Edge/Firefox/Zen/Brave/Vivaldi/Opera; `--detect-url` CLI); page labels in all 18 languages
 - **Notifications** — in-app inbox + native Windows toast notifications (toggle in Settings, test button in Diagnostics) + activity timeline; page labels in all 18 languages
+- **Activity** — one timeline of everything TwinDesk did on this profile with 9 kind filters, live search, Copy list / Copy shown, CSV export and a two-step Clear; page labels in all 18 languages
 - **Terminal** — local `cmd /C`, remote commands over the TLS peer session, and **SSH** through the system OpenSSH client (saved host/user/port, key helper); page labels in all 18 languages
-- **Settings** — theme, accent, UI scale, tray, close-to-tray, start with Windows, ports, clipboard/notifications toggles, **app lock (PIN)** with lock-on-start, idle auto-lock and Ctrl+L (`--set-pin`), maintenance (backup/restore/reset, Explorer context-menu install/remove), updates (signed manifests, auto-install), 18-language picker (navigation, titles, subtitles, Settings/Home/Keyboard/Cursor/Deck, Drop, ReZume (incl. browser-tab capture), Diagnostics, TwinDesk iPhone, Notifications, Screen, Explore, Devices, Connection, Clipboard, Local API, TwinDesk Web, Terminal, Mesh, Files, Phone, About and Roadmap page labels, firewall-command helper (`--firewall-cmd`), plus localised relative timestamps everywhere)
+- **Settings** — theme, accent, UI scale, tray, close-to-tray, start with Windows, ports, clipboard/notifications toggles, **app lock (PIN)** with lock-on-start, idle auto-lock and Ctrl+L (`--set-pin`), maintenance (backup/restore/reset, Explorer context-menu install/remove), updates (signed manifests, auto-install), 18-language picker (navigation, titles, subtitles, Settings/Home/Keyboard/Cursor/Deck, Drop, ReZume (incl. browser-tab capture), Diagnostics, TwinDesk iPhone, Notifications, Screen, Explore, Devices, Connection, Clipboard, Local API, TwinDesk Web, Terminal, Mesh, Files, Phone, About, Roadmap and Activity page labels, firewall-command helper (`--firewall-cmd`), plus localised relative timestamps everywhere)
 - **Explore** — searchable catalogue of all 46 upstream pages with status; page labels in all 18 languages
 - **Devices** — connected peer overview with permissions, shared-capabilities table and activity stats; page labels in all 18 languages
 - **Diagnostics** — ports, paths, live memory, recent events, one-click diagnostics copy; page labels in all 18 languages

@@ -4,13 +4,13 @@ id: "activity"
 title: "Activity"
 group: "Share"
 source: "upstream/shared/ui-timeline.js#L15"
-native_status: "planned"
+native_status: "working"
 tags: ["twindesk", "page", "share"]
 ---
 
 # Activity (`activity`)
 
-> **Group:** Share · **Source:** `upstream/shared/ui-timeline.js` line 15 · **Native status:** `planned`
+> **Group:** Share · **Source:** `upstream/shared/ui-timeline.js` line 15 · **Native status:** `working`
 
 ## What it is
 
@@ -30,7 +30,7 @@ Clipboard, notifications, files and calls, newest first.
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Working** — Native Activity page: one timeline of everything TwinDesk did on this profile (clipboard, files, Drop, notifications, phone, ReZume, screen, mesh, terminal, API, updates, security; newest first) with 9 kind filters, live text search, Copy list / Copy shown, CSV export and a two-step Clear activity. Page labels in all 18 languages.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

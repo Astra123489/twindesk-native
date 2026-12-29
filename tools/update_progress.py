@@ -13,7 +13,7 @@ VAULT = os.path.join(ROOT, "TwinDesk-Vault")
 DATA = os.path.join(ROOT, "tools", "progress_data.json")
 
 # Keep in sync with tools/build_vault.py STATUS.
-WORKING = {"explore", "about"}
+WORKING = {"explore", "about", "activity"}
 PARTIAL = {"home", "connection", "clipboard", "files", "drop", "notifications", "terminal", "general", "mac-pc", "pc-mac", "debug", "rezume", "web", "phone", "multi", "iossign", "deck", "cursor", "keyboard", "airplay"}
 
 

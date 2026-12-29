@@ -35,6 +35,7 @@ fn parse_page(s: &str) -> Option<Page> {
         "clipboard" | "clip" => Some(Page::Clipboard),
         "files" | "file-sharing" => Some(Page::Files),
         "notifications" | "notifs" => Some(Page::Notifications),
+        "activity" => Some(Page::Activity),
         "rezume" => Some(Page::Rezume),
         "web" => Some(Page::Web),
         "api" | "local-api" => Some(Page::Api),

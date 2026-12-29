@@ -1,6 +1,7 @@
 // TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
 // Native page registry and sidebar model.
 pub mod about;
+pub mod activity;
 pub mod api;
 pub mod clipboard;
 pub mod connection;
@@ -41,6 +42,7 @@ pub enum Page {
     Clipboard,
     Files,
     Notifications,
+    Activity,
     Rezume,
     Web,
     Api,
@@ -57,7 +59,7 @@ pub const NAV_GROUPS: &[(&str, &[Page])] = &[
     ("Start", &[Page::Home, Page::Deck, Page::Connection, Page::Explore]),
     ("Devices", &[Page::Devices, Page::Phone, Page::Drop]),
     ("Screen & Input", &[Page::Screen, Page::Cursor, Page::Keyboard]),
-    ("Share", &[Page::Clipboard, Page::Files, Page::Notifications, Page::Rezume, Page::Terminal]),
+    ("Share", &[Page::Clipboard, Page::Files, Page::Notifications, Page::Activity, Page::Rezume, Page::Terminal]),
     ("Web & Mesh", &[Page::Web, Page::Api, Page::Mesh, Page::Iphone, Page::Roadmap]),
     ("System", &[Page::Debug, Page::Settings, Page::About]),
 ];
@@ -70,7 +72,7 @@ impl Page {
         match self {
             Page::Home => "home", Page::Deck => "deck", Page::Connection => "connection", Page::Explore => "explore",
             Page::Devices => "devices", Page::Phone => "phone", Page::Drop => "drop", Page::Screen => "screen", Page::Cursor => "cursor", Page::Keyboard => "keyboard",
-            Page::Clipboard => "clipboard", Page::Files => "files", Page::Notifications => "notifications", Page::Rezume => "rezume", Page::Web => "web", Page::Api => "api", Page::Mesh => "multi", Page::Iphone => "iossign",
+            Page::Clipboard => "clipboard", Page::Files => "files", Page::Notifications => "notifications", Page::Activity => "activity", Page::Rezume => "rezume", Page::Web => "web", Page::Api => "api", Page::Mesh => "multi", Page::Iphone => "iossign",
             Page::Terminal => "terminal", Page::Roadmap => "roadmap", Page::Debug => "debug", Page::Settings => "general", Page::About => "about",
         }
     }
@@ -78,7 +80,7 @@ impl Page {
         match self {
             Page::Home => "Home", Page::Deck => "Deck", Page::Connection => "Connection", Page::Explore => "Explore",
             Page::Devices => "Devices", Page::Phone => "Phone", Page::Drop => "Drop", Page::Screen => "Screen", Page::Cursor => "Cursor & Input", Page::Keyboard => "Keyboard",
-            Page::Clipboard => "Clipboard", Page::Files => "File Sharing", Page::Notifications => "Notifications", Page::Rezume => "ReZume", Page::Web => "TwinDesk Web", Page::Api => "Local API", Page::Mesh => "Mesh", Page::Iphone => "TwinDesk iPhone",
+            Page::Clipboard => "Clipboard", Page::Files => "File Sharing", Page::Notifications => "Notifications", Page::Activity => "Activity", Page::Rezume => "ReZume", Page::Web => "TwinDesk Web", Page::Api => "Local API", Page::Mesh => "Mesh", Page::Iphone => "TwinDesk iPhone",
             Page::Terminal => "Terminal", Page::Roadmap => "Roadmap", Page::Debug => "Diagnostics", Page::Settings => "Settings", Page::About => "About",
         }
     }
@@ -97,6 +99,7 @@ impl Page {
             Page::Clipboard => "Copy on one computer, paste on the other.",
             Page::Files => "Send files between computers.",
             Page::Notifications => "What happened on your desk.",
+            Page::Activity => "Clipboard, notifications, files and calls, newest first.",
             Page::Rezume => "Pick up where you left off on the other computer.",
             Page::Web => "Join from any browser on your network — basic status and Drop.",
             Page::Api => "Automate TwinDesk Native from scripts over a localhost JSON API.",
@@ -113,7 +116,7 @@ impl Page {
         match self {
             Page::Home => "⌂", Page::Deck => "▦", Page::Connection => "⇄", Page::Explore => "✦", Page::Devices => "▣", Page::Phone => "▯",
             Page::Drop => "✉", Page::Screen => "▤", Page::Cursor => "⌖", Page::Keyboard => "⌨", Page::Clipboard => "❐", Page::Files => "⇧",
-            Page::Notifications => "●", Page::Rezume => "↪", Page::Web => "◍", Page::Api => "⌗", Page::Mesh => "⁂", Page::Iphone => "◉", Page::Terminal => ">_", Page::Roadmap => "◎",
+            Page::Notifications => "●", Page::Activity => "◷", Page::Rezume => "↪", Page::Web => "◍", Page::Api => "⌗", Page::Mesh => "⁂", Page::Iphone => "◉", Page::Terminal => ">_", Page::Roadmap => "◎",
             Page::Debug => "✚", Page::Settings => "⚙", Page::About => "ⓘ",
         }
     }
@@ -132,6 +135,7 @@ impl Page {
             Page::Clipboard => Color32::from_rgb(0x30, 0xb0, 0xc7),
             Page::Files => Color32::from_rgb(0x0a, 0x84, 0xff),
             Page::Notifications => Color32::from_rgb(0xff, 0x45, 0x3a),
+            Page::Activity => Color32::from_rgb(0x5e, 0x9b, 0xff),
             Page::Rezume => Color32::from_rgb(0xbf, 0x5a, 0xf2),
             Page::Web => Color32::from_rgb(0x30, 0xd5, 0xc8),
             Page::Api => Color32::from_rgb(0xff, 0xd6, 0x0a),

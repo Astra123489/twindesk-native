@@ -63,7 +63,7 @@ All 46 canonical page registrations found in the Windows renderer, grouped as in
 | [[02 UI/Pages/files - File Sharing\|File Sharing]] | `files` | `partial` | 75 | `windows/ui-files.js:8` |
 | [[02 UI/Pages/notifications - Notifications\|Notifications]] | `notifications` | `partial` | 29 | `windows/ui-notifs.js:7` |
 | [[02 UI/Pages/terminal - Terminal\|Terminal]] | `terminal` | `partial` | 26 | `windows/ui-terminal.js:7` |
-| [[02 UI/Pages/activity - Activity\|Activity]] | `activity` | `planned` | 15 | `shared/ui-timeline.js:15` |
+| [[02 UI/Pages/activity - Activity\|Activity]] | `activity` | `working` | 15 | `shared/ui-timeline.js:15` |
 
 ## Multi-device (4)
 
