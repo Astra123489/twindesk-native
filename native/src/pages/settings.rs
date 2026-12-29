@@ -37,14 +37,14 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.maintenance"), Some(tr("ui.settings.maintenance_sub")));
             ui.horizontal_wrapped(|ui| {
-                if theme::button(ui, &p, "Clear activity log", false, false).clicked() { maint = Some("activity"); }
-                if theme::button(ui, &p, "Clear transfers", false, false).clicked() { maint = Some("transfers"); }
-                if theme::button(ui, &p, "Clear Drop chat", false, false).clicked() { maint = Some("drop"); }
-                if theme::button(ui, &p, "Clear notifications", false, false).clicked() { maint = Some("notifications"); }
-                if theme::button(ui, &p, "Clear clipboard history", false, true).clicked() { maint = Some("clipboard"); }
-                if theme::button(ui, &p, "Reset Home layout", false, false).clicked() { maint = Some("home"); }
-                if theme::button(ui, &p, "Reset routing", false, false).clicked() { maint = Some("routes"); }
-                if theme::button(ui, &p, "Copy profile summary", false, false).clicked() { maint = Some("summary"); }
+                if theme::button(ui, &p, tr("ui.settings.clear_activity"), false, false).clicked() { maint = Some("activity"); }
+                if theme::button(ui, &p, tr("ui.settings.clear_transfers"), false, false).clicked() { maint = Some("transfers"); }
+                if theme::button(ui, &p, tr("ui.settings.clear_drop"), false, false).clicked() { maint = Some("drop"); }
+                if theme::button(ui, &p, tr("ui.settings.clear_notifs"), false, false).clicked() { maint = Some("notifications"); }
+                if theme::button(ui, &p, tr("ui.settings.clear_clipboard"), false, true).clicked() { maint = Some("clipboard"); }
+                if theme::button(ui, &p, tr("ui.settings.reset_home"), false, false).clicked() { maint = Some("home"); }
+                if theme::button(ui, &p, tr("ui.settings.reset_routes"), false, false).clicked() { maint = Some("routes"); }
+                if theme::button(ui, &p, tr("ui.settings.copy_summary"), false, false).clicked() { maint = Some("summary"); }
                 if theme::button(ui, &p, tr("ui.settings.backup_btn"), false, false).on_hover_text(tr("ui.settings.backup_hint")).clicked() { maint = Some("backup"); }
                 if theme::button(ui, &p, tr("ui.settings.restore_btn"), false, true).on_hover_text(tr("ui.settings.restore_hint")).clicked() { maint = Some("restore"); }
                 if theme::button(ui, &p, tr("ui.settings.elevate_btn"), false, false).on_hover_text(tr("ui.settings.elevate_hint")).clicked() { maint = Some("elevate"); }
@@ -74,21 +74,21 @@ impl TwinDeskApp {
             if !has_pin {
                 ui.horizontal_wrapped(|ui| {
                     ui.label(RichText::new(tr("ui.settings.lock_new")).size(12.5).color(p.muted));
-                    ui.add(egui::TextEdit::singleline(&mut self.lock_new).password(true).hint_text("PIN").desired_width(110.0).margin(Margin::symmetric(8, 6)));
-                    ui.label(RichText::new("Confirm").size(12.5).color(p.muted));
+                    ui.add(egui::TextEdit::singleline(&mut self.lock_new).password(true).hint_text(tr("ui.settings.pin_hint")).desired_width(110.0).margin(Margin::symmetric(8, 6)));
+                    ui.label(RichText::new(tr("ui.settings.confirm")).size(12.5).color(p.muted));
                     ui.add(egui::TextEdit::singleline(&mut self.lock_new2).password(true).hint_text(tr("ui.settings.lock_repeat")).desired_width(110.0).margin(Margin::symmetric(8, 6)));
-                    if theme::button(ui, &p, "Set PIN", true, false).clicked() { set_pin = true; }
+                    if theme::button(ui, &p, tr("ui.settings.set_pin"), true, false).clicked() { set_pin = true; }
                 });
             } else {
                 ui.horizontal_wrapped(|ui| {
                     ui.label(RichText::new(tr("ui.settings.lock_current")).size(12.5).color(p.muted));
                     ui.add(egui::TextEdit::singleline(&mut self.lock_cur).password(true).desired_width(100.0).margin(Margin::symmetric(8, 6)));
-                    ui.label(RichText::new("New PIN").size(12.5).color(p.muted));
+                    ui.label(RichText::new(tr("ui.settings.new_pin")).size(12.5).color(p.muted));
                     ui.add(egui::TextEdit::singleline(&mut self.lock_new).password(true).desired_width(100.0).margin(Margin::symmetric(8, 6)));
-                    ui.label(RichText::new("Confirm").size(12.5).color(p.muted));
+                    ui.label(RichText::new(tr("ui.settings.confirm")).size(12.5).color(p.muted));
                     ui.add(egui::TextEdit::singleline(&mut self.lock_new2).password(true).desired_width(100.0).margin(Margin::symmetric(8, 6)));
-                    if theme::button(ui, &p, "Change PIN", false, false).clicked() { change_pin = true; }
-                    if theme::button(ui, &p, "Remove PIN", false, true).clicked() { remove_pin = true; }
+                    if theme::button(ui, &p, tr("ui.settings.change_pin"), false, false).clicked() { change_pin = true; }
+                    if theme::button(ui, &p, tr("ui.settings.remove_pin"), false, true).clicked() { remove_pin = true; }
                 });
                 ui.add_space(4.0);
                 ui.horizontal_wrapped(|ui| {
