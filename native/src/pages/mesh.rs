@@ -8,6 +8,8 @@ use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText,
 impl TwinDeskApp {
     pub(crate) fn page_mesh(&mut self, ui: &mut Ui) {
         let p = self.p;
+        let ui_lang = self.data.settings.language.clone();
+        let tr = |key: &str| crate::services::i18n_ui::tr(&ui_lang, key);
         let active = self.net.active();
         let actives = self.net.actives();
         let paired = self.net.paired();
@@ -20,15 +22,15 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    theme::section_title(ui, &p, "Mesh", Some("Every computer on one desk: simultaneous TLS links, broadcast clipboard/Drop/screen/ReZume and a per-channel routing table for files, remote terminal, remote input and Drive sync."));
+                    theme::section_title(ui, &p, tr("ui.mesh.title"), Some(tr("ui.mesh.subtitle")));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                    theme::badge(ui, &p, "SIMULTANEOUS LINKS · ROUTING", p.good);
+                    theme::badge(ui, &p, tr("ui.mesh.badge_links"), p.good);
                     match self.udp_lane.as_ref().map(|l| l.stats()) {
-                        Some(st) if st.enabled => { theme::badge(ui, &p, &format!("TDV2 UDP LANE · UDP {}", st.port), p.accent); }
-                        _ => { theme::badge(ui, &p, "TDV2 UDP LANE OFF", p.faint); }
+                        Some(st) if st.enabled => { theme::badge(ui, &p, &tr("ui.mesh.lane_on").replace("{}", &st.port.to_string()), p.accent); }
+                        _ => { theme::badge(ui, &p, tr("ui.mesh.lane_off"), p.faint); }
                     }
-                    if theme::button(ui, &p, "Copy desk summary", false, false).clicked() {
+                    if theme::button(ui, &p, tr("ui.mesh.copy_summary"), false, false).clicked() {
                         let txt = format!("TwinDesk Native — Mesh desk\nThis computer: {} ({}:{})\nConnected peer: {}\nPaired: {}\nNearby: {}", self.data.settings.device_name, self.last_ip, own_port, active.as_ref().map(|a| format!("{} ({})", a.name, a.address)).unwrap_or_else(|| "none".into()), paired.len(), discovered.len());
                         self.copy_text(&txt, false);
                         self.toast("Desk summary copied");
@@ -39,29 +41,29 @@ impl TwinDeskApp {
             ui.columns(3, |cols| {
                 theme::card_frame(&p).show(&mut cols[0], |ui| {
                     ui.set_width(ui.available_width());
-                    ui.label(RichText::new("THIS COMPUTER").size(10.5).color(p.faint).strong());
+                    ui.label(RichText::new(tr("ui.mesh.this_pc")).size(10.5).color(p.faint).strong());
                     ui.label(theme::strong(self.data.settings.device_name.clone(), 17.0, p.text));
                     ui.label(RichText::new(format!("{}:{} · {}", self.last_ip, own_port, self.paths.profile)).size(11.5).color(p.muted));
                 });
                 theme::card_frame(&p).show(&mut cols[1], |ui| {
                     ui.set_width(ui.available_width());
-                    ui.label(RichText::new("CONNECTED PEER").size(10.5).color(p.faint).strong());
+                    ui.label(RichText::new(tr("ui.mesh.connected_peer")).size(10.5).color(p.faint).strong());
                     match &active {
                         Some(a) => {
                             ui.label(theme::strong(a.name.clone(), 17.0, p.text));
                             ui.label(RichText::new(format!("{} · {}s", a.address, a.since.elapsed().as_secs())).size(11.5).color(p.muted));
                         }
                         None => {
-                            ui.label(theme::strong("No device", 17.0, p.text));
-                            ui.label(RichText::new("Connect a paired computer below").size(11.5).color(p.muted));
+                            ui.label(theme::strong(tr("ui.mesh.no_device"), 17.0, p.text));
+                            ui.label(RichText::new(tr("ui.mesh.no_device_hint")).size(11.5).color(p.muted));
                         }
                     }
                 });
                 theme::card_frame(&p).show(&mut cols[2], |ui| {
                     ui.set_width(ui.available_width());
-                    ui.label(RichText::new("ON THIS DESK").size(10.5).color(p.faint).strong());
-                    ui.label(theme::strong(format!("{} paired", paired.len()), 17.0, p.text));
-                    ui.label(RichText::new(format!("{} nearby · {} active link{}", discovered.len(), actives.len(), if actives.len() == 1 { "" } else { "s" })).size(11.5).color(p.muted));
+                    ui.label(RichText::new(tr("ui.mesh.on_desk")).size(10.5).color(p.faint).strong());
+                    ui.label(theme::strong(tr("ui.mesh.paired_count").replace("{}", &paired.len().to_string()), 17.0, p.text));
+                    ui.label(RichText::new(tr("ui.mesh.nearby_links").replacen("{}", &discovered.len().to_string(), 1).replacen("{}", &actives.len().to_string(), 1)).size(11.5).color(p.muted));
                 });
             });
         });
@@ -70,8 +72,8 @@ impl TwinDeskApp {
         if !actives.is_empty() {
             theme::card_frame(&p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                theme::section_title(ui, &p, "Active links", Some("Simultaneous TLS sessions. Clipboard, images, Drop, screen frames and ReZume broadcast to all of them; files, remote terminal, remote input and Drive sync follow the routing table below."));
-                if theme::button(ui, &p, "Copy active links", false, false).clicked() {
+                theme::section_title(ui, &p, tr("ui.mesh.active_title"), Some(tr("ui.mesh.active_sub")));
+                if theme::button(ui, &p, tr("ui.mesh.copy_active"), false, false).clicked() {
                     let txt = actives.iter().map(|a| format!("{} — {}", a.name, a.address)).collect::<Vec<_>>().join("\n");
                     self.copy_text(&txt, false);
                     self.toast("Active links copied");
@@ -84,14 +86,14 @@ impl TwinDeskApp {
                             ui.spacing_mut().item_spacing.y = 0.0;
                             ui.horizontal(|ui| {
                                 ui.label(theme::strong(a.name.clone(), 13.5, p.text));
-                                if active.as_ref().map(|x| x.id == a.id).unwrap_or(false) { theme::badge(ui, &p, "PRIMARY", p.accent); }
-                                if self.target_peer().map(|t| t.id == a.id).unwrap_or(false) { theme::badge(ui, &p, "TARGET", p.good); }
+                                if active.as_ref().map(|x| x.id == a.id).unwrap_or(false) { theme::badge(ui, &p, tr("ui.mesh.primary"), p.accent); }
+                                if self.target_peer().map(|t| t.id == a.id).unwrap_or(false) { theme::badge(ui, &p, tr("ui.mesh.target"), p.good); }
                             });
-                            ui.label(RichText::new(format!("{} · connected {}s", a.address, a.since.elapsed().as_secs())).size(11.5).color(p.muted));
+                            ui.label(RichText::new(tr("ui.mesh.connected_secs").replacen("{}", &a.address, 1).replacen("{}", &a.since.elapsed().as_secs().to_string(), 1)).size(11.5).color(p.muted));
                         });
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if theme::button(ui, &p, "Disconnect", false, true).clicked() { self.net.disconnect_peer(&a.id); }
-                            if !self.target_peer().map(|t| t.id == a.id).unwrap_or(false) && theme::small_button(ui, &p, "Target").clicked() {
+                            if theme::button(ui, &p, tr("ui.mesh.disconnect"), false, true).clicked() { self.net.disconnect_peer(&a.id); }
+                            if !self.target_peer().map(|t| t.id == a.id).unwrap_or(false) && theme::small_button(ui, &p, tr("ui.mesh.target_btn")).clicked() {
                                 self.target_peer = Some(a.id.clone());
                                 self.toast(format!("Target set to {}", a.name));
                             }
@@ -106,19 +108,19 @@ impl TwinDeskApp {
             let mut route_changed = false;
             theme::card_frame(&p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                theme::section_title(ui, &p, "Routing", Some("Choose which connected computer receives files, remote terminal commands, remote input and Drive sync. Auto falls back to the global target and then the primary link. Clipboard, images, Drop, screen frames and ReZume still go to every connected computer."));
+                theme::section_title(ui, &p, tr("ui.mesh.routing_title"), Some(tr("ui.mesh.routing_sub")));
                 for (label, channel, what) in [
-                    ("Files & Flick", "files", "Send button, Flick, Send folder, Shared folders and Drive push"),
-                    ("Remote terminal", "terminal", "Terminal → Remote commands"),
-                    ("Remote input", "input", "Screen → Control remote clicks, wheel and typed text"),
-                    ("Drive sync", "drive", "Sync now and auto-sync manifest exchange"),
+                    (tr("ui.mesh.ch_files"), "files", tr("ui.mesh.ch_files_hint")),
+                    (tr("ui.mesh.ch_terminal"), "terminal", tr("ui.mesh.ch_terminal_hint")),
+                    (tr("ui.mesh.ch_input"), "input", tr("ui.mesh.ch_input_hint")),
+                    (tr("ui.mesh.ch_drive"), "drive", tr("ui.mesh.ch_drive_hint")),
                 ] {
                     ui.horizontal_wrapped(|ui| {
                         ui.label(RichText::new(label).size(12.5).color(p.text).strong()).on_hover_text(what);
                         ui.add_space(6.0);
                         let current = self.route_setting(channel).to_string();
                         let auto_sel = current.is_empty();
-                        let auto_btn = egui::Button::new(RichText::new("Auto").size(12.0).color(if auto_sel { p.on_accent } else { p.text }).strong())
+                        let auto_btn = egui::Button::new(RichText::new(tr("ui.mesh.auto")).size(12.0).color(if auto_sel { p.on_accent } else { p.text }).strong())
                             .fill(if auto_sel { p.accent } else { p.card_hi })
                             .stroke(if auto_sel { Stroke::NONE } else { Stroke::new(1.0, p.border) })
                             .corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 26.0));
@@ -144,7 +146,7 @@ impl TwinDeskApp {
                     });
                     ui.add_space(2.0);
                 }
-                ui.label(RichText::new("Overrides are saved in settings; if a routed computer disconnects the channel falls back automatically.").size(11.5).color(p.faint));
+                ui.label(RichText::new(tr("ui.mesh.override_note")).size(11.5).color(p.faint));
             });
             if route_changed {
                 self.data.push_activity("multi", "Routing updated");
@@ -158,7 +160,7 @@ impl TwinDeskApp {
                 ui.set_width(ui.available_width());
                 ui.horizontal(|ui| {
                     ui.vertical(|ui| {
-                        theme::section_title(ui, &p, "Pointer map", Some("Where each connected computer's cursor is right now, normalised over its primary screen. Positions are shared only while Share pointer position is on. Handoff at edges (experimental) warps the remote pointer when your cursor is pushed against the left/right screen edge — the other computer must allow remote control."));
+                        theme::section_title(ui, &p, tr("ui.mesh.pointer_title"), Some(tr("ui.mesh.pointer_sub")));
                     });
                     ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                         let mut sp = self.data.settings.share_pointer;
@@ -167,7 +169,7 @@ impl TwinDeskApp {
                             self.data.push_activity("multi", if sp { "Pointer position sharing on" } else { "Pointer position sharing off" });
                             self.save();
                         }
-                        ui.label(RichText::new("Share pointer position").size(12.5).color(p.text));
+                        ui.label(RichText::new(tr("ui.mesh.share_pointer")).size(12.5).color(p.text));
                         ui.add_space(8.0);
                         let mut ph = self.data.settings.pointer_handoff;
                         if theme::toggle(ui, &p, &mut ph, true) {
@@ -176,7 +178,7 @@ impl TwinDeskApp {
                             self.data.push_activity("multi", if ph { "Pointer handoff on (experimental)" } else { "Pointer handoff off" });
                             self.save();
                         }
-                        ui.label(RichText::new("Handoff at edges").size(12.5).color(p.text));
+                        ui.label(RichText::new(tr("ui.mesh.handoff")).size(12.5).color(p.text));
                     });
                 });
                 ui.add_space(6.0);
@@ -199,7 +201,7 @@ impl TwinDeskApp {
                     if let Some((x, y)) = own {
                         let pos = to_pos(x, y);
                         painter.circle_filled(pos, 6.0, p.accent);
-                        painter.text(pos + egui::vec2(10.0, -8.0), egui::Align2::LEFT_CENTER, "This PC", egui::FontId::proportional(11.0), p.text);
+                        painter.text(pos + egui::vec2(10.0, -8.0), egui::Align2::LEFT_CENTER, tr("ui.mesh.this_pc_dot"), egui::FontId::proportional(11.0), p.text);
                     }
                     let cols = [Color32::from_rgb(0x30, 0xd1, 0x58), Color32::from_rgb(0xff, 0x9f, 0x0a), Color32::from_rgb(0xbf, 0x5a, 0xf2), Color32::from_rgb(0xff, 0x45, 0x3a)];
                     for (i, (name, x, y, age)) in peers.iter().enumerate() {
@@ -210,27 +212,27 @@ impl TwinDeskApp {
                             painter.text(pos + egui::vec2(10.0, -8.0), egui::Align2::LEFT_CENTER, format!("{} ({}s)", name, age), egui::FontId::proportional(11.0), p.text);
                         } else {
                             painter.circle_stroke(pos, 5.0, Stroke::new(1.0, p.faint));
-                            painter.text(pos + egui::vec2(10.0, -8.0), egui::Align2::LEFT_CENTER, format!("{} (stale)", name), egui::FontId::proportional(11.0), p.faint);
+                            painter.text(pos + egui::vec2(10.0, -8.0), egui::Align2::LEFT_CENTER, tr("ui.mesh.stale").replace("{}", name), egui::FontId::proportional(11.0), p.faint);
                         }
                     }
                 });
                 ui.add_space(4.0);
-                ui.label(RichText::new("Accent dot = this computer. Peer dots update about once a second while their Share pointer position is on; stale markers fade after 15 s.").size(11.5).color(p.faint));
+                ui.label(RichText::new(tr("ui.mesh.pointer_note")).size(11.5).color(p.faint));
             });
             ui.add_space(12.0);
         }
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Paired computers", Some("Connect any paired computer. Multiple simultaneous links are supported; clipboard/Drop broadcast to all, files/remote/input/Drive follow the routing table."));
-            if !paired.is_empty() && theme::button(ui, &p, "Copy paired list", false, false).clicked() {
+            theme::section_title(ui, &p, tr("ui.mesh.paired_title"), Some(tr("ui.mesh.paired_sub")));
+            if !paired.is_empty() && theme::button(ui, &p, tr("ui.mesh.copy_paired"), false, false).clicked() {
                 let txt = paired.iter().map(|x| format!("{} — {}", x.name, x.endpoint())).collect::<Vec<_>>().join("\n");
                 self.copy_text(&txt, false);
                 self.toast("Paired list copied");
             }
             if paired.is_empty() {
-                ui.label(RichText::new("No paired computers yet. Pair one from Connection first.").size(13.0).color(p.muted));
-                if theme::button(ui, &p, "Go to Connection", true, false).clicked() {
+                ui.label(RichText::new(tr("ui.mesh.no_paired")).size(13.0).color(p.muted));
+                if theme::button(ui, &p, tr("ui.mesh.go_connect"), true, false).clicked() {
                     self.page = Page::Connection;
                 }
             }
@@ -245,15 +247,15 @@ impl TwinDeskApp {
                             ui.spacing_mut().item_spacing.y = 0.0;
                             ui.horizontal(|ui| {
                                 ui.label(theme::strong(peer.name.clone(), 13.5, p.text));
-                                if is_active { theme::badge(ui, &p, "ACTIVE", p.good); }
-                                if !peer.cert_fp.is_empty() { theme::badge(ui, &p, "PINNED", p.faint); }
+                                if is_active { theme::badge(ui, &p, tr("ui.mesh.active_badge"), p.good); }
+                                if !peer.cert_fp.is_empty() { theme::badge(ui, &p, tr("ui.mesh.pinned"), p.faint); }
                             });
-                            ui.label(RichText::new(format!("{} · paired {}", peer.endpoint(), crate::services::i18n_time::fmt_ago(&self.data.settings.language, peer.paired_at))).size(11.5).color(p.muted));
+                            ui.label(RichText::new(tr("ui.dev.paired_at").replacen("{}", peer.endpoint().as_str(), 1).replacen("{}", &crate::services::i18n_time::fmt_ago(&ui_lang, peer.paired_at), 1)).size(11.5).color(p.muted));
                         });
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             if is_active {
-                                if theme::button(ui, &p, "Disconnect", false, true).clicked() { self.net.disconnect_peer(&peer.id); }
-                            } else if theme::button(ui, &p, "Connect", true, false).clicked() {
+                                if theme::button(ui, &p, tr("ui.mesh.disconnect"), false, true).clicked() { self.net.disconnect_peer(&peer.id); }
+                            } else if theme::button(ui, &p, tr("ui.mesh.connect"), true, false).clicked() {
                                 connect_to = Some(peer.endpoint());
                             }
                         });
@@ -267,8 +269,8 @@ impl TwinDeskApp {
         if !discovered.is_empty() {
             theme::card_frame(&p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                theme::section_title(ui, &p, "Nearby, not paired", None);
-                if theme::button(ui, &p, "Copy nearby", false, false).clicked() {
+                theme::section_title(ui, &p, tr("ui.mesh.nearby_title"), None);
+                if theme::button(ui, &p, tr("ui.mesh.copy_nearby"), false, false).clicked() {
                     let txt = discovered.iter().filter(|d| !paired.iter().any(|x| x.id == d.id)).map(|d| format!("{} — {}:{}", d.name, d.address, d.tcp_port)).collect::<Vec<_>>().join("\n");
                     if txt.is_empty() { self.toast("Nothing nearby"); } else { self.copy_text(&txt, false); self.toast("Nearby devices copied"); }
                 }
@@ -281,7 +283,7 @@ impl TwinDeskApp {
                             ui.label(RichText::new(format!("{}:{} · {}", d.address, d.tcp_port, if d.pairing { "pairing mode on" } else { "pairing off" })).size(11.5).color(p.muted));
                         });
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if theme::button(ui, &p, "Pair…", false, false).clicked() {
+                            if theme::button(ui, &p, tr("ui.mesh.pair_btn"), false, false).clicked() {
                                 pair_addr = Some(format!("{}:{}", d.address, d.tcp_port));
                             }
                         });
@@ -293,15 +295,15 @@ impl TwinDeskApp {
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "What full Mesh adds (catalogue)", Some("From upstream Multi-device. None of these run in the native app yet."));
+            theme::section_title(ui, &p, tr("ui.mesh.cat_title"), Some(tr("ui.mesh.cat_sub")));
             for line in [
-                "Simultaneous connections to several computers with no hub in the middle",
-                "One mouse map across every monitor; pointer jumps between any devices",
-                "One clipboard and one notification pool across all connected devices",
-                "Pair once, join all: a new device meets the rest automatically",
-                "Per-device sharing matrix (sound, microphone, camera, clipboard, notifications, files)",
-                "Jump shortcuts (2–4 keys) straight to any device; mesh managers that lock/sleep/restart with on-device consent",
-                "Up to ten virtual displays and screens routed to several devices",
+                tr("ui.mesh.cat_1"),
+                tr("ui.mesh.cat_2"),
+                tr("ui.mesh.cat_3"),
+                tr("ui.mesh.cat_4"),
+                tr("ui.mesh.cat_5"),
+                tr("ui.mesh.cat_6"),
+                tr("ui.mesh.cat_7"),
             ] {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("○").size(12.0).color(p.faint));

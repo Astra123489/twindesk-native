@@ -25,7 +25,7 @@ Several computers and phones connected at once
 
 ## Native TwinDesk status
 
-**Partial** — Native Mesh page: multi-device topology overview (this computer, active peer, paired/nearby counts) with multiple simultaneous TLS sessions (Mesh-lite), broadcast clipboard/images/Drop/screen frames/ReZume, per-peer Disconnect, a per-channel routing table (files, remote terminal, remote input, Drive; Auto/global/primary fallback) an opt-in shared pointer map (cursor positions broadcast over the mesh with a live map) and experimental pointer edge handoff (push against the left/right edge to send the remote pointer to the opposite side), plus the full Mesh feature catalogue. Mesh managers and drag-and-drop handoff are not yet ported.
+**Partial** — Native Mesh page: multi-device topology overview (this computer, active peer, paired/nearby counts) with multiple simultaneous TLS sessions (Mesh-lite), broadcast clipboard/images/Drop/screen frames/ReZume, per-peer Disconnect, a per-channel routing table (files, remote terminal, remote input, Drive; Auto/global/primary fallback) an opt-in shared pointer map (cursor positions broadcast over the mesh with a live map) and experimental pointer edge handoff (push against the left/right edge to send the remote pointer to the opposite side), plus the full Mesh feature catalogue. Page labels in all 18 languages. Mesh managers and drag-and-drop handoff are not yet ported.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 
