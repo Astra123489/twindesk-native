@@ -4,13 +4,13 @@ id: "mirror"
 title: "Mirroring"
 group: "Devices"
 source: "upstream/shared/ui-mirror.js#L27"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "devices"]
 ---
 
 # Mirroring (`mirror`)
 
-> **Group:** Devices · **Source:** `upstream/shared/ui-mirror.js` line 27 · **Native status:** `planned`
+> **Group:** Devices · **Source:** `upstream/shared/ui-mirror.js` line 27 · **Native status:** `partial`
 
 ## What it is
 
@@ -34,7 +34,7 @@ The phone’s screen in a window, with touch, mouse and keyboard.
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native Mirroring page: live ADB snapshot preview (~1 fps, Start/Stop), tap the preview to tap the phone, Back/Home/Recent/Power keys, swipes and typed text, plus an external scrcpy window button for smooth H.264 mirroring. In-app H.264/H.265 streaming, multi-touch drag/pinch and phone audio remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

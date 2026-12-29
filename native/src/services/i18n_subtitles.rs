@@ -35,6 +35,9 @@ const EN: &[(&str, &str)] = table![
     ("sub.pfiles", "Browse the phone’s storage and copy files both ways. No wireless debugging needed."),
     ("sub.meshmgr", "The computers that accepted this one as their manager — lock, sleep, restart or shut down with consent."),
     ("sub.remote", "Use the phone as this computer's touchpad, keyboard or gamepad."),
+    ("sub.media", "Browse the phone’s photos and videos and copy them here."),
+    ("sub.papps", "Open any phone app in its own window."),
+    ("sub.mirror", "The phone's screen in a window, with touch, mouse and keyboard."),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -66,6 +69,9 @@ const DE: &[(&str, &str)] = table![
     ("sub.pfiles", "Telefonspeicher durchsuchen und Dateien in beide Richtungen kopieren. Kein kabelloses Debugging nötig."),
     ("sub.meshmgr", "Die Computer, die diesen als Manager akzeptiert haben — sperren, Ruhezustand, neu starten oder herunterfahren mit Zustimmung."),
     ("sub.remote", "Das Telefon als Touchpad, Tastatur oder Gamepad dieses Computers nutzen."),
+    ("sub.media", "Fotos und Videos des Telefons ansehen und hierher kopieren."),
+    ("sub.papps", "Jede Telefon-App in einem eigenen Fenster öffnen."),
+    ("sub.mirror", "Der Telefonbildschirm in einem Fenster, mit Touch, Maus und Tastatur."),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -97,6 +103,9 @@ const ES: &[(&str, &str)] = table![
     ("sub.pfiles", "Explora el almacenamiento del teléfono y copia archivos en ambos sentidos. No hace falta depuración inalámbrica."),
     ("sub.meshmgr", "Los ordenadores que aceptaron este como su gestor: bloquear, suspender, reiniciar o apagar con consentimiento."),
     ("sub.remote", "Usa el teléfono como touchpad, teclado o mando de este ordenador."),
+    ("sub.media", "Explora las fotos y vídeos del teléfono y cópialos aquí."),
+    ("sub.papps", "Abre cualquier app del teléfono en su propia ventana."),
+    ("sub.mirror", "La pantalla del teléfono en una ventana, con toque, ratón y teclado."),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -128,6 +137,9 @@ const FR: &[(&str, &str)] = table![
     ("sub.pfiles", "Parcourez le stockage du téléphone et copiez des fichiers dans les deux sens. Aucun débogage sans fil nécessaire."),
     ("sub.meshmgr", "Les ordinateurs qui ont accepté celui-ci comme gestionnaire — verrouiller, veille, redémarrer ou éteindre avec consentement."),
     ("sub.remote", "Utilisez le téléphone comme pavé tactile, clavier ou manette de cet ordinateur."),
+    ("sub.media", "Parcourez les photos et vidéos du téléphone et copiez-les ici."),
+    ("sub.papps", "Ouvrez n'importe quelle appli du téléphone dans sa propre fenêtre."),
+    ("sub.mirror", "L'écran du téléphone dans une fenêtre, avec tactile, souris et clavier."),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -159,6 +171,9 @@ const IT: &[(&str, &str)] = table![
     ("sub.pfiles", "Sfoglia la memoria del telefono e copia file in entrambe le direzioni. Non serve il debug wireless."),
     ("sub.meshmgr", "I computer che hanno accettato questo come gestore: blocca, sospendi, riavvia o spegni con consenso."),
     ("sub.remote", "Usa il telefono come touchpad, tastiera o gamepad di questo computer."),
+    ("sub.media", "Sfoglia foto e video del telefono e copiali qui."),
+    ("sub.papps", "Apri qualsiasi app del telefono in una finestra dedicata."),
+    ("sub.mirror", "Lo schermo del telefono in una finestra, con touch, mouse e tastiera."),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -190,6 +205,9 @@ const PT: &[(&str, &str)] = table![
     ("sub.pfiles", "Explore o armazenamento do telemóvel e copie ficheiros nos dois sentidos. Não é preciso depuração sem fios."),
     ("sub.meshmgr", "Os computadores que aceitaram este como gestor — bloquear, suspender, reiniciar ou encerrar com consentimento."),
     ("sub.remote", "Use o telemóvel como touchpad, teclado ou comando deste computador."),
+    ("sub.media", "Explore fotos e vídeos do telemóvel e copie-os para aqui."),
+    ("sub.papps", "Abra qualquer app do telemóvel na sua própria janela."),
+    ("sub.mirror", "O ecrã do telemóvel numa janela, com toque, rato e teclado."),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -221,6 +239,9 @@ const NL: &[(&str, &str)] = table![
     ("sub.pfiles", "Blader door de opslag van de telefoon en kopieer bestanden beide kanten op. Geen draadloos debuggen nodig."),
     ("sub.meshmgr", "De computers die deze als manager hebben geaccepteerd — vergrendelen, slaapstand, herstarten of afsluiten met toestemming."),
     ("sub.remote", "Gebruik de telefoon als touchpad, toetsenbord of gamepad van deze computer."),
+    ("sub.media", "Blader door de foto's en video's van de telefoon en kopieer ze hierheen."),
+    ("sub.papps", "Open elke telefoonapp in een eigen venster."),
+    ("sub.mirror", "Het scherm van de telefoon in een venster, met touch, muis en toetsenbord."),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -252,6 +273,9 @@ const RU: &[(&str, &str)] = table![
     ("sub.pfiles", "Просматривайте память телефона и копируйте файлы в обе стороны. Беспроводная отладка не нужна."),
     ("sub.meshmgr", "Компьютеры, принявшие этот как менеджера — блокировка, сон, перезагрузка или выключение с согласия."),
     ("sub.remote", "Используйте телефон как тачпад, клавиатуру или геймпад этого компьютера."),
+    ("sub.media", "Просматривайте фото и видео телефона и копируйте их сюда."),
+    ("sub.papps", "Открывайте любое приложение телефона в отдельном окне."),
+    ("sub.mirror", "Экран телефона в окне — с касанием, мышью и клавиатурой."),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -283,6 +307,9 @@ const TR: &[(&str, &str)] = table![
     ("sub.pfiles", "Telefonun depolamasına göz atın ve dosyaları iki yöne kopyalayın. Kablosuz hata ayıklama gerekmez."),
     ("sub.meshmgr", "Bunu yönetici olarak kabul eden bilgisayarlar — izinle kilitle, uyut, yeniden başlat veya kapat."),
     ("sub.remote", "Telefonu bu bilgisayarın dokunmatik yüzeyi, klavyesi veya oyun kolu olarak kullanın."),
+    ("sub.media", "Telefonun fotoğraf ve videolarına göz atın ve buraya kopyalayın."),
+    ("sub.papps", "Herhangi bir telefon uygulamasını kendi penceresinde açın."),
+    ("sub.mirror", "Telefonun ekranı bir pencerede; dokunma, fare ve klavyeyle."),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -314,6 +341,9 @@ const ZH: &[(&str, &str)] = table![
     ("sub.pfiles", "浏览手机存储并在两个方向复制文件。无需无线调试。"),
     ("sub.meshmgr", "已接受本机作为管理器的电脑 — 经同意后可锁定、睡眠、重启或关闭。"),
     ("sub.remote", "将手机用作此电脑的触控板、键盘或游戏手柄。"),
+    ("sub.media", "浏览手机上的照片和视频并复制到这里。"),
+    ("sub.papps", "在独立窗口中打开任意手机应用。"),
+    ("sub.mirror", "在窗口中显示手机屏幕，支持触摸、鼠标和键盘。"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -345,6 +375,9 @@ const JA: &[(&str, &str)] = table![
     ("sub.pfiles", "スマートフォンのストレージを閲覧し、ファイルを両方向にコピーします。ワイヤレス デバッグは不要です。"),
     ("sub.meshmgr", "このコンピューターをマネージャーとして受け入れたコンピューター — 同意のうえでロック、スリープ、再起動、シャットダウン。"),
     ("sub.remote", "スマートフォンをこのコンピューターのタッチパッド、キーボード、ゲームパッドとして使います。"),
+    ("sub.media", "スマートフォンの写真と動画を閲覧してここにコピーします。"),
+    ("sub.papps", "スマートフォンの任意のアプリを専用ウィンドウで開きます。"),
+    ("sub.mirror", "スマートフォンの画面をウィンドウで。タッチ、マウス、キーボードに対応。"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -376,6 +409,9 @@ const KO: &[(&str, &str)] = table![
     ("sub.pfiles", "휴대폰 저장소를 탐색하고 파일을 양방향으로 복사합니다. 무선 디버깅이 필요 없습니다."),
     ("sub.meshmgr", "이 컴퓨터를 관리자로 수락한 컴퓨터 — 동의하에 잠금, 절전, 다시 시작, 종료."),
     ("sub.remote", "휴대폰을 이 컴퓨터의 터치패드, 키보드 또는 게임패드로 사용합니다."),
+    ("sub.media", "휴대폰의 사진과 동영상을 보고 여기로 복사합니다."),
+    ("sub.papps", "휴대폰 앱을 자체 창에서 엽니다."),
+    ("sub.mirror", "휴대폰 화면을 창에 표시하며 터치, 마우스, 키보드를 지원합니다."),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -407,6 +443,9 @@ const HI: &[(&str, &str)] = table![
     ("sub.pfiles", "फ़ोन का स्टोरेज ब्राउज़ करें और फ़ाइलें दोनों दिशाओं में कॉपी करें। वायरलेस डीबगिंग की ज़रूरत नहीं।"),
     ("sub.meshmgr", "जिन कंप्यूटरों ने इसे प्रबंधक माना — सहमति से लॉक, स्लीप, रीस्टार्ट या शट डाउन करें।"),
     ("sub.remote", "फ़ोन को इस कंप्यूटर के टचपैड, कीबोर्ड या गेमपैड के रूप में उपयोग करें।"),
+    ("sub.media", "फ़ोन की फ़ोटो और वीडियो देखें और यहाँ कॉपी करें।"),
+    ("sub.papps", "किसी भी फ़ोन ऐप को उसकी अपनी विंडो में खोलें।"),
+    ("sub.mirror", "फ़ोन की स्क्रीन एक विंडो में, टच, माउस और कीबोर्ड के साथ।"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -438,6 +477,9 @@ const ID: &[(&str, &str)] = table![
     ("sub.pfiles", "Jelajahi penyimpanan ponsel dan salin file ke dua arah. Tidak perlu debug nirkabel."),
     ("sub.meshmgr", "Komputer yang menerima ini sebagai manajernya — kunci, tidurkan, mulai ulang, atau matikan dengan izin."),
     ("sub.remote", "Gunakan ponsel sebagai touchpad, keyboard, atau gamepad komputer ini."),
+    ("sub.media", "Jelajahi foto dan video ponsel dan salin ke sini."),
+    ("sub.papps", "Buka aplikasi ponsel apa pun di jendelanya sendiri."),
+    ("sub.mirror", "Layar ponsel di jendela, dengan sentuhan, mouse, dan keyboard."),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -469,6 +511,9 @@ const PL: &[(&str, &str)] = table![
     ("sub.pfiles", "Przeglądaj pamięć telefonu i kopiuj pliki w obie strony. Debugowanie bezprzewodowe nie jest potrzebne."),
     ("sub.meshmgr", "Komputery, które zaakceptowały ten jako menedżera — blokada, uśpienie, ponowne uruchomienie lub wyłączenie za zgodą."),
     ("sub.remote", "Użyj telefonu jako touchpada, klawiatury lub pada tego komputera."),
+    ("sub.media", "Przeglądaj zdjęcia i filmy telefonu i kopiuj je tutaj."),
+    ("sub.papps", "Otwórz dowolną aplikację telefonu w osobnym oknie."),
+    ("sub.mirror", "Ekran telefonu w oknie, z dotykiem, myszą i klawiaturą."),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -500,6 +545,9 @@ const SV: &[(&str, &str)] = table![
     ("sub.pfiles", "Bläddra i telefonens lagring och kopiera filer åt båda håll. Ingen trådlös felsökning behövs."),
     ("sub.meshmgr", "Datorerna som accepterat den här som hanterare — lås, viloläge, starta om eller stäng av med medgivande."),
     ("sub.remote", "Använd telefonen som den här datorns pekplatta, tangentbord eller handkontroll."),
+    ("sub.media", "Bläddra bland telefonens foton och videor och kopiera dem hit."),
+    ("sub.papps", "Öppna vilken telefonapp som helst i ett eget fönster."),
+    ("sub.mirror", "Telefonens skärm i ett fönster, med touch, mus och tangentbord."),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -531,6 +579,9 @@ const UK: &[(&str, &str)] = table![
     ("sub.pfiles", "Переглядайте пам'ять телефону й копіюйте файли в обидва боки. Бездротове налагодження не потрібне."),
     ("sub.meshmgr", "Комп'ютери, що прийняли цей як менеджера — блокування, сон, перезавантаження або вимкнення за згодою."),
     ("sub.remote", "Використовуйте телефон як тачпад, клавіатуру або геймпад цього комп'ютера."),
+    ("sub.media", "Переглядайте фото й відео телефону та копіюйте їх сюди."),
+    ("sub.papps", "Відкривайте будь-який застосунок телефону в окремому вікні."),
+    ("sub.mirror", "Екран телефону у вікні, з дотиком, мишею й клавіатурою."),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -562,6 +613,9 @@ const VI: &[(&str, &str)] = table![
     ("sub.pfiles", "Duyệt bộ nhớ điện thoại và sao chép tệp theo cả hai chiều. Không cần gỡ lỗi không dây."),
     ("sub.meshmgr", "Các máy tính đã chấp nhận máy này làm trình quản lý — khóa, ngủ, khởi động lại hoặc tắt khi được đồng ý."),
     ("sub.remote", "Dùng điện thoại làm bàn di chuột, bàn phím hoặc tay cầm cho máy tính này."),
+    ("sub.media", "Duyệt ảnh và video của điện thoại và sao chép vào đây."),
+    ("sub.papps", "Mở bất kỳ ứng dụng điện thoại nào trong cửa sổ riêng."),
+    ("sub.mirror", "Màn hình điện thoại trong cửa sổ, với cảm ứng, chuột và bàn phím."),
 ];
 
 fn sub_key(page: Page) -> &'static str {
@@ -587,6 +641,9 @@ fn sub_key(page: Page) -> &'static str {
         Page::Mesh => "sub.multi",
         Page::MeshManager => "sub.meshmgr",
         Page::Remote => "sub.remote",
+        Page::Papps => "sub.papps",
+        Page::Mirror => "sub.mirror",
+        Page::Media => "sub.media",
         Page::Iphone => "sub.iossign",
         Page::Terminal => "sub.terminal",
         Page::Roadmap => "sub.roadmap",
@@ -624,10 +681,10 @@ mod tests {
 
     #[test]
     fn every_language_has_every_subtitle() {
-        assert_eq!(table("en").len(), 28);
+        assert_eq!(table("en").len(), 31);
         for (code, _) in crate::services::i18n::LANGS {
             let tbl = table(code);
-            assert_eq!(tbl.len(), 28, "language {code} has {} subtitle entries", tbl.len());
+            assert_eq!(tbl.len(), 31, "language {code} has {} subtitle entries", tbl.len());
             for page in Page::all() {
                 let s = page_subtitle(page, code);
                 assert!(!s.is_empty(), "missing subtitle for {:?} in {code}", page);

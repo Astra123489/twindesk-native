@@ -4,13 +4,13 @@ id: "media"
 title: "Photos"
 group: "Devices"
 source: "upstream/shared/ui-media.js#L16"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "devices"]
 ---
 
 # Photos (`media`)
 
-> **Group:** Devices · **Source:** `upstream/shared/ui-media.js` line 16 · **Native status:** `planned`
+> **Group:** Devices · **Source:** `upstream/shared/ui-media.js` line 16 · **Native status:** `partial`
 
 ## What it is
 
@@ -36,7 +36,7 @@ See your phone’s photos and videos and copy them here.
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native Photos page: browse phone photos and videos over ADB (folder bar defaulting to /sdcard/DCIM/Camera, Refresh, Up, photo/video counts), preview images as thumbnails, Copy to PC, Copy all new (skips files already in Received) and Open folder; copies land in the transfer list and activity log. In-app video playback, HEIC previews and automatic backup remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

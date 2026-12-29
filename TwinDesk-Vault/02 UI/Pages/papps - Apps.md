@@ -4,13 +4,13 @@ id: "papps"
 title: "Apps"
 group: "Devices"
 source: "upstream/shared/ui-mirror.js#L184"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "devices"]
 ---
 
 # Apps (`papps`)
 
-> **Group:** Devices · **Source:** `upstream/shared/ui-mirror.js` line 184 · **Native status:** `planned`
+> **Group:** Devices · **Source:** `upstream/shared/ui-mirror.js` line 184 · **Native status:** `partial`
 
 ## What it is
 
@@ -38,7 +38,7 @@ Phone apps
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native Phone Apps page: list installed packages (adb pm list packages -3), search, launch on the phone, force-stop, uninstall with confirmation, and open the phone in an external scrcpy window; status line with results. Per-app isolated windows, app icons and app sharing with other computers remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

@@ -34,11 +34,11 @@ All 46 canonical page registrations found in the Windows renderer, grouped as in
 | [[02 UI/Pages/tv-overview - Overview\|Overview]] | `tv-overview` | `planned` | 12 | `shared/ui-device-tv.js:12` |
 | [[02 UI/Pages/drop - Drop\|Drop]] | `drop` | `partial` | 33 | `shared/ui-drop.js:36` |
 | [[02 UI/Pages/ios-mirror - Mirroring\|Mirroring]] | `ios-mirror` | `planned` | 21 | `shared/ui-ios-screen.js:17` |
-| [[02 UI/Pages/media - Photos\|Photos]] | `media` | `planned` | 61 | `shared/ui-media.js:16` |
+| [[02 UI/Pages/media - Photos\|Photos]] | `media` | `partial` | 61 | `shared/ui-media.js:16` |
 | [[02 UI/Pages/messages - Messages\|Messages]] | `messages` | `planned` | 73 | `shared/ui-messages.js:76` |
 | [[02 UI/Pages/ios-messages - Messages\|Messages]] | `ios-messages` | `planned` | 73 | `shared/ui-messages.js:645` |
-| [[02 UI/Pages/mirror - Mirroring\|Mirroring]] | `mirror` | `planned` | 93 | `shared/ui-mirror.js:27` |
-| [[02 UI/Pages/papps - Apps\|Apps]] | `papps` | `planned` | 93 | `shared/ui-mirror.js:184` |
+| [[02 UI/Pages/mirror - Mirroring\|Mirroring]] | `mirror` | `partial` | 93 | `shared/ui-mirror.js:27` |
+| [[02 UI/Pages/papps - Apps\|Apps]] | `papps` | `partial` | 93 | `shared/ui-mirror.js:184` |
 | [[02 UI/Pages/pfiles - Phone Files\|Phone Files]] | `pfiles` | `working` | 51 | `shared/ui-pfiles.js:16` |
 | [[02 UI/Pages/remote - Remote\|Remote]] | `remote` | `partial` | 24 | `shared/ui-remote.js:15` |
 | [[02 UI/Pages/rezume - ReZume\|ReZume]] | `rezume` | `partial` | 75 | `shared/ui-rezume.js:93` |

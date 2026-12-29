@@ -47,6 +47,9 @@ const EN: &[(&str, &str)] = table![
     ("page.pfiles", "Phone Files"),
     ("page.meshmgr", "Mesh manager"),
     ("page.remote", "Remote"),
+    ("page.media", "Photos"),
+    ("page.papps", "Apps"),
+    ("page.mirror", "Mirroring"),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -67,6 +70,9 @@ const DE: &[(&str, &str)] = table![
     ("page.pfiles", "Telefon-Dateien"),
     ("page.meshmgr", "Mesh-Manager"),
     ("page.remote", "Fernsteuerung"),
+    ("page.media", "Fotos"),
+    ("page.papps", "Apps"),
+    ("page.mirror", "Spiegeln"),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -87,6 +93,9 @@ const ES: &[(&str, &str)] = table![
     ("page.pfiles", "Archivos del teléfono"),
     ("page.meshmgr", "Gestor de malla"),
     ("page.remote", "Remoto"),
+    ("page.media", "Fotos"),
+    ("page.papps", "Apps"),
+    ("page.mirror", "Duplicación"),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -107,6 +116,9 @@ const FR: &[(&str, &str)] = table![
     ("page.pfiles", "Fichiers du téléphone"),
     ("page.meshmgr", "Gestionnaire de maillage"),
     ("page.remote", "Télécommande"),
+    ("page.media", "Photos"),
+    ("page.papps", "Applis"),
+    ("page.mirror", "Miroir"),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -127,6 +139,9 @@ const IT: &[(&str, &str)] = table![
     ("page.pfiles", "File del telefono"),
     ("page.meshmgr", "Gestore mesh"),
     ("page.remote", "Telecomando"),
+    ("page.media", "Foto"),
+    ("page.papps", "App"),
+    ("page.mirror", "Mirroring"),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -147,6 +162,9 @@ const PT: &[(&str, &str)] = table![
     ("page.pfiles", "Ficheiros do telemóvel"),
     ("page.meshmgr", "Gestor de malha"),
     ("page.remote", "Controlo remoto"),
+    ("page.media", "Fotos"),
+    ("page.papps", "Apps"),
+    ("page.mirror", "Duplicação"),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -167,6 +185,9 @@ const NL: &[(&str, &str)] = table![
     ("page.pfiles", "Telefoonbestanden"),
     ("page.meshmgr", "Mesh-manager"),
     ("page.remote", "Afstandsbediening"),
+    ("page.media", "Foto's"),
+    ("page.papps", "Apps"),
+    ("page.mirror", "Spiegelen"),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -187,6 +208,9 @@ const RU: &[(&str, &str)] = table![
     ("page.pfiles", "Файлы телефона"),
     ("page.meshmgr", "Менеджер сетки"),
     ("page.remote", "Пульт"),
+    ("page.media", "Фото"),
+    ("page.papps", "Приложения"),
+    ("page.mirror", "Зеркалирование"),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -207,6 +231,9 @@ const TR: &[(&str, &str)] = table![
     ("page.pfiles", "Telefon dosyaları"),
     ("page.meshmgr", "Mesh yöneticisi"),
     ("page.remote", "Uzaktan kumanda"),
+    ("page.media", "Fotoğraflar"),
+    ("page.papps", "Uygulamalar"),
+    ("page.mirror", "Yansıtma"),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -227,6 +254,9 @@ const ZH: &[(&str, &str)] = table![
     ("page.pfiles", "手机文件"),
     ("page.meshmgr", "网格管理器"),
     ("page.remote", "遥控"),
+    ("page.media", "照片"),
+    ("page.papps", "应用"),
+    ("page.mirror", "屏幕镜像"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -247,6 +277,9 @@ const JA: &[(&str, &str)] = table![
     ("page.pfiles", "スマートフォンのファイル"),
     ("page.meshmgr", "メッシュ マネージャー"),
     ("page.remote", "リモート"),
+    ("page.media", "写真"),
+    ("page.papps", "アプリ"),
+    ("page.mirror", "ミラーリング"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -267,6 +300,9 @@ const KO: &[(&str, &str)] = table![
     ("page.pfiles", "휴대폰 파일"),
     ("page.meshmgr", "메시 관리자"),
     ("page.remote", "리모컨"),
+    ("page.media", "사진"),
+    ("page.papps", "앱"),
+    ("page.mirror", "화면 미러링"),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -287,6 +323,9 @@ const HI: &[(&str, &str)] = table![
     ("page.pfiles", "फ़ोन फ़ाइलें"),
     ("page.meshmgr", "मेश प्रबंधक"),
     ("page.remote", "रिमोट"),
+    ("page.media", "फ़ोटो"),
+    ("page.papps", "ऐप"),
+    ("page.mirror", "मिररिंग"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -307,6 +346,9 @@ const ID: &[(&str, &str)] = table![
     ("page.pfiles", "File ponsel"),
     ("page.meshmgr", "Manajer mesh"),
     ("page.remote", "Remote"),
+    ("page.media", "Foto"),
+    ("page.papps", "Aplikasi"),
+    ("page.mirror", "Pencerminan"),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -327,6 +369,9 @@ const PL: &[(&str, &str)] = table![
     ("page.pfiles", "Pliki telefonu"),
     ("page.meshmgr", "Menedżer siatki"),
     ("page.remote", "Pilot"),
+    ("page.media", "Zdjęcia"),
+    ("page.papps", "Aplikacje"),
+    ("page.mirror", "Lustrzenie"),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -347,6 +392,9 @@ const SV: &[(&str, &str)] = table![
     ("page.pfiles", "Telefonfiler"),
     ("page.meshmgr", "Mesh-hanterare"),
     ("page.remote", "Fjärrkontroll"),
+    ("page.media", "Foton"),
+    ("page.papps", "Appar"),
+    ("page.mirror", "Spegling"),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -367,6 +415,9 @@ const UK: &[(&str, &str)] = table![
     ("page.pfiles", "Файли телефону"),
     ("page.meshmgr", "Менеджер сітки"),
     ("page.remote", "Пульт"),
+    ("page.media", "Фото"),
+    ("page.papps", "Застосунки"),
+    ("page.mirror", "Дзеркалювання"),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -387,6 +438,9 @@ const VI: &[(&str, &str)] = table![
     ("page.pfiles", "Tệp điện thoại"),
     ("page.meshmgr", "Trình quản lý lưới"),
     ("page.remote", "Điều khiển từ xa"),
+    ("page.media", "Ảnh"),
+    ("page.papps", "Ứng dụng"),
+    ("page.mirror", "Phản chiếu"),
 ];
 
 fn table(lang: &str) -> &'static [(&'static str, &'static str)] {
@@ -468,6 +522,9 @@ pub fn page_key(page: Page) -> &'static str {
         Page::Mesh => "page.multi",
         Page::MeshManager => "page.meshmgr",
         Page::Remote => "page.remote",
+        Page::Papps => "page.papps",
+        Page::Mirror => "page.mirror",
+        Page::Media => "page.media",
         Page::Iphone => "page.iossign",
         Page::Terminal => "page.terminal",
         Page::Roadmap => "page.roadmap",

@@ -30,11 +30,11 @@ Complete inventory of the **46 canonical page registrations** found in the Windo
 | 14 | [[02 UI/Pages/tv-overview - Overview\|Overview]] | `tv-overview` | Devices | Overview of a TwinDesk TV (android-tv/), Mac, PC and Linux, in Overview's place while one is connected. | 12 | `planned` |
 | 15 | [[02 UI/Pages/drop - Drop\|Drop]] | `drop` | Devices | One conversation with all your devices: messages, links, pictures and files. | 33 | `partial` |
 | 16 | [[02 UI/Pages/ios-mirror - Mirroring\|Mirroring]] | `ios-mirror` | Devices | Its screen in a window here, shared from the iPhone or iPad itself. | 21 | `planned` |
-| 17 | [[02 UI/Pages/media - Photos\|Photos]] | `media` | Devices | See your phone’s photos and videos and copy them here. | 61 | `planned` |
+| 17 | [[02 UI/Pages/media - Photos\|Photos]] | `media` | Devices | See your phone’s photos and videos and copy them here. | 61 | `partial` |
 | 18 | [[02 UI/Pages/messages - Messages\|Messages]] | `messages` | Devices | Read and send your phone’s texts here. | 73 | `planned` |
 | 19 | [[02 UI/Pages/ios-messages - Messages\|Messages]] | `ios-messages` | Devices | Read the messages your iPhone gets here, and answer texts, over Bluetooth. | 73 | `planned` |
-| 20 | [[02 UI/Pages/mirror - Mirroring\|Mirroring]] | `mirror` | Devices | The phone’s screen in a window, with touch, mouse and keyboard. | 93 | `planned` |
-| 21 | [[02 UI/Pages/papps - Apps\|Apps]] | `papps` | Devices | Open any phone app in its own window. | 93 | `planned` |
+| 20 | [[02 UI/Pages/mirror - Mirroring\|Mirroring]] | `mirror` | Devices | The phone’s screen in a window, with touch, mouse and keyboard. | 93 | `partial` |
+| 21 | [[02 UI/Pages/papps - Apps\|Apps]] | `papps` | Devices | Open any phone app in its own window. | 93 | `partial` |
 | 22 | [[02 UI/Pages/pfiles - Phone Files\|Phone Files]] | `pfiles` | Devices | Browse the phone’s storage and copy files both ways. No wireless debugging needed. | 51 | `working` |
 | 23 | [[02 UI/Pages/remote - Remote\|Remote]] | `remote` | Devices | Use the phone as this computer’s touchpad, keyboard or gamepad. | 24 | `partial` |
 | 24 | [[02 UI/Pages/rezume - ReZume\|ReZume]] | `rezume` | Devices | Pick up where you left off on your other device. | 75 | `partial` |
@@ -64,8 +64,8 @@ Complete inventory of the **46 canonical page registrations** found in the Windo
 ## Native coverage at a glance
 
 - **Working native equivalents:** 5 / 46
-- **Partial native equivalents:** 22 / 46
-- **Planned (catalogued, not yet ported):** 19 / 46
+- **Partial native equivalents:** 25 / 46
+- **Planned (catalogued, not yet ported):** 16 / 46
 
 > [!warning] Honest parity statement
 > The native app is a working low-RAM core, **not a complete 1:1 replacement** for TwinDesk 3.6.3. Everything is catalogued, but phone bridges, remote screen/input transport, audio, camera, Mesh, plugins and OS integrations still need to be ported. See [[04 Migration/Parity Matrix]].
