@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.85.0 — 2026-12-29
+
+batch CR - SMS conversations with reply, XInput gamepad forwarding over tdv2 UDP lane, SMB share manager, script plugins, UDP-lane edge handoff
+
 ## v0.84.0 — 2026-12-29
 
 batch CQ - Android overview page and iPhone/TV companion pages; every catalogued page now has a native page (0 planned)
+
+- `785fdc7` docs: refresh CHANGELOG.md (through v0.84.0)
 
 ## v0.83.0 — 2026-12-29
 
