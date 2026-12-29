@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.52.0 — 2026-12-29
+
+batch BI - guarded ADB app uninstall, Home Open Keyboard quick action
+
 ## v0.51.0 — 2026-12-29
 
 batch BH - Deck page labels in all 18 languages (tiles, buttons, state words)
+
+- `9695ace` docs: refresh CHANGELOG.md (through v0.51.0)
 
 ## v0.50.0 — 2026-12-29
 
