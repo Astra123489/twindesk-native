@@ -1280,9 +1280,9 @@ impl TwinDeskApp {
         let q = self.palette_query.trim().to_lowercase();
         let mut out: Vec<(String, String, Action)> = Vec::new();
         for page in Page::all() {
-            let hay = format!("{} {} {}", page.title(), crate::services::i18n::page_title(page, &self.data.settings.language), page.subtitle()).to_lowercase();
+            let hay = format!("{} {} {} {}", page.title(), crate::services::i18n::page_title(page, &self.data.settings.language), page.subtitle(), crate::services::i18n_subtitles::page_subtitle(page, &self.data.settings.language)).to_lowercase();
             if q.is_empty() || hay.contains(&q) || page.id().contains(&q) {
-                out.push((crate::services::i18n::page_title(page, &self.data.settings.language), page.subtitle().to_string(), Action::Go(page)));
+                out.push((crate::services::i18n::page_title(page, &self.data.settings.language), crate::services::i18n_subtitles::page_subtitle(page, &self.data.settings.language), Action::Go(page)));
             }
         }
         let mut actions: Vec<(&str, &str, Action)> = vec![
@@ -1546,7 +1546,7 @@ impl eframe::App for TwinDeskApp {
                                     theme::badge(ui, &p, "NATIVE CORE", p.accent);
                                 }
                             });
-                            ui.label(RichText::new(self.page.subtitle()).size(13.0).color(p.muted));
+                            ui.label(RichText::new(crate::services::i18n_subtitles::page_subtitle(self.page, &self.data.settings.language)).size(13.0).color(p.muted));
                             ui.add_space(12.0);
                             self.page_body(ui);
                             ui.add_space(36.0);

@@ -3,6 +3,7 @@ pub mod plugins;
 pub mod clipboard;
 pub mod dpapi;
 pub mod i18n;
+pub mod i18n_subtitles;
 pub mod keys;
 pub mod mcp;
 pub mod notify;
