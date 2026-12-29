@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.90.0 — 2026-12-29
+
+scrcpy server 5.2 (v5.x protocol), H.265/HEVC mirroring via rusty_h265, phone camera source, 1280x720 virtual display — live-verified on Xiaomi Pad 6
+
 ## v0.89.2 — 2026-12-29
 
 localisation sweep — Phone, Phone Files, Settings lock, Local API store, Mesh and connect status lines/toasts in 18 languages (60 ui.st.* keys, trf helper); refreshed phone subtitle/todo text
+
+- `caedb2b` docs: refresh CHANGELOG.md (through v0.89.2)
 
 ## v0.89.1 — 2026-12-29
 
