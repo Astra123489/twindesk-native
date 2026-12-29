@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.77.0 — 2026-12-29
+
+batch CI - Overview page (desk counters, peers with route badges, quick jumps, recent events), MCP send_files, --api send, activity filters
+
 ## v0.76.0 — 2026-12-29
 
 batch CH - Activity page (filters, search, CSV export, guarded clear), catalogued as working
+
+- `1695416` docs: refresh CHANGELOG.md (through v0.76.0)
 
 ## v0.75.0 — 2026-12-29
 
