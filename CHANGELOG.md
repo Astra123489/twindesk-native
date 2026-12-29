@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.39.0 — 2026-12-29
+
+batch AV - scrcpy mirror launcher on Phone page (find installed scrcpy + launch for selected device)
+
 ## v0.38.0 — 2026-12-29
 
 batch AU - ADB unlock gesture, restart as administrator (UAC), SMB share command helper
+
+- `df51120` docs: refresh CHANGELOG.md (through v0.38.0)
 
 ## v0.37.0 — 2026-12-29
 
