@@ -1,7 +1,7 @@
 {
   "current_phase": "Phase 2 — Desktop polish & background service",
   "status": "In progress",
-  "next_milestone": "Work the remaining 16 punch-list items one at a time (17 closed; Phase 3 desktop feature parity is complete). Next: activity-log lines, H.265/DXGI screen capture; 13 items still need hardware, a driver, a service or another app. 1.0.0 only when the list is empty and real-device verification is done.",
+  "next_milestone": "Work the remaining 17 punch-list items one at a time (17 closed; Phase 3 complete). Next: activity-log lines split into core (~85) and pages (~87) call sites, then DXGI/WGC screen capture; 14 items still need hardware, a driver, a service, another app or an HEVC encoder. 1.0.0 only when the list is empty and real-device verification is done.",
   "phases": [
     {
       "id": "0",
@@ -23,7 +23,7 @@
       "id": "2",
       "name": "Desktop polish & background service",
       "weight": 10,
-      "percent": 92.6,
+      "percent": 83.3,
       "status": "in progress",
       "note": "Theme, accent, UI scale (90–150%), tray, close-to-tray, autostart, clipboard filters/limits, Home deck customization, OS toast toggle, settings persistence, app lock (PIN lock screen: lock on start, idle auto-lock, Ctrl+L / palette / top-bar Lock, --set-pin, salted SHA-256 hash), Settings → Maintenance (clear logs/history, reset Home/routing, copy profile summary, backup & restore profile, restart as administrator), language picker with all 18 upstream languages for navigation, page titles, page subtitles, Settings section titles, Home card headings, Keyboard, Cursor & Input Deck, Drop, ReZume (incl. browser-tab capture), Diagnostics, TwinDesk iPhone, Notifications, Screen, Explore, Devices, Connection, Clipboard, Local API, TwinDesk Web, Terminal, Mesh, Mesh manager, Files, Phone, Phone Files, Photos, Phone Apps, Mirroring, Mount, Messages, Start Apps, Audio, Calls, Camera & Controller, Login & UAC, Phone unlock, iPhone home, Share apps, iPhone calls, iPhone overview, Android overview, TV overview, iPhone mirroring, iPhone messages, Remote, About, Roadmap, Activity and Overview page labels (1393 in-page keys × 18 languages) plus relative timestamps localised on every page, update-check + download with SHA-256 verification, Ed25519-signed manifests, auto-install, release packager and per-user installer script work. Explorer “Send with TwinDesk” context menu (HKCU), --send/--flick CLI and --firewall-cmd helper work. Accessibility: keyboard focus ring on the custom buttons and toggles, Space/Enter activation, and a Settings option for larger buttons and hit targets. Status lines of the Calls, Messages, Mount, Start Apps, companion, SMB share manager and plugin-script flows are localised too. Phone, Phone Files, Settings app-lock, Local API plugin-store, Mesh/Mesh-manager and connect/disconnect status lines and toasts are localised too (60 ui.st.* keys, filled through a trf placeholder helper), as are the toasts of Connection, Drop, Clipboard, Terminal, ReZume, Quick Deck, Keyboard, Home, Cursor & Input, Mesh, Devices, TwinDesk Web, Notifications and Diagnostics (107 ui.toast.* keys); the Files (29 strings, 27 new ui.toast.* keys) and Settings (28 strings, 25 new keys) page toasts are localised too, so every page's toasts now follow the language picker. Home (empty states, quick links, activity placeholder) and Quick Deck (tile hints, input placeholders, subtitle) inline strings are localised too through 16 new ui.home.* / ui.deck.* keys. Cursor & Input (lane controls, token buttons, script hint, keys/gamepad/routing hints, active-link counter), Keyboard (remote-control hint, combo hint, Send hover) and Screen (H.264 toggle hint) inline strings are localised too (21 new ui.cursor.* / ui.keyboard.* / ui.screen.* keys). Settings Maintenance, App lock (PIN) and Updates blocks are localised too (25 keys: backup/restore/elevate buttons and hovers, PIN labels, lock-now, update URL/signing key/auto-check, install warning). The Settings clear/reset/copy buttons (activity log, transfers, Drop chat, notifications, clipboard history, Home layout, routing, profile summary) and the PIN form labels/buttons (PIN hint, Confirm, Set PIN, New PIN, Change PIN, Remove PIN) are localised too (14 keys). The rest of the Settings page is localised too (60 more keys): Appearance (theme, UI scale, accessibility, focus hint, accent), Behaviour (Start with Windows, close to tray, LAN discovery, clipboard sync/apply, in-app and Windows toast notifications, ports, computer name), Folders & data buttons, update status badges and install buttons, file-dialog titles, the language subtitle (shortened to an honest sentence), the catalogue notes and the Local API store hints. Still open on the punch list: activity-log lines (English by design) and the developer roadmap notes (English only)."
     },
@@ -60,15 +60,15 @@
       "note": "Simultaneous multi-peer TLS sessions with broadcast clipboard/images/Drop/screen/ReZume and a per-channel routing table; one shared notification pool; shared pointer map with experimental edge handoff; loopback Local automation API (status, peers, files, activity, plugins, routes, drop, clipboard, notify, input); --api CLI client (incl. send/input/notify and activity filters); MCP stdio server with 11 tools (incl. twindesk_send_files); plugin manifests with enable/disable/delete, declarative sandboxed actions and a plugin store index; lite/full edition packaging + CHANGELOG generator; ADB swipe-unlock helper; restart-as-administrator (UAC); SMB share command helper. Mesh manager page (opt-in lock/sleep/restart/shutdown of paired computers over the peer session) and a Login & UAC page (integrity-level readout, lock this computer, restart as administrator) added. Script plugins (a manifest can reference a .ps1 file next to itself; it runs only after a two-step confirm and its output lands in a notification) and a built-in SMB share manager are in. Script plugins can now be sandboxed JavaScript (.js) actions run in the pure-Rust Boa engine (fresh context per run, only log() and notify(), loop/recursion limits, 64 KB cap), and the Mesh manager gained a Restart as admin action (elevate) that triggers a UAC prompt on the remote computer. Plugin store indexes can now be Ed25519-signed: the Local API page takes an optional store public key, verifies the index signature when loading it and reports 'signature verified'; `--sign-store <index.json> <seed>` signs an index file. Shared sound gained per-computer volume sliders (incoming audio frames carry the sender name; gain = global volume x that computer's volume, 0% mutes). Still open on the punch list: AirPlay screen mirroring (needs iPhone/AirPlay receiver work)."
     }
   ],
-  "overall_percent": 84,
+  "overall_percent": 83,
   "punch_list": {
     "source": "tools/remaining.json",
     "updated": "2026-12-29",
-    "items_total": 33,
+    "items_total": 34,
     "items_closed": 17,
-    "points_total": 93,
+    "points_total": 99,
     "points_closed": 32,
-    "points_open": 61,
+    "points_open": 67,
     "shipped_points": 300
   }
 }

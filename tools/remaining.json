@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-29",
-  "note": "Punch list of everything still missing for full parity. Overall progress = (shipped_points + closed points) / (shipped_points + all points). shipped_points is the effort already delivered up to v0.97.0 (300 points). Effort: 1 tiny, 2 small, 3 medium, 4 large, 5 very large. blocker = hardware/driver/platform needed. 2026-12-29: efforts of loc-inline-status (2→3), loc-activity-lines (2→4), files-qr-resume (3→4) and verify-two-instance (2→3) were raised after scoping them more closely (activity lines are emitted in 100+ places; resumable transfers need protocol work).",
+  "note": "Punch list of everything still missing for full parity. Overall progress = (shipped_points + closed points) / (shipped_points + all points). shipped_points is the effort already delivered up to v0.100.1 (300 points). Effort: 1 tiny, 2 small, 3 medium, 4 large, 5 very large. blocker = hardware/driver/platform needed. 2026-12-29: loc-activity-lines was re-scoped from 4 points to two 5-point items after counting 172 call sites; screen-h265-pc is marked blocked on an HEVC encoder (no encoder crate in the offline dependency set; x265 needs a C++/cmake/nasm build, NVENC needs CUDA interop).",
   "shipped_points": 300,
   "phases": {
     "0": { "shipped": 5 },
@@ -20,13 +20,14 @@
     { "id": "loc-inline-settings-buttons", "phase": "2", "area": "Localisation", "title": "Localise the Settings clear/reset/copy buttons and the PIN form labels/buttons (14 strings)", "effort": 1, "state": "closed", "blocker": null },
     { "id": "loc-inline-settings-blocks", "phase": "2", "area": "Localisation", "title": "Localise the Settings Appearance / Behaviour / Network blocks, update badges/buttons and the Folders & data buttons (49 strings)", "effort": 1, "state": "closed", "blocker": null },
     { "id": "loc-inline-settings-dialogs", "phase": "2", "area": "Localisation", "title": "Localise the Settings file-dialog titles, language subtitle, catalogue notes and the Local API hints (11 strings)", "effort": 1, "state": "closed", "blocker": null },
-    { "id": "loc-activity-lines", "phase": "2", "area": "Localisation", "title": "Localise activity-log lines (currently English only)", "effort": 4, "state": "open", "blocker": null },
+    { "id": "loc-activity-core", "phase": "2", "area": "Localisation", "title": "Localise the activity-log lines emitted by the core (app.rs: connection, clipboard, files, Drop, audio, web, mesh flows; ~85 call sites)", "effort": 5, "state": "open", "blocker": null },
+    { "id": "loc-activity-pages", "phase": "2", "area": "Localisation", "title": "Localise the activity-log lines emitted by the pages (Phone, Mirroring, Files, Local API plugins, Settings…; ~87 call sites)", "effort": 5, "state": "open", "blocker": null },
 
     { "id": "files-shelf-reorder", "phase": "3", "area": "Files & Drive", "title": "Draggable File Shelf reordering", "effort": 2, "state": "closed", "blocker": null },
     { "id": "files-shared-folders", "phase": "3", "area": "Files & Drive", "title": "Per-device shared folders", "effort": 2, "state": "closed", "blocker": null },
     { "id": "files-qr-resume", "phase": "3", "area": "Files & Drive", "title": "QR share (Files page QR of the TwinDesk Web URL) and resumable transfers (FileResume handshake, .part files kept and continued)", "effort": 4, "state": "closed", "blocker": null },
 
-    { "id": "screen-h265-pc", "phase": "4", "area": "Screen & streaming", "title": "H.265 for the PC-to-PC screen stream (needs an HEVC encoder)", "effort": 4, "state": "open", "blocker": null },
+    { "id": "screen-h265-pc", "phase": "4", "area": "Screen & streaming", "title": "H.265 for the PC-to-PC screen stream (needs an HEVC encoder: x265 build toolchain or NVENC/CUDA interop)", "effort": 4, "state": "open", "blocker": "encoder" },
     { "id": "screen-dxgi", "phase": "4", "area": "Screen & streaming", "title": "DXGI Desktop Duplication / WGC capture with hardware encode for screen sharing", "effort": 4, "state": "open", "blocker": null },
 
     { "id": "remote-login-kvm", "phase": "4", "area": "Screen & input", "title": "Remote login / UAC screens (full KVM: capture and control the secure desktop)", "effort": 5, "state": "open", "blocker": "system-service" },
