@@ -2,9 +2,16 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.84.0 — 2026-12-29
+
+batch CQ - Android overview page and iPhone/TV companion pages; every catalogued page now has a native page (0 planned)
+
 ## v0.83.0 — 2026-12-29
 
 batch CP - Audio, Calls, Camera & Controller, Login & UAC and Phone unlock pages
+
+- `ae641de` docs: update screenshot count in parity report
+- `933135e` docs: refresh CHANGELOG.md (through v0.83.0)
 
 ## v0.82.0 — 2026-12-29
 
