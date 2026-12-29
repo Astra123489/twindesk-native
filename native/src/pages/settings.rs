@@ -24,6 +24,26 @@ impl TwinDeskApp {
         let mut ask_install = false;
         let mut cancel_install = false;
         let mut do_install = false;
+        let mut maint: Option<&'static str> = None;
+
+        // Maintenance
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::section_title(ui, &p, "Maintenance", Some("Clear local history or reset layout and routing overrides. These actions only touch this profile and take effect immediately."));
+            ui.horizontal_wrapped(|ui| {
+                if theme::button(ui, &p, "Clear activity log", false, false).clicked() { maint = Some("activity"); }
+                if theme::button(ui, &p, "Clear transfers", false, false).clicked() { maint = Some("transfers"); }
+                if theme::button(ui, &p, "Clear Drop chat", false, false).clicked() { maint = Some("drop"); }
+                if theme::button(ui, &p, "Clear notifications", false, false).clicked() { maint = Some("notifications"); }
+                if theme::button(ui, &p, "Clear clipboard history", false, true).clicked() { maint = Some("clipboard"); }
+                if theme::button(ui, &p, "Reset Home layout", false, false).clicked() { maint = Some("home"); }
+                if theme::button(ui, &p, "Reset routing", false, false).clicked() { maint = Some("routes"); }
+                if theme::button(ui, &p, "Copy profile summary", false, false).clicked() { maint = Some("summary"); }
+            });
+            ui.add_space(4.0);
+            ui.label(RichText::new(format!("Profile '{}' · {} clipboard · {} notifications · {} activity · {} transfers · {} Drop · {} plugins", self.paths.profile, self.data.clipboard.len(), self.data.notifications.len(), self.data.activity.len(), self.data.transfers.len(), self.data.drop_messages.len(), self.plugins.len())).size(11.5).color(p.faint));
+        });
+        ui.add_space(12.0);
 
         // Language
         theme::card_frame(&p).show(ui, |ui| {
@@ -57,7 +77,7 @@ impl TwinDeskApp {
         // Updates
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Updates", Some("Reads a latest.json manifest (http:// on your LAN, file:// or a local path), compares versions, and can download a newer build into the profile's updates folder with SHA-256 verification. Installing a downloaded update is still manual and manifests are not signed yet."));
+            theme::section_title(ui, &p, "Updates", Some("Reads a latest.json manifest (http:// on your LAN, file:// or a local path), verifies the Ed25519 signature when a public key is set, downloads the newer build into the profile's updates folder with SHA-256 verification and can install it: the exe is swapped after exit and the app restarts."));
             ui.horizontal(|ui| {
                 ui.label(RichText::new("Update manifest URL").size(12.5).color(p.muted));
                 let resp = ui.add(egui::TextEdit::singleline(&mut self.data.settings.update_url).hint_text("http://192.168.1.10:8000/latest.json  or  C:\\path\\latest.json").desired_width(430.0).margin(Margin::symmetric(10, 6)));
@@ -154,7 +174,7 @@ impl TwinDeskApp {
                     Err(e) => { ui.add(egui::Label::new(RichText::new(format!("Download failed: {e}")).size(12.0).color(p.bad)).wrap()); }
                 }
             }
-            ui.label(RichText::new(format!("Current version {}. Manifest format: {{\"version\",\"url\",\"notes\",\"published\",\"sha256\",\"signature\"}} — sign with `--sign-update <latest.json> <seed>` (key pair from `--gen-update-key`). Installing a downloaded update is still manual.", crate::app::VERSION)).size(11.5).color(p.faint));
+            ui.label(RichText::new(format!("Current version {}. Manifest format: {{\"version\",\"url\",\"notes\",\"published\",\"sha256\",\"signature\"}} — sign with `--sign-update <latest.json> <seed>` (key pair from `--gen-update-key`). Auto-install needs a SHA-256 verified download.", crate::app::VERSION)).size(11.5).color(p.faint));
         });
         ui.add_space(12.0);
 
@@ -438,6 +458,44 @@ impl TwinDeskApp {
         }
         if let Some(u) = open_update_url {
             if let Err(e) = crate::platform::open_external(&u) { self.toast(format!("Could not open: {e}")); }
+        }
+        if let Some(what) = maint {
+            match what {
+                "activity" => { self.data.activity.clear(); self.save(); self.toast("Activity log cleared"); }
+                "transfers" => { self.data.transfers.clear(); self.save(); self.toast("Transfer history cleared"); }
+                "drop" => { self.data.drop_messages.clear(); self.data.push_activity("drop", "Drop conversation cleared (Settings)"); self.save(); self.toast("Drop conversation cleared"); }
+                "notifications" => { self.data.notifications.clear(); self.save(); self.toast("Notifications cleared"); }
+                "clipboard" => { self.data.clipboard.clear(); self.data.push_activity("clipboard", "Clipboard history cleared (Settings)"); self.save(); self.toast("Clipboard history cleared"); }
+                "home" => { self.data.settings.home_cards = crate::model::default_home_cards(); self.data.settings.home_hidden.clear(); self.save(); self.toast("Home layout reset"); }
+                "routes" => {
+                    self.data.settings.route_files.clear(); self.data.settings.route_terminal.clear();
+                    self.data.settings.route_input.clear(); self.data.settings.route_drive.clear();
+                    self.data.push_activity("multi", "Routing overrides reset");
+                    self.save();
+                    self.toast("Routing reset to automatic");
+                }
+                "summary" => {
+                    let v = serde_json::json!({
+                        "profile": self.paths.profile,
+                        "version": crate::app::VERSION,
+                        "computer": self.data.settings.device_name,
+                        "language": self.data.settings.language,
+                        "encrypted_at_rest": self.data.settings.clipboard_encrypt,
+                        "clipboard": self.data.clipboard.len(),
+                        "notifications": self.data.notifications.len(),
+                        "activity": self.data.activity.len(),
+                        "transfers": self.data.transfers.len(),
+                        "drop_messages": self.data.drop_messages.len(),
+                        "peers": self.data.peers.len(),
+                        "plugins": self.plugins.len(),
+                        "active_links": self.net.actives().len(),
+                        "routes": {"files": self.data.settings.route_files, "terminal": self.data.settings.route_terminal, "input": self.data.settings.route_input, "drive": self.data.settings.route_drive},
+                    }).to_string();
+                    self.copy_text(&v, false);
+                    self.toast("Profile summary copied (JSON)");
+                }
+                _ => {}
+            }
         }
         if save {
             self.save();

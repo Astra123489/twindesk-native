@@ -17,15 +17,15 @@
       "weight": 25,
       "percent": 100,
       "status": "done",
-      "note": "Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.33.0) built, tested (76 tests), zero warnings, benchmarked at 73.0 MB WS / 83.6 MB private / 1 process."
+      "note": "Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.34.0) built, tested (76 tests), zero warnings, benchmarked at 73.0 MB WS / 83.6 MB private / 1 process."
     },
     {
       "id": "2",
       "name": "Desktop polish & background service",
       "weight": 10,
-      "percent": 86,
+      "percent": 90,
       "status": "in progress",
-      "note": "Theme, accent, tray, close-to-tray, autostart, clipboard filters/limits, Home deck customization, OS toast toggle, settings persistence, language picker with all 18 upstream languages for navigation, page titles and page subtitles (--lang, palette search), update-check + download with SHA-256 verification, Ed25519-signed manifests, auto-install, release packager and per-user installer script work. Full settings and translating the remaining in-page labels remain."
+      "note": "Theme, accent, tray, close-to-tray, autostart, clipboard filters/limits, Home deck customization, OS toast toggle, settings persistence, Settings → Maintenance (clear logs/history, reset Home/routing, copy profile summary), language picker with all 18 upstream languages for navigation, page titles and page subtitles, update-check + download with SHA-256 verification, Ed25519-signed manifests, auto-install, release packager and per-user installer script work. Translating the remaining in-page labels remains."
     },
     {
       "id": "3",
@@ -55,9 +55,9 @@
       "id": "6",
       "name": "Advanced & ecosystem",
       "weight": 8,
-      "percent": 72,
+      "percent": 76,
       "status": "planned",
-      "note": "Simultaneous multi-peer TLS sessions with broadcast clipboard/images/Drop/screen/ReZume and a per-channel routing table; one shared notification pool; shared pointer map with experimental edge handoff; loopback Local automation API (status, peers, files, activity, plugins, routes, drop, clipboard, notify) with bearer token; --api CLI client; MCP stdio server with 9 tools; plugin manifests with enable/disable/delete and declarative sandboxed actions. Script plugins + store, AirPlay, SMB, Login & UAC, Phone unlock and editions remain."
+      "note": "Simultaneous multi-peer TLS sessions with broadcast clipboard/images/Drop/screen/ReZume and a per-channel routing table; one shared notification pool; shared pointer map with experimental edge handoff; loopback Local automation API (status, peers, files, activity, plugins, routes, drop, clipboard, notify); --api CLI client; MCP stdio server with 9 tools; plugin manifests with enable/disable/delete and declarative sandboxed actions; lite/full edition packaging + CHANGELOG generator. Script plugins + store, AirPlay, SMB, Login & UAC and Phone unlock remain."
     }
   ]
 }

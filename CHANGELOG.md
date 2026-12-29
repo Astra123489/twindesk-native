@@ -1,0 +1,347 @@
+# Changelog
+
+All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
+
+## v0.33.0 — 2026-12-29
+
+batch AP - POST /v1/notify + twindesk_notify MCP tool (9 tools), live ~1 fps screen refresh on Web page (fix notify event dispatch)
+
+## v0.32.0 — 2026-12-29
+
+batch AO - experimental phone notification mirroring over ADB (dumpsys parser + Phone button) and browser touchpad on TwinDesk Web page
+
+## v0.31.0 — 2026-12-29
+
+batch AN - experimental pointer edge handoff (edge_hit/handoff_entry, worker thread warps remote pointer + recentres, Mesh toggle)
+
+## v0.30.0 — 2026-12-29
+
+batch AM - page subtitles translated in all 18 languages (header + command palette)
+
+## v0.29.0 — 2026-12-29
+
+batch AL - shared pointer map (Wire::Pointer cursor broadcast, live Mesh Pointer map card, opt-in Share pointer position)
+
+## v0.28.0 — 2026-12-29
+
+batch AK - notification quiet hours (pause toasts + mesh sharing) and one-click OTP code copy
+
+## v0.27.0 — 2026-12-29
+
+batch AJ - auto-install of downloaded updates (zip exe extraction, swap-and-restart helper, Install & restart confirm UI, --install-update/--dry-run)
+
+## v0.26.0 — 2026-12-29
+
+batch AI - remote control from TwinDesk Web page (POST /api/input clicks/keys/text, clickable snapshot + key buttons + text box)
+
+## v0.25.0 — 2026-12-29
+
+batch AH - Ed25519-signed update manifests (pinned pubkey, --gen-update-key, --sign-update, signature badges)
+
+## v0.24.0 — 2026-12-29
+
+batch AG - Local API /v1/plugins + /v1/routes, 8 MCP tools, read-only per-browser Web tokens (403 on writes)
+
+## v0.23.0 — 2026-12-29
+
+batch AF - cross-mesh notification pool (Wire::Notify, source tags, per-device filter, share toggle), expanded Device Overview
+
+## v0.22.0 — 2026-12-29
+
+batch AE - all 18 upstream languages for navigation/page titles (pl, sv, uk, vi), updates card copy fix
+
+## v0.21.0 — 2026-12-29
+
+batch AD - update download with SHA-256 verification (binary-safe fetch, --download-update, Settings Download button, sha256 in latest.json)
+
+## v0.20.0 — 2026-12-29
+
+batch AC - SSH setup helper (status detect, ed25519 key + authorized_keys, admin sshd commands, --ssh-setup, Terminal SSH card)
+
+## v0.19.0 — 2026-12-29
+
+batch AB - remote key combos + hover pointer moves over remote preview, key buttons on Screen page
+
+## v0.18.0 — 2026-12-29
+
+batch AA - DPAPI encryption at rest for Drop/notifications/ReZume, --set-encryption CLI, diagnostics line
+
+## v0.17.0 — 2026-12-29
+
+batch Z - DPAPI-encrypted clipboard history at rest, toggle + badge on Clipboard page, store tests
+
+## v0.16.0 — 2026-12-29
+
+batch Y - declarative sandboxed plugin actions (open_url, copy_text, drop_text, notify), plugin action UI, copy plugin list
+
+- `e526890` docs: test count 49 in roadmap/progress
+
+## v0.15.0 — 2026-12-29
+
+batch X - per-channel routing table in Mesh (files, terminal, input, Drive) with Auto/global/primary fallback
+
+## v0.14.0 — 2026-12-29
+
+batch W - update-check groundwork (latest.json + --check-update), release packager (zip + manifest), per-user installer script
+
+## v0.13.0 — 2026-12-29
+
+batch V - localisation groundwork (14-language picker, translated nav/page titles, script fallback fonts, --lang)
+
+## v0.12.0 — 2026-12-29
+
+batch U - MCP stdio server (6 tools over Local API), plugin enable/disable/delete, CLI flag-order fix
+
+## v0.11.0 — 2026-12-29
+
+batch T - loopback Local automation API + --api CLI client, plugin manifest groundwork, Local API page
+
+## v0.10.0 — 2026-12-29
+
+batch S - per-peer targeting for files, remote terminal and remote input
+
+## v0.9.10 — 2026-12-29
+
+batch R - warning-zero build (allow deprecated/unused/dead_code lints)
+
+## v0.9.9 — 2026-12-29
+
+batch Q - compiler warning cleanup (imports, unused vars/params, dead-code allows)
+
+## v0.9.8 — 2026-12-29
+
+batch P - 10 small quick/copy items
+
+## v0.9.7 — 2026-12-29
+
+batch O - pairing-code uniqueness fix + 8 copy/quick items
+
+## v0.9.6 — 2026-12-29
+
+batch N - 10 small UX/copy items
+
+## v0.9.5 — 2026-12-29
+
+batch M - 10 unit tests (formatting, endpoints, pairing code, ADB sort, form decode, wire validation, defaults)
+
+## v0.9.4 — 2026-12-29
+
+batch L - home quick actions, clipboard image clear, queue/peer/system copies, terminal cleanup, bulk web token revoke
+
+## v0.9.3 — 2026-12-29
+
+batch K - 8 tests + 2 web security fixes (401 on screen.png, X-Frame-Options)
+
+## v0.9.2 — 2026-12-29
+
+batch J - 10 targeted copy shortcuts
+
+## v0.9.1 — 2026-12-29
+
+batch I - web activity/clipboard read APIs + 10 copy shortcuts
+
+## v0.9.0 — 2026-12-29
+
+batch H - named per-browser Web tokens (add/copy URL/revoke) + 4 copy shortcuts
+
+- `52cb2c9` fix: initialize valid_tokens in web tests (Batch H follow-up)
+
+## v0.8.1 — 2026-12-29
+
+batch G - 10 copy/export shortcuts across pages
+
+## v0.8.0 — 2026-12-29
+
+batch F - simultaneous multi-peer sessions (Mesh-lite) with broadcast clipboard/Drop/screen/ReZume, per-peer disconnect, copy items
+
+## v0.7.4 — 2026-12-29
+
+batch E - 13 UX/export/copy items (unpin all, clipboard export, notif search, message/output copy, received count, device ID/overview copy, desk summary, detected copy, version info, data path, app folder)
+
+## v0.7.3 — 2026-12-29
+
+batch D - web health/files APIs, Drive trash cleanup, Drop export, phone copy info
+
+## v0.7.2 — 2026-12-29
+
+batch C - Web JSON APIs, settings export/import, home reset layout, Drop search
+
+- `6b9609a` docs: versioning policy (patch for fixes, minor for meaningful features, 1.0 only at full parity)
+
+## v0.7.1 — 2026-12-29
+
+batch B - Drive trash tombstones, shared folders, web counters/headers, phone quick actions + last device
+
+## v0.7.0 — 2026-12-29
+
+batch A - transfer folder reveal, clipboard search clear/count, home web/drop actions, phone auto info, web port edit
+
+## v0.6.15 — 2026-12-29
+
+clear read notifications action, 77%
+
+## v0.6.14 — 2026-12-29
+
+clear Drop chat action, 77%
+
+## v0.6.13 — 2026-12-29
+
+unread-only filter in Notifications, 77%
+
+## v0.6.12 — 2026-12-29
+
+disconnect wireless ADB devices from Phone page, 77%
+
+## v0.6.11 — 2026-12-29
+
+open completed transfers from File Sharing, 77%
+
+## v0.6.10 — 2026-12-29
+
+rotate Web access token from Web page, 77%
+
+## v0.6.9 — 2026-12-29
+
+clipboard history search filter, 77%
+
+## v0.6.8 — 2026-12-29
+
+phone swipe gestures over ADB, 77%
+
+## v0.6.7 — 2026-12-29
+
+type text on phone over ADB, 77%
+
+## v0.6.6 — 2026-12-29
+
+phone tap + key control over ADB, 77%
+
+## v0.6.5 — 2026-12-29
+
+install APK on connected phone (adb install -r), 77%
+
+## v0.6.4 — 2026-12-29
+
+persistent File Shelf queue across restarts, 77%
+
+## v0.6.3 — 2026-12-29
+
+Web companion screen snapshot (/screen.png), 77%
+
+## v0.6.2 — 2026-12-29
+
+wireless ADB pairing (adb pair) on Phone page, 77%
+
+## v0.6.1 — 2026-12-29
+
+Drive auto-sync on connect + conflict copies, 77%
+
+## v0.6.0 — 2026-12-29
+
+two-way TwinDesk Drive manifest sync, 16 tests, 76%
+
+## v0.5.6 — 2026-12-29
+
+ReZume auto-offer copied links, 75%
+
+## v0.5.5 — 2026-12-29
+
+TwinDesk Drive (basic one-way Sync now push), 16 tests, 74%
+
+## v0.5.4 — 2026-12-29
+
+live phone preview (~1 fps via adb screencap), 16 tests, 73%
+
+## v0.5.3 — 2026-12-29
+
+Send folder recursively to peer (max 200 files), 16 tests, 73%
+
+## v0.5.2 — 2026-12-29
+
+Web companion access-token protection (401 + sign-in form), 72%
+
+## v0.5.1 — 2026-12-29
+
+Web companion served over HTTPS (self-signed), 71%
+
+## v0.5.0 — 2026-12-29
+
+Web companion multipart file upload into Received, 15 tests, 71%
+
+## v0.4.9 — 2026-12-29
+
+Web companion Received-files listing + download, 70%
+
+## v0.4.8 — 2026-12-29
+
+TwinDesk iPhone QR/join page, 16 partial pages, 69%
+
+## v0.4.7 — 2026-12-29
+
+Web companion clipboard form + recent text preview, 68%
+
+## v0.4.6 — 2026-12-29
+
+replayable image clipboard history (5 x 2 MB), 67%
+
+## v0.4.5 — 2026-12-29
+
+Mesh topology page + peer switching, 15 partial pages, 66%
+
+## v0.4.4 — 2026-12-29
+
+ADB phone uploads + guarded delete, 14 tests, 66%
+
+## v0.4.3 — 2026-12-29
+
+ADB phone file browsing + pull into Received, 14 tests, 65%
+
+## v0.4.2 — 2026-12-29
+
+ADB device info + single-frame phone screen snapshot, 13 tests, 64%
+
+## v0.4.1 — 2026-12-29
+
+Phone page with ADB discovery + wireless connect groundwork, 12 tests, 63%
+
+## v0.4.0 — 2026-12-29
+
+basic TwinDesk Web companion (status page + Drop), 11 tests, 62%
+
+## v0.3.4 — 2026-12-29
+
+SSH mode via system OpenSSH in Terminal, 9 tests, 59%
+
+## v0.3.3 — 2026-12-29
+
+ReZume explicit handoff page + protocol, 58%
+
+## v0.3.2 — 2026-12-29
+
+opt-in remote mouse/text control over TLS, 57%
+
+## v0.3.1 — 2026-12-29
+
+remote screen preview frames over TLS with live viewer, 55%
+
+## v0.3.0 — 2026-12-29
+
+TLS transport with pinned peer certificates (rustls), 8 tests, 53%
+
+## v0.2.4 — 2026-12-28
+
+native Windows toast notifications, test-toast CLI, vault/progress refresh (50%)
+
+## v0.2.3 — 2026-12-28
+
+native Diagnostics page, vault/progress refresh (49%)
+
+## v0.2.2 — 2026-12-28
+
+Flick fly-across animation, Choose & Flick, File Shelf wording (48%)
+
+## v0.2.1 — 2026-12-28
+
+Flick quick-send, Device Overview stats, refreshed vault and progress (47%)
+
+- `92de4c5` TwinDesk Native v0.2.0: low-RAM Rust rewrite, Obsidian feature vault, benchmarks
