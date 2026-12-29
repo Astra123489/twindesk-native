@@ -16,8 +16,11 @@ impl TwinDeskApp {
         let selected = self.adb_selected.clone();
         let ready = selected.as_ref().map(|s| self.adb_devices.iter().any(|d| &d.serial == s && d.state == "device")).unwrap_or(false);
         let live = self.phone_live.load(Ordering::Relaxed);
+        let streaming = self.phone_stream.is_some();
         let mut start = false;
         let mut stop = false;
+        let mut start_stream = false;
+        let mut stop_stream = false;
         let mut open_scrcpy = false;
         let mut tap_at: Option<(u32, u32)> = None;
         let mut key_ev: Option<i32> = None;
@@ -32,7 +35,8 @@ impl TwinDeskApp {
                     theme::section_title(ui, &p, tr("ui.mirror.title"), Some(tr("ui.mirror.subtitle")));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                    if live { theme::badge(ui, &p, &tr("ui.phone.live_badge").replace("{}", &self.phone_frames.to_string()), p.good); }
+                    if streaming { theme::badge(ui, &p, &tr("ui.mirror.h264_badge").replace("{}", &self.phone_stream_frames.to_string()), p.good); }
+                    else if live { theme::badge(ui, &p, &tr("ui.phone.live_badge").replace("{}", &self.phone_frames.to_string()), p.good); }
                     else { theme::badge(ui, &p, tr("ui.phone.live_preview"), p.faint); }
                 });
             });
@@ -40,8 +44,14 @@ impl TwinDeskApp {
             ui.horizontal_wrapped(|ui| {
                 if !live && ready && theme::button(ui, &p, tr("ui.mirror.start"), true, false).clicked() { start = true; }
                 if live && theme::button(ui, &p, tr("ui.mirror.stop"), false, true).clicked() { stop = true; }
+                if ready && !streaming && theme::button(ui, &p, tr("ui.mirror.h264_start"), true, false).on_hover_text(tr("ui.mirror.h264_hint")).clicked() { start_stream = true; }
+                if streaming && theme::button(ui, &p, tr("ui.mirror.h264_stop"), false, true).clicked() { stop_stream = true; }
                 if ready && theme::button(ui, &p, tr("ui.mirror.scrcpy_open"), false, false).on_hover_text(tr("ui.phone.mirror_scrcpy_hint")).clicked() { open_scrcpy = true; }
             });
+            if let Some((ok, msg)) = &self.phone_stream_msg {
+                ui.add_space(3.0);
+                ui.add(egui::Label::new(RichText::new(msg).size(11.5).color(if *ok { p.good } else { p.bad })).wrap());
+            }
         });
         ui.add_space(12.0);
 
@@ -56,8 +66,7 @@ impl TwinDeskApp {
                 ui.set_width(ui.available_width());
                 ui.label(RichText::new(tr("ui.phone.not_ready")).size(12.5).color(p.warn));
             });
-        } else if let Some(tex) = self.phone_tex.clone() {
-            let (w, h, _ts) = self.phone_tex_info.unwrap_or((1, 1, 0));
+        } else if let Some((tex, (w, h))) = self.phone_stream_tex.clone().map(|t| (t, self.phone_stream_info.map(|i| (i.0, i.1)).unwrap_or((1, 1)))).or_else(|| self.phone_tex.clone().map(|t| (t, self.phone_tex_info.map(|i| (i.0, i.1)).unwrap_or((1, 1))))) {
             let avail = (ui.available_width() - 8.0).min(520.0);
             let scale = (avail / w as f32).min(520.0 / h.max(1) as f32).min(1.0);
             let size = egui::vec2(w as f32 * scale, h as f32 * scale);
@@ -124,6 +133,24 @@ impl TwinDeskApp {
         });
 
         if goto_phone { self.page = Page::Phone; }
+        if start_stream {
+            if let (Some(pb), Some(serial)) = (&path, &selected) {
+                self.phone_stream = None;
+                self.phone_stream_frames = 0;
+                self.phone_stream_tex = None;
+                let screen = adb::shell(pb, serial, "wm size").ok().and_then(|t| crate::services::phone_stream::parse_wm_size(&t)).unwrap_or((1080, 2400));
+                self.phone_stream = Some(crate::services::phone_stream::start(pb.clone(), serial.clone(), screen, 4_000_000, self.events_tx.clone(), ui.ctx().clone()));
+                self.phone_stream_msg = Some((true, tr("ui.mirror.h264_start").to_string()));
+                self.data.push_activity("phone", format!("In-app H.264 phone stream started for {serial}"));
+                self.save();
+            }
+        }
+        if stop_stream {
+            if let Some(s) = self.phone_stream.take() { s.stop(); }
+            self.phone_stream_tex = None;
+            self.phone_stream_frames = 0;
+            self.phone_stream_msg = Some((true, tr("ui.mirror.h264_stop").to_string()));
+        }
         if start {
             if let Some(serial) = &selected {
                 self.phone_live.store(true, Ordering::Relaxed);

@@ -32,7 +32,7 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 
 PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `reports/native_benchmark.md` and `TwinDesk-Vault/05 Benchmarks/RAM Reduction Estimate.md`.
 
-## What the native app does today (v0.86.0)
+## What the native app does today (v0.87.0)
 
 **Working / partial (44 feature areas of 46 catalogued pages — every catalogued page now has a native page):**
 - **Home** — dashboard with a customizable card deck (reorder / hide / show, Ctrl+E), quick actions, paired/nearby peers, live memory comparison
@@ -44,7 +44,7 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 - **Phone (ADB groundwork)** — finds adb, lists USB/wireless Android devices, pairs with a code, connects by `ip:port`, reads model/Android/battery, captures snapshots + an opt-in live ~1 fps preview, browses phone files, pulls/upload files, deletes with confirmation, creates folders, renames entries, sends a computer folder into the phone, sends taps, swipes, Back/Home/Recent/Power keys and typed text, installs APK files; page labels in all 18 languages
 - **Photos** — browse phone photos and videos over ADB, preview images as thumbnails, Copy to PC, Copy all new (skips what Received already has); page labels in all 18 languages
 - **Phone Apps** — list, search, launch, force-stop and uninstall phone packages, open the phone in a scrcpy window; page labels in all 18 languages
-- **Mirroring** — live ADB snapshot preview with tap, keys, swipes and typed text, plus an external scrcpy window for smooth H.264 mirroring; page labels in all 18 languages
+- **Mirroring** — **in-app H.264 phone stream** (Android's built-in `screenrecord --output-format=h264` over ADB → access-unit splitter → OpenH264 decoder → live picture up to 800 px / ~4 Mb/s, auto-restarts every 3 minutes, tap the picture to tap the phone), plus the ~1 fps snapshot preview with keys, swipes and typed text and an external scrcpy window; page labels in all 18 languages
 - **Start Apps** — every Start menu shortcut on this computer (all-users + per-user), live search, Open and Show in folder; page labels in all 18 languages
 - **Mount** — mirror a phone folder (default `/sdcard/DCIM/Camera/`) into a folder on this computer over ADB (per-file pull that overwrites earlier copies) and map/unmap a drive letter to the copy with `subst`; the badge reads the live mapping; page labels in all 18 languages
 - **Messages** — open the phone's SMS app with number and text prefilled (`am start SENDTO`), read the phone's messages over ADB as **conversations** (newest-first thread list, open a thread to read it in order, reply from the thread box; clear notice when Android denies access) and jump to Drop for computer-to-computer messages; page labels in all 18 languages
@@ -75,7 +75,7 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 - **Roadmap** — weighted migration progress, same score as `Progress.md`; page labels in all 18 languages (phase status notes stay English)
 - **About** — licence, credits, live RAM comparison; page labels in all 18 languages (the GPL notice itself stays English)
 
-**Not yet ported (depth inside partial pages):** Android/iPhone companion apps, ANCS over Bluetooth, in-app SMS sending without the phone's app, iMessage, Bluetooth calling, a live filesystem mount of the phone, in-app phone mirroring, H.265 and virtual display, sound sharing, camera sharing, remote login/UAC, AirPlay, a full JS plugin sandbox. Page labels and the status lines of the newest pages are translated into all 18 languages; older inline action status messages, toasts and the developer roadmap notes stay English. Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
+**Not yet ported (depth inside partial pages):** Android/iPhone companion apps, ANCS over Bluetooth, in-app SMS sending without the phone's app, iMessage, Bluetooth calling, a live filesystem mount of the phone, H.265 and virtual display, phone audio and multi-touch pinch/drag, sound sharing, camera sharing, remote login/UAC, AirPlay, a full JS plugin sandbox. Page labels and the status lines of the newest pages are translated into all 18 languages; older inline action status messages, toasts and the developer roadmap notes stay English. Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
 
 > **Honest status:** the vault captures 100% of the upstream feature surface and every one of the 46 catalogued pages now has a native page (5 working, 41 partial, 0 planned). Many pages are honest partial implementations — the remaining depth items are listed on each page and in `TwinDesk-Vault/04 Migration/Parity Matrix.md` — so the native binary is **not a complete 1:1 replacement yet**.
 

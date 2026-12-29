@@ -57,5 +57,9 @@ pub enum AppEvent {
     /// POST /v1/files/send: local paths to queue on the File Shelf (or Flick straight away).
     ApiSendFiles { paths: Vec<String>, flick: bool },
     PhoneFrame(Vec<u8>),
+    /// One decoded RGBA frame from the in-app H.264 phone stream.
+    PhoneStreamFrame { width: usize, height: usize, rgba: Vec<u8> },
+    /// The phone stream worker finished (error is set when it stopped because of a problem).
+    PhoneStreamEnded { error: Option<String> },
     TerminalDone { command: String, output: String, code: i32, remote: bool, ssh: bool },
 }
