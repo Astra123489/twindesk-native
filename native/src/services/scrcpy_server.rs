@@ -9,7 +9,7 @@ use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -156,14 +156,23 @@ pub fn remove_forward_args(serial: &str, port: u16) -> Vec<String> {
 }
 
 /// `adb shell` arguments that start the scrcpy server in forward-tunnel mode.
-pub fn server_shell_args(serial: &str, scid: u32, max_size: u32, bitrate: u32, max_fps: u32) -> Vec<String> {
-    vec![
+pub fn server_shell_args(serial: &str, scid: u32, max_size: u32, bitrate: u32, max_fps: u32, audio: bool) -> Vec<String> {
+    let mut args: Vec<String> = vec![
         "-s".into(), serial.into(), "shell".into(),
         format!("CLASSPATH={REMOTE_JAR}"),
         "app_process".into(), "/".into(), "com.genymobile.scrcpy.Server".into(), SERVER_VERSION.into(),
         format!("scid={scid:08x}"),
         "log_level=info".into(),
-        "audio=false".into(),
+    ];
+    if audio {
+        args.push("audio=true".into());
+        args.push("audio_codec=opus".into());
+        args.push("audio_bit_rate=128000".into());
+        args.push("audio_source=output".into());
+    } else {
+        args.push("audio=false".into());
+    }
+    args.extend([
         "video=true".into(),
         "control=true".into(),
         "tunnel_forward=true".into(),
@@ -172,7 +181,8 @@ pub fn server_shell_args(serial: &str, scid: u32, max_size: u32, bitrate: u32, m
         format!("max_fps={max_fps}"),
         "cleanup=false".into(),
         "power_on=true".into(),
-    ]
+    ]);
+    args
 }
 
 fn hidden(cmd: &mut Command) {
@@ -200,6 +210,12 @@ pub struct ScrcpySession {
     child: Arc<Mutex<Option<Child>>>,
     stop: Arc<AtomicBool>,
     pub device_name: String,
+    /// Human-readable audio status ("Opus → Speakers (…) 48000 Hz, 2 ch" or why audio is off).
+    pub audio: Option<String>,
+    /// Decoded Opus packets so far.
+    pub audio_packets: Arc<AtomicU32>,
+    /// Last audio reader error, if any.
+    pub audio_error: Arc<Mutex<Option<String>>>,
 }
 
 impl ScrcpySession {
@@ -274,7 +290,7 @@ fn read_exact_timeout(stream: &mut TcpStream, buf: &mut [u8]) -> Result<(), Stri
 
 /// Start a scrcpy session: push the bundled server, forward a host port, launch the server, read
 /// the device name + video metadata, then stream frames in a worker thread.
-pub fn start(adb: PathBuf, serial: String, device_screen: (u32, u32), max_size: u32, bitrate: u32, max_fps: u32, tx: Sender<AppEvent>, ctx: egui::Context) -> Result<ScrcpySession, String> {
+pub fn start(adb: PathBuf, serial: String, device_screen: (u32, u32), max_size: u32, bitrate: u32, max_fps: u32, with_audio: bool, tx: Sender<AppEvent>, ctx: egui::Context) -> Result<ScrcpySession, String> {
     let scid = (crate::model::now_ms() as u32) & 0x7fff_ffff;
     let port = free_port();
     // 1. Write the bundled server jar to a temp file and push it to the phone.
@@ -300,7 +316,7 @@ pub fn start(adb: PathBuf, serial: String, device_screen: (u32, u32), max_size: 
     // 3. Launch the server on the phone. stderr is drained by a small thread so the server never
     //    blocks on a full pipe, and its error text can be reported when startup fails.
     let mut cmd = Command::new(&adb);
-    cmd.args(server_shell_args(&serial, scid, max_size, bitrate, max_fps)).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
+    cmd.args(server_shell_args(&serial, scid, max_size, bitrate, max_fps, with_audio)).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
     hidden(&mut cmd);
     let mut child = cmd.spawn().map_err(|e| format!("scrcpy server could not start: {e}"))?;
     let stderr_text: Arc<Mutex<String>> = Arc::new(Mutex::new(String::new()));
@@ -365,7 +381,22 @@ pub fn start(adb: PathBuf, serial: String, device_screen: (u32, u32), max_size: 
         cleanup(&mut child, &adb, &serial, port);
         return Err(with_stderr(format!("scrcpy server did not answer on the video socket: {last_err}"), &stderr_text));
     };
-    // 5. Control socket: accepting it unblocks the server, which then sends the device name.
+    // 5. Audio socket (optional): the server accepts sockets in the order video → audio → control.
+    let audio_socket = if with_audio {
+        match TcpStream::connect(("127.0.0.1", port)) {
+            Ok(s) => {
+                let _ = s.set_nodelay(true);
+                Some(s)
+            }
+            Err(e) => {
+                cleanup(&mut child, &adb, &serial, port);
+                return Err(with_stderr(format!("scrcpy audio socket failed: {e}"), &stderr_text));
+            }
+        }
+    } else {
+        None
+    };
+    // 6. Control socket: accepting it unblocks the server, which then sends the device name.
     let control = match TcpStream::connect(("127.0.0.1", port)) {
         Ok(s) => {
             let _ = s.set_nodelay(true);
@@ -394,6 +425,39 @@ pub fn start(adb: PathBuf, serial: String, device_screen: (u32, u32), max_size: 
     let stop = Arc::new(AtomicBool::new(false));
     let child = Arc::new(Mutex::new(Some(child)));
     let control = Arc::new(Mutex::new(control));
+    // 7. Audio: read the 4-byte codec id, then decode Opus packets into the default output device.
+    let audio_packets = Arc::new(AtomicU32::new(0));
+    let audio_error: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
+    let mut audio_status: Option<String> = None;
+    let mut audio_socket = audio_socket;
+    if let Some(sock) = audio_socket.as_mut() {
+        use crate::services::phone_audio;
+        let _ = sock.set_read_timeout(Some(Duration::from_secs(8)));
+        let mut ameta = [0u8; 4];
+        match read_exact_timeout(sock, &mut ameta) {
+            Ok(()) => {
+                let id = phone_audio::parse_audio_meta(&ameta);
+                if id == 0x6f70_7573 {
+                    match phone_audio::AudioSink::start() {
+                        Ok(sink) => {
+                            audio_status = Some(format!("Opus → {} ({} Hz, {} ch)", sink.name, sink.rate, sink.channels));
+                            let stop_a = stop.clone();
+                            let packets = audio_packets.clone();
+                            let errs = audio_error.clone();
+                            let sock_owned = audio_socket.take().unwrap();
+                            let _ = std::thread::Builder::new().name("td-scrcpy-audio".into()).spawn(move || {
+                                phone_audio::run_audio_reader(sock_owned, sink, stop_a, packets, errs);
+                            });
+                        }
+                        Err(e) => audio_status = Some(format!("audio off: {e}")),
+                    }
+                } else {
+                    audio_status = Some(format!("audio off: scrcpy sent the {} codec (only Opus is decoded)", phone_audio::audio_codec_name(id)));
+                }
+            }
+            Err(e) => audio_status = Some(format!("audio off: {e}")),
+        }
+    }
     // 6. Reader thread: 12-byte frame headers + payloads → OpenH264 decoder → UI frames.
     {
         let stop2 = stop.clone();
@@ -485,6 +549,9 @@ pub fn start(adb: PathBuf, serial: String, device_screen: (u32, u32), max_size: 
         child,
         stop,
         device_name,
+        audio: audio_status,
+        audio_packets,
+        audio_error,
     })
 }
 
@@ -585,7 +652,10 @@ mod tests {
         assert_eq!(push_args("emu-1", "C:/tmp/s.jar"), vec!["-s", "emu-1", "push", "C:/tmp/s.jar", "/data/local/tmp/scrcpy-server-2.7.jar"]);
         assert_eq!(forward_args("emu-1", 27183, 0x00abcdef), vec!["-s", "emu-1", "forward", "tcp:27183", "localabstract:scrcpy_00abcdef"]);
         assert_eq!(remove_forward_args("emu-1", 27183), vec!["-s", "emu-1", "forward", "--remove", "tcp:27183"]);
-        let s = server_shell_args("emu-1", 0x00001234, 800, 4_000_000, 30);
+        let s = server_shell_args("emu-1", 0x00001234, 800, 4_000_000, 30, false);
+        let sa = server_shell_args("emu-1", 0x00001234, 800, 4_000_000, 30, true);
+        assert!(sa.contains(&"audio=true".to_string()) && sa.contains(&"audio_codec=opus".to_string()) && sa.contains(&"audio_source=output".to_string()) && sa.contains(&"audio_bit_rate=128000".to_string()));
+        assert!(!sa.contains(&"audio=false".to_string()));
         assert_eq!(&s[..4], &["-s", "emu-1", "shell", "CLASSPATH=/data/local/tmp/scrcpy-server-2.7.jar"]);
         assert_eq!(&s[4..9], &["app_process", "/", "com.genymobile.scrcpy.Server", "2.7", "scid=00001234"]);
         assert!(s.contains(&"tunnel_forward=true".to_string()));
@@ -619,7 +689,7 @@ mod tests {
         let (tx, rx) = std::sync::mpsc::channel();
         let ctx = egui::Context::default();
         let t0 = Instant::now();
-        let sess = match start(adb.clone(), dev.serial.clone(), size, 800, 4_000_000, 30, tx, ctx) {
+        let sess = match start(adb.clone(), dev.serial.clone(), size, 800, 4_000_000, 30, false, tx, ctx) {
             Ok(s) => s,
             Err(e) => panic!("scrcpy start failed: {e}"),
         };
@@ -680,5 +750,51 @@ mod tests {
         assert!(dims.0 >= 64 && dims.1 >= 64, "unexpected frame size {dims:?}");
         assert!(sent.iter().all(|(_, ok)| *ok), "a control message failed: {sent:?}");
         eprintln!("scrcpy live smoke OK");
+    }
+
+    /// Live audio smoke test: start a scrcpy session with audio on a real device and wait for
+    /// decoded Opus packets (`cargo test -- --ignored --nocapture`).
+    #[test]
+    #[ignore]
+    fn scrcpy_audio_live_device_smoke() {
+        let Some(adb) = crate::services::adb::find_adb() else {
+            eprintln!("SKIP: adb not found");
+            return;
+        };
+        let devs = crate::services::adb::list_devices(&adb).unwrap_or_default();
+        let Some(dev) = devs.into_iter().find(|d| d.state == "device") else {
+            eprintln!("SKIP: no device in 'device' state");
+            return;
+        };
+        let size = crate::services::adb::shell(&adb, &dev.serial, "wm size").ok().and_then(|t| crate::services::phone_stream::parse_wm_size(&t)).unwrap_or((1080, 2400));
+        let (tx, rx) = std::sync::mpsc::channel();
+        let ctx = egui::Context::default();
+        let sess = match start(adb.clone(), dev.serial.clone(), size, 800, 4_000_000, 30, true, tx, ctx) {
+            Ok(s) => s,
+            Err(e) => panic!("scrcpy audio start failed: {e}"),
+        };
+        eprintln!("audio status: {:?}", sess.audio);
+        // Keep the video channel drained while waiting for audio packets.
+        let deadline = Instant::now() + Duration::from_secs(15);
+        let mut frames = 0usize;
+        while Instant::now() < deadline {
+            while let Ok(ev) = rx.try_recv() {
+                if let AppEvent::ScrcpyFrame { .. } = ev {
+                    frames += 1;
+                }
+            }
+            if sess.audio_packets.load(Ordering::Relaxed) >= 10 {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        let packets = sess.audio_packets.load(Ordering::Relaxed);
+        let err = sess.audio_error.lock().unwrap().clone();
+        let audio_status = sess.audio.clone();
+        eprintln!("video frames={frames} audio packets={packets} audio_error={err:?}");
+        sess.stop();
+        drop(sess);
+        assert!(!audio_status.as_deref().unwrap_or("").starts_with("audio off") || err.is_some(), "audio did not start: {audio_status:?}");
+        assert!(packets >= 1, "expected decoded Opus packets, got {packets} (error: {err:?})");
     }
 }

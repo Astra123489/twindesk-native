@@ -119,6 +119,9 @@ pub struct Settings {
     /// Share the screen as an H.264 video stream (OpenH264) instead of PNG snapshots.
     #[serde(default)]
     pub screen_h264: bool,
+    /// Play the phone's audio on this computer while the scrcpy stream runs (Opus audio stream).
+    #[serde(default = "d_true")]
+    pub mirror_audio: bool,
     #[serde(default)]
     pub allow_remote_control: bool,
     /// Let paired mesh managers lock, sleep, restart or shut down this computer (off by default).
@@ -251,6 +254,7 @@ impl Default for Settings {
             quiet_end: 7,
             screen_share: false,
             screen_h264: false,
+            mirror_audio: true,
             allow_remote_control: false,
             allow_mesh_manager: false,
             rezume_enabled: false,

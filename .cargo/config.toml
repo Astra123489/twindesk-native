@@ -1,0 +1,4 @@
+# libopus (via audiopus_sys) declares cmake_minimum_required(VERSION 3.1),
+# which CMake 4.x rejects unless the compatibility floor is lowered.
+[env]
+CMAKE_POLICY_VERSION_MINIMUM = "3.5"

@@ -57,6 +57,16 @@ impl TwinDeskApp {
                 if scrcpy_on && theme::button(ui, &p, tr("ui.mirror.scrcpy_stop"), false, true).clicked() { stop_scrcpy = true; }
                 if ready && theme::button(ui, &p, tr("ui.mirror.scrcpy_open"), false, false).on_hover_text(tr("ui.phone.mirror_scrcpy_hint")).clicked() { open_scrcpy = true; }
             });
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                let mut audio = self.data.settings.mirror_audio;
+                if theme::toggle(ui, &p, &mut audio, true) {
+                    self.data.settings.mirror_audio = audio;
+                    self.data.push_activity("phone", if audio { "Phone audio on this computer enabled" } else { "Phone audio on this computer disabled" });
+                    self.save();
+                }
+                ui.label(RichText::new(tr("ui.mirror.audio_toggle")).size(12.5).color(p.text)).on_hover_text(tr("ui.mirror.audio_hint"));
+            });
             if let Some((ok, msg)) = &self.phone_stream_msg {
                 ui.add_space(3.0);
                 ui.add(egui::Label::new(RichText::new(msg).size(11.5).color(if *ok { p.good } else { p.bad })).wrap());
@@ -201,9 +211,11 @@ impl TwinDeskApp {
                 self.scrcpy_frames = 0;
                 self.scrcpy_tex = None;
                 let screen = adb::shell(pb, serial, "wm size").ok().and_then(|t| crate::services::phone_stream::parse_wm_size(&t)).unwrap_or((1080, 2400));
-                match crate::services::scrcpy_server::start(pb.clone(), serial.clone(), screen, 800, 4_000_000, 30, self.events_tx.clone(), ui.ctx().clone()) {
+                let with_audio = self.data.settings.mirror_audio;
+                match crate::services::scrcpy_server::start(pb.clone(), serial.clone(), screen, 800, 4_000_000, 30, with_audio, self.events_tx.clone(), ui.ctx().clone()) {
                     Ok(sess) => {
-                        self.scrcpy_msg = Some((true, format!("{}: {}", tr("ui.mirror.scrcpy_start"), sess.device_name)));
+                        let audio_note = match &sess.audio { Some(a) => format!(" · {a}"), None => String::new() };
+                        self.scrcpy_msg = Some((true, format!("{}: {}{audio_note}", tr("ui.mirror.scrcpy_start"), sess.device_name)));
                         self.data.push_activity("phone", format!("scrcpy protocol stream started for {serial} ({})", sess.device_name));
                         self.scrcpy = Some(sess);
                         self.save();

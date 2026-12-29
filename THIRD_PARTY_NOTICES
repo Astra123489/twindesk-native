@@ -184,3 +184,17 @@ Source:  https://github.com/cisco/openh264 (bundled source built by openh264-sys
 Used in: native/ (services/video.rs): H.264 encoder/decoder for the opt-in screen stream
 License: BSD-2-Clause — Copyright (c) 2013, Cisco Systems, Inc. All rights reserved.
          The openh264 / openh264-sys2 Rust crates are MIT/Apache-2.0 licensed.
+
+cpal (0.18.2)
+-------------
+Source:  https://github.com/RustAudio/cpal
+Used in: native/ (services/phone_audio.rs): plays decoded phone audio on the default output device
+License: Apache-2.0 — Copyright (c) RustAudio contributors (https://www.apache.org/licenses/LICENSE-2.0)
+
+
+audiopus (0.3.0-rc.0) with bundled libopus (via audiopus_sys 0.2.2)
+-------------------------------------------------------------------
+Source:  https://github.com/lakelezz/audiopus and https://gitlab.xiph.org/xiph/opus
+Used in: native/ (services/phone_audio.rs): Opus decoder for the scrcpy audio stream (libopus built from bundled source at compile time)
+License: audiopus crate — ISC, Copyright (c) 2019 Lakelezz.
+         libopus — BSD-3-Clause, Copyright (c) Xiph.Org Foundation and contributors (see opus/COPYING in the crate).
