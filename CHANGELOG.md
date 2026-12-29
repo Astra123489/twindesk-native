@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.54.0 — 2026-12-29
+
+batch BK - save phone screenshots as PNG, copy-to-device buttons for recent text on Web page, Home Open Cursor & Input
+
 ## v0.53.0 — 2026-12-29
 
 batch BJ - --api input/notify CLI commands (key, text, click, rclick, move, drag, wheel, notify), payload tests
+
+- `0bc6dc2` docs: refresh CHANGELOG.md (through v0.53.0)
 
 ## v0.52.0 — 2026-12-29
 
