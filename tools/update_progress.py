@@ -1,7 +1,20 @@
 #!/usr/bin/env python3
-"""Refresh TwinDesk-Vault/Progress.md from tools/progress_data.json + inventory parity.
+"""Refresh TwinDesk-Vault/Progress.md from tools/remaining.json + inventory parity.
 
 Run after any milestone:  python tools/update_progress.py
+
+Honest metric
+-------------
+tools/remaining.json is the punch list of everything still missing for full
+parity.  Each open item carries an effort weight (1 tiny .. 5 very large) and
+``shipped_points`` is the effort already delivered.  Overall progress is
+
+    (shipped_points + closed points) / (shipped_points + all points)
+
+so the bar can only reach 100 % when every punch-list item is closed.  Phase
+percentages use the same idea per phase.  The script writes the computed
+numbers back into tools/progress_data.json so the vault card, the Roadmap page
+in the app (which mirrors progress_data.json) and the README stay in step.
 """
 from __future__ import annotations
 import json
@@ -11,6 +24,7 @@ from datetime import datetime
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VAULT = os.path.join(ROOT, "TwinDesk-Vault")
 DATA = os.path.join(ROOT, "tools", "progress_data.json")
+REMAINING = os.path.join(ROOT, "tools", "remaining.json")
 
 # Keep in sync with tools/build_vault.py STATUS.
 WORKING = {"explore", "about", "activity", "overview", "pfiles"}
@@ -34,17 +48,70 @@ def badge(status: str) -> str:
     return "⬜ Planned"
 
 
+def compute(d: dict, r: dict) -> dict:
+    """Return the honest numbers for the punch list and every phase."""
+    items = r["items"]
+    shipped = int(r["shipped_points"])
+    total_points = sum(int(i["effort"]) for i in items)
+    closed_points = sum(int(i["effort"]) for i in items if i.get("state") == "closed")
+    open_points = total_points - closed_points
+    overall = round((shipped + closed_points) / (shipped + total_points) * 100) if (shipped + total_points) else 100
+
+    per_phase: dict[str, dict] = {}
+    for p in d["phases"]:
+        pid = str(p["id"])
+        s = int(r["phases"].get(pid, {}).get("shipped", 0))
+        mine = [i for i in items if str(i["phase"]) == pid]
+        o = sum(int(i["effort"]) for i in mine if i.get("state") != "closed")
+        c = sum(int(i["effort"]) for i in mine if i.get("state") == "closed")
+        denom = s + o + c
+        pct = round((s + c) / denom * 100.0, 1) if denom else 100.0
+        status = "done" if o == 0 else ("planned" if s == 0 else "in progress")
+        per_phase[pid] = {"percent": pct, "status": status, "shipped": s, "open_points": o, "closed_points": c, "open_items": sum(1 for i in mine if i.get("state") != "closed")}
+
+    return {
+        "overall": overall,
+        "items_total": len(items),
+        "items_closed": sum(1 for i in items if i.get("state") == "closed"),
+        "points_total": total_points,
+        "points_closed": closed_points,
+        "points_open": open_points,
+        "shipped_points": shipped,
+        "per_phase": per_phase,
+    }
+
+
 def main() -> int:
     d = json.load(open(DATA, encoding="utf-8"))
+    r = json.load(open(REMAINING, encoding="utf-8"))
     now = datetime.now().astimezone()
-    stamp = now.strftime("%Y-%m-%d %H:%M %Z (UTC%z)").replace("UTC+", "UTC+").replace("UTC-", "UTC-")
-    # nicer UTC offset formatting
     off = now.strftime("%z")
     stamp = now.strftime("%Y-%m-%d %H:%M") + f" (UTC{off[:3]}:{off[3:]})"
+
+    c = compute(d, r)
+    overall = c["overall"]
     phases = d["phases"]
-    total_w = sum(p["weight"] for p in phases) or 1
-    overall = sum(p["weight"] * p["percent"] / 100.0 for p in phases) / total_w * 100.0
-    overall = round(overall)
+
+    # Write the honest numbers back so progress_data.json, the vault card and
+    # the in-app Roadmap (which mirrors this file) can never disagree.
+    for p in phases:
+        info = c["per_phase"][str(p["id"])]
+        p["percent"] = info["percent"]
+        p["status"] = info["status"]
+    d["overall_percent"] = overall
+    d["punch_list"] = {
+        "source": "tools/remaining.json",
+        "updated": r.get("updated", ""),
+        "items_total": c["items_total"],
+        "items_closed": c["items_closed"],
+        "points_total": c["points_total"],
+        "points_closed": c["points_closed"],
+        "points_open": c["points_open"],
+        "shipped_points": c["shipped_points"],
+    }
+    with open(DATA, "w", encoding="utf-8") as f:
+        json.dump(d, f, ensure_ascii=False, indent=2)
+        f.write("\n")
 
     inv_path = os.path.join(ROOT, "vault_data", "inventory.json")
     pages_total = pages_working = pages_partial = pages_planned = labels = 0
@@ -60,9 +127,9 @@ def main() -> int:
             else:
                 pages_planned += 1
 
-    notes = []
-    for p in sorted((p for p in phases if p["status"] in ("done", "in progress")), key=lambda x: x["id"]):
-        notes.append(f"{p['name']}: {p['note']}")
+    items = r["items"]
+    open_items = [i for i in items if i.get("state") != "closed"]
+    closed_items = [i for i in items if i.get("state") == "closed"]
 
     out = []
     out.append("---")
@@ -79,6 +146,8 @@ def main() -> int:
     out.append(f"> **Overall progress: {overall}%**")
     out.append(">")
     out.append(f"> `{bar(overall, 24)}` **{overall}%**")
+    out.append(">")
+    out.append(f"> **Punch list:** {c['items_closed']} of {c['items_total']} items closed · {c['points_open']} of {c['points_total']} effort points still open")
     out.append(">")
     out.append(f"> **Current stage:** {d['current_phase']} · **Status:** {d['status']}")
     out.append(">")
@@ -100,6 +169,28 @@ def main() -> int:
     for p in sorted(phases, key=lambda x: x["id"]):
         out.append(f"| Phase {p['id']} — {p['name']} | {p['weight']}% | **{round(p['percent'])}%** | `{bar(p['percent'])}` | {badge(p['status'])} | {p['note']} |")
     out.append("")
+    out.append(f"## Punch list — what is still missing ({len(open_items)} open)")
+    out.append("")
+    if open_items:
+        out.append("Effort: 1 tiny · 2 small · 3 medium · 4 large · 5 very large. A blocker means hardware, a driver, a system service or another app is needed before the item can be finished. Source of truth: `tools/remaining.json`.")
+        out.append("")
+        out.append("| Area | Item | Effort | Blocker |")
+        out.append("|---|---|---:|---|")
+        last_area = None
+        for i in sorted(open_items, key=lambda x: (x["area"], -int(x["effort"]), x["id"])):
+            area = i["area"] if i["area"] != last_area else ""
+            last_area = i["area"]
+            blocker = f"`{i['blocker']}`" if i.get("blocker") else "—"
+            out.append(f"| {area} | {i['title']} | {i['effort']} | {blocker} |")
+    else:
+        out.append("Nothing open — the punch list is empty.")
+    out.append("")
+    if closed_items:
+        out.append(f"## Closed from the punch list ({len(closed_items)})")
+        out.append("")
+        for i in closed_items:
+            out.append(f"- {i['title']} ({i['area']}, effort {i['effort']})")
+        out.append("")
     out.append("## Page parity snapshot")
     out.append("")
     if pages_total:
@@ -113,14 +204,9 @@ def main() -> int:
     else:
         out.append("- Inventory not generated yet.")
     out.append("")
-    out.append("## Recently completed")
-    out.append("")
-    for n in notes:
-        out.append(f"- {n}")
-    out.append("")
     out.append("## How progress is calculated")
     out.append("")
-    out.append("Each phase has a weight (sum = 100) and a completion percentage. Overall progress = weighted average. Phase percentages are conservative self-assessments backed by [[04 Migration/Parity Matrix]] and [[05 Benchmarks/Native Benchmark]]; a page is only `working` when every control and behaviour in its vault note works against a real peer.")
+    out.append(f"**Overall = (shipped points + closed points) ÷ (shipped points + all points).** Shipped points ({c['shipped_points']}) are the effort already delivered; every item on the punch list carries an effort weight 1–5 and only counts once its state is `closed` in `tools/remaining.json`. Right now: ({c['shipped_points']} + {c['points_closed']}) ÷ ({c['shipped_points']} + {c['points_total']}) = **{overall}%**. Phase percentages use the same formula per phase, so a phase only reads 100 % when it has no open items left. The bar cannot reach 100 % while anything is still on the punch list.")
     out.append("")
     out.append("## Related")
     out.append("")
@@ -130,7 +216,22 @@ def main() -> int:
     out.append("- [[05 Benchmarks/Native Benchmark]]")
     out.append("")
     open(os.path.join(VAULT, "Progress.md"), "w", encoding="utf-8").write("\n".join(out))
-    print(f"Progress.md refreshed: {overall}% at {stamp}; pages {pages_working}/{pages_partial}/{pages_planned} of {pages_total}")
+
+    # Keep the one-line summary in 00 Start Here in step with the card.
+    start = os.path.join(VAULT, "00 Start Here.md")
+    if os.path.exists(start):
+        txt = open(start, encoding="utf-8").read()
+        import re
+        new = re.sub(r"\| Migration progress \| \*\*\d+%\*\* — see \[\[Progress\]\] \(last refreshed in the card\) \|",
+                     f"| Migration progress | **{overall}%** — {c['items_closed']} of {c['items_total']} punch-list items closed · see [[Progress]] (last refreshed in the card) |",
+                     txt)
+        if new != txt:
+            open(start, "w", encoding="utf-8").write(new)
+
+    print(f"Progress.md refreshed: {overall}% at {stamp}; punch list {c['items_closed']}/{c['items_total']} items closed, {c['points_open']}/{c['points_total']} effort points open; pages {pages_working}/{pages_partial}/{pages_planned} of {pages_total}")
+    for p in sorted(phases, key=lambda x: x["id"]):
+        info = c["per_phase"][str(p["id"])]
+        print(f"  phase {p['id']}: {info['percent']}% ({info['status']}) open_items={info['open_items']} open_points={info['open_points']}")
     return 0
 
 

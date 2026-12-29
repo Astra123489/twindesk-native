@@ -2,24 +2,95 @@
 use crate::app::TwinDeskApp;
 use crate::theme;
 use eframe::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Stroke, Ui};
+use std::sync::OnceLock;
 
+/// Mirrors `tools/progress_data.json` (id, weight, percent, status, note). The test at the
+/// bottom of this file fails if the two drift apart.
 const PHASES: &[(&str, u32, f32, &str, &str)] = &[
     ("Phase 0 — Inventory & baseline", 10, 100.0, "done", "Repo cloned, 46 pages / 3,319 UI strings extracted, Electron baseline measured (895.6 MB WS / 452.3 MB private, 8 processes)."),
-    ("Phase 1 — Vault & native core", 25, 100.0, "done", "Vault complete (85 notes + canvas + Progress card). Native Rust/egui core v0.95.4 built, tested (168 tests + 7 live-device tests), zero warnings, benchmarked at 74.4 MB WS / 84.2 MB private, 1 process."),
-    ("Phase 2 — Desktop polish & background service", 10, 99.8, "in progress", "Theme, accent, UI scale (90–150%), tray, close-to-tray, autostart, clipboard filters/limits, Home deck customization, OS toast toggle, settings persistence, app lock (PIN lock screen, idle auto-lock, Ctrl+L, --set-pin), Settings → Maintenance (clear logs/history, reset Home/routing, copy profile summary, backup & restore profile, restart as administrator), navigation, page titles, page subtitles, Settings section titles, Home card headings and Keyboard, Cursor & Input Deck, Drop, ReZume (incl. browser-tab capture), Diagnostics, TwinDesk iPhone, Notifications, Screen, Explore, Devices, Connection, Clipboard, Local API, TwinDesk Web, Terminal, Mesh, Mesh manager, Files, Phone, Phone Files, Photos, Phone Apps, Mirroring, Mount, Messages, Start Apps, Audio, Calls, Camera & Controller, Login & UAC, Phone unlock, iPhone home, Share apps, iPhone calls, iPhone overview, Android overview, TV overview, iPhone mirroring, iPhone messages, Remote, About, Roadmap, Activity and Overview page labels in all 18 upstream languages (1393 in-page keys per language) plus localised relative timestamps, update-check + download + Ed25519 signing + auto-install, release packager, per-user installer script, Explorer “Send with TwinDesk” context menu, --send/--flick CLI and --firewall-cmd firewall helper work. Accessibility: keyboard focus ring on custom buttons and toggles, Space/Enter activation and a larger-buttons-and-hit-targets option in Settings; status lines of the newest pages (Calls, Messages, Mount, Start Apps, companion pages, SMB share manager, plugin scripts) are localised. Older inline status messages, toasts and the roadmap notes remain English."),
-    ("Phase 3 — Desktop feature parity", 20, 99.5, "in progress", "Clipboard text + live images with replayable history, filters, DPAPI encryption at rest, chunked files, Send folder, two-way Drive sync with auto-sync + conflict copies + .trash tombstones, Shared folders, Flick quick-send + animation, Windows toasts, quiet hours, OTP code copy, experimental phone notification mirroring over ADB (dumpsys parser), SMB share helper UI (custom share name, create/remove/firewall commands, UNC path, Open in Explorer), Drop, Home deck, expanded Device Overview and Diagnostics. Phone files: new folder, rename and send-folder over ADB. Native Activity page (filters, live search, CSV export, guarded clear) and Overview page (desk counters, connected computers with route badges, quick jumps, recent events). An SMB share manager on the Files page (list/create/remove folder shares) and pointer handoff over the tdv2 UDP lane with TLS fallback are in. Draggable shelf reordering, per-device shared folders, QR share and resume remain."),
-    ("Phase 4 — Screen, input & ReZume", 15, 99.8, "in progress", "TLS, remote screen preview (~1 fps PNG over TLS), remote mouse control (click, drag, hover move, wheel) and keyboard (typed text, keys, combos), Cursor & Input and Keyboard pages, the opt-in tdv2 UDP input lane (token-authenticated JSON datagrams, --udp-input CLI, Local API status), ReZume handoff + auto-offer for links and files + active browser-tab capture, peer remote commands and SSH via OpenSSH with an SSH setup helper work. H.264 screen streaming (OpenH264, opt-in 10 fps stream over TLS decoded into the remote viewer) is in. H.265 phone mirroring, the phone camera source and a virtual display are in too (scrcpy 5.2 + rusty_h265, live-verified). General UI Automation tab detection remains; apps can be launched on the virtual display with the scrcpy start-app message from the Mirroring page."),
-    ("Phase 5 — Phones, web, audio & camera", 12, 100.0, "done", "Basic TwinDesk Web (HTTPS, primary + named browser tokens with full/read-only permissions and per-token last-used tracking, status/Drop/clipboard/files/upload/screen snapshot with live ~1 fps refresh, copy-to-device buttons for recent text, JSON APIs incl. /api/peers, /api/routes and POST /api/notify, remote control via /api/input: click, touchpad drag/tap/right-click, keys, typed text), ADB discovery/info/snapshots + live ~1 fps preview/files/APK/input/pairing/unlock/app list & launch/experimental notification mirroring + scrcpy launcher, Mesh with simultaneous sessions + per-channel routing, an iPhone QR/join page, a Quick Deck page and a two-pane Phone Files page (phone storage over ADB ↔ PC folder, copy either way) a Remote page (QR to the TwinDesk Web touchpad/keyboard on a phone), Photos, Phone Apps and Mirroring pages (ADB media browse/copy, app launch/stop/uninstall + scrcpy window, live preview with tap/swipe/keys/text), a Mount page (ADB mirror folder + subst drive letter + 15 s auto-sync while mapped), a Messages page (open the phone's SMS app prefilled, read the inbox when Android allows) and a Start Apps page (Start menu shortcuts), a Calls page (call log over ADB, dialer shortcut), a Phone unlock page (wake + swipe, PIN over ADB), a Camera & Controller page (camera list, Camera app) an Audio page (test tone), in-app SMS conversations on the Messages page (thread list, reading, reply), gamepad forwarding over the tdv2 UDP lane (XInput), an Android overview page (phone info, auto-rotate, brightness, lock, settings shortcuts over ADB) and companion pages for iPhone and TV (TwinDesk Web QR/URL + honest status) work. Every catalogued page now has a native page. In-app H.264 phone mirroring is in (ADB screenrecord → OpenH264 decoder → live texture on the Mirroring page, auto-restart, tap-to-tap). The scrcpy server protocol (v2.7, bundled jar) adds hardware-encoded H.264, real touch drag, two-finger pinch and wheel scroll via scrcpy control messages; verified live on a Xiaomi Pad 6 (Android 14): session in 0.8 s, first frame 0.9 s, 800×504 stream, pinch/scroll/text/HOME accepted, screenrecord stream also live. Phone audio is in too: the scrcpy audio socket streams Opus packets decoded here with libopus (audiopus) and played on this computer's default output device through cpal (toggle on the Mirroring page; live on the Xiaomi Pad 6: 13 Opus packets in under 2 s). The ADB surface is live-verified on the same tablet too (device info, screencap, /sdcard listing, file round-trips, folder send, apps, notifications, SMS and call-log queries), which fixed the symlinked /sdcard listing, the --limit option Android 14 rejects on content query and the empty-inbox wording. Sound sharing between computers is in as well (WASAPI loopback capture, Opus 96 kb/s over the encrypted peer session, cpal playback, toggles and packet counters on the Audio page). The web companion now streams H.264 live video to the browser (WebCodecs on /screen.h264), and shared sound has a mute toggle and volume slider. Sound sharing can also send the default microphone, and the mapped mount drive auto-syncs every 15 s. Android app bridge, ANCS, iOS app/signing, camera-as-webcam and upstream Deck tiles remain."),
-    ("Phase 6 — Advanced & ecosystem", 8, 96.5, "in progress", "Simultaneous multi-peer sessions with per-channel routing, one shared notification pool, shared pointer map with experimental edge handoff, loopback Local API (incl. /v1/input remote input), --api CLI client (incl. send/input/notify commands and activity filters), MCP stdio server (11 tools incl. twindesk_input and twindesk_send_files), declarative sandboxed plugin actions with a plugin store index, lite/full edition packaging, CHANGELOG, ADB swipe-unlock helper, restart-as-administrator (UAC) and an SMB share command helper started. Mesh manager page (opt-in lock/sleep/restart/shutdown of paired computers over the peer session) and a Login & UAC page (integrity readout, lock, restart as administrator) added. Script plugins (a .ps1 next to a manifest, run only after a two-step confirm) and a built-in SMB share manager are in. Script plugins can now be sandboxed JavaScript (.js) actions run in the pure-Rust Boa engine (only log() and notify(), loop/recursion limits), and the Mesh manager gained a Restart as admin action (UAC on the remote computer). Plugin store indexes can now be Ed25519-signed (verified when a store public key is set; --sign-store signs an index), and shared sound has per-computer volume sliders. AirPlay remains."),
+    ("Phase 1 — Vault & native core", 25, 100.0, "done", "Vault complete (85 notes + canvas + Progress card). Native Rust/egui core v0.96.0 built, tested (170 tests + 7 live-device tests), zero warnings, benchmarked at 74.4 MB WS / 84.2 MB private, 1 process."),
+    ("Phase 2 — Desktop polish & background service", 10, 83.3, "in progress", "Theme, accent, UI scale (90–150%), tray, close-to-tray, autostart, clipboard filters/limits, Home deck customization, OS toast toggle, settings persistence, app lock (PIN lock screen, idle auto-lock, Ctrl+L, --set-pin), Settings → Maintenance (clear logs/history, reset Home/routing, copy profile summary, backup & restore profile, restart as administrator), navigation, page titles, page subtitles, Settings section titles, Home card headings and Keyboard, Cursor & Input Deck, Drop, ReZume (incl. browser-tab capture), Diagnostics, TwinDesk iPhone, Notifications, Screen, Explore, Devices, Connection, Clipboard, Local API, TwinDesk Web, Terminal, Mesh, Mesh manager, Files, Phone, Phone Files, Photos, Phone Apps, Mirroring, Mount, Messages, Start Apps, Audio, Calls, Camera & Controller, Login & UAC, Phone unlock, iPhone home, Share apps, iPhone calls, iPhone overview, Android overview, TV overview, iPhone mirroring, iPhone messages, Remote, About, Roadmap, Activity and Overview page labels in all 18 upstream languages (1397 in-page keys per language) plus localised relative timestamps, update-check + download + Ed25519 signing + auto-install, release packager, per-user installer script, Explorer “Send with TwinDesk” context menu, --send/--flick CLI and --firewall-cmd firewall helper work. Accessibility: keyboard focus ring on custom buttons and toggles, Space/Enter activation and a larger-buttons-and-hit-targets option in Settings; status lines of the newest pages (Calls, Messages, Mount, Start Apps, companion pages, SMB share manager, plugin scripts) and the toasts of Connection, Drop, Clipboard, Terminal, ReZume, Quick Deck, Keyboard, Home, Cursor & Input, Mesh, Devices, TwinDesk Web, Notifications and Diagnostics are localised. Still open on the punch list: the Files and Settings page toasts (57 strings), older inline status lines, activity-log lines and the developer roadmap notes (English only)."),
+    ("Phase 3 — Desktop feature parity", 20, 89.6, "in progress", "Clipboard text + live images with replayable history, filters, DPAPI encryption at rest, chunked files, Send folder, two-way Drive sync with auto-sync + conflict copies + .trash tombstones, Shared folders, Flick quick-send + animation, Windows toasts, quiet hours, OTP code copy, experimental phone notification mirroring over ADB (dumpsys parser), SMB share helper UI (custom share name, create/remove/firewall commands, UNC path, Open in Explorer), Drop, Home deck, expanded Device Overview and Diagnostics. Phone files: new folder, rename and send-folder over ADB. Native Activity page (filters, live search, CSV export, guarded clear) and Overview page (desk counters, connected computers with route badges, quick jumps, recent events). An SMB share manager on the Files page (list/create/remove folder shares) and pointer handoff over the tdv2 UDP lane with TLS fallback are in. Still open on the punch list: draggable shelf reordering, per-device shared folders, QR share and resumable transfers."),
+    ("Phase 4 — Screen, input & ReZume", 15, 80.9, "in progress", "TLS, remote screen preview (~1 fps PNG over TLS), remote mouse control (click, drag, hover move, wheel) and keyboard (typed text, keys, combos), Cursor & Input and Keyboard pages, the opt-in tdv2 UDP input lane (token-authenticated JSON datagrams, --udp-input CLI, Local API status), ReZume handoff + auto-offer for links and files + active browser-tab capture, peer remote commands and SSH via OpenSSH with an SSH setup helper work. H.264 screen streaming (OpenH264, opt-in 10 fps stream over TLS decoded into the remote viewer) is in. H.265 phone mirroring, the phone camera source and a virtual display are in too (scrcpy 5.2 + rusty_h265, live-verified). Still open on the punch list: H.265 for the PC-to-PC stream (needs an HEVC encoder), DXGI Desktop Duplication / WGC capture with hardware encode, and remote login/UAC screens (full KVM, needs a system service). General UI Automation tab detection remains; apps can be launched on the virtual display with the scrcpy start-app message from the Mirroring page."),
+    ("Phase 5 — Phones, web, audio & camera", 12, 60.6, "in progress", "Basic TwinDesk Web (HTTPS, primary + named browser tokens with full/read-only permissions and per-token last-used tracking, status/Drop/clipboard/files/upload/screen snapshot with live ~1 fps refresh, H.264 live video via WebCodecs on /screen.h264, copy-to-device buttons for recent text, JSON APIs incl. /api/peers, /api/routes and POST /api/notify, remote control via /api/input), ADB discovery/info/snapshots + live ~1 fps preview/files/APK/input/pairing/unlock/app list & launch/experimental notification mirroring + scrcpy launcher, Mesh with simultaneous sessions + per-channel routing, an iPhone QR/join page, a Quick Deck page and a two-pane Phone Files page (phone storage over ADB ↔ PC folder, copy either way) a Remote page (QR to the TwinDesk Web touchpad/keyboard on a phone), Photos, Phone Apps and Mirroring pages (ADB media browse/copy, app launch/stop/uninstall + scrcpy window, live preview with tap/swipe/keys/text), a Mount page (ADB mirror folder + subst drive letter + 15 s auto-sync while mapped), a Messages page (open the phone's SMS app prefilled, read the inbox when Android allows), a Start Apps page (Start menu shortcuts), a Calls page (call log over ADB, dialer shortcut), a Phone unlock page (wake + swipe, PIN over ADB), a Camera & Controller page (camera list, Camera app) an Audio page (test tone + shared sound with mute, 0–100 % volume and per-computer volume sliders, microphone sharing), in-app SMS conversations on the Messages page (thread list, reading, reply), gamepad forwarding over the tdv2 UDP lane (XInput), an Android overview page (phone info, auto-rotate, brightness, lock, settings shortcuts over ADB) and companion pages for iPhone and TV (TwinDesk Web QR/URL + honest status) work. Every catalogued page now has a native page. In-app H.264 phone mirroring (ADB screenrecord → OpenH264 decoder → live texture on the Mirroring page, auto-restart, tap-to-tap), the scrcpy server protocol (v5.2, bundled server: hardware-encoded H.264/H.265, real touch drag, two-finger pinch, scroll, keys, text, audio, camera source, virtual display, start-app message) and sound sharing between computers (WASAPI loopback or microphone → Opus → TLS → playback) are in. Still open on the punch list: TwinDesk Web image clipboard, Deck page and per-browser pairing codes; sending computer sound to the phone; phone camera as a PC webcam (needs a virtual-camera driver); a true driver-based live mount (WinFsp/Dokan, driver); Android companion app and in-app SMS sending; Bluetooth calling (HFP); iPhone ANCS, iMessage, iOS app/signing and AirPlay; live re-verification of the ADB surface, scrcpy start-app and mount auto-sync on a connected tablet; two-instance and real-browser verification."),
+    ("Phase 6 — Advanced & ecosystem", 8, 80.0, "in progress", "Simultaneous multi-peer sessions with per-channel routing, one shared notification pool, shared pointer map with experimental edge handoff, loopback Local API (incl. /v1/input remote input), --api CLI client (incl. send/input/notify commands and activity filters), MCP stdio server (11 tools incl. twindesk_input and twindesk_send_files), declarative sandboxed plugin actions with a plugin store index, lite/full edition packaging, CHANGELOG, ADB swipe-unlock helper, restart-as-administrator (UAC) and an SMB share command helper started. Mesh manager page (opt-in lock/sleep/restart/shutdown of paired computers over the peer session) and a Login & UAC page (integrity readout, lock, restart as administrator) added. Script plugins (a .ps1 next to a manifest, run only after a two-step confirm) and a built-in SMB share manager are in. Script plugins can now be sandboxed JavaScript (.js) actions run in the pure-Rust Boa engine (only log() and notify(), loop/recursion limits), and the Mesh manager gained a Restart as admin action (UAC on the remote computer). Plugin store indexes can now be Ed25519-signed (verified when a store public key is set; --sign-store signs an index), and shared sound has per-computer volume sliders. Still open on the punch list: AirPlay screen mirroring (needs iPhone/AirPlay receiver work)."),
 ];
+
+/// One open or closed entry of `tools/remaining.json`.
+struct PunchItem {
+    area: String,
+    title: String,
+    effort: u32,
+    closed: bool,
+    blocker: Option<String>,
+}
+
+struct PunchList {
+    shipped_points: u32,
+    items: Vec<PunchItem>,
+}
+
+impl PunchList {
+    fn total_points(&self) -> u32 {
+        self.items.iter().map(|i| i.effort).sum()
+    }
+
+    fn closed_points(&self) -> u32 {
+        self.items.iter().filter(|i| i.closed).map(|i| i.effort).sum()
+    }
+
+    fn open_points(&self) -> u32 {
+        self.total_points() - self.closed_points()
+    }
+
+    fn closed_count(&self) -> usize {
+        self.items.iter().filter(|i| i.closed).count()
+    }
+
+    /// Honest overall score: (shipped points + closed points) / (shipped points + all points).
+    fn overall(&self) -> f32 {
+        let total = self.shipped_points + self.total_points();
+        if total == 0 {
+            100.0
+        } else {
+            (self.shipped_points + self.closed_points()) as f32 / total as f32 * 100.0
+        }
+    }
+
+    /// Open items, grouped by area and heaviest first inside each area.
+    fn open_items(&self) -> Vec<&PunchItem> {
+        let mut v: Vec<&PunchItem> = self.items.iter().filter(|i| !i.closed).collect();
+        v.sort_by(|a, b| a.area.cmp(&b.area).then(b.effort.cmp(&a.effort)).then(a.title.cmp(&b.title)));
+        v
+    }
+}
+
+fn punch_list() -> &'static PunchList {
+    static LIST: OnceLock<PunchList> = OnceLock::new();
+    LIST.get_or_init(|| {
+        let raw: serde_json::Value = serde_json::from_str(include_str!("../../../tools/remaining.json")).unwrap_or(serde_json::Value::Null);
+        let shipped_points = raw["shipped_points"].as_u64().unwrap_or(0) as u32;
+        let mut items = Vec::new();
+        for it in raw["items"].as_array().into_iter().flatten() {
+            items.push(PunchItem {
+                area: it["area"].as_str().unwrap_or("Other").to_string(),
+                title: it["title"].as_str().unwrap_or("(untitled)").to_string(),
+                effort: it["effort"].as_u64().unwrap_or(1) as u32,
+                closed: it["state"].as_str() == Some("closed"),
+                blocker: it["blocker"].as_str().filter(|b| !b.is_empty()).map(|b| b.to_string()),
+            });
+        }
+        PunchList { shipped_points, items }
+    })
+}
 
 impl TwinDeskApp {
     pub(crate) fn page_roadmap(&mut self, ui: &mut Ui) {
         let p = self.p;
         let ui_lang = self.data.settings.language.clone();
         let tr = |key: &str| crate::services::i18n_ui::tr(&ui_lang, key);
-        let total_w: f32 = PHASES.iter().map(|x| x.1 as f32).sum();
-        let overall = PHASES.iter().map(|x| x.1 as f32 * x.2 / 100.0).sum::<f32>() / total_w * 100.0;
+        let list = punch_list();
+        let overall = list.overall();
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -33,9 +104,47 @@ impl TwinDeskApp {
             ui.add(egui::Label::new(RichText::new(tr("ui.roadmap.sub")).size(12.5).color(p.muted)).wrap());
             ui.add_space(6.0);
             theme::progress_bar(ui, &p, overall / 100.0, ui.available_width(), p.accent);
+            ui.add_space(4.0);
+            ui.add(egui::Label::new(
+                RichText::new(
+                    tr("ui.roadmap.punch_sub")
+                        .replacen("{}", &list.closed_count().to_string(), 1)
+                        .replacen("{}", &list.items.len().to_string(), 1)
+                        .replacen("{}", &list.open_points().to_string(), 1)
+                        .replacen("{}", &list.total_points().to_string(), 1),
+                )
+                .size(12.0)
+                .color(p.muted),
+            ).wrap());
         });
         ui.add_space(12.0);
 
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::section_title(ui, &p, tr("ui.roadmap.punch_title"), None);
+            let open = list.open_items();
+            if open.is_empty() {
+                ui.label(RichText::new(tr("ui.roadmap.status_done")).size(12.0).color(p.good));
+            }
+            let mut last_area: Option<&str> = None;
+            for it in open {
+                ui.horizontal(|ui| {
+                    if last_area != Some(it.area.as_str()) {
+                        ui.label(RichText::new(&it.area).size(12.0).color(p.faint).strong());
+                        last_area = Some(it.area.as_str());
+                    } else {
+                        ui.label(RichText::new("·").size(12.0).color(p.faint));
+                    }
+                    ui.label(RichText::new("◇").size(12.0).color(p.warn));
+                    ui.add(egui::Label::new(RichText::new(&it.title).size(12.5).color(p.text)).wrap());
+                    theme::badge(ui, &p, &tr("ui.roadmap.punch_effort").replacen("{}", &it.effort.to_string(), 1), p.faint);
+                    if let Some(b) = &it.blocker {
+                        theme::badge(ui, &p, &tr("ui.roadmap.punch_blocked").replacen("{}", b, 1), p.warn);
+                    }
+                });
+                ui.add_space(3.0);
+            }
+        });
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
             theme::section_title(ui, &p, tr("ui.roadmap.stages_title"), Some(tr("ui.roadmap.stages_sub")));
@@ -57,28 +166,43 @@ impl TwinDeskApp {
         });
         ui.add_space(12.0);
 
-        theme::card_frame(&p).show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, tr("ui.roadmap.notyet_title"), Some(tr("ui.roadmap.notyet_sub")));
-            for (title, body) in [
-                (tr("ui.roadmap.ny1_title"), tr("ui.roadmap.ny1_body")),
-                (tr("ui.roadmap.ny2_title"), tr("ui.roadmap.ny2_body")),
-                (tr("ui.roadmap.ny3_title"), tr("ui.roadmap.ny3_body")),
-                (tr("ui.roadmap.ny4_title"), tr("ui.roadmap.ny4_body")),
-                (tr("ui.roadmap.ny5_title"), tr("ui.roadmap.ny5_body")),
-                (tr("ui.roadmap.ny6_title"), tr("ui.roadmap.ny6_body")),
-            ] {
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new("◇").size(13.0).color(p.faint));
-                    ui.vertical(|ui| {
-                        ui.spacing_mut().item_spacing.y = 1.0;
-                        ui.label(theme::strong(title, 13.0, p.text));
-                        ui.label(RichText::new(body).size(12.0).color(p.muted));
-                    });
-                });
-                ui.add_space(2.0);
-            }
-        });
         let _ = (CornerRadius::same(0), Margin::same(0), Stroke::NONE);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn roadmap_phase_table_matches_progress_data() {
+        let data: serde_json::Value = serde_json::from_str(include_str!("../../../tools/progress_data.json")).expect("progress_data.json parses");
+        let phases = data["phases"].as_array().expect("phases array");
+        assert_eq!(phases.len(), PHASES.len(), "phase count drifted from progress_data.json");
+        let mut total_w = 0u32;
+        for (i, ph) in phases.iter().enumerate() {
+            assert_eq!(ph["id"].as_str().unwrap(), i.to_string(), "phase order");
+            let (_name, weight, pct, status, _note) = PHASES[i];
+            assert_eq!(ph["weight"].as_u64().unwrap() as u32, weight, "weight of phase {i}");
+            assert!((ph["percent"].as_f64().unwrap() as f32 - pct).abs() < 0.051, "percent of phase {i} drifted from progress_data.json");
+            assert_eq!(ph["status"].as_str().unwrap(), status, "status of phase {i}");
+            total_w += weight;
+        }
+        assert_eq!(total_w, 100, "phase weights must sum to 100");
+    }
+
+    #[test]
+    fn roadmap_overall_matches_honest_metric_in_progress_data() {
+        let data: serde_json::Value = serde_json::from_str(include_str!("../../../tools/progress_data.json")).expect("progress_data.json parses");
+        let list = punch_list();
+        assert!(!list.items.is_empty(), "punch list is empty");
+        assert!(list.items.iter().all(|i| (1..=5).contains(&i.effort)), "effort must be 1..=5");
+        let expected = data["overall_percent"].as_u64().expect("overall_percent") as f32;
+        assert!((list.overall() - expected).abs() <= 0.51, "roadmap overall {} vs progress_data.json {}", list.overall(), expected);
+        if list.open_items().is_empty() {
+            assert_eq!(expected as u32, 100);
+        } else {
+            assert!(list.overall() < 100.0, "overall must stay below 100% while the punch list has open items");
+        }
     }
 }

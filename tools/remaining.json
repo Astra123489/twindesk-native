@@ -1,0 +1,50 @@
+{
+  "updated": "2026-12-29",
+  "note": "Punch list of everything still missing for full parity. Overall progress = (shipped_points + closed points) / (shipped_points + all points). shipped_points is the effort already delivered up to v0.95.4 (300 points). Effort: 1 tiny, 2 small, 3 medium, 4 large, 5 very large. blocker = hardware/driver/platform needed.",
+  "shipped_points": 300,
+  "phases": {
+    "0": { "shipped": 5 },
+    "1": { "shipped": 40 },
+    "2": { "shipped": 40 },
+    "3": { "shipped": 60 },
+    "4": { "shipped": 55 },
+    "5": { "shipped": 80 },
+    "6": { "shipped": 20 }
+  },
+  "items": [
+    { "id": "loc-files-toasts", "phase": "2", "area": "Localisation", "title": "Localise the Files page toasts (29 strings)", "effort": 2, "state": "open", "blocker": null },
+    { "id": "loc-settings-toasts", "phase": "2", "area": "Localisation", "title": "Localise the Settings page toasts (28 strings)", "effort": 2, "state": "open", "blocker": null },
+    { "id": "loc-inline-status", "phase": "2", "area": "Localisation", "title": "Localise the remaining inline status lines (non-toast) on older pages", "effort": 2, "state": "open", "blocker": null },
+    { "id": "loc-activity-lines", "phase": "2", "area": "Localisation", "title": "Localise activity-log lines (currently English only)", "effort": 2, "state": "open", "blocker": null },
+
+    { "id": "files-shelf-reorder", "phase": "3", "area": "Files & Drive", "title": "Draggable File Shelf reordering", "effort": 2, "state": "open", "blocker": null },
+    { "id": "files-shared-folders", "phase": "3", "area": "Files & Drive", "title": "Per-device shared folders", "effort": 2, "state": "open", "blocker": null },
+    { "id": "files-qr-resume", "phase": "3", "area": "Files & Drive", "title": "QR share and resumable transfers", "effort": 3, "state": "open", "blocker": null },
+
+    { "id": "screen-h265-pc", "phase": "4", "area": "Screen & streaming", "title": "H.265 for the PC-to-PC screen stream (needs an HEVC encoder)", "effort": 4, "state": "open", "blocker": null },
+    { "id": "screen-dxgi", "phase": "4", "area": "Screen & streaming", "title": "DXGI Desktop Duplication / WGC capture with hardware encode for screen sharing", "effort": 4, "state": "open", "blocker": null },
+    { "id": "remote-login-kvm", "phase": "4", "area": "Screen & input", "title": "Remote login / UAC screens (full KVM: capture and control the secure desktop)", "effort": 5, "state": "open", "blocker": "system-service" },
+
+    { "id": "web-image-clipboard", "phase": "5", "area": "TwinDesk Web", "title": "Image clipboard in TwinDesk Web", "effort": 2, "state": "open", "blocker": null },
+    { "id": "web-deck-page", "phase": "5", "area": "TwinDesk Web", "title": "Deck page in TwinDesk Web", "effort": 2, "state": "open", "blocker": null },
+    { "id": "web-pairing", "phase": "5", "area": "TwinDesk Web", "title": "Per-browser pairing codes for TwinDesk Web", "effort": 3, "state": "open", "blocker": null },
+
+    { "id": "phone-pc-to-phone-audio", "phase": "5", "area": "Phone & audio", "title": "Send computer sound to the phone", "effort": 3, "state": "open", "blocker": null },
+    { "id": "phone-camera-webcam-driver", "phase": "5", "area": "Phone & camera", "title": "Phone camera/microphone as a real PC webcam (virtual camera driver)", "effort": 4, "state": "open", "blocker": "driver" },
+    { "id": "phone-live-mount-driver", "phase": "5", "area": "Phone & storage", "title": "True driver-based live mount of phone storage (WinFsp/Dokan/MTP)", "effort": 5, "state": "open", "blocker": "driver" },
+    { "id": "android-companion-app", "phase": "5", "area": "Android bridge", "title": "Android companion app with TLS phone-hub pairing", "effort": 5, "state": "open", "blocker": "android-app" },
+    { "id": "android-sms-send", "phase": "5", "area": "Android bridge", "title": "In-app SMS sending without the phone's messaging app (needs the companion app)", "effort": 3, "state": "open", "blocker": "android-app" },
+    { "id": "bt-calling-hfp", "phase": "5", "area": "Bluetooth", "title": "Bluetooth calling (HFP)", "effort": 5, "state": "open", "blocker": "bluetooth" },
+    { "id": "iphone-ancs", "phase": "5", "area": "iPhone", "title": "ANCS notifications over Bluetooth", "effort": 5, "state": "open", "blocker": "iphone" },
+    { "id": "iphone-imessage", "phase": "5", "area": "iPhone", "title": "iMessage", "effort": 3, "state": "open", "blocker": "apple" },
+    { "id": "ios-app-signing", "phase": "5", "area": "iPhone", "title": "iOS app and signing", "effort": 5, "state": "open", "blocker": "macos" },
+
+    { "id": "phone-verify-adb", "phase": "5", "area": "Real-device verification", "title": "Live-verify the remaining ADB surface on the tablet (tap/swipe/text, unlock/PIN, APK install, URL open)", "effort": 2, "state": "open", "blocker": "tablet" },
+    { "id": "phone-verify-scrcpy-startapp", "phase": "5", "area": "Real-device verification", "title": "Live-verify scrcpy start_app on the virtual display", "effort": 1, "state": "open", "blocker": "tablet" },
+    { "id": "phone-verify-mount-autosync", "phase": "5", "area": "Real-device verification", "title": "Live-verify mount auto-sync", "effort": 1, "state": "open", "blocker": "tablet" },
+    { "id": "verify-two-instance", "phase": "5", "area": "Verification", "title": "Two-instance end-to-end check (clipboard, files, H.264, audio share, remote input, ReZume)", "effort": 2, "state": "open", "blocker": null },
+    { "id": "verify-web-browser", "phase": "5", "area": "Verification", "title": "Web companion in a real browser (H.264 video, remote control, upload)", "effort": 1, "state": "open", "blocker": null },
+
+    { "id": "iphone-airplay", "phase": "6", "area": "iPhone", "title": "AirPlay screen mirroring", "effort": 5, "state": "open", "blocker": "iphone" }
+  ]
+}

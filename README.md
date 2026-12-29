@@ -9,7 +9,7 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 | `native/` | Rust + `egui` single-process rewrite (`twindesk-native.exe`, 16.4 MB) |
 | `reports/` | Measured RAM baselines, native benchmark, parity report |
 | `screenshots/` | Screenshots of all 13 native pages (1200×800) |
-| `tools/` | Reproducible scripts: inventory extraction, vault build, catalog sync, progress refresh |
+| `tools/` | Reproducible scripts: inventory extraction, vault build, catalog sync, progress refresh; `remaining.json` is the honest punch list of everything still missing |
 | `vault_data/inventory.json` | Machine-readable inventory behind the vault and the native Explore page |
 | `VERSIONING.md` | Version policy: PATCH for fixes/small batches, MINOR for meaningful feature areas, 1.0.0 only at full parity |
 
@@ -32,7 +32,7 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 
 PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `reports/native_benchmark.md` and `TwinDesk-Vault/05 Benchmarks/RAM Reduction Estimate.md`.
 
-## What the native app does today (v0.95.4)
+## What the native app does today (v0.96.0)
 
 **Working / partial (44 feature areas of 46 catalogued pages — every catalogued page now has a native page):**
 - **Home** — dashboard with a customizable card deck (reorder / hide / show, Ctrl+E), quick actions, paired/nearby peers, live memory comparison
@@ -72,12 +72,12 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 - **Devices** — connected peer overview with permissions, shared-capabilities table and activity stats; page labels in all 18 languages
 - **Overview** — this computer, desk counters (paired, nearby, clipboard, notifications, transfers, events), connected computers with live uptime and routed-channel badges, quick jumps to Files / Drop / Screen / Activity / Connection / Devices, and the six newest events; page labels in all 18 languages
 - **Diagnostics** — ports, paths, live memory, recent events, one-click diagnostics copy; page labels in all 18 languages
-- **Roadmap** — weighted migration progress, same score as `Progress.md`; page labels in all 18 languages (phase status notes stay English)
+- **Roadmap** — honest migration progress, same score as `Progress.md`: (shipped points + closed points) ÷ (shipped points + all points), read from `tools/remaining.json`, with the open punch list (area, title, effort 1–5, blocker) right under the headline; page labels in all 18 languages (phase status notes stay English)
 - **About** — licence, credits, live RAM comparison; page labels in all 18 languages (the GPL notice itself stays English)
 
-**Not yet ported (depth inside partial pages):** Android/iPhone companion apps, ANCS over Bluetooth, in-app SMS sending without the phone's app, iMessage, Bluetooth calling, a true live filesystem mount of the phone (the mapped mirror drive auto-syncs every 15 s), sending computer sound to the phone, camera sharing (phone camera as a PC webcam), remote login screens (full KVM), AirPlay. Page labels, the status lines and toasts of the newest pages, of the Phone, Phone Files, Settings lock, Local API store, Mesh and connection flows and of the Connection, Drop, Clipboard, Terminal, ReZume, Quick Deck, Keyboard, Home, Cursor & Input, Mesh, Devices, TwinDesk Web, Notifications and Diagnostics pages are translated into all 18 languages (1393 in-page keys); deeper diagnostics, activity-log lines and the developer roadmap notes stay English. Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
+**Not yet ported — the punch list (28 open items, tracked in `tools/remaining.json`, shown on the Roadmap page and in `Progress.md`):** Android companion app and in-app SMS sending without the phone's app; ANCS over Bluetooth, iMessage, iOS app/signing and AirPlay; Bluetooth calling (HFP); a true driver-based live mount of phone storage; phone camera as a PC webcam (virtual-camera driver); sending computer sound to the phone; H.265 for the PC-to-PC stream and DXGI/WGC capture with hardware encode; remote login/UAC screens (full KVM); TwinDesk Web image clipboard, Deck page and per-browser pairing codes; draggable File Shelf reordering, per-device shared folders, QR share and resumable transfers; the last English toasts (Files 29 strings, Settings 28), older inline status lines and activity-log lines; and the live checks that need a connected tablet (remaining ADB surface, scrcpy start-app, mount auto-sync) plus two-instance and real-browser verification. 13 of the 28 carry a blocker (hardware, driver, system service or another app). Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
 
-> **Honest status:** the vault captures 100% of the upstream feature surface and every one of the 46 catalogued pages now has a native page (5 working, 41 partial, 0 planned). Many pages are honest partial implementations — the remaining depth items are listed on each page and in `TwinDesk-Vault/04 Migration/Parity Matrix.md` — so the native binary is **not a complete 1:1 replacement yet**.
+> **Honest status:** every one of the 46 catalogued pages has a native page (5 working, 41 partial, 0 planned) and the vault captures 100% of the upstream feature surface, but the native binary is **not a complete 1:1 replacement yet**. Progress is measured against an effort-weighted punch list (`tools/remaining.json`): **78% = 300 shipped points ÷ (300 shipped + 85 still open across 28 items)**. The bar only reaches 100% when every item is closed and verified; 15 items are unblocked work, 13 need hardware, a driver, a system service or another app (flagged as `blocker` on the Roadmap page).
 
 ## Native protocol (prototype)
 

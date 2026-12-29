@@ -1,6 +1,6 @@
 # TwinDesk Native — parity & migration report
 
-**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.95.4
+**Date:** 2026-12-29 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.96.0
 
 ## 1. What was delivered
 
@@ -8,10 +8,10 @@
 |---|---|---|
 | Upstream source clone | `upstream/` | 3,056 files, 109 MB |
 | Obsidian vault | `TwinDesk-Vault/` | 85 Markdown notes + canvas + `.obsidian` config |
-| Progress dashboard card | `TwinDesk-Vault/Progress.md` | Weighted bar, stage, **last refreshed**, page parity, refresh script |
+| Progress dashboard card | `TwinDesk-Vault/Progress.md` | Honest bar from the effort-weighted punch list (`tools/remaining.json`), stage, **last refreshed**, open punch list with effort and blocker, page parity, refresh script |
 | Feature inventory | `vault_data/inventory.json` | 46 canonical pages, 3,319 UI labels, 51 tab registrations, 18 languages, 4,503 i18n keys |
 | Native Rust app | `native/` → `native/target/release/twindesk-native.exe` | 16.4 MB single process, builds & runs |
-| Tests | `native/src/` (`cargo test`) | 168 passed + 7 live-device tests (TLS two-peer pairing, pinned-certificate rejection, clipboard text + PNG, Drop, file transfer, remote terminal, ADB parsing/guards, mesh power protocol, i18n coverage in 18 languages, API/MCP helpers) |
+| Tests | `native/src/` (`cargo test`) | 170 passed + 7 live-device tests (TLS two-peer pairing, pinned-certificate rejection, clipboard text + PNG, Drop, file transfer, remote terminal, ADB parsing/guards, mesh power protocol, i18n coverage in 18 languages, API/MCP helpers) |
 | Benchmarks | `reports/*.md`, `TwinDesk-Vault/05 Benchmarks/` | Measured |
 | Screenshots | `screenshots/*.png` | 89 images, 1200×800 |
 
@@ -87,14 +87,16 @@ Method: idle, window open, no device connected, same PC (Windows 10 Pro, i5-1040
 - **0.95.2** — Clipboard and Terminal page toasts localised (31 shared `ui.toast.*` keys × 18 languages, 1339 keys).
 - **0.95.3** — ReZume, Quick Deck, Keyboard, Home, Cursor & Input, Mesh and Devices toasts localised (29 shared `ui.toast.*` keys × 18 languages, 1368 keys).
 - **0.95.4** — TwinDesk Web, Notifications and Diagnostics toasts localised (25 shared `ui.toast.*` keys × 18 languages, 1393 keys).
+- **0.96.0** — honest progress metric: `tools/remaining.json` is an effort-weighted punch list of everything still missing; overall = (shipped points + closed points) ÷ (shipped points + all points) = 78 % (300 ÷ 385), phase percentages use the same formula, `update_progress.py` writes the numbers back into `progress_data.json`, and the Roadmap page shows the open punch list (area, title, effort, blocker) under the headline instead of the stale "Not in the native app yet" card; stale audio/mirroring not-yet strings corrected (4 keys × 18 languages, 1385 in-page keys); 170 tests (2 new guard the roadmap ↔ progress_data.json sync).
 
 ## 6. Recommended next steps
 
-1. **Phase 2:** finish the remaining inline status/toast localisation on older pages.
-2. **Phase 3:** clipboard images/filters/encrypted history; Flick/File Shelf/Drive/shared folders; Windows toast mirroring; Home card deck; computer Overview/Activity/Debug pages.
-3. **Phase 4 (critical path):** TLS, tdv2 UDP input lane, SSH terminal and ReZume are done; next DXGI/WGC capture + hardware encode and virtual display.
-4. **Phase 5–6:** the remaining heavy integrations (H.264 streaming, ANCS/Bluetooth calling, sound/camera sharing, live phone mount), then the localisation/accessibility pass and real-device verification before 1.0.0.
-5. **Security review** before any build leaves trusted-LAN testing.
+Work the punch list (`tools/remaining.json`) one item at a time and flip its `state` to `closed` as each ships; `python tools/update_progress.py` then moves the bar.
+
+1. **Unblocked, in-app (15 items):** Files and Settings toasts, older inline status lines, activity-log lines; File Shelf reordering, per-device shared folders, QR share + resume; TwinDesk Web image clipboard, Deck page, per-browser pairing codes; PC sound to the phone; H.265 PC stream; DXGI/WGC capture; two-instance and real-browser verification.
+2. **Blocked on hardware / other software (13 items):** tablet live checks (remaining ADB surface, scrcpy start-app, mount auto-sync) need the tablet plugged in; camera-as-webcam and live mount need a driver; remote login/UAC needs a system service; Android companion app + in-app SMS need an Android app; Bluetooth calling, ANCS, iMessage, iOS app/signing and AirPlay need a phone/Apple toolchain.
+3. **1.0.0** only when the punch list is empty and real-device verification is done.
+4. **Security review** before any build leaves trusted-LAN testing.
 
 ## 7. Workspace note
 
