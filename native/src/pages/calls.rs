@@ -69,6 +69,9 @@ pub(crate) fn call_log_denied(text: &str) -> bool {
     low.contains("permission denial") || low.contains("securityexception") || low.contains("error while accessing") || low.contains("requires ")
 }
 
+/// The `content query` command that reads the phone's call log, newest first.
+pub(crate) const CALL_LOG_QUERY_CMD: &str = "content query --uri content://call_log/calls --projection number:name:duration:date:type --sort \"date DESC\"";
+
 impl TwinDeskApp {
     pub(crate) fn page_calls(&mut self, ui: &mut Ui) {
         let p = self.p;
@@ -155,17 +158,19 @@ impl TwinDeskApp {
 
         if let (Some(pb), Some(serial)) = (&path, &selected) {
             if load {
-                let cmd = "content query --uri content://call_log/calls --projection number:name:duration:date:type --sort \"date DESC\"";
-                match adb::shell(pb, serial, cmd) {
+                match adb::shell(pb, serial, CALL_LOG_QUERY_CMD) {
                     Ok(text) => {
                         if call_log_denied(&text) {
                             self.calls_log.clear();
                             self.calls_msg = Some((false, tr("ui.calls.denied").to_string()));
+                        } else if crate::pages::messages::content_usage_error(&text) {
+                            self.calls_log.clear();
+                            self.calls_msg = Some((false, text.lines().next().unwrap_or("content query failed").to_string()));
                         } else {
                             let rows = parse_call_log(&text);
                             let n = rows.len();
                             self.calls_log = rows;
-                            self.calls_msg = if n == 0 { Some((false, tr("ui.calls.denied").to_string())) } else { Some((true, tr("ui.calls.loaded").replace("{}", &n.to_string()))) };
+                            self.calls_msg = if n == 0 { Some((false, tr("ui.calls.none").to_string())) } else { Some((true, tr("ui.calls.loaded").replace("{}", &n.to_string()))) };
                         }
                     }
                     Err(e) => {
@@ -215,5 +220,8 @@ mod tests {
         assert_eq!(dial_command("12; rm -rf /"), "am start -a android.intent.action.DIAL -d 'tel:12'");
         assert!(call_log_denied("Permission Denial: reading call_log requires android.permission.READ_CALL_LOG"));
         assert!(!call_log_denied("Row: 0 number=1, name=, duration=0, date=1, type=1"));
+        // An empty call log ("No result found.") is not a permission problem.
+        assert!(!call_log_denied("No result found."));
+        assert!(CALL_LOG_QUERY_CMD.contains("--sort \"date DESC\"") && !CALL_LOG_QUERY_CMD.contains("--limit"));
     }
 }

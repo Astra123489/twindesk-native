@@ -65,9 +65,23 @@ pub(crate) fn parse_sms_row(line: &str) -> Option<SmsMsg> {
     Some(SmsMsg { address: addr.trim().to_string(), body: body.replace("\\n", "\n").trim().to_string(), date_ms, outgoing })
 }
 
-/// Parse a whole `content query` output into messages.
+/// The `content query` command that reads recent SMS, newest first. Android 14's `content query`
+/// has no `--limit` option (it prints its usage text instead), so the 200-row cap is applied when parsing.
+pub(crate) const SMS_QUERY_CMD: &str = "content query --uri content://sms --projection address:body:date:type --sort \"date DESC\"";
+
+/// Parse a whole `content query` output into messages (newest first, at most 200 rows).
 pub(crate) fn parse_sms_messages(text: &str) -> Vec<SmsMsg> {
-    text.lines().filter_map(parse_sms_row).collect()
+    text.lines().filter_map(parse_sms_row).take(200).collect()
+}
+
+/// True when `content query` succeeded but the provider had no rows.
+pub(crate) fn content_no_rows(text: &str) -> bool {
+    text.to_lowercase().contains("no result found")
+}
+
+/// True when `content query` printed its usage text instead of running (e.g. an option this Android version does not support).
+pub(crate) fn content_usage_error(text: &str) -> bool {
+    text.trim_start().starts_with("usage: adb shell content")
 }
 
 /// Group messages into conversations, newest first: (address, count, last body, last date).
@@ -90,7 +104,7 @@ pub(crate) fn threads(msgs: &[SmsMsg]) -> Vec<(String, usize, String, i64)> {
 /// True when `content query` output is an error/permission message rather than rows.
 pub(crate) fn sms_output_denied(text: &str) -> bool {
     let low = text.to_lowercase();
-    low.contains("permission denial") || low.contains("securityexception") || low.contains("error while accessing") || low.contains("requires ") || low.contains("no result found")
+    low.contains("permission denial") || low.contains("securityexception") || low.contains("error while accessing") || low.contains("requires ")
 }
 
 impl TwinDeskApp {
@@ -256,17 +270,19 @@ impl TwinDeskApp {
                 }
             }
             if load {
-                let cmd = "content query --uri content://sms --projection address:body:date:type --sort \"date DESC\" --limit 200";
-                match adb::shell(pb, serial, cmd) {
+                match adb::shell(pb, serial, SMS_QUERY_CMD) {
                     Ok(text) => {
                         if sms_output_denied(&text) {
                             self.msg_msgs.clear();
                             self.msg_msg = Some((false, tr("ui.msg.denied").to_string()));
+                        } else if content_usage_error(&text) {
+                            self.msg_msgs.clear();
+                            self.msg_msg = Some((false, text.lines().next().unwrap_or("content query failed").to_string()));
                         } else {
                             let rows = parse_sms_messages(&text);
                             let n = rows.len();
                             self.msg_msgs = rows;
-                            self.msg_msg = if n == 0 { Some((false, tr("ui.msg.denied").to_string())) } else { Some((true, tr("ui.msg.loaded").replace("{}", &n.to_string()))) };
+                            self.msg_msg = if n == 0 { Some((false, tr("ui.msg.none").to_string())) } else { Some((true, tr("ui.msg.loaded").replace("{}", &n.to_string()))) };
                         }
                     }
                     Err(e) => {
@@ -307,6 +323,14 @@ mod tests {
         assert!(sms_output_denied("Error while accessing provider:sms"));
         assert!(sms_output_denied("Permission Denial: reading sms requires android.permission.READ_SMS"));
         assert!(!sms_output_denied("Row: 0 address=Bob, body=Hi"));
+        // "No result found." means the query worked and the inbox is empty; a usage text means the command was rejected.
+        assert!(!sms_output_denied("No result found."));
+        assert!(content_no_rows("No result found."));
+        assert!(!content_no_rows("Row: 0 address=Bob, body=Hi"));
+        assert!(content_usage_error("usage: adb shell content [subcommand] [options]\n"));
+        assert!(!content_usage_error("Row: 0 address=Bob, body=Hi"));
+        // Android 14 rejects --limit on content query, so the command must not use it.
+        assert!(SMS_QUERY_CMD.contains("--sort \"date DESC\"") && !SMS_QUERY_CMD.contains("--limit"));
     }
 
     #[test]

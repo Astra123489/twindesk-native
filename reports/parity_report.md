@@ -1,6 +1,6 @@
 # TwinDesk Native — parity & migration report
 
-**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.89.0
+**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.89.1
 
 ## 1. What was delivered
 
@@ -11,7 +11,7 @@
 | Progress dashboard card | `TwinDesk-Vault/Progress.md` | Weighted bar, stage, **last refreshed**, page parity, refresh script |
 | Feature inventory | `vault_data/inventory.json` | 46 canonical pages, 3,319 UI labels, 51 tab registrations, 18 languages, 4,503 i18n keys |
 | Native Rust app | `native/` → `native/target/release/twindesk-native.exe` | 10.7 MB single process, builds & runs |
-| Tests | `native/src/` (`cargo test`) | 154 passed + 3 live-device tests (TLS two-peer pairing, pinned-certificate rejection, clipboard text + PNG, Drop, file transfer, remote terminal, ADB parsing/guards, mesh power protocol, i18n coverage in 18 languages, API/MCP helpers) |
+| Tests | `native/src/` (`cargo test`) | 154 passed + 4 live-device tests (TLS two-peer pairing, pinned-certificate rejection, clipboard text + PNG, Drop, file transfer, remote terminal, ADB parsing/guards, mesh power protocol, i18n coverage in 18 languages, API/MCP helpers) |
 | Benchmarks | `reports/*.md`, `TwinDesk-Vault/05 Benchmarks/` | Measured |
 | Screenshots | `screenshots/*.png` | 89 images, 1200×800 |
 
@@ -75,6 +75,7 @@ Method: idle, window open, no device connected, same PC (Windows 10 Pro, i5-1040
 - **0.88.0** — scrcpy server protocol v2.7 (bundled server jar, Apache-2.0): hardware-encoded H.264 stream, touch/scroll/keycode/text control messages, real touch drag, two-finger pinch and wheel scroll on the Mirroring page.
 - **0.88.1** — scrcpy handshake fixed (dummy → control socket → device name → codec metadata, with retry) and verified live on a Xiaomi Pad 6 (Android 14): session in 0.77 s, first frame at 0.94 s, 800×504 hardware H.264, tap + two-finger pinch + scroll + text + HOME accepted, 53 frames after input; screenrecord stream live too (496×800, first frame 2.34 s).
 - **0.89.0** — phone audio over the scrcpy audio socket: Opus (48 kHz stereo) decoded with libopus (`audiopus`) and played on this computer's default output device through `cpal`, toggle on the Mirroring page, output device shown in the session status; verified live on the Xiaomi Pad 6 (13 Opus packets in under 2 s).
+- **0.89.1** — ADB live-verification pass on the Xiaomi Pad 6 (Android 14): fixed the symlinked `/sdcard` listing (trailing slash + hidden-entry skip), dropped the `--limit` option Android 14's `content query` rejects (cap applied when parsing) and made an empty SMS/call-log inbox read as empty rather than access denied; new ignored live test `adb_live_device_pass`.
 
 ## 6. Recommended next steps
 

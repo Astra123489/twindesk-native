@@ -30,7 +30,7 @@ Answer and make your phone’s calls here.
 
 ## Native TwinDesk status
 
-**Partial** — Native Calls page: reads the phone's call log over ADB (content query content://call_log/calls, incoming/outgoing/missed glyphs, duration, clear notice when Android denies access) and opens the phone's dialer with a number prefilled (am start DIAL tel:). Answering/placing calls over Bluetooth, call notifications and contact sync remain.
+**Partial** — Native Calls page: reads the phone's call log over ADB (content query content://call_log/calls, incoming/outgoing/missed glyphs, duration, clear notice when Android denies access, empty log reads as empty rather than denied — verified live on a Xiaomi Pad 6 / Android 14) and opens the phone's dialer with a number prefilled (am start DIAL tel:). Answering/placing calls over Bluetooth, call notifications and contact sync remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

@@ -186,7 +186,8 @@ pub fn parse_ls(text: &str) -> Vec<AdbFile> {
         if idx >= bytes.len() { continue; }
         let mut name = t[idx..].to_string();
         if let Some((n, _)) = name.split_once(" -> ") { name = n.to_string(); }
-        if name == "." || name == ".." { continue; }
+        // Skip "." / "..", hidden entries (e.g. .trashed-* files in DCIM) and a symlinked folder's own "/sdcard -> ..." line.
+        if name.is_empty() || name.starts_with('.') || name.contains('/') { continue; }
         let size = t.split_whitespace().nth(4).and_then(|x| x.parse::<u64>().ok()).unwrap_or(0);
         out.push(AdbFile { name, is_dir, size, perms });
     }
@@ -195,7 +196,9 @@ pub fn parse_ls(text: &str) -> Vec<AdbFile> {
 }
 
 pub fn list_dir(adb: &Path, serial: &str, dir: &str) -> Result<Vec<AdbFile>, String> {
-    let cmd = format!("ls -la {}", shell_quote(dir));
+    // A trailing slash makes toybox ls follow a symlinked folder such as /sdcard or /storage/emulated/0.
+    let base = if dir.ends_with('/') { dir.to_string() } else { format!("{dir}/") };
+    let cmd = format!("ls -la {}", shell_quote(&base));
     let text = shell(adb, serial, &cmd)?;
     if text.contains("No such file or directory") || text.contains("Permission denied") {
         return Err(text.lines().next().unwrap_or("Cannot list that folder").to_string());
@@ -753,6 +756,10 @@ mod tests {
         assert_eq!(f[0].name, "DCIM");
         assert!(f.iter().any(|x| x.name == "My Photo.jpg" && x.size == 12345 && !x.is_dir));
         assert!(f.iter().any(|x| x.name == "link"));
+        // A symlinked folder listed without its trailing slash prints "/sdcard -> /storage/self/primary"; that is not an entry.
+        assert!(parse_ls("lrwxrwxrwx 1 root root 21 2023-09-04 12:24 /sdcard -> /storage/self/primary\n").is_empty());
+        // Hidden entries (.trashed-* photos, .thumbnails) are left out.
+        assert!(parse_ls("-rw-rw---- 1 u0_a1 everybody 10 2025-01-01 00:00 .trashed-123-IMG.jpg\n").is_empty());
         assert_eq!(shell_quote("/sdcard/My Files"), "'/sdcard/My Files'");
         assert_eq!(shell_quote("a'b"), "'a'\\''b'");
         assert_eq!(remote_join("/sdcard/", "a.txt"), "/sdcard/a.txt");
@@ -808,4 +815,143 @@ mod tests {
         assert_eq!(capped.len(), 2);
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    /// Live pass against a connected Android device (run with `-- --ignored --nocapture`).
+    /// Only touches files it creates under /sdcard/Download and removes them again.
+    #[test]
+    #[ignore]
+    fn adb_live_device_pass() {
+        let adb = find_adb().expect("adb not found");
+        println!("adb: {} — {}", adb.display(), version(&adb));
+        let devs = list_devices(&adb).expect("list_devices");
+        for d in &devs { println!("device: {} state={} model={}", d.serial, d.state, d.model); }
+        let serial = devs.iter().find(|d| d.state == "device").expect("no authorised device").serial.clone();
+
+        let info = device_info(&adb, &serial).expect("device_info");
+        println!("info: {info:?}");
+        assert!(info.iter().any(|(k, v)| k == "Model" && v != "—"));
+        let wm = shell(&adb, &serial, "wm size").expect("wm size");
+        let parsed_wm = crate::services::phone_stream::parse_wm_size(&wm);
+        println!("wm size: {:?} -> {:?}", wm.lines().collect::<Vec<_>>(), parsed_wm);
+        assert!(parsed_wm.is_some());
+
+        let png = screencap(&adb, &serial).expect("screencap");
+        println!("screencap: {} bytes png={}", png.len(), is_png(&png));
+        assert!(is_png(&png));
+
+        let root = list_dir(&adb, &serial, "/sdcard").expect("list /sdcard");
+        println!("ls /sdcard: {} entries, sample: {:?}", root.len(), root.iter().take(8).map(|f| (f.name.clone(), f.is_dir)).collect::<Vec<_>>());
+        assert!(root.len() > 3 && root.iter().any(|f| f.is_dir), "symlinked /sdcard should list its folders, got {:?}", root.iter().map(|f| &f.name).collect::<Vec<_>>());
+        assert!(root.iter().all(|f| !f.name.starts_with('.') && !f.name.contains('/')));
+        let dcim = list_dir(&adb, &serial, "/sdcard/DCIM/Camera").unwrap_or_default();
+        let dcim_files: Vec<(String, u64)> = dcim.iter().filter(|f| !f.is_dir).take(3).map(|f| (f.name.clone(), f.size)).collect();
+        println!("ls /sdcard/DCIM/Camera: {} entries, sample: {:?}", dcim.len(), dcim_files);
+
+        // push / list / pull / rename / remove roundtrip in /sdcard/Download
+        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+        let tmp = std::env::temp_dir().join(format!("tdn-adb-live-{stamp}"));
+        std::fs::create_dir_all(&tmp).unwrap();
+        let body = b"twindesk live adb check\n";
+        let local = tmp.join(format!("tdn-live-{stamp}.txt"));
+        std::fs::write(&local, body).unwrap();
+        let dl = "/sdcard/Download";
+        let push_out = push(&adb, &serial, &local, dl).expect("push");
+        println!("push: {}", push_out.replace('\n', " | "));
+        let name = local.file_name().unwrap().to_string_lossy().to_string();
+        let remote = remote_join(dl, &name);
+        let listing = list_dir(&adb, &serial, dl).expect("list Download");
+        assert!(listing.iter().any(|f| f.name == name && f.size == body.len() as u64), "pushed file not listed with expected size: {:?}", listing.iter().filter(|f| f.name.starts_with("tdn-live")).map(|f| (f.name.clone(), f.size)).collect::<Vec<_>>());
+        let got = pull(&adb, &serial, &remote, &tmp.join("back")).expect("pull");
+        assert_eq!(std::fs::read(&got).unwrap(), body);
+        println!("pull: {} bytes match", body.len());
+        let new_name = format!("tdn-live-{stamp}-renamed.txt");
+        rename(&adb, &serial, &remote, &new_name).expect("rename");
+        let renamed = remote_join(dl, &new_name);
+        let listing = list_dir(&adb, &serial, dl).expect("list after rename");
+        assert!(listing.iter().any(|f| f.name == new_name) && !listing.iter().any(|f| f.name == name));
+        println!("rename: ok");
+        remove(&adb, &serial, &renamed).expect("remove file");
+        let listing = list_dir(&adb, &serial, dl).expect("list after remove");
+        assert!(!listing.iter().any(|f| f.name == new_name));
+        println!("remove file: ok");
+
+        // folder send + mkdir
+        let fname = format!("tdn-live-folder-{stamp}");
+        let fdir = tmp.join(&fname);
+        std::fs::create_dir_all(fdir.join("sub")).unwrap();
+        std::fs::write(fdir.join("a.txt"), b"a").unwrap();
+        std::fs::write(fdir.join("sub/b.txt"), b"b").unwrap();
+        let (pushed, first_err) = push_folder(&adb, &serial, &fdir, dl).expect("push_folder");
+        println!("push_folder: pushed={pushed} err={first_err:?}");
+        assert_eq!(pushed, 2, "first_err={first_err}");
+        let remote_folder = remote_join(dl, &fname);
+        let inside = list_dir(&adb, &serial, &format!("{remote_folder}/sub")).expect("list pushed sub");
+        assert!(inside.iter().any(|f| f.name == "b.txt"));
+        remove(&adb, &serial, &remote_folder).expect("remove folder");
+        let listing = list_dir(&adb, &serial, dl).expect("list after folder remove");
+        assert!(!listing.iter().any(|f| f.name == fname));
+        println!("push_folder + remove: ok");
+
+        // mount sync helper: pull_overwrite of the newest camera file (if the phone has one)
+        if let Some(f) = dcim.iter().find(|f| !f.is_dir) {
+            let mirror = tmp.join("mirror");
+            let remote_cam = remote_join("/sdcard/DCIM/Camera", &f.name);
+            match crate::pages::mount::pull_overwrite(&adb, &serial, &remote_cam, &mirror) {
+                Ok(_) => {
+                    let p = mirror.join(&f.name);
+                    let first = std::fs::read(&p).unwrap_or_default();
+                    let second = crate::pages::mount::pull_overwrite(&adb, &serial, &remote_cam, &mirror);
+                    println!("mount pull_overwrite: {} -> {} bytes, overwrite={:?}", f.name, first.len(), second.is_ok());
+                    assert!(first.len() as u64 == f.size || !first.is_empty());
+                }
+                Err(e) => println!("mount pull_overwrite error: {e}"),
+            }
+        }
+
+        // apps
+        let apps = list_apps(&adb, &serial).expect("list_apps");
+        println!("apps (3rd party): {} e.g. {:?}", apps.len(), apps.iter().take(5).collect::<Vec<_>>());
+        match launch_app(&adb, &serial, "com.android.settings") {
+            Ok(o) => println!("launch settings: {}", o.lines().last().unwrap_or("")),
+            Err(e) => println!("launch settings error: {e}"),
+        }
+        std::thread::sleep(std::time::Duration::from_millis(900));
+        let stop = force_stop(&adb, &serial, "com.android.settings");
+        println!("force-stop settings: {stop:?}");
+        assert!(stop.is_ok());
+
+        // notifications
+        match notifications(&adb, &serial) {
+            Ok(n) => println!("notifications: {} e.g. {:?}", n.len(), n.iter().take(3).map(|x| (x.package.clone(), x.title.clone(), x.text.clone())).collect::<Vec<_>>()),
+            Err(e) => println!("notifications error: {e}"),
+        }
+
+        // sms + call log
+        match shell(&adb, &serial, crate::pages::messages::SMS_QUERY_CMD) {
+            Ok(t) => {
+                assert!(!crate::pages::messages::content_usage_error(&t), "content query rejected the SMS command: {:?}", t.lines().next());
+                let msgs = crate::pages::messages::parse_sms_messages(&t);
+                println!("sms: raw lines={} parsed={} no_rows={} denied={} first={:?} raw_head={:?}", t.lines().count(), msgs.len(), crate::pages::messages::content_no_rows(&t), crate::pages::messages::sms_output_denied(&t), msgs.first().map(|m| (m.address.clone(), m.body.chars().take(24).collect::<String>(), m.outgoing, m.date_ms)), t.lines().take(2).collect::<Vec<_>>());
+            }
+            Err(e) => println!("sms query error: {e}"),
+        }
+        match shell(&adb, &serial, crate::pages::calls::CALL_LOG_QUERY_CMD) {
+            Ok(t) => {
+                assert!(!crate::pages::messages::content_usage_error(&t), "content query rejected the call-log command: {:?}", t.lines().next());
+                let calls = crate::pages::calls::parse_call_log(&t);
+                println!("call log: raw lines={} parsed={} no_rows={} denied={} first={:?} raw_head={:?}", t.lines().count(), calls.len(), crate::pages::messages::content_no_rows(&t), crate::pages::calls::call_log_denied(&t), calls.first().map(|c| (c.number.clone(), c.name.clone(), c.duration, c.kind, c.label())), t.lines().take(2).collect::<Vec<_>>());
+            }
+            Err(e) => println!("call log query error: {e}"),
+        }
+
+        // auto-rotate read only
+        let rot = shell(&adb, &serial, "settings get system accelerometer_rotation").unwrap_or_default();
+        println!("accelerometer_rotation: {:?} -> {:?}", rot, crate::pages::android_overview::parse_rotate(&rot));
+        let bright = shell(&adb, &serial, "settings get system screen_brightness").unwrap_or_default();
+        println!("screen_brightness: {:?}", bright.trim());
+
+        let _ = std::fs::remove_dir_all(&tmp);
+        println!("ADB live pass done on {serial}");
+    }
+
 }
