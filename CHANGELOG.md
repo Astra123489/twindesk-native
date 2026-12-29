@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.100.4 — 2026-12-29
+
+activity-log batch 3 — all literal core activity lines localised (loc-activity-core closed; 18/34, 84%)
+
 ## v0.100.3 — 2026-12-29
 
 activity-log batch 2 — 20 more core lines localised (36 of ~61 app.rs sites; 1624 keys)
+
+- `8bc8229` docs: refresh CHANGELOG.md (through v0.100.3)
 
 ## v0.100.2 — 2026-12-29
 
