@@ -3,7 +3,7 @@
 use crate::events::{AppEvent, NetEvent};
 use crate::model::*;
 use crate::net::api::{self, ApiHandle, ApiPeer};
-use crate::services::updater::{self, UpdateCheck};
+use crate::services::updater::{self, DownloadReport, UpdateCheck};
 use crate::net::web::{self, WebHandle};
 use crate::net::{NetHandle, NetStart};
 use crate::pages::Page;
@@ -129,6 +129,8 @@ pub struct TwinDeskApp {
     pub(crate) update_check: Option<Result<UpdateCheck, String>>,
     pub(crate) update_running: bool,
     pub(crate) update_auto_done: bool,
+    pub(crate) update_download: Option<Result<DownloadReport, String>>,
+    pub(crate) update_downloading: bool,
     pub(crate) adb_selected: Option<String>,
     pub(crate) adb_info: Vec<(String, String)>,
     pub(crate) phone_tex: Option<egui::TextureHandle>,
@@ -272,7 +274,7 @@ impl TwinDeskApp {
             home_edit: false, term_remote: false, term_ssh: false, term_pending_remote: None, flick_anim: None,
             remote_control: false, remote_text: String::new(), remote_move_at: None, ssh_status: None, ssh_msg: None,
             adb_devices: Vec::new(), adb_msg: None, adb_path, phone_addr: String::new(),
-            phone_pair_addr: String::new(), phone_pair_code: String::new(), phone_type_text: String::new(), clip_query: String::new(), notif_unread_only: false, drop_query: String::new(), drive_trash_confirm: false, notif_query: String::new(), web_client_name: String::new(), target_peer: None, update_check: None, update_running: false, update_auto_done: false,
+            phone_pair_addr: String::new(), phone_pair_code: String::new(), phone_type_text: String::new(), clip_query: String::new(), notif_unread_only: false, drop_query: String::new(), drive_trash_confirm: false, notif_query: String::new(), web_client_name: String::new(), target_peer: None, update_check: None, update_running: false, update_auto_done: false, update_download: None, update_downloading: false,
             adb_selected: None, adb_info: Vec::new(), phone_tex: None, phone_tex_info: None,
             phone_path: "/sdcard/".into(), phone_files: Vec::new(), phone_files_msg: None, phone_confirm_delete: None,
             phone_live, phone_live_serial, phone_frames: 0,
@@ -362,6 +364,28 @@ impl TwinDeskApp {
         std::thread::spawn(move || {
             let res = updater::check(VERSION, &url);
             let _ = tx.send(AppEvent::UpdateChecked(res));
+            ctx.request_repaint();
+        });
+    }
+
+    /// Download an update payload into <profile>/updates/<version>/ and verify its SHA-256.
+    pub(crate) fn start_update_download(&mut self, url: String, sha256: String, version: String) {
+        if self.update_downloading { return; }
+        if url.trim().is_empty() { self.toast("The manifest has no download URL"); return; }
+        if url.trim().starts_with("https://") {
+            self.toast("HTTPS downloads are not fetched in-app — use Open download page");
+            return;
+        }
+        let name = url.split('?').next().unwrap_or("").rsplit('/').next().unwrap_or("").trim().to_string();
+        let name = if name.is_empty() || name == "http:" || name == "file:" { "update.bin".to_string() } else { name };
+        let dest = self.paths.dir.join("updates").join(if version.trim().is_empty() { "latest".to_string() } else { version.trim().to_string() }).join(name);
+        self.update_downloading = true;
+        self.update_download = None;
+        let tx = self.events_tx.clone();
+        let ctx = self.events_ctx();
+        std::thread::spawn(move || {
+            let res = updater::download_to(&url, &dest, &sha256);
+            let _ = tx.send(AppEvent::UpdateDownloaded(res));
             ctx.request_repaint();
         });
     }
@@ -534,6 +558,21 @@ impl TwinDeskApp {
                         Err(e) => self.data.push_activity("updates", format!("Update check failed: {e}")),
                     }
                     self.update_check = Some(res);
+                }
+                AppEvent::UpdateDownloaded(res) => {
+                    self.update_downloading = false;
+                    match &res {
+                        Ok(r) => {
+                            self.data.push_activity("updates", format!("Update downloaded to {} ({} bytes, SHA-256 {})", r.path, r.bytes, if r.verified { "verified" } else { "unverified" }));
+                            self.toast(if r.verified { "Update downloaded and SHA-256 verified" } else { "Update downloaded (no SHA-256 in manifest — unverified)" });
+                        }
+                        Err(e) => {
+                            self.data.push_activity("updates", format!("Update download failed: {e}"));
+                            self.toast(format!("Update download failed: {e}"));
+                        }
+                    }
+                    self.update_download = Some(res);
+                    self.save();
                 }
                 AppEvent::WebDrop(text) => {
                     let peer = self.net.active().map(|a| a.name);

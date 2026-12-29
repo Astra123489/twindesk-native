@@ -66,6 +66,7 @@ fn usage() {
            --check-update <t>   Check an update manifest (http://, file:// or local path); exit 0 up to date, 3 newer, 1 error\n\
            --set-encryption <on|off>  Re-encrypt or decrypt the profile's data.json (DPAPI) and exit\n\
            --ssh-setup          Report SSH client/server/key state, create an ed25519 key if missing and print sshd setup commands\n\
+           --download-update <t>  Check a manifest and download the newer payload into <profile>/updates/<version>/, verifying sha256\n\
            --version            Print version and exit\n\
            --help               Print this help and exit\n\
          \n\
@@ -146,6 +147,7 @@ fn main() {
     let mut update_target: Option<String> = None;
     let mut set_encryption: Option<String> = None;
     let mut ssh_setup = false;
+    let mut download_target: Option<String> = None;
     let mut api_args: Option<Vec<String>> = None;
     let mut i = 0;
     while i < args.len() {
@@ -172,6 +174,12 @@ fn main() {
             "--smoke" => opts.smoke = true,
             "--mcp" => mcp_mode = true,
             "--ssh-setup" => ssh_setup = true,
+            "--download-update" => {
+                i += 1;
+                if let Some(v) = args.get(i) {
+                    download_target = Some(v.clone());
+                }
+            }
             "--set-encryption" => {
                 i += 1;
                 if let Some(v) = args.get(i) {
@@ -224,6 +232,39 @@ fn main() {
     }
 
     // CLI modes run after all flags are parsed so --profile works in any position.
+    if let Some(target) = download_target {
+        match services::updater::check(app::VERSION, &target) {
+            Ok(c) => {
+                if !c.newer {
+                    println!("Already up to date ({}) — nothing to download", c.current);
+                    std::process::exit(0);
+                }
+                if c.url.trim().is_empty() {
+                    eprintln!("Manifest has no download URL");
+                    std::process::exit(1);
+                }
+                let paths = store::Paths::new(&opts.profile);
+                let name = c.url.split('?').next().unwrap_or("").rsplit('/').next().unwrap_or("").trim().to_string();
+                let name = if name.is_empty() || name == "http:" || name == "file:" { "update.bin".to_string() } else { name };
+                let dest = paths.dir.join("updates").join(&c.latest).join(name);
+                match services::updater::download_to(&c.url, &dest, &c.sha256) {
+                    Ok(r) => {
+                        println!("Downloaded {} ({} bytes) -> {}", r.source, r.bytes, r.path);
+                        println!("sha256: {} ({})", r.sha256, if r.verified { "verified against manifest" } else { "manifest has no sha256 — not verified" });
+                        std::process::exit(0);
+                    }
+                    Err(e) => {
+                        eprintln!("Download failed: {e}");
+                        std::process::exit(1);
+                    }
+                }
+            }
+            Err(e) => {
+                eprintln!("Update check failed: {e}");
+                std::process::exit(1);
+            }
+        }
+    }
     if ssh_setup {
         let dir = services::ssh::ssh_dir();
         println!("SSH setup ({})", dir.display());

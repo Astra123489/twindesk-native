@@ -1,9 +1,12 @@
 // TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
-// Update check groundwork: reads an update manifest (latest.json) from an http:// URL,
-// a file:// URL or a local path and compares versions. Downloading/installing updates
-// and signed manifests are not implemented yet — newer versions are opened in the browser.
+// Update check + download groundwork: reads an update manifest (latest.json) from an
+// http:// URL, a file:// URL or a local path, compares versions, and can download the
+// new binary into <profile>/updates/<version>/ verifying its SHA-256 against the manifest.
+// Installing/replacing the running exe and signed manifests are not implemented yet.
+use ring::digest::{digest, SHA256};
 use serde::{Deserialize, Serialize};
 use std::io::{Read, Write};
+use std::path::Path;
 use std::time::Duration;
 
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
@@ -16,6 +19,8 @@ pub struct UpdateManifest {
     pub notes: String,
     #[serde(default)]
     pub published: String,
+    #[serde(default)]
+    pub sha256: String,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
@@ -26,6 +31,18 @@ pub struct UpdateCheck {
     pub url: String,
     pub notes: String,
     pub published: String,
+    #[serde(default)]
+    pub sha256: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+pub struct DownloadReport {
+    pub path: String,
+    pub bytes: u64,
+    pub sha256: String,
+    pub expected: String,
+    pub verified: bool,
+    pub source: String,
 }
 
 /// Split a version string like "v0.14.0" or "0.14.0-beta.1" into numeric parts.
@@ -54,15 +71,21 @@ pub fn is_newer(current: &str, remote: &str) -> bool {
     false
 }
 
-/// Fetch text from an http:// URL, a file:// URL or a local path. HTTPS is not fetched
-/// in-app (the release URL is opened in the default browser instead).
-pub fn fetch_text(target: &str) -> Result<String, String> {
+/// Lowercase hex SHA-256 of a byte slice.
+pub fn sha256_hex(data: &[u8]) -> String {
+    let d = digest(&SHA256, data);
+    d.as_ref().iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Fetch raw bytes from an http:// URL, a file:// URL or a local path.
+/// HTTPS is not fetched in-app (release URLs are opened in the browser instead).
+pub fn fetch_raw(target: &str) -> Result<Vec<u8>, String> {
     let target = target.trim();
     if target.is_empty() {
-        return Err("No update URL configured".into());
+        return Err("No URL configured".into());
     }
     if let Some(path) = target.strip_prefix("file://") {
-        return std::fs::read_to_string(path).map_err(|e| format!("Could not read {path}: {e}"));
+        return std::fs::read(path).map_err(|e| format!("Could not read {path}: {e}"));
     }
     if let Some(rest) = target.strip_prefix("http://") {
         let (hostport, path) = match rest.find('/') {
@@ -71,22 +94,28 @@ pub fn fetch_text(target: &str) -> Result<String, String> {
         };
         let addr = if hostport.contains(':') { hostport.to_string() } else { format!("{hostport}:80") };
         let mut s = std::net::TcpStream::connect(&addr).map_err(|e| format!("Could not connect to {addr}: {e}"))?;
-        let _ = s.set_read_timeout(Some(Duration::from_secs(8)));
+        let _ = s.set_read_timeout(Some(Duration::from_secs(15)));
         let req = format!("GET {path} HTTP/1.1\r\nHost: {hostport}\r\nUser-Agent: TwinDeskNative/{}\r\nConnection: close\r\n\r\n", crate::app::VERSION);
         s.write_all(req.as_bytes()).map_err(|e| format!("Could not send request: {e}"))?;
-        let mut resp = String::new();
-        s.read_to_string(&mut resp).map_err(|e| format!("Could not read response: {e}"))?;
-        let (head, body) = resp.split_once("\r\n\r\n").ok_or_else(|| "Malformed HTTP response".to_string())?;
+        let mut resp: Vec<u8> = Vec::new();
+        s.read_to_end(&mut resp).map_err(|e| format!("Could not read response: {e}"))?;
+        let split = resp.windows(4).position(|w| w == b"\r\n\r\n").ok_or_else(|| "Malformed HTTP response".to_string())?;
+        let head = String::from_utf8_lossy(&resp[..split]).to_string();
         let status = head.lines().next().and_then(|l| l.split_whitespace().nth(1)).unwrap_or("");
         if !status.starts_with('2') {
             return Err(format!("Update server returned {status}"));
         }
-        return Ok(body.to_string());
+        return Ok(resp[split + 4..].to_vec());
     }
     if target.starts_with("https://") {
-        return Err("HTTPS update URLs are not fetched by the app in this build — use http:// on your LAN or a local file path, or open the URL in a browser.".into());
+        return Err("HTTPS URLs are not fetched by the app in this build — use http:// on your LAN or a local file path, or open the URL in a browser.".into());
     }
-    std::fs::read_to_string(target).map_err(|e| format!("Could not read {target}: {e}"))
+    std::fs::read(target).map_err(|e| format!("Could not read {target}: {e}"))
+}
+
+/// Fetch text from an http:// URL, a file:// URL or a local path.
+pub fn fetch_text(target: &str) -> Result<String, String> {
+    fetch_raw(target).map(|b| String::from_utf8_lossy(&b).to_string())
 }
 
 /// Check an update manifest against the current version.
@@ -103,6 +132,31 @@ pub fn check(current: &str, target: &str) -> Result<UpdateCheck, String> {
         url: m.url,
         notes: m.notes,
         published: m.published,
+        sha256: m.sha256,
+    })
+}
+
+/// Download `url` to `dest` and verify its SHA-256 against the manifest.
+/// When the manifest has no sha256 the file is still saved but reported as not verified;
+/// when it has one and it does not match, nothing is written and an error is returned.
+pub fn download_to(url: &str, dest: &Path, expected_sha256: &str) -> Result<DownloadReport, String> {
+    let data = fetch_raw(url)?;
+    let actual = sha256_hex(&data);
+    let expected = expected_sha256.trim().to_lowercase();
+    if !expected.is_empty() && expected != actual {
+        return Err(format!("SHA-256 mismatch: manifest says {expected}, downloaded file is {actual} — nothing was saved"));
+    }
+    if let Some(parent) = dest.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| format!("Could not create {}: {e}", parent.display()))?;
+    }
+    std::fs::write(dest, &data).map_err(|e| format!("Could not write {}: {e}", dest.display()))?;
+    Ok(DownloadReport {
+        path: dest.to_string_lossy().to_string(),
+        bytes: data.len() as u64,
+        sha256: actual,
+        expected,
+        verified: !expected_sha256.trim().is_empty(),
+        source: url.to_string(),
     })
 }
 
@@ -133,15 +187,22 @@ mod tests {
     }
 
     #[test]
+    fn sha256_known_vector() {
+        assert_eq!(sha256_hex(b"abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+        assert_eq!(sha256_hex(b""), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+    }
+
+    #[test]
     fn check_reads_local_manifest() {
         let dir = std::env::temp_dir().join(format!("tdn-upd-{}", crate::model::now_ms()));
         std::fs::create_dir_all(&dir).unwrap();
         let f = dir.join("latest.json");
-        std::fs::write(&f, "{\"version\":\"0.15.0\",\"url\":\"https://example.invalid/releases/v0.15.0\",\"notes\":\"Test release\",\"published\":\"2026-12-29\"}").unwrap();
+        std::fs::write(&f, "{\"version\":\"0.15.0\",\"url\":\"https://example.invalid/releases/v0.15.0\",\"notes\":\"Test release\",\"published\":\"2026-12-29\",\"sha256\":\"abc\"}").unwrap();
         let r = check("0.14.0", &f.to_string_lossy()).unwrap();
         assert!(r.newer);
         assert_eq!(r.latest, "0.15.0");
         assert_eq!(r.notes, "Test release");
+        assert_eq!(r.sha256, "abc");
         assert!(summary(&r).contains("Update available"));
         let same = check("0.15.0", &f.to_string_lossy()).unwrap();
         assert!(!same.newer);
@@ -164,6 +225,34 @@ mod tests {
         assert!(check("0.14.0", &empty.to_string_lossy()).is_err());
         assert!(check("0.14.0", "").is_err());
         assert!(check("0.14.0", "https://example.invalid/latest.json").unwrap_err().contains("HTTPS"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn download_verifies_sha256_and_rejects_mismatch() {
+        let dir = std::env::temp_dir().join(format!("tdn-upd-dl-{}", crate::model::now_ms()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let src = dir.join("payload.bin");
+        let payload: Vec<u8> = (0u8..=255).collect();
+        std::fs::write(&src, &payload).unwrap();
+        let url = format!("file://{}", src.to_string_lossy());
+        let good = sha256_hex(&payload);
+        let dest = dir.join("updates").join("0.99.0").join("twindesk-native.exe");
+        // Matching hash -> saved and verified.
+        let rep = download_to(&url, &dest, &good).unwrap();
+        assert!(rep.verified);
+        assert_eq!(rep.bytes, 256);
+        assert_eq!(std::fs::read(&dest).unwrap(), payload);
+        // No hash in manifest -> saved but reported unverified.
+        let dest2 = dir.join("updates").join("unverified.bin");
+        let rep2 = download_to(&url, &dest2, "").unwrap();
+        assert!(!rep2.verified);
+        assert!(dest2.exists());
+        // Wrong hash -> error and nothing written.
+        let dest3 = dir.join("updates").join("bad.bin");
+        let err = download_to(&url, &dest3, "00").unwrap_err();
+        assert!(err.contains("SHA-256 mismatch"));
+        assert!(!dest3.exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

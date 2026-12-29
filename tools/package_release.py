@@ -6,7 +6,7 @@ Usage:  python tools/package_release.py [--notes "Release notes text"]
 Produces:
   dist/twindesk-native-<version>/            portable folder (exe, LICENSE, notices, README, VERSION.txt)
   dist/twindesk-native-<version>-windows-x64.zip
-  dist/latest.json                           update manifest for Settings -> Updates / --check-update
+  dist/latest.json                           update manifest (version, url, notes, published, sha256) for Settings -> Updates
 """
 from __future__ import annotations
 
@@ -68,6 +68,7 @@ def main() -> int:
         "url": f"https://github.com/{REPO}/releases/download/v{version}/{folder_name}-windows-x64.zip",
         "notes": notes,
         "published": date.today().isoformat(),
+        "sha256": sha,
     }
     with open(os.path.join(DIST, "latest.json"), "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2)

@@ -19,6 +19,8 @@ impl TwinDeskApp {
         let mut import_settings = false;
         let mut check_update = false;
         let mut open_update_url: Option<String> = None;
+        let mut download_update: Option<(String, String, String)> = None;
+        let mut open_update_folder: Option<String> = None;
 
         // Language
         theme::card_frame(&p).show(ui, |ui| {
@@ -93,14 +95,37 @@ impl TwinDeskApp {
                         if !c.published.is_empty() { ui.label(RichText::new(format!("Published {}", c.published)).size(11.5).color(p.faint)); }
                         if !c.notes.is_empty() { ui.add(egui::Label::new(RichText::new(c.notes.clone()).size(12.0).color(p.muted)).wrap()); }
                         if !c.url.is_empty() {
-                            if theme::button(ui, &p, "Open download page", true, false).clicked() { open_update_url = Some(c.url.clone()); }
+                            ui.horizontal_wrapped(|ui| {
+                                if theme::button(ui, &p, "Open download page", true, false).clicked() { open_update_url = Some(c.url.clone()); }
+                                if c.newer {
+                                    let can_dl = !self.update_downloading && !c.url.trim().starts_with("https://");
+                                    if ui.add_enabled(can_dl, egui::Button::new(RichText::new(if self.update_downloading { "Downloading…" } else { "Download update" }).size(12.5).color(p.on_accent).strong()).fill(p.accent).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 28.0))).on_disabled_hover_text("HTTPS downloads are not fetched in-app — use Open download page").clicked() {
+                                        download_update = Some((c.url.clone(), c.sha256.clone(), c.latest.clone()));
+                                    }
+                                    ui.label(RichText::new(if c.sha256.is_empty() { "No sha256 in manifest — download will be saved unverified" } else { "SHA-256 will be checked against the manifest" }).size(11.0).color(if c.sha256.is_empty() { p.warn } else { p.good }));
+                                }
+                            });
                             ui.add(egui::Label::new(RichText::new(c.url.clone()).size(10.5).color(p.faint).monospace()).wrap());
                         }
                     }
                     Err(e) => { ui.add(egui::Label::new(RichText::new(e.clone()).size(12.0).color(p.bad)).wrap()); }
                 }
             }
-            ui.label(RichText::new(format!("Current version {}. Manifest format: {{\"version\",\"url\",\"notes\",\"published\"}} — tools/package_release.py writes latest.json.", crate::app::VERSION)).size(11.5).color(p.faint));
+            if let Some(res) = &self.update_download {
+                ui.add_space(4.0);
+                match res {
+                    Ok(r) => {
+                        ui.horizontal_wrapped(|ui| {
+                            theme::badge(ui, &p, if r.verified { "DOWNLOADED · SHA-256 VERIFIED" } else { "DOWNLOADED · UNVERIFIED" }, if r.verified { p.good } else { p.warn });
+                            ui.label(RichText::new(format!("{} ({})", r.path, crate::model::fmt_bytes(r.bytes))).size(11.5).color(p.muted));
+                            if theme::button(ui, &p, "Open folder", false, false).clicked() { open_update_folder = Some(r.path.clone()); }
+                        });
+                        ui.add(egui::Label::new(RichText::new(format!("sha256 {}", r.sha256)).size(10.5).color(p.faint).monospace()).wrap());
+                    }
+                    Err(e) => { ui.add(egui::Label::new(RichText::new(format!("Download failed: {e}")).size(12.0).color(p.bad)).wrap()); }
+                }
+            }
+            ui.label(RichText::new(format!("Current version {}. Manifest format: {{\"version\",\"url\",\"notes\",\"published\",\"sha256\"}} — tools/package_release.py writes latest.json. Installing a downloaded update is still manual.", crate::app::VERSION)).size(11.5).color(p.faint));
         });
         ui.add_space(12.0);
 
@@ -371,6 +396,11 @@ impl TwinDeskApp {
             self.refresh_theme();
         }
         if check_update { self.start_update_check(); }
+        if let Some((url, sha, ver)) = download_update { self.start_update_download(url, sha, ver); }
+        if let Some(path) = open_update_folder {
+            let dir = std::path::Path::new(&path).parent().map(|d| d.to_path_buf()).unwrap_or_else(|| self.paths.dir.clone());
+            crate::store::open_folder(&dir);
+        }
         if let Some(u) = open_update_url {
             if let Err(e) = crate::platform::open_external(&u) { self.toast(format!("Could not open: {e}")); }
         }
