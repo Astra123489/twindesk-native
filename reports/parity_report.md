@@ -13,7 +13,7 @@
 | Native Rust app | `native/` → `native/target/release/twindesk-native.exe` | 9.5 MB single process, builds & runs |
 | Tests | `native/src/` (`cargo test`) | 129 passed (TLS two-peer pairing, pinned-certificate rejection, clipboard text + PNG, Drop, file transfer, remote terminal, ADB parsing/guards, mesh power protocol, i18n coverage in 18 languages, API/MCP helpers) |
 | Benchmarks | `reports/*.md`, `TwinDesk-Vault/05 Benchmarks/` | Measured |
-| Screenshots | `screenshots/*.png` | 80 images, 1200×800 |
+| Screenshots | `screenshots/*.png` | 85 images, 1200×800 |
 
 ## 2. Feature inventory coverage
 
