@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.89.0 — 2026-12-29
+
+phone audio over the scrcpy audio socket (Opus via libopus/audiopus, played through cpal) with Mirroring page toggle; live-verified on Xiaomi Pad 6
+
 ## v0.88.1 — 2026-12-29
 
 scrcpy handshake fixed and verified live on Xiaomi Pad 6 (Android 14); live-device smoke tests for scrcpy and screenrecord streams
+
+- `8daaf37` docs: refresh CHANGELOG.md (through v0.88.1)
 
 ## v0.88.0 — 2026-12-29
 
