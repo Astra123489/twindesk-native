@@ -119,7 +119,7 @@ impl TwinDeskApp {
                     if theme::button(ui, &p, tr("ui.term.copy_admin"), false, false).on_hover_text(tr("ui.term.copy_admin_hint")).clicked() {
                         let txt = format!("# Run in an elevated admin shell on the computer you want to connect to:\n{}", crate::services::ssh::setup_commands().join("\n"));
                         self.copy_text(&txt, false);
-                        self.toast("SSH setup commands copied");
+                        self.toast(tr("ui.toast.ssh_copied").to_string());
                     }
                     if theme::button(ui, &p, tr("ui.term.open_ssh"), false, false).clicked() {
                         crate::store::open_folder(&ssh_dir);
@@ -224,50 +224,50 @@ impl TwinDeskApp {
             let failed = log.iter().filter(|e| e.code != 0).count();
             let txt = format!("{} command(s) run — {} failed", log.len(), failed);
             self.copy_text(&txt, false);
-            self.toast("Terminal summary copied");
+            self.toast(tr("ui.toast.term_summary_copied").to_string());
         }
         if copy_exit_codes {
             let txt = log.iter().map(|e| format!("{} → {}", e.command, e.code)).collect::<Vec<_>>().join("\n");
             self.copy_text(&txt, false);
-            self.toast("Exit codes copied");
+            self.toast(tr("ui.toast.exit_codes_copied").to_string());
         }
         if copy_last_cmd {
             if let Some(e) = log.last() {
                 let c = e.command.clone();
                 self.copy_text(&c, false);
-                self.toast("Last command copied");
+                self.toast(tr("ui.toast.last_cmd_copied").to_string());
             }
         }
         if clear_ok {
             let before = log.len();
             self.term_log.retain(|e| e.code != 0);
-            self.toast(format!("Cleared {} successful command(s)", before - self.term_log.len()));
+            self.toast(tr("ui.toast.cleared_success").replacen("{}", &(before - self.term_log.len()).to_string(), 1));
         }
         if copy_errors {
             let txt = log.iter().filter(|e| e.code != 0).map(|e| format!("> {} (exit {})\n{}", e.command, e.code, e.output)).collect::<Vec<_>>().join("\n");
             self.copy_text(&txt, false);
-            self.toast("Failed commands copied");
+            self.toast(tr("ui.toast.failed_copied").to_string());
         }
         if copy_cmds {
             let txt = log.iter().map(|e| e.command.clone()).collect::<Vec<_>>().join("\n");
             self.copy_text(&txt, false);
-            self.toast("Commands copied");
+            self.toast(tr("ui.toast.commands_copied").to_string());
         }
         if copy_all_out {
             let txt = log.iter().map(|e| format!("> {}\n{}", e.command, e.output)).collect::<Vec<_>>().join("\n");
             self.copy_text(&txt, false);
-            self.toast("All output copied");
+            self.toast(tr("ui.toast.all_output_copied").to_string());
         }
         if copy_last_out {
             if let Some(last) = log.last() {
                 let out = last.output.clone();
                 self.copy_text(&out, false);
-                self.toast("Last output copied");
+                self.toast(tr("ui.toast.last_output_copied").to_string());
             }
         }
         if let Some(out) = copy_out {
             self.copy_text(&out, false);
-            self.toast("Output copied");
+            self.toast(tr("ui.toast.output_copied").to_string());
         }
         if clear {
             self.term_log.clear();
@@ -278,7 +278,7 @@ impl TwinDeskApp {
             if self.term_ssh {
                 let host = self.data.settings.ssh_host.trim().to_string();
                 if host.is_empty() {
-                    self.toast("Enter an SSH host first");
+                    self.toast(tr("ui.toast.need_ssh_host").to_string());
                 } else {
                     self.term_running = true;
                     self.term_pending_remote = None;
@@ -291,7 +291,7 @@ impl TwinDeskApp {
                     self.term_running = true;
                     self.term_pending_remote = Some(cmd);
                 } else {
-                    self.toast("Remote command could not be sent — not connected");
+                    self.toast(tr("ui.toast.remote_not_sent").to_string());
                 }
             } else {
                 self.term_running = true;

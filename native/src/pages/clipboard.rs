@@ -190,7 +190,7 @@ impl TwinDeskApp {
                 if theme::toggle(ui, &p, &mut enc, true) {
                     self.data.settings.clipboard_encrypt = enc;
                     self.save();
-                    self.toast(if enc { "Clipboard history will be saved encrypted (Windows DPAPI)" } else { "Clipboard history will be saved as plain text" });
+                    self.toast(tr(if enc { "ui.toast.c_enc_on" } else { "ui.toast.c_enc_off" }).to_string());
                 }
                 ui.vertical(|ui| {
                     ui.spacing_mut().item_spacing.y = 1.0;
@@ -235,18 +235,18 @@ impl TwinDeskApp {
                                     Ok(_) => {
                                         self.data.push_activity("clipboard", format!("Image {w}×{h} copied from history"));
                                         self.save();
-                                        self.toast("Image copied to clipboard");
+                                        self.toast(tr("ui.toast.image_copied").to_string());
                                     }
-                                    Err(e) => self.toast(format!("Could not set image: {e}")),
+                                    Err(e) => self.toast(tr("ui.toast.image_set_failed").replacen("{}", &e.to_string(), 1)),
                                 }
                             }
-                            None => self.toast("Stored image could not be decoded"),
+                            None => self.toast(tr("ui.toast.image_decode_failed").to_string()),
                         }
                     }
                 } else {
                     let text = item.text.clone();
                     self.copy_text(&text, true);
-                    self.toast("Copied to clipboard");
+                    self.toast(tr("ui.toast.copied").to_string());
                 }
             }
         }
@@ -265,52 +265,52 @@ impl TwinDeskApp {
         if clear_unpinned {
             self.data.clipboard.retain(|c| c.pinned);
             self.save();
-            self.toast("Unpinned items cleared");
+            self.toast(tr("ui.toast.unpinned_cleared").to_string());
         }
         if unpin_all {
             for c in &mut self.data.clipboard { c.pinned = false; }
             self.save();
-            self.toast("All clipboard items unpinned");
+            self.toast(tr("ui.toast.all_unpinned").to_string());
         }
         if clear_images {
             self.data.clipboard.retain(|c| c.kind != "image" || c.pinned);
             self.save();
-            self.toast("Clipboard images cleared (pinned kept)");
+            self.toast(tr("ui.toast.images_cleared").to_string());
         }
         if copy_search {
             let q = self.clip_query.trim().to_lowercase();
             let txt = items.iter().filter(|c| c.kind == "text" && (c.text.to_lowercase().contains(&q) || c.source.to_lowercase().contains(&q))).map(|c| c.text.clone()).collect::<Vec<_>>().join("\n\n");
-            if txt.is_empty() { self.toast("No matching text items"); } else { self.copy_text(&txt, false); self.toast("Matching items copied"); }
+            if txt.is_empty() { self.toast(tr("ui.toast.no_match").to_string()); } else { self.copy_text(&txt, false); self.toast(tr("ui.toast.matching_copied").to_string()); }
         }
         if copy_sources {
             let mut srcs: Vec<String> = items.iter().map(|c| c.source.clone()).collect();
             srcs.sort(); srcs.dedup();
             let txt = format!("{}", srcs.join(", "));
             self.copy_text(&txt, false);
-            self.toast("Clipboard sources copied");
+            self.toast(tr("ui.toast.sources_copied").to_string());
         }
         if copy_oldest {
             if let Some(c) = items.iter().rev().find(|c| c.kind == "text") {
                 let t = c.text.clone();
                 self.copy_text(&t, false);
-                self.toast("Oldest text item copied");
+                self.toast(tr("ui.toast.oldest_copied").to_string());
             }
         }
         if copy_newest {
             if let Some(c) = items.first() {
-                if c.kind == "text" { let t = c.text.clone(); self.copy_text(&t, false); self.toast("Newest item copied"); }
-                else { self.toast("Newest item is an image — use its Copy button"); }
+                if c.kind == "text" { let t = c.text.clone(); self.copy_text(&t, false); self.toast(tr("ui.toast.newest_copied").to_string()); }
+                else { self.toast(tr("ui.toast.newest_is_image").to_string()); }
             }
         }
         if copy_pinned {
             let joined = items.iter().filter(|c| c.pinned && c.kind == "text").map(|c| c.text.clone()).collect::<Vec<_>>().join("\n\n");
-            if !joined.is_empty() { self.copy_text(&joined, false); self.toast("Pinned text copied"); }
+            if !joined.is_empty() { self.copy_text(&joined, false); self.toast(tr("ui.toast.pinned_copied").to_string()); }
         }
         if copy_all_text {
             let joined = items.iter().filter(|c| c.kind == "text").map(|c| c.text.clone()).collect::<Vec<_>>().join("\n\n");
             if !joined.is_empty() {
                 self.copy_text(&joined, false);
-                self.toast(format!("{} text item(s) copied", items.iter().filter(|c| c.kind == "text").count()));
+                self.toast(tr("ui.toast.text_items_copied").replacen("{}", &items.iter().filter(|c| c.kind == "text").count().to_string(), 1));
             }
         }
         if export_clip {
@@ -320,15 +320,15 @@ impl TwinDeskApp {
                     out.push_str(&format!("[{}] {} ({}){}\n{}\n\n", fmt_datetime(c.ts), c.source, c.kind, if c.pinned { " [pinned]" } else { "" }, c.text));
                 }
                 match std::fs::write(&path, out) {
-                    Ok(_) => self.toast(format!("Clipboard history exported to {}", path.display())),
-                    Err(e) => self.toast(format!("Export failed: {e}")),
+                    Ok(_) => self.toast(tr("ui.toast.history_exported").replacen("{}", &path.display().to_string(), 1)),
+                    Err(e) => self.toast(tr("ui.toast.export_failed").replacen("{}", &e.to_string(), 1)),
                 }
             }
         }
         if clear_all {
             self.data.clipboard.clear();
             self.save();
-            self.toast("Clipboard history cleared");
+            self.toast(tr("ui.toast.history_cleared").to_string());
         }
     }
 }

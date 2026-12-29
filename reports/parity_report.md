@@ -1,6 +1,6 @@
 # TwinDesk Native — parity & migration report
 
-**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.95.1
+**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.95.2
 
 ## 1. What was delivered
 
@@ -10,7 +10,7 @@
 | Obsidian vault | `TwinDesk-Vault/` | 85 Markdown notes + canvas + `.obsidian` config |
 | Progress dashboard card | `TwinDesk-Vault/Progress.md` | Weighted bar, stage, **last refreshed**, page parity, refresh script |
 | Feature inventory | `vault_data/inventory.json` | 46 canonical pages, 3,319 UI labels, 51 tab registrations, 18 languages, 4,503 i18n keys |
-| Native Rust app | `native/` → `native/target/release/twindesk-native.exe` | 16.2 MB single process, builds & runs |
+| Native Rust app | `native/` → `native/target/release/twindesk-native.exe` | 16.3 MB single process, builds & runs |
 | Tests | `native/src/` (`cargo test`) | 168 passed + 7 live-device tests (TLS two-peer pairing, pinned-certificate rejection, clipboard text + PNG, Drop, file transfer, remote terminal, ADB parsing/guards, mesh power protocol, i18n coverage in 18 languages, API/MCP helpers) |
 | Benchmarks | `reports/*.md`, `TwinDesk-Vault/05 Benchmarks/` | Measured |
 | Screenshots | `screenshots/*.png` | 89 images, 1200×800 |
@@ -84,6 +84,7 @@ Method: idle, window open, no device connected, same PC (Windows 10 Pro, i5-1040
 - **0.94.0** — microphone sharing (cpal input → stereo 48 kHz → Opus → same `Wire::AudioFrame` channel, toggle on the Audio page) and mount auto-sync (mapped mirror drive pulls new/changed files every 15 s).
 - **0.95.0** — Ed25519-signed plugin store indexes (optional public key, verification on load, `--sign-store` CLI) and per-computer volume sliders for shared sound.
 - **0.95.1** — Connection and Drop page toasts localised (22 shared `ui.toast.*` keys × 18 languages, 1308 keys); Mesh manager subtitle refreshed.
+- **0.95.2** — Clipboard and Terminal page toasts localised (31 shared `ui.toast.*` keys × 18 languages, 1339 keys).
 
 ## 6. Recommended next steps
 
