@@ -32,7 +32,7 @@ Status, logs, screenshots and diagnostics of any device
 
 ## Native TwinDesk status
 
-**Partial** — Native Diagnostics page: version, ports, data paths, live memory, recent events and one-click copy of a diagnostics report. Remote device logs/screenshots remain.
+**Partial** — Native Diagnostics page: version, ports, data paths, live memory, recent events and one-click copy of a diagnostics report; page labels (toolbar, System / Network / Live memory / Recent events cards, state words) translated into all 18 languages. Remote device logs/screenshots remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 
