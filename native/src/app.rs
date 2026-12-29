@@ -179,6 +179,7 @@ impl TwinDeskApp {
             }
         }
         theme::install_fonts(&ctx, &data.settings.language);
+        ctx.set_zoom_factor(data.settings.ui_scale.clamp(0.8, 1.6));
         // Apply CLI port overrides for local multi-instance testing.
         if let Ok(p) = std::env::var("TDN_TCP_PORT") {
             if let Ok(v) = p.parse::<u16>() {

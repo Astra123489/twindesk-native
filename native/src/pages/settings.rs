@@ -205,6 +205,26 @@ impl TwinDeskApp {
             });
             ui.add_space(6.0);
             ui.horizontal(|ui| {
+                ui.label(RichText::new("UI scale").size(13.0).color(p.muted));
+                ui.add_space(8.0);
+                for pct in [90u32, 100, 110, 125, 150] {
+                    let scale = pct as f32 / 100.0;
+                    let selected = (self.data.settings.ui_scale - scale).abs() < 0.01;
+                    let btn = egui::Button::new(RichText::new(format!("{pct}%")).size(12.5).color(if selected { p.on_accent } else { p.text }).strong())
+                        .fill(if selected { p.accent } else { p.card_hi })
+                        .stroke(if selected { Stroke::NONE } else { Stroke::new(1.0, p.border) })
+                        .corner_radius(CornerRadius::same(8))
+                        .min_size(egui::vec2(60.0, 30.0));
+                    if ui.add(btn).clicked() && !selected {
+                        self.data.settings.ui_scale = scale;
+                        ui.ctx().set_zoom_factor(scale);
+                        save = true;
+                    }
+                }
+                ui.label(RichText::new("Applies immediately and is saved in settings.").size(11.5).color(p.faint));
+            });
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
                 ui.label(RichText::new("Accent colour").size(13.0).color(p.muted));
                 ui.add_space(8.0);
                 for (value, label) in theme::accent_names() {

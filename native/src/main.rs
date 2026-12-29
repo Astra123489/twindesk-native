@@ -73,6 +73,7 @@ fn usage() {
            --gen-update-key     Generate an Ed25519 update-signing key pair (seed + public key, hex)\n\
            --install-update <f> Install a downloaded update (.zip or .exe): extract, swap the exe after exit, restart\n\
            --dry-run            With --install-update: extract the payload and print the install script without running it\n\
+           --web-url            Print the TwinDesk Web URL (with access token) for the profile and exit\n\
            --sign-update <file> <seed>  Sign a latest.json manifest in place (Ed25519 over version/url/sha256)\n\
            --version            Print version and exit\n\
            --help               Print this help and exit\n\
@@ -158,6 +159,7 @@ fn main() {
     let mut sign_manifest_args: Option<Vec<String>> = None;
     let mut gen_update_key = false;
     let mut install_target: Option<String> = None;
+    let mut print_web_url = false;
     let mut dry_run = false;
     let mut api_args: Option<Vec<String>> = None;
     let mut i = 0;
@@ -187,6 +189,7 @@ fn main() {
             "--ssh-setup" => ssh_setup = true,
             "--gen-update-key" => gen_update_key = true,
             "--dry-run" => dry_run = true,
+            "--web-url" => print_web_url = true,
             "--install-update" => {
                 i += 1;
                 if let Some(v) = args.get(i) {
@@ -258,6 +261,18 @@ fn main() {
     }
 
     // CLI modes run after all flags are parsed so --profile works in any position.
+    if print_web_url {
+        let paths = store::Paths::new(&opts.profile);
+        let data = store::load(&paths);
+        let scheme = if data.settings.web_https { "https" } else { "http" };
+        let ip = platform::local_ip();
+        let url = format!("{scheme}://{ip}:{}?k={}", data.settings.web_port, data.settings.web_token);
+        println!("{url}");
+        if !data.settings.web_enabled {
+            eprintln!("note: Web access is currently off in profile '{}' (turn it on in TwinDesk Web)", opts.profile);
+        }
+        std::process::exit(0);
+    }
     if let Some(file) = install_target {
         let downloaded = std::path::PathBuf::from(&file);
         let work_dir = downloaded.parent().map(|d| d.to_path_buf()).unwrap_or_else(|| std::path::PathBuf::from("."));

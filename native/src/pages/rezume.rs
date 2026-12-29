@@ -106,6 +106,11 @@ impl TwinDeskApp {
                     self.copy_text(&value, false);
                     self.toast("Detected item copied");
                 }
+                if (kind == "link" || kind == "file") && theme::button(ui, &p, "Open on this PC", false, false).on_hover_text("Open the detected link or file on this computer").clicked() {
+                    if let Err(e) = platform::open_external(&value) {
+                        self.toast(format!("Could not open: {e}"));
+                    }
+                }
                 if active.is_some() && !self.data.settings.rezume_enabled {
                     ui.label(RichText::new("Turn ReZume on above first.").size(11.5).color(p.warn));
                 }

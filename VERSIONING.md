@@ -12,7 +12,7 @@ TwinDesk Native uses `0.MINOR.PATCH` while it is pre-1.0 (parity incomplete). Ve
 
 ## Current line
 
-- **0.45.0** — current minor release (Batch BB: Keyboard page — virtual keyboard sending keys, Ctrl/Shift/Alt combos and typed text to the routed input computer).
+- **0.46.0** — current minor release (Batch BC: UI scale setting (90–150%), `--web-url` CLI, ReZume “Open on this PC”).
 - **Next expected minor:** `0.8.0` for the first substantive Batch D/E item (e.g., simultaneous multi-peer Mesh or real Android scrcpy/ANCS bridge). Small fixes ship as patch releases (e.g. `0.7.3`) only when batched.
 - **1.0.0** — reserved for complete parity: no `planned` rows in `TwinDesk-Vault/04 Migration/Parity Matrix.md`, plus end-to-end verification against real devices.
 

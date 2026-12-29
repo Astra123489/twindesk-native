@@ -62,6 +62,9 @@ pub fn fmt_ago(ts_ms: i64) -> String {
 pub struct Settings {
     #[serde(default = "d_theme")]
     pub theme: String,
+    /// UI zoom factor (0.8–1.6; 1.0 = default).
+    #[serde(default = "d_ui_scale")]
+    pub ui_scale: f32,
     #[serde(default = "d_accent")]
     pub accent: String,
     #[serde(default)]
@@ -182,6 +185,7 @@ pub fn default_home_cards() -> Vec<String> {
 fn d_home_cards() -> Vec<String> { default_home_cards() }
 
 fn d_theme() -> String { "dark".into() }
+fn d_ui_scale() -> f32 { 1.0 }
 fn d_accent() -> String { "blue".into() }
 fn d_true() -> bool { true }
 fn d_ssh_port() -> u16 { 22 }
@@ -195,6 +199,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             theme: d_theme(),
+            ui_scale: d_ui_scale(),
             accent: d_accent(),
             start_with_windows: false,
             minimize_on_close: false,
@@ -540,6 +545,7 @@ mod tests {
         assert_eq!(st.web_port, 47810);
         assert!(st.web_clients.is_empty());
         assert_eq!(st.ssh_port, 22);
+        assert!((st.ui_scale - 1.0).abs() < f32::EPSILON);
     }
 
     #[test]
