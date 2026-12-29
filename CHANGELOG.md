@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.48.0 — 2026-12-29
+
+batch BE - Keyboard page labels in all 18 languages, press-and-drag on browser touchpad
+
 ## v0.47.0 — 2026-12-29
 
 batch BD - remote drag gestures (press/move/release on preview + drag in web /api/input), 98%
+
+- `63d728e` docs: refresh CHANGELOG.md (through v0.47.0)
 
 ## v0.46.0 — 2026-12-29
 
