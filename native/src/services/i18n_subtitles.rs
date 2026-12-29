@@ -27,6 +27,7 @@ const EN: &[(&str, &str)] = table![
     ("sub.general", "Make TwinDesk Native yours."),
     ("sub.about", "Low-RAM native TwinDesk."),
     ("sub.api", "Automate TwinDesk Native from scripts over a localhost JSON API."),
+    ("sub.deck", "Big buttons for the things you do most — touch-friendly control deck."),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -50,6 +51,7 @@ const DE: &[(&str, &str)] = table![
     ("sub.general", "Machen Sie TwinDesk Native zu Ihrem."),
     ("sub.about", "Speicherarmes natives TwinDesk."),
     ("sub.api", "TwinDesk Native per Skripte über eine lokale JSON-API automatisieren."),
+    ("sub.deck", "Große Schaltflächen für die häufigsten Aufgaben — touchfreundliches Steuerpult."),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -73,6 +75,7 @@ const ES: &[(&str, &str)] = table![
     ("sub.general", "Haz tuyo TwinDesk Native."),
     ("sub.about", "TwinDesk nativo de bajo consumo."),
     ("sub.api", "Automatiza TwinDesk Native desde scripts con una API JSON local."),
+    ("sub.deck", "Botones grandes para lo que más haces: panel táctil."),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -96,6 +99,7 @@ const FR: &[(&str, &str)] = table![
     ("sub.general", "Personnalisez TwinDesk Native."),
     ("sub.about", "TwinDesk natif à faible mémoire."),
     ("sub.api", "Automatisez TwinDesk Native depuis des scripts via une API JSON locale."),
+    ("sub.deck", "De grands boutons pour vos actions fréquentes — pupitre tactile."),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -119,6 +123,7 @@ const IT: &[(&str, &str)] = table![
     ("sub.general", "Rendi tuo TwinDesk Native."),
     ("sub.about", "TwinDesk nativo a basso consumo."),
     ("sub.api", "Automatizza TwinDesk Native da script tramite un'API JSON locale."),
+    ("sub.deck", "Pulsanti grandi per le azioni più comuni — pannello touch."),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -142,6 +147,7 @@ const PT: &[(&str, &str)] = table![
     ("sub.general", "Deixe o TwinDesk Native do seu jeito."),
     ("sub.about", "TwinDesk nativo de baixo consumo."),
     ("sub.api", "Automatize o TwinDesk Native por scripts com uma API JSON local."),
+    ("sub.deck", "Botões grandes para o que você mais faz — painel sensível ao toque."),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -165,6 +171,7 @@ const NL: &[(&str, &str)] = table![
     ("sub.general", "Maak TwinDesk Native van jou."),
     ("sub.about", "Geheugenzuinige native TwinDesk."),
     ("sub.api", "Automatiseer TwinDesk Native vanuit scripts via een lokale JSON-API."),
+    ("sub.deck", "Grote knoppen voor wat je het vaakst doet — touchvriendelijk paneel."),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -188,6 +195,7 @@ const RU: &[(&str, &str)] = table![
     ("sub.general", "Настройте TwinDesk Native под себя."),
     ("sub.about", "Нативный TwinDesk с низким потреблением памяти."),
     ("sub.api", "Автоматизируйте TwinDesk Native скриптами через локальный JSON API."),
+    ("sub.deck", "Крупные кнопки для частых действий — сенсорный пульт."),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -211,6 +219,7 @@ const TR: &[(&str, &str)] = table![
     ("sub.general", "TwinDesk Native'i kendinize göre yapın."),
     ("sub.about", "Düşük RAM'li yerel TwinDesk."),
     ("sub.api", "TwinDesk Native'i yerel bir JSON API ile betiklerden otomatikleştirin."),
+    ("sub.deck", "En sık yaptıklarınız için büyük düğmeler — dokunmatik panel."),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -234,6 +243,7 @@ const ZH: &[(&str, &str)] = table![
     ("sub.general", "把 TwinDesk Native 变成你的。"),
     ("sub.about", "低内存的原生 TwinDesk。"),
     ("sub.api", "通过本机 JSON API 用脚本自动化 TwinDesk Native。"),
+    ("sub.deck", "常用操作的大按钮 —— 触控友好的控制台。"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -257,6 +267,7 @@ const JA: &[(&str, &str)] = table![
     ("sub.general", "TwinDesk Native を自分好みに。"),
     ("sub.about", "低メモリのネイティブ TwinDesk。"),
     ("sub.api", "ローカルの JSON API でスクリプトから TwinDesk Native を自動化。"),
+    ("sub.deck", "よく使う操作を大きなボタンで — タッチ操作向けのデッキ。"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -280,6 +291,7 @@ const KO: &[(&str, &str)] = table![
     ("sub.general", "TwinDesk Native를 내 것으로."),
     ("sub.about", "저메모리 네이티브 TwinDesk."),
     ("sub.api", "로컬 JSON API로 스크립트에서 TwinDesk Native를 자동화하세요."),
+    ("sub.deck", "자주 하는 작업을 위한 큰 버튼 — 터치 친화적 덱."),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -303,6 +315,7 @@ const HI: &[(&str, &str)] = table![
     ("sub.general", "TwinDesk Native को अपना बनाएँ।"),
     ("sub.about", "कम RAM वाला नेटिव TwinDesk।"),
     ("sub.api", "लोकल JSON API के ज़रिए स्क्रिप्ट से TwinDesk Native को स्वचालित करें।"),
+    ("sub.deck", "सबसे आम कामों के लिए बड़े बटन — टच-फ्रेंडली डेक।"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -326,6 +339,7 @@ const ID: &[(&str, &str)] = table![
     ("sub.general", "Jadikan TwinDesk Native milik Anda."),
     ("sub.about", "TwinDesk native hemat RAM."),
     ("sub.api", "Otomatiskan TwinDesk Native dari skrip melalui API JSON lokal."),
+    ("sub.deck", "Tombol besar untuk hal yang paling sering Anda lakukan — dek ramah sentuh."),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -349,6 +363,7 @@ const PL: &[(&str, &str)] = table![
     ("sub.general", "Dostosuj TwinDesk Native do siebie."),
     ("sub.about", "Natywny TwinDesk o niskim zużyciu pamięci."),
     ("sub.api", "Automatyzuj TwinDesk Native ze skryptów przez lokalne API JSON."),
+    ("sub.deck", "Duże przyciski do najczęstszych zadań — panel przyjazny dotykowi."),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -372,6 +387,7 @@ const SV: &[(&str, &str)] = table![
     ("sub.general", "Gör TwinDesk Native till ditt."),
     ("sub.about", "Minneseffektivt inbyggt TwinDesk."),
     ("sub.api", "Automatisera TwinDesk Native från skript via ett lokalt JSON-API."),
+    ("sub.deck", "Stora knappar för det du gör oftast — touchvänlig panel."),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -395,6 +411,7 @@ const UK: &[(&str, &str)] = table![
     ("sub.general", "Зробіть TwinDesk Native своїм."),
     ("sub.about", "Нативний TwinDesk із низьким споживанням пам'яті."),
     ("sub.api", "Автоматизуйте TwinDesk Native зі скриптів через локальний JSON API."),
+    ("sub.deck", "Великі кнопки для частих дій — сенсорний пульт."),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -418,11 +435,13 @@ const VI: &[(&str, &str)] = table![
     ("sub.general", "Cá nhân hóa TwinDesk Native."),
     ("sub.about", "TwinDesk native tiết kiệm RAM."),
     ("sub.api", "Tự động hóa TwinDesk Native từ script qua API JSON cục bộ."),
+    ("sub.deck", "Nút lớn cho những việc bạn làm nhiều nhất — bảng điều khiển thân thiện cảm ứng."),
 ];
 
 fn sub_key(page: Page) -> &'static str {
     match page {
         Page::Home => "sub.home",
+        Page::Deck => "sub.deck",
         Page::Connection => "sub.connection",
         Page::Explore => "sub.explore",
         Page::Devices => "sub.devices",
@@ -472,10 +491,10 @@ mod tests {
 
     #[test]
     fn every_language_has_every_subtitle() {
-        assert_eq!(table("en").len(), 20);
+        assert_eq!(table("en").len(), 21);
         for (code, _) in crate::services::i18n::LANGS {
             let tbl = table(code);
-            assert_eq!(tbl.len(), 20, "language {code} has {} subtitle entries", tbl.len());
+            assert_eq!(tbl.len(), 21, "language {code} has {} subtitle entries", tbl.len());
             for page in Page::all() {
                 let s = page_subtitle(page, code);
                 assert!(!s.is_empty(), "missing subtitle for {:?} in {code}", page);

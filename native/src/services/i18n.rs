@@ -39,6 +39,7 @@ const EN: &[(&str, &str)] = table![
     ("page.api", "Local API"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
     ("page.terminal", "Terminal"), ("page.roadmap", "Roadmap"), ("page.debug", "Diagnostics"),
     ("page.general", "Settings"), ("page.about", "About"),
+    ("page.deck", "Deck"),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -51,6 +52,7 @@ const DE: &[(&str, &str)] = table![
     ("page.api", "Lokale API"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
     ("page.terminal", "Terminal"), ("page.roadmap", "Roadmap"), ("page.debug", "Diagnose"),
     ("page.general", "Einstellungen"), ("page.about", "Über"),
+    ("page.deck", "Deck"),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -63,6 +65,7 @@ const ES: &[(&str, &str)] = table![
     ("page.api", "API local"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
     ("page.terminal", "Terminal"), ("page.roadmap", "Hoja de ruta"), ("page.debug", "Diagnóstico"),
     ("page.general", "Ajustes"), ("page.about", "Acerca de"),
+    ("page.deck", "Panel"),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -75,6 +78,7 @@ const FR: &[(&str, &str)] = table![
     ("page.api", "API locale"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
     ("page.terminal", "Terminal"), ("page.roadmap", "Feuille de route"), ("page.debug", "Diagnostic"),
     ("page.general", "Paramètres"), ("page.about", "À propos"),
+    ("page.deck", "Pupitre"),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -87,6 +91,7 @@ const IT: &[(&str, &str)] = table![
     ("page.api", "API locale"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
     ("page.terminal", "Terminal"), ("page.roadmap", "Roadmap"), ("page.debug", "Diagnostica"),
     ("page.general", "Impostazioni"), ("page.about", "Informazioni"),
+    ("page.deck", "Pannello"),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -99,6 +104,7 @@ const PT: &[(&str, &str)] = table![
     ("page.api", "API local"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
     ("page.terminal", "Terminal"), ("page.roadmap", "Roteiro"), ("page.debug", "Diagnóstico"),
     ("page.general", "Configurações"), ("page.about", "Sobre"),
+    ("page.deck", "Painel"),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -111,6 +117,7 @@ const NL: &[(&str, &str)] = table![
     ("page.api", "Lokale API"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
     ("page.terminal", "Terminal"), ("page.roadmap", "Routekaart"), ("page.debug", "Diagnostiek"),
     ("page.general", "Instellingen"), ("page.about", "Over"),
+    ("page.deck", "Paneel"),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -123,6 +130,7 @@ const RU: &[(&str, &str)] = table![
     ("page.api", "Локальный API"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
     ("page.terminal", "Терминал"), ("page.roadmap", "План"), ("page.debug", "Диагностика"),
     ("page.general", "Настройки"), ("page.about", "О программе"),
+    ("page.deck", "Пульт"),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -135,6 +143,7 @@ const TR: &[(&str, &str)] = table![
     ("page.api", "Yerel API"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
     ("page.terminal", "Terminal"), ("page.roadmap", "Yol haritası"), ("page.debug", "Tanılama"),
     ("page.general", "Ayarlar"), ("page.about", "Hakkında"),
+    ("page.deck", "Panel"),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -147,6 +156,7 @@ const ZH: &[(&str, &str)] = table![
     ("page.api", "本地 API"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
     ("page.terminal", "终端"), ("page.roadmap", "路线图"), ("page.debug", "诊断"),
     ("page.general", "设置"), ("page.about", "关于"),
+    ("page.deck", "控制台"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -159,6 +169,7 @@ const JA: &[(&str, &str)] = table![
     ("page.api", "ローカル API"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
     ("page.terminal", "ターミナル"), ("page.roadmap", "ロードマップ"), ("page.debug", "診断"),
     ("page.general", "設定"), ("page.about", "このアプリについて"),
+    ("page.deck", "デッキ"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -171,6 +182,7 @@ const KO: &[(&str, &str)] = table![
     ("page.api", "로컬 API"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
     ("page.terminal", "터미널"), ("page.roadmap", "로드맵"), ("page.debug", "진단"),
     ("page.general", "설정"), ("page.about", "정보"),
+    ("page.deck", "덱"),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -183,6 +195,7 @@ const HI: &[(&str, &str)] = table![
     ("page.api", "लोकल API"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
     ("page.terminal", "टर्मिनल"), ("page.roadmap", "रोडमैप"), ("page.debug", "निदान"),
     ("page.general", "सेटिंग्स"), ("page.about", "परिचय"),
+    ("page.deck", "डेक"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -195,6 +208,7 @@ const ID: &[(&str, &str)] = table![
     ("page.api", "API lokal"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
     ("page.terminal", "Terminal"), ("page.roadmap", "Peta jalan"), ("page.debug", "Diagnostik"),
     ("page.general", "Pengaturan"), ("page.about", "Tentang"),
+    ("page.deck", "Deck"),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -207,6 +221,7 @@ const PL: &[(&str, &str)] = table![
     ("page.api", "Lokalne API"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
     ("page.terminal", "Terminal"), ("page.roadmap", "Plan rozwoju"), ("page.debug", "Diagnostyka"),
     ("page.general", "Ustawienia"), ("page.about", "Informacje"),
+    ("page.deck", "Panel"),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -219,6 +234,7 @@ const SV: &[(&str, &str)] = table![
     ("page.api", "Lokalt API"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
     ("page.terminal", "Terminal"), ("page.roadmap", "Färdplan"), ("page.debug", "Diagnostik"),
     ("page.general", "Inställningar"), ("page.about", "Om"),
+    ("page.deck", "Panel"),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -231,6 +247,7 @@ const UK: &[(&str, &str)] = table![
     ("page.api", "Локальний API"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
     ("page.terminal", "Термінал"), ("page.roadmap", "План"), ("page.debug", "Діагностика"),
     ("page.general", "Налаштування"), ("page.about", "Про програму"),
+    ("page.deck", "Пульт"),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -243,6 +260,7 @@ const VI: &[(&str, &str)] = table![
     ("page.api", "API cục bộ"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
     ("page.terminal", "Terminal"), ("page.roadmap", "Lộ trình"), ("page.debug", "Chẩn đoán"),
     ("page.general", "Cài đặt"), ("page.about", "Giới thiệu"),
+    ("page.deck", "Bảng điều khiển"),
 ];
 
 fn table(lang: &str) -> &'static [(&'static str, &'static str)] {
@@ -303,6 +321,7 @@ pub fn nav_key(group: &str) -> &'static str {
 pub fn page_key(page: Page) -> &'static str {
     match page {
         Page::Home => "page.home",
+        Page::Deck => "page.deck",
         Page::Connection => "page.connection",
         Page::Explore => "page.explore",
         Page::Devices => "page.devices",

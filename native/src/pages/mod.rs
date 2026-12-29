@@ -5,6 +5,7 @@ pub mod api;
 pub mod clipboard;
 pub mod connection;
 pub mod devices;
+pub mod deck;
 pub mod diagnostics;
 pub mod drop;
 pub mod explore;
@@ -26,6 +27,7 @@ use eframe::egui::Color32;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Page {
     Home,
+    Deck,
     Connection,
     Explore,
     Devices,
@@ -48,7 +50,7 @@ pub enum Page {
 }
 
 pub const NAV_GROUPS: &[(&str, &[Page])] = &[
-    ("Start", &[Page::Home, Page::Connection, Page::Explore]),
+    ("Start", &[Page::Home, Page::Deck, Page::Connection, Page::Explore]),
     ("Devices", &[Page::Devices, Page::Phone, Page::Drop]),
     ("Screen & Input", &[Page::Screen]),
     ("Share", &[Page::Clipboard, Page::Files, Page::Notifications, Page::Rezume, Page::Terminal]),
@@ -62,7 +64,7 @@ impl Page {
     }
     pub fn id(self) -> &'static str {
         match self {
-            Page::Home => "home", Page::Connection => "connection", Page::Explore => "explore",
+            Page::Home => "home", Page::Deck => "deck", Page::Connection => "connection", Page::Explore => "explore",
             Page::Devices => "devices", Page::Phone => "phone", Page::Drop => "drop", Page::Screen => "screen",
             Page::Clipboard => "clipboard", Page::Files => "files", Page::Notifications => "notifications", Page::Rezume => "rezume", Page::Web => "web", Page::Api => "api", Page::Mesh => "multi", Page::Iphone => "iossign",
             Page::Terminal => "terminal", Page::Roadmap => "roadmap", Page::Debug => "debug", Page::Settings => "general", Page::About => "about",
@@ -70,7 +72,7 @@ impl Page {
     }
     pub fn title(self) -> &'static str {
         match self {
-            Page::Home => "Home", Page::Connection => "Connection", Page::Explore => "Explore",
+            Page::Home => "Home", Page::Deck => "Deck", Page::Connection => "Connection", Page::Explore => "Explore",
             Page::Devices => "Devices", Page::Phone => "Phone", Page::Drop => "Drop", Page::Screen => "Screen",
             Page::Clipboard => "Clipboard", Page::Files => "File Sharing", Page::Notifications => "Notifications", Page::Rezume => "ReZume", Page::Web => "TwinDesk Web", Page::Api => "Local API", Page::Mesh => "Mesh", Page::Iphone => "TwinDesk iPhone",
             Page::Terminal => "Terminal", Page::Roadmap => "Roadmap", Page::Debug => "Diagnostics", Page::Settings => "Settings", Page::About => "About",
@@ -79,6 +81,7 @@ impl Page {
     pub fn subtitle(self) -> &'static str {
         match self {
             Page::Home => "Your devices, at a glance.",
+            Page::Deck => "Big buttons for the things you do most — touch-friendly control deck.",
             Page::Connection => "Pair with another computer on your network.",
             Page::Explore => "Every TwinDesk feature, and how far the native port has got.",
             Page::Devices => "The computer you are connected to.",
@@ -102,7 +105,7 @@ impl Page {
     }
     pub fn glyph(self) -> &'static str {
         match self {
-            Page::Home => "⌂", Page::Connection => "⇄", Page::Explore => "✦", Page::Devices => "▣", Page::Phone => "▯",
+            Page::Home => "⌂", Page::Deck => "▦", Page::Connection => "⇄", Page::Explore => "✦", Page::Devices => "▣", Page::Phone => "▯",
             Page::Drop => "✉", Page::Screen => "▤", Page::Clipboard => "❐", Page::Files => "⇧",
             Page::Notifications => "●", Page::Rezume => "↪", Page::Web => "◍", Page::Api => "⌗", Page::Mesh => "⁂", Page::Iphone => "◉", Page::Terminal => ">_", Page::Roadmap => "◎",
             Page::Debug => "✚", Page::Settings => "⚙", Page::About => "ⓘ",
@@ -111,6 +114,7 @@ impl Page {
     pub fn color(self) -> Color32 {
         match self {
             Page::Home => Color32::from_rgb(0x8e, 0x8e, 0x93),
+            Page::Deck => Color32::from_rgb(0x30, 0xb0, 0xc7),
             Page::Connection => Color32::from_rgb(0x0a, 0x84, 0xff),
             Page::Explore => Color32::from_rgb(0xff, 0x37, 0x5f),
             Page::Devices => Color32::from_rgb(0x5e, 0x5c, 0xe6),

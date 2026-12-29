@@ -27,7 +27,7 @@ All 46 canonical page registrations found in the Windows renderer, grouped as in
 | [[02 UI/Pages/ios-papps - Apps\|Apps]] | `ios-papps` | `planned` | 22 | `shared/ui-apps-share.js:96` |
 | [[02 UI/Pages/calls - Calls\|Calls]] | `calls` | `planned` | 162 | `shared/ui-calls.js:205` |
 | [[02 UI/Pages/ios-calls - Calls\|Calls]] | `ios-calls` | `planned` | 162 | `shared/ui-calls.js:594` |
-| [[02 UI/Pages/deck - Deck\|Deck]] | `deck` | `planned` | 233 | `shared/ui-deck.js:35` |
+| [[02 UI/Pages/deck - Deck\|Deck]] | `deck` | `partial` | 233 | `shared/ui-deck.js:35` |
 | [[02 UI/Pages/android-overview - Overview\|Overview]] | `android-overview` | `planned` | 48 | `shared/ui-device-android.js:38` |
 | [[02 UI/Pages/ios-overview - Overview\|Overview]] | `ios-overview` | `planned` | 20 | `shared/ui-device-ios.js:18` |
 | [[02 UI/Pages/overview - Overview\|Overview]] | `overview` | `planned` | 26 | `shared/ui-device-pc.js:17` |

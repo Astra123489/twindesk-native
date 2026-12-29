@@ -6,7 +6,7 @@ tags: ["twindesk", "migration", "parity"]
 # Parity Matrix
 
 > [!warning] The honest scoreboard
-> Native TwinDesk v0.1 has **2 working**, **16 partial** and **28 planned** page equivalents out of **46**. The vault catalogues everything; the binary does not yet implement everything. This table is the contract for closing the gap.
+> Native TwinDesk v0.1 has **2 working**, **17 partial** and **27 planned** page equivalents out of **46**. The vault catalogues everything; the binary does not yet implement everything. This table is the contract for closing the gap.
 
 ## Page parity
 
@@ -34,7 +34,7 @@ tags: ["twindesk", "migration", "parity"]
 | [[02 UI/Pages/ios-calls - Calls\|Calls]] | `ios-calls` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
 | [[02 UI/Pages/camera - Camera & Controller\|Camera & Controller]] | `camera` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
 | [[02 UI/Pages/debug - Debug\|Debug]] | `debug` | `partial` | Native Diagnostics page: version, ports, data paths, live memory, recent events and one-click copy of a diagnostics report. Remote device logs/screenshots remain. | 3 |
-| [[02 UI/Pages/deck - Deck\|Deck]] | `deck` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
+| [[02 UI/Pages/deck - Deck\|Deck]] | `deck` | `partial` | Native Quick Deck page: big touch-friendly tiles for Send Drop, clipboard text, Share my screen toggle, Allow remote control toggle, Web access toggle, screen capture, Flick files and open Web in browser. Upstream Deck tiles, phone-as-second-screen and custom tile layouts remain. | 5 |
 | [[02 UI/Pages/android-overview - Overview\|Overview]] | `android-overview` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
 | [[02 UI/Pages/ios-overview - Overview\|Overview]] | `ios-overview` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 5 |
 | [[02 UI/Pages/overview - Overview\|Overview]] | `overview` | `planned` | Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration. | 3 |

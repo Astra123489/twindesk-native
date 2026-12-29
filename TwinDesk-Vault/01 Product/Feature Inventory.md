@@ -23,7 +23,7 @@ Complete inventory of the **46 canonical page registrations** found in the Windo
 | 7 | [[02 UI/Pages/ios-papps - Apps\|Apps]] | `ios-papps` | Devices | Open this computer’s apps on the iPhone or iPad. | 22 | `planned` |
 | 8 | [[02 UI/Pages/calls - Calls\|Calls]] | `calls` | Devices | Answer and make your phone’s calls here. | 162 | `planned` |
 | 9 | [[02 UI/Pages/ios-calls - Calls\|Calls]] | `ios-calls` | Devices | Answer and make your iPhone’s calls here, over Bluetooth. | 162 | `planned` |
-| 10 | [[02 UI/Pages/deck - Deck\|Deck]] | `deck` | Devices | Tiles on your phone that run shortcuts, media, sound, windows and more on this computer. | 233 | `planned` |
+| 10 | [[02 UI/Pages/deck - Deck\|Deck]] | `deck` | Devices | Tiles on your phone that run shortcuts, media, sound, windows and more on this computer. | 233 | `partial` |
 | 11 | [[02 UI/Pages/android-overview - Overview\|Overview]] | `android-overview` | Devices | Overview of an Android phone (Mac, PC and Linux), in Overview's place while one is connected; its | 48 | `planned` |
 | 12 | [[02 UI/Pages/ios-overview - Overview\|Overview]] | `ios-overview` | Devices | Overview of an iPhone or iPad (Mac, PC and Linux), in Overview's place while one is connected; | 20 | `planned` |
 | 13 | [[02 UI/Pages/overview - Overview\|Overview]] | `overview` | Devices | Overview of another computer (Mac, PC and Linux), shown once one is connected; its tile at the | 26 | `planned` |
@@ -64,8 +64,8 @@ Complete inventory of the **46 canonical page registrations** found in the Windo
 ## Native coverage at a glance
 
 - **Working native equivalents:** 2 / 46
-- **Partial native equivalents:** 16 / 46
-- **Planned (catalogued, not yet ported):** 28 / 46
+- **Partial native equivalents:** 17 / 46
+- **Planned (catalogued, not yet ported):** 27 / 46
 
 > [!warning] Honest parity statement
 > The native app is a working low-RAM core, **not a complete 1:1 replacement** for TwinDesk 3.6.3. Everything is catalogued, but phone bridges, remote screen/input transport, audio, camera, Mesh, plugins and OS integrations still need to be ported. See [[04 Migration/Parity Matrix]].

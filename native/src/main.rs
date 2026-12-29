@@ -23,6 +23,7 @@ use std::sync::Arc;
 fn parse_page(s: &str) -> Option<Page> {
     match s.to_lowercase().as_str() {
         "home" => Some(Page::Home),
+        "deck" | "quickdeck" => Some(Page::Deck),
         "connection" | "connect" => Some(Page::Connection),
         "explore" | "catalog" => Some(Page::Explore),
         "devices" | "device" => Some(Page::Devices),

@@ -4,13 +4,13 @@ id: "deck"
 title: "Deck"
 group: "Devices"
 source: "upstream/shared/ui-deck.js#L35"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "devices"]
 ---
 
 # Deck (`deck`)
 
-> **Group:** Devices · **Source:** `upstream/shared/ui-deck.js` line 35 · **Native status:** `planned`
+> **Group:** Devices · **Source:** `upstream/shared/ui-deck.js` line 35 · **Native status:** `partial`
 
 ## What it is
 
@@ -36,7 +36,7 @@ Tiles on your phone that run shortcuts, media, sound, windows and more on this c
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native Quick Deck page: big touch-friendly tiles for Send Drop, clipboard text, Share my screen toggle, Allow remote control toggle, Web access toggle, screen capture, Flick files and open Web in browser. Upstream Deck tiles, phone-as-second-screen and custom tile layouts remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 
