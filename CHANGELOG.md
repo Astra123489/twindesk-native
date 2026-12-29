@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.38.0 — 2026-12-29
+
+batch AU - ADB unlock gesture, restart as administrator (UAC), SMB share command helper
+
 ## v0.37.0 — 2026-12-29
 
 batch AT - Quick Deck page (big touch tiles: Drop, clipboard, screen share, remote-control consent, Web, capture, Flick), 18-language title/subtitle, 17 partial pages
+
+- `2340c70` docs: refresh CHANGELOG.md (through v0.37.0)
 
 ## v0.36.0 — 2026-12-29
 
