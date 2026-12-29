@@ -46,6 +46,7 @@ const EN: &[(&str, &str)] = table![
     ("page.overview", "Overview"),
     ("page.pfiles", "Phone Files"),
     ("page.meshmgr", "Mesh manager"),
+    ("page.remote", "Remote"),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -65,6 +66,7 @@ const DE: &[(&str, &str)] = table![
     ("page.overview", "Übersicht"),
     ("page.pfiles", "Telefon-Dateien"),
     ("page.meshmgr", "Mesh-Manager"),
+    ("page.remote", "Fernsteuerung"),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -84,6 +86,7 @@ const ES: &[(&str, &str)] = table![
     ("page.overview", "Resumen"),
     ("page.pfiles", "Archivos del teléfono"),
     ("page.meshmgr", "Gestor de malla"),
+    ("page.remote", "Remoto"),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -103,6 +106,7 @@ const FR: &[(&str, &str)] = table![
     ("page.overview", "Aperçu"),
     ("page.pfiles", "Fichiers du téléphone"),
     ("page.meshmgr", "Gestionnaire de maillage"),
+    ("page.remote", "Télécommande"),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -122,6 +126,7 @@ const IT: &[(&str, &str)] = table![
     ("page.overview", "Panoramica"),
     ("page.pfiles", "File del telefono"),
     ("page.meshmgr", "Gestore mesh"),
+    ("page.remote", "Telecomando"),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -141,6 +146,7 @@ const PT: &[(&str, &str)] = table![
     ("page.overview", "Visão geral"),
     ("page.pfiles", "Ficheiros do telemóvel"),
     ("page.meshmgr", "Gestor de malha"),
+    ("page.remote", "Controlo remoto"),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -160,6 +166,7 @@ const NL: &[(&str, &str)] = table![
     ("page.overview", "Overzicht"),
     ("page.pfiles", "Telefoonbestanden"),
     ("page.meshmgr", "Mesh-manager"),
+    ("page.remote", "Afstandsbediening"),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -179,6 +186,7 @@ const RU: &[(&str, &str)] = table![
     ("page.overview", "Обзор"),
     ("page.pfiles", "Файлы телефона"),
     ("page.meshmgr", "Менеджер сетки"),
+    ("page.remote", "Пульт"),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -198,6 +206,7 @@ const TR: &[(&str, &str)] = table![
     ("page.overview", "Genel bakış"),
     ("page.pfiles", "Telefon dosyaları"),
     ("page.meshmgr", "Mesh yöneticisi"),
+    ("page.remote", "Uzaktan kumanda"),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -217,6 +226,7 @@ const ZH: &[(&str, &str)] = table![
     ("page.overview", "概览"),
     ("page.pfiles", "手机文件"),
     ("page.meshmgr", "网格管理器"),
+    ("page.remote", "遥控"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -236,6 +246,7 @@ const JA: &[(&str, &str)] = table![
     ("page.overview", "概要"),
     ("page.pfiles", "スマートフォンのファイル"),
     ("page.meshmgr", "メッシュ マネージャー"),
+    ("page.remote", "リモート"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -255,6 +266,7 @@ const KO: &[(&str, &str)] = table![
     ("page.overview", "개요"),
     ("page.pfiles", "휴대폰 파일"),
     ("page.meshmgr", "메시 관리자"),
+    ("page.remote", "리모컨"),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -274,6 +286,7 @@ const HI: &[(&str, &str)] = table![
     ("page.overview", "अवलोकन"),
     ("page.pfiles", "फ़ोन फ़ाइलें"),
     ("page.meshmgr", "मेश प्रबंधक"),
+    ("page.remote", "रिमोट"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -293,6 +306,7 @@ const ID: &[(&str, &str)] = table![
     ("page.overview", "Ikhtisar"),
     ("page.pfiles", "File ponsel"),
     ("page.meshmgr", "Manajer mesh"),
+    ("page.remote", "Remote"),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -312,6 +326,7 @@ const PL: &[(&str, &str)] = table![
     ("page.overview", "Przegląd"),
     ("page.pfiles", "Pliki telefonu"),
     ("page.meshmgr", "Menedżer siatki"),
+    ("page.remote", "Pilot"),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -331,6 +346,7 @@ const SV: &[(&str, &str)] = table![
     ("page.overview", "Översikt"),
     ("page.pfiles", "Telefonfiler"),
     ("page.meshmgr", "Mesh-hanterare"),
+    ("page.remote", "Fjärrkontroll"),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -350,6 +366,7 @@ const UK: &[(&str, &str)] = table![
     ("page.overview", "Огляд"),
     ("page.pfiles", "Файли телефону"),
     ("page.meshmgr", "Менеджер сітки"),
+    ("page.remote", "Пульт"),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -369,6 +386,7 @@ const VI: &[(&str, &str)] = table![
     ("page.overview", "Tổng quan"),
     ("page.pfiles", "Tệp điện thoại"),
     ("page.meshmgr", "Trình quản lý lưới"),
+    ("page.remote", "Điều khiển từ xa"),
 ];
 
 fn table(lang: &str) -> &'static [(&'static str, &'static str)] {
@@ -449,6 +467,7 @@ pub fn page_key(page: Page) -> &'static str {
         Page::Api => "page.api",
         Page::Mesh => "page.multi",
         Page::MeshManager => "page.meshmgr",
+        Page::Remote => "page.remote",
         Page::Iphone => "page.iossign",
         Page::Terminal => "page.terminal",
         Page::Roadmap => "page.roadmap",

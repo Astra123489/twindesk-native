@@ -4,13 +4,13 @@ id: "remote"
 title: "Remote"
 group: "Devices"
 source: "upstream/shared/ui-remote.js#L15"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "devices"]
 ---
 
 # Remote (`remote`)
 
-> **Group:** Devices · **Source:** `upstream/shared/ui-remote.js` line 15 · **Native status:** `planned`
+> **Group:** Devices · **Source:** `upstream/shared/ui-remote.js` line 15 · **Native status:** `partial`
 
 ## What it is
 
@@ -35,7 +35,7 @@ Use the phone as this computer’s touchpad, keyboard or gamepad.
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native Remote page: scan a QR code (or copy/open the URL) to open TwinDesk Web on a phone and use its Touchpad + Remote control section as this computer's touchpad and keyboard — slide/tap/drag/right-click, on-screen keys, typed text and click-to-left-click on the live screen snapshot, with the remote-control permission hint and TwinDesk Web on/off state. The TwinDesk phone app remote, gamepad emulation (Xbox 360 / DualShock 4) and a dedicated phone-side remote page remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

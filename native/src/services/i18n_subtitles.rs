@@ -34,6 +34,7 @@ const EN: &[(&str, &str)] = table![
     ("sub.overview", "Your computer, the connected computers and the latest events on one screen."),
     ("sub.pfiles", "Browse the phone’s storage and copy files both ways. No wireless debugging needed."),
     ("sub.meshmgr", "The computers that accepted this one as their manager — lock, sleep, restart or shut down with consent."),
+    ("sub.remote", "Use the phone as this computer's touchpad, keyboard or gamepad."),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -64,6 +65,7 @@ const DE: &[(&str, &str)] = table![
     ("sub.overview", "Dein Computer, die verbundenen Computer und die neuesten Ereignisse auf einem Bildschirm."),
     ("sub.pfiles", "Telefonspeicher durchsuchen und Dateien in beide Richtungen kopieren. Kein kabelloses Debugging nötig."),
     ("sub.meshmgr", "Die Computer, die diesen als Manager akzeptiert haben — sperren, Ruhezustand, neu starten oder herunterfahren mit Zustimmung."),
+    ("sub.remote", "Das Telefon als Touchpad, Tastatur oder Gamepad dieses Computers nutzen."),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -94,6 +96,7 @@ const ES: &[(&str, &str)] = table![
     ("sub.overview", "Tu ordenador, los ordenadores conectados y los últimos eventos en una sola pantalla."),
     ("sub.pfiles", "Explora el almacenamiento del teléfono y copia archivos en ambos sentidos. No hace falta depuración inalámbrica."),
     ("sub.meshmgr", "Los ordenadores que aceptaron este como su gestor: bloquear, suspender, reiniciar o apagar con consentimiento."),
+    ("sub.remote", "Usa el teléfono como touchpad, teclado o mando de este ordenador."),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -124,6 +127,7 @@ const FR: &[(&str, &str)] = table![
     ("sub.overview", "Votre ordinateur, les ordinateurs connectés et les derniers événements sur un seul écran."),
     ("sub.pfiles", "Parcourez le stockage du téléphone et copiez des fichiers dans les deux sens. Aucun débogage sans fil nécessaire."),
     ("sub.meshmgr", "Les ordinateurs qui ont accepté celui-ci comme gestionnaire — verrouiller, veille, redémarrer ou éteindre avec consentement."),
+    ("sub.remote", "Utilisez le téléphone comme pavé tactile, clavier ou manette de cet ordinateur."),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -154,6 +158,7 @@ const IT: &[(&str, &str)] = table![
     ("sub.overview", "Il tuo computer, i computer connessi e gli ultimi eventi in un'unica schermata."),
     ("sub.pfiles", "Sfoglia la memoria del telefono e copia file in entrambe le direzioni. Non serve il debug wireless."),
     ("sub.meshmgr", "I computer che hanno accettato questo come gestore: blocca, sospendi, riavvia o spegni con consenso."),
+    ("sub.remote", "Usa il telefono come touchpad, tastiera o gamepad di questo computer."),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -184,6 +189,7 @@ const PT: &[(&str, &str)] = table![
     ("sub.overview", "O seu computador, os computadores ligados e os eventos mais recentes num só ecrã."),
     ("sub.pfiles", "Explore o armazenamento do telemóvel e copie ficheiros nos dois sentidos. Não é preciso depuração sem fios."),
     ("sub.meshmgr", "Os computadores que aceitaram este como gestor — bloquear, suspender, reiniciar ou encerrar com consentimento."),
+    ("sub.remote", "Use o telemóvel como touchpad, teclado ou comando deste computador."),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -214,6 +220,7 @@ const NL: &[(&str, &str)] = table![
     ("sub.overview", "Je computer, de verbonden computers en de nieuwste gebeurtenissen op één scherm."),
     ("sub.pfiles", "Blader door de opslag van de telefoon en kopieer bestanden beide kanten op. Geen draadloos debuggen nodig."),
     ("sub.meshmgr", "De computers die deze als manager hebben geaccepteerd — vergrendelen, slaapstand, herstarten of afsluiten met toestemming."),
+    ("sub.remote", "Gebruik de telefoon als touchpad, toetsenbord of gamepad van deze computer."),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -244,6 +251,7 @@ const RU: &[(&str, &str)] = table![
     ("sub.overview", "Ваш компьютер, подключённые компьютеры и последние события на одном экране."),
     ("sub.pfiles", "Просматривайте память телефона и копируйте файлы в обе стороны. Беспроводная отладка не нужна."),
     ("sub.meshmgr", "Компьютеры, принявшие этот как менеджера — блокировка, сон, перезагрузка или выключение с согласия."),
+    ("sub.remote", "Используйте телефон как тачпад, клавиатуру или геймпад этого компьютера."),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -274,6 +282,7 @@ const TR: &[(&str, &str)] = table![
     ("sub.overview", "Bilgisayarınız, bağlı bilgisayarlar ve son olaylar tek ekranda."),
     ("sub.pfiles", "Telefonun depolamasına göz atın ve dosyaları iki yöne kopyalayın. Kablosuz hata ayıklama gerekmez."),
     ("sub.meshmgr", "Bunu yönetici olarak kabul eden bilgisayarlar — izinle kilitle, uyut, yeniden başlat veya kapat."),
+    ("sub.remote", "Telefonu bu bilgisayarın dokunmatik yüzeyi, klavyesi veya oyun kolu olarak kullanın."),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -304,6 +313,7 @@ const ZH: &[(&str, &str)] = table![
     ("sub.overview", "你的电脑、已连接的电脑和最新事件，一屏尽览。"),
     ("sub.pfiles", "浏览手机存储并在两个方向复制文件。无需无线调试。"),
     ("sub.meshmgr", "已接受本机作为管理器的电脑 — 经同意后可锁定、睡眠、重启或关闭。"),
+    ("sub.remote", "将手机用作此电脑的触控板、键盘或游戏手柄。"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -334,6 +344,7 @@ const JA: &[(&str, &str)] = table![
     ("sub.overview", "このコンピューター、接続中のコンピューター、最新のイベントを 1 画面にまとめます。"),
     ("sub.pfiles", "スマートフォンのストレージを閲覧し、ファイルを両方向にコピーします。ワイヤレス デバッグは不要です。"),
     ("sub.meshmgr", "このコンピューターをマネージャーとして受け入れたコンピューター — 同意のうえでロック、スリープ、再起動、シャットダウン。"),
+    ("sub.remote", "スマートフォンをこのコンピューターのタッチパッド、キーボード、ゲームパッドとして使います。"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -364,6 +375,7 @@ const KO: &[(&str, &str)] = table![
     ("sub.overview", "이 컴퓨터, 연결된 컴퓨터, 최신 이벤트를 한 화면에 모았습니다."),
     ("sub.pfiles", "휴대폰 저장소를 탐색하고 파일을 양방향으로 복사합니다. 무선 디버깅이 필요 없습니다."),
     ("sub.meshmgr", "이 컴퓨터를 관리자로 수락한 컴퓨터 — 동의하에 잠금, 절전, 다시 시작, 종료."),
+    ("sub.remote", "휴대폰을 이 컴퓨터의 터치패드, 키보드 또는 게임패드로 사용합니다."),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -394,6 +406,7 @@ const HI: &[(&str, &str)] = table![
     ("sub.overview", "आपका कंप्यूटर, जुड़े कंप्यूटर और नवीनतम घटनाएँ एक स्क्रीन पर।"),
     ("sub.pfiles", "फ़ोन का स्टोरेज ब्राउज़ करें और फ़ाइलें दोनों दिशाओं में कॉपी करें। वायरलेस डीबगिंग की ज़रूरत नहीं।"),
     ("sub.meshmgr", "जिन कंप्यूटरों ने इसे प्रबंधक माना — सहमति से लॉक, स्लीप, रीस्टार्ट या शट डाउन करें।"),
+    ("sub.remote", "फ़ोन को इस कंप्यूटर के टचपैड, कीबोर्ड या गेमपैड के रूप में उपयोग करें।"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -424,6 +437,7 @@ const ID: &[(&str, &str)] = table![
     ("sub.overview", "Komputer Anda, komputer yang terhubung, dan peristiwa terbaru dalam satu layar."),
     ("sub.pfiles", "Jelajahi penyimpanan ponsel dan salin file ke dua arah. Tidak perlu debug nirkabel."),
     ("sub.meshmgr", "Komputer yang menerima ini sebagai manajernya — kunci, tidurkan, mulai ulang, atau matikan dengan izin."),
+    ("sub.remote", "Gunakan ponsel sebagai touchpad, keyboard, atau gamepad komputer ini."),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -454,6 +468,7 @@ const PL: &[(&str, &str)] = table![
     ("sub.overview", "Twój komputer, podłączone komputery i najnowsze zdarzenia na jednym ekranie."),
     ("sub.pfiles", "Przeglądaj pamięć telefonu i kopiuj pliki w obie strony. Debugowanie bezprzewodowe nie jest potrzebne."),
     ("sub.meshmgr", "Komputery, które zaakceptowały ten jako menedżera — blokada, uśpienie, ponowne uruchomienie lub wyłączenie za zgodą."),
+    ("sub.remote", "Użyj telefonu jako touchpada, klawiatury lub pada tego komputera."),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -484,6 +499,7 @@ const SV: &[(&str, &str)] = table![
     ("sub.overview", "Din dator, de anslutna datorerna och de senaste händelserna på en skärm."),
     ("sub.pfiles", "Bläddra i telefonens lagring och kopiera filer åt båda håll. Ingen trådlös felsökning behövs."),
     ("sub.meshmgr", "Datorerna som accepterat den här som hanterare — lås, viloläge, starta om eller stäng av med medgivande."),
+    ("sub.remote", "Använd telefonen som den här datorns pekplatta, tangentbord eller handkontroll."),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -514,6 +530,7 @@ const UK: &[(&str, &str)] = table![
     ("sub.overview", "Ваш комп'ютер, підключені комп'ютери й останні події на одному екрані."),
     ("sub.pfiles", "Переглядайте пам'ять телефону й копіюйте файли в обидва боки. Бездротове налагодження не потрібне."),
     ("sub.meshmgr", "Комп'ютери, що прийняли цей як менеджера — блокування, сон, перезавантаження або вимкнення за згодою."),
+    ("sub.remote", "Використовуйте телефон як тачпад, клавіатуру або геймпад цього комп'ютера."),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -544,6 +561,7 @@ const VI: &[(&str, &str)] = table![
     ("sub.overview", "Máy tính của bạn, các máy tính đã kết nối và sự kiện mới nhất trên một màn hình."),
     ("sub.pfiles", "Duyệt bộ nhớ điện thoại và sao chép tệp theo cả hai chiều. Không cần gỡ lỗi không dây."),
     ("sub.meshmgr", "Các máy tính đã chấp nhận máy này làm trình quản lý — khóa, ngủ, khởi động lại hoặc tắt khi được đồng ý."),
+    ("sub.remote", "Dùng điện thoại làm bàn di chuột, bàn phím hoặc tay cầm cho máy tính này."),
 ];
 
 fn sub_key(page: Page) -> &'static str {
@@ -568,6 +586,7 @@ fn sub_key(page: Page) -> &'static str {
         Page::Web => "sub.web",
         Page::Mesh => "sub.multi",
         Page::MeshManager => "sub.meshmgr",
+        Page::Remote => "sub.remote",
         Page::Iphone => "sub.iossign",
         Page::Terminal => "sub.terminal",
         Page::Roadmap => "sub.roadmap",
@@ -605,10 +624,10 @@ mod tests {
 
     #[test]
     fn every_language_has_every_subtitle() {
-        assert_eq!(table("en").len(), 27);
+        assert_eq!(table("en").len(), 28);
         for (code, _) in crate::services::i18n::LANGS {
             let tbl = table(code);
-            assert_eq!(tbl.len(), 27, "language {code} has {} subtitle entries", tbl.len());
+            assert_eq!(tbl.len(), 28, "language {code} has {} subtitle entries", tbl.len());
             for page in Page::all() {
                 let s = page_subtitle(page, code);
                 assert!(!s.is_empty(), "missing subtitle for {:?} in {code}", page);

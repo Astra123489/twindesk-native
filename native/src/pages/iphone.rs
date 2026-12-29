@@ -6,7 +6,7 @@ use crate::platform;
 use crate::theme;
 use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, Rect, RichText, Stroke, Ui, Vec2};
 
-fn draw_qr(ui: &mut Ui, data: &str, size: f32, fail_msg: &str) {
+pub(crate) fn draw_qr(ui: &mut Ui, data: &str, size: f32, fail_msg: &str) {
     let code = match qrcode::QrCode::new(data.as_bytes()) {
         Ok(c) => c,
         Err(_) => {

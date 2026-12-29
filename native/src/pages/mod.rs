@@ -21,6 +21,7 @@ pub mod notifications;
 pub mod overview;
 pub mod phone;
 pub mod phone_files;
+pub mod remote;
 pub mod rezume;
 pub mod roadmap;
 pub mod screen;
@@ -54,6 +55,7 @@ pub enum Page {
     Mesh,
     MeshManager,
     Iphone,
+    Remote,
     Terminal,
     Roadmap,
     Debug,
@@ -63,7 +65,7 @@ pub enum Page {
 
 pub const NAV_GROUPS: &[(&str, &[Page])] = &[
     ("Start", &[Page::Home, Page::Deck, Page::Connection, Page::Explore]),
-    ("Devices", &[Page::Overview, Page::Devices, Page::Phone, Page::PhoneFiles, Page::Drop]),
+    ("Devices", &[Page::Overview, Page::Devices, Page::Phone, Page::PhoneFiles, Page::Remote, Page::Drop]),
     ("Screen & Input", &[Page::Screen, Page::Cursor, Page::Keyboard]),
     ("Share", &[Page::Clipboard, Page::Files, Page::Notifications, Page::Activity, Page::Rezume, Page::Terminal]),
     ("Web & Mesh", &[Page::Web, Page::Api, Page::Mesh, Page::MeshManager, Page::Iphone, Page::Roadmap]),
@@ -78,7 +80,7 @@ impl Page {
         match self {
             Page::Home => "home", Page::Deck => "deck", Page::Connection => "connection", Page::Explore => "explore",
             Page::Devices => "devices", Page::Overview => "overview", Page::Phone => "phone", Page::PhoneFiles => "pfiles", Page::Drop => "drop", Page::Screen => "screen", Page::Cursor => "cursor", Page::Keyboard => "keyboard",
-            Page::Clipboard => "clipboard", Page::Files => "files", Page::Notifications => "notifications", Page::Activity => "activity", Page::Rezume => "rezume", Page::Web => "web", Page::Api => "api", Page::Mesh => "multi", Page::MeshManager => "meshmgr", Page::Iphone => "iossign",
+            Page::Clipboard => "clipboard", Page::Files => "files", Page::Notifications => "notifications", Page::Activity => "activity", Page::Rezume => "rezume", Page::Web => "web", Page::Api => "api", Page::Mesh => "multi", Page::MeshManager => "meshmgr", Page::Iphone => "iossign", Page::Remote => "remote",
             Page::Terminal => "terminal", Page::Roadmap => "roadmap", Page::Debug => "debug", Page::Settings => "general", Page::About => "about",
         }
     }
@@ -86,7 +88,7 @@ impl Page {
         match self {
             Page::Home => "Home", Page::Deck => "Deck", Page::Connection => "Connection", Page::Explore => "Explore",
             Page::Devices => "Devices", Page::Overview => "Overview", Page::Phone => "Phone", Page::PhoneFiles => "Phone Files", Page::Drop => "Drop", Page::Screen => "Screen", Page::Cursor => "Cursor & Input", Page::Keyboard => "Keyboard",
-            Page::Clipboard => "Clipboard", Page::Files => "File Sharing", Page::Notifications => "Notifications", Page::Activity => "Activity", Page::Rezume => "ReZume", Page::Web => "TwinDesk Web", Page::Api => "Local API", Page::Mesh => "Mesh", Page::MeshManager => "Mesh manager", Page::Iphone => "TwinDesk iPhone",
+            Page::Clipboard => "Clipboard", Page::Files => "File Sharing", Page::Notifications => "Notifications", Page::Activity => "Activity", Page::Rezume => "ReZume", Page::Web => "TwinDesk Web", Page::Api => "Local API", Page::Mesh => "Mesh", Page::MeshManager => "Mesh manager", Page::Iphone => "TwinDesk iPhone", Page::Remote => "Remote",
             Page::Terminal => "Terminal", Page::Roadmap => "Roadmap", Page::Debug => "Diagnostics", Page::Settings => "Settings", Page::About => "About",
         }
     }
@@ -113,6 +115,7 @@ impl Page {
             Page::Api => "Automate TwinDesk Native from scripts over a localhost JSON API.",
             Page::Mesh => "Every device on one desk — topology now, simultaneous mesh later.",
             Page::MeshManager => "The computers that accepted this one as their manager — lock, sleep, restart or shut down with consent.",
+            Page::Remote => "Use the phone as this computer's touchpad, keyboard or gamepad.",
             Page::Iphone => "Join an iPhone or iPad — QR to TwinDesk Web now; ANCS and the app are planned.",
             Page::Terminal => "Run commands on this computer or the connected one.",
             Page::Roadmap => "TwinDesk Web, Mesh, phones and the road ahead.",
@@ -125,7 +128,7 @@ impl Page {
         match self {
             Page::Home => "⌂", Page::Deck => "▦", Page::Connection => "⇄", Page::Explore => "✦", Page::Devices => "▣", Page::Overview => "◨", Page::Phone => "▯", Page::PhoneFiles => "⇅",
             Page::Drop => "✉", Page::Screen => "▤", Page::Cursor => "⌖", Page::Keyboard => "⌨", Page::Clipboard => "❐", Page::Files => "⇧",
-            Page::Notifications => "●", Page::Activity => "◷", Page::Rezume => "↪", Page::Web => "◍", Page::Api => "⌗", Page::Mesh => "⁂", Page::MeshManager => "◈", Page::Iphone => "◉", Page::Terminal => ">_", Page::Roadmap => "◎",
+            Page::Notifications => "●", Page::Activity => "◷", Page::Rezume => "↪", Page::Web => "◍", Page::Api => "⌗", Page::Mesh => "⁂", Page::MeshManager => "◈", Page::Iphone => "◉", Page::Remote => "◫", Page::Terminal => ">_", Page::Roadmap => "◎",
             Page::Debug => "✚", Page::Settings => "⚙", Page::About => "ⓘ",
         }
     }
@@ -152,6 +155,7 @@ impl Page {
             Page::Api => Color32::from_rgb(0xff, 0xd6, 0x0a),
             Page::Mesh => Color32::from_rgb(0xbf, 0x5a, 0xf2),
             Page::MeshManager => Color32::from_rgb(0xff, 0x9f, 0x0a),
+            Page::Remote => Color32::from_rgb(0x30, 0xd5, 0xc8),
             Page::Iphone => Color32::from_rgb(0xff, 0x37, 0x5f),
             Page::Terminal => Color32::from_rgb(0x30, 0xd1, 0x58),
             Page::Roadmap => Color32::from_rgb(0xbf, 0x5a, 0xf2),

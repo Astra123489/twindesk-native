@@ -36,7 +36,7 @@ Complete inventory of the **46 canonical page registrations** found in the Windo
 | 20 | [[02 UI/Pages/mirror - Mirroring\|Mirroring]] | `mirror` | Devices | The phone’s screen in a window, with touch, mouse and keyboard. | 93 | `planned` |
 | 21 | [[02 UI/Pages/papps - Apps\|Apps]] | `papps` | Devices | Open any phone app in its own window. | 93 | `planned` |
 | 22 | [[02 UI/Pages/pfiles - Phone Files\|Phone Files]] | `pfiles` | Devices | Browse the phone’s storage and copy files both ways. No wireless debugging needed. | 51 | `working` |
-| 23 | [[02 UI/Pages/remote - Remote\|Remote]] | `remote` | Devices | Use the phone as this computer’s touchpad, keyboard or gamepad. | 24 | `planned` |
+| 23 | [[02 UI/Pages/remote - Remote\|Remote]] | `remote` | Devices | Use the phone as this computer’s touchpad, keyboard or gamepad. | 24 | `partial` |
 | 24 | [[02 UI/Pages/rezume - ReZume\|ReZume]] | `rezume` | Devices | Pick up where you left off on your other device. | 75 | `partial` |
 | 25 | [[02 UI/Pages/apps - Apps\|Apps]] | `apps` | Screen & Input | Use apps from the other computer in their own windows. | 42 | `planned` |
 | 26 | [[02 UI/Pages/cursor - Mouse\|Mouse]] | `cursor` | Screen & Input | Move the pointer off the edge of the screen to go to the other computer. | 59 | `partial` |
@@ -64,8 +64,8 @@ Complete inventory of the **46 canonical page registrations** found in the Windo
 ## Native coverage at a glance
 
 - **Working native equivalents:** 5 / 46
-- **Partial native equivalents:** 21 / 46
-- **Planned (catalogued, not yet ported):** 20 / 46
+- **Partial native equivalents:** 22 / 46
+- **Planned (catalogued, not yet ported):** 19 / 46
 
 > [!warning] Honest parity statement
 > The native app is a working low-RAM core, **not a complete 1:1 replacement** for TwinDesk 3.6.3. Everything is catalogued, but phone bridges, remote screen/input transport, audio, camera, Mesh, plugins and OS integrations still need to be ported. See [[04 Migration/Parity Matrix]].

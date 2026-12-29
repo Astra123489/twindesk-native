@@ -1486,6 +1486,7 @@ impl TwinDeskApp {
             Page::Api => self.page_api(ui),
             Page::Mesh => self.page_mesh(ui),
             Page::MeshManager => self.page_mesh_manager(ui),
+            Page::Remote => self.page_remote(ui),
             Page::Iphone => self.page_iphone(ui),
             Page::Terminal => self.page_terminal(ui),
             Page::Roadmap => self.page_roadmap(ui),
