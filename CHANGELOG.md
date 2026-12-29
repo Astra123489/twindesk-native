@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.57.0 — 2026-12-29
+
+batch BO - i18n phase 2: Drop page in all 18 languages, wrapped toolbar, language coverage line
+
 ## v0.56.0 — 2026-12-29
 
 batch BN - app lock (PIN), SMB share helper UI, Web POST /api/notify
+
+- `6e655e0` docs: refresh CHANGELOG.md (through v0.56.0)
 
 ## v0.55.0 — 2026-12-29
 
