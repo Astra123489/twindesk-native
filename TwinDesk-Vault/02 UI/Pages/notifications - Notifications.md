@@ -30,7 +30,7 @@ See one computer’s notifications on the other.
 
 ## Native TwinDesk status
 
-**Partial** — One inbox for this PC and connected computers: in-app inbox plus native Windows toast notifications for connected/disconnected, files, Drop, image clipboard, ReZume and update events (toggle in Settings, test button in Diagnostics). Notifications are shared across the mesh (Wire::Notify), tagged by source and filterable by device. Quiet hours pause toasts and mesh sharing; OTP codes in notification text get a one-click Copy button. Experimental phone notification mirroring over ADB (dumpsys parser) is available from the Phone page; per-app rules and reply actions are not yet ported.
+**Partial** — One inbox for this PC and connected computers: in-app inbox plus native Windows toast notifications for connected/disconnected, files, Drop, image clipboard, ReZume and update events (toggle in Settings, test button in Diagnostics). Notifications are shared across the mesh (Wire::Notify), tagged by source and filterable by device. Quiet hours pause toasts and mesh sharing; OTP codes in notification text get a one-click Copy button. Experimental phone notification mirroring over ADB (dumpsys parser) is available from the Phone page; per-app rules and reply actions are not yet ported. Page labels (toolbar, inbox, source filter, quiet hours, activity) translated into all 18 languages.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

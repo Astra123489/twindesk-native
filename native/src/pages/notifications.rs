@@ -7,6 +7,8 @@ use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText,
 impl TwinDeskApp {
     pub(crate) fn page_notifications(&mut self, ui: &mut Ui) {
         let p = self.p;
+        let ui_lang = self.data.settings.language.clone();
+        let tr = |key: &str| crate::services::i18n_ui::tr(&ui_lang, key);
         let items: Vec<AppNotification> = self.data.notifications.clone();
         let activity: Vec<ActivityItem> = self.data.activity.iter().take(30).cloned().collect();
         let unread = items.iter().filter(|n| !n.read).count();
@@ -26,7 +28,7 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    theme::section_title(ui, &p, "Notifications", Some("One inbox for this computer and connected computers: notifications are shared across the mesh (toggle below), tagged by source and can be filtered by device. Phone notification mirroring, per-app rules and reply actions are not yet ported."));
+                    theme::section_title(ui, &p, tr("ui.notif.title"), Some(tr("ui.notif.subtitle")));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                     let mut on = self.data.settings.notifications_enabled;
@@ -38,37 +40,37 @@ impl TwinDeskApp {
             });
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
-                theme::badge(ui, &p, &format!("{} UNREAD", unread), if unread > 0 { p.accent } else { p.faint });
-                theme::badge(ui, &p, &format!("{} TOTAL", items.len()), p.faint);
-                theme::badge(ui, &p, "IN-APP + WINDOWS TOASTS · V0.2.4", p.good);
+                theme::badge(ui, &p, &tr("ui.notif.unread_badge").replace("{}", &unread.to_string()), if unread > 0 { p.accent } else { p.faint });
+                theme::badge(ui, &p, &tr("ui.notif.total_badge").replace("{}", &items.len().to_string()), p.faint);
+                theme::badge(ui, &p, tr("ui.notif.badge_inapp"), p.good);
             });
             ui.add_space(8.0);
-            ui.horizontal(|ui| {
-                if theme::button(ui, &p, "Mark all read", false, false).clicked() { mark_all = true; }
-                if unread > 0 && theme::button(ui, &p, "Copy unread", false, false).clicked() { copy_unread = true; }
-                if !items.is_empty() && theme::button(ui, &p, "Copy all", false, false).clicked() { copy_all_n = true; }
-                if !items.is_empty() && theme::button(ui, &p, "Copy titles", false, false).clicked() { copy_titles = true; }
-                if !items.is_empty() && theme::button(ui, &p, "Copy latest", false, false).clicked() { copy_latest = true; }
-                if !items.is_empty() && theme::button(ui, &p, "Copy filtered", false, false).clicked() { copy_filtered = true; }
-                if !items.is_empty() && theme::button(ui, &p, "Copy summary", false, false).clicked() { copy_summary_n = true; }
-                if items.iter().any(|n| n.read) && theme::button(ui, &p, "Clear read", false, false).clicked() { clear_read = true; }
-                if theme::button(ui, &p, "Clear all", false, true).clicked() { clear = true; }
+            ui.horizontal_wrapped(|ui| {
+                if theme::button(ui, &p, tr("ui.notif.mark_all"), false, false).clicked() { mark_all = true; }
+                if unread > 0 && theme::button(ui, &p, tr("ui.notif.copy_unread"), false, false).clicked() { copy_unread = true; }
+                if !items.is_empty() && theme::button(ui, &p, tr("ui.notif.copy_all"), false, false).clicked() { copy_all_n = true; }
+                if !items.is_empty() && theme::button(ui, &p, tr("ui.notif.copy_titles"), false, false).clicked() { copy_titles = true; }
+                if !items.is_empty() && theme::button(ui, &p, tr("ui.notif.copy_latest"), false, false).clicked() { copy_latest = true; }
+                if !items.is_empty() && theme::button(ui, &p, tr("ui.notif.copy_filtered"), false, false).clicked() { copy_filtered = true; }
+                if !items.is_empty() && theme::button(ui, &p, tr("ui.notif.copy_summary"), false, false).clicked() { copy_summary_n = true; }
+                if items.iter().any(|n| n.read) && theme::button(ui, &p, tr("ui.notif.clear_read"), false, false).clicked() { clear_read = true; }
+                if theme::button(ui, &p, tr("ui.notif.clear_all"), false, true).clicked() { clear = true; }
                 let mut unread_only = self.notif_unread_only;
                 if theme::toggle(ui, &p, &mut unread_only, true) {
                     self.notif_unread_only = unread_only;
                 }
-                ui.label(RichText::new("Unread only").size(12.5).color(p.text));
+                ui.label(RichText::new(tr("ui.notif.unread_only")).size(12.5).color(p.text));
             });
             ui.add_space(4.0);
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 let mut share = self.data.settings.notify_mesh;
                 if theme::toggle(ui, &p, &mut share, true) {
                     self.data.settings.notify_mesh = share;
                     self.save();
                     self.toast(if share { "Notifications will be shared with connected computers" } else { "Notifications stay on this computer" });
                 }
-                ui.label(RichText::new("Share notifications with connected computers").size(12.5).color(p.text));
-                ui.label(RichText::new("Events on this PC are sent to every connected peer and appear here tagged with the sender.").size(11.5).color(p.faint));
+                ui.label(RichText::new(tr("ui.notif.share_mesh")).size(12.5).color(p.text));
+                ui.add(egui::Label::new(RichText::new(tr("ui.notif.share_mesh_hint")).size(11.5).color(p.faint)).wrap());
             });
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
@@ -77,35 +79,35 @@ impl TwinDeskApp {
                     self.data.settings.quiet_hours_enabled = qh;
                     self.save();
                 }
-                ui.label(RichText::new("Quiet hours").size(12.5).color(p.text));
+                ui.label(RichText::new(tr("ui.notif.quiet_hours")).size(12.5).color(p.text));
                 let mut s_hr = self.data.settings.quiet_start.min(23);
                 let mut e_hr = self.data.settings.quiet_end.min(23);
                 let sr = ui.add_enabled(qh, egui::DragValue::new(&mut s_hr).range(0..=23).suffix(":00").speed(1));
-                ui.label(RichText::new("to").size(12.0).color(p.muted));
+                ui.label(RichText::new(tr("ui.notif.to")).size(12.0).color(p.muted));
                 let er = ui.add_enabled(qh, egui::DragValue::new(&mut e_hr).range(0..=23).suffix(":00").speed(1));
                 if sr.changed() { self.data.settings.quiet_start = s_hr; self.save(); }
                 if er.changed() { self.data.settings.quiet_end = e_hr; self.save(); }
                 if self.quiet_now() {
-                    theme::badge(ui, &p, "QUIET NOW", p.accent);
+                    theme::badge(ui, &p, tr("ui.notif.quiet_now"), p.accent);
                 }
-                ui.label(RichText::new("During quiet hours events still land in the inbox, but Windows toasts and mesh sharing pause. Start = end disables the window.").size(11.5).color(p.faint));
+                ui.add(egui::Label::new(RichText::new(tr("ui.notif.quiet_hint")).size(11.5).color(p.faint)).wrap());
             });
         });
         ui.add_space(12.0);
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Inbox", None);
-            ui.add(egui::TextEdit::singleline(&mut self.notif_query).hint_text("Search notifications by title or text…").desired_width(340.0).margin(Margin::symmetric(10, 6)));
+            theme::section_title(ui, &p, tr("ui.notif.inbox"), None);
+            ui.add(egui::TextEdit::singleline(&mut self.notif_query).hint_text(tr("ui.notif.search")).desired_width(340.0).margin(Margin::symmetric(10, 6)));
             let mut sources: Vec<String> = items.iter().map(|n| n.source.clone()).collect();
             sources.sort();
             sources.dedup();
             if sources.len() > 1 || sources.iter().any(|s| s != "This PC") {
                 ui.add_space(4.0);
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new("Source:").size(11.5).color(p.muted));
+                    ui.label(RichText::new(tr("ui.notif.source")).size(11.5).color(p.muted));
                     let all_sel = self.notif_source.is_empty();
-                    if ui.add(egui::Button::new(RichText::new("All").size(11.5).color(if all_sel { p.on_accent } else { p.text }).strong()).fill(if all_sel { p.accent } else { p.card_hi }).stroke(if all_sel { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 24.0))).clicked() && !all_sel {
+                    if ui.add(egui::Button::new(RichText::new(tr("ui.notif.all")).size(11.5).color(if all_sel { p.on_accent } else { p.text }).strong()).fill(if all_sel { p.accent } else { p.card_hi }).stroke(if all_sel { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 24.0))).clicked() && !all_sel {
                         self.notif_source.clear();
                     }
                     for src in &sources {
@@ -119,7 +121,7 @@ impl TwinDeskApp {
             ui.add_space(4.0);
             if items.is_empty() {
                 ui.add_space(8.0);
-                ui.label(RichText::new("No notifications yet. Connect a computer, receive a file or get a clipboard item and it will show up here.").size(13.0).color(p.muted));
+                ui.add(egui::Label::new(RichText::new(tr("ui.notif.empty")).size(13.0).color(p.muted)).wrap());
                 ui.add_space(8.0);
             }
             let mut shown = 0usize;
@@ -146,11 +148,11 @@ impl TwinDeskApp {
                                 theme::badge(ui, &p, &n.source.to_uppercase(), p.accent);
                             }
                             if let Some(code) = crate::services::notify::extract_otp(&format!("{} {}", n.title, n.body)) {
-                                if theme::small_button(ui, &p, &format!("Copy {}", code)).on_hover_text("Copy this verification code").clicked() { copy_n = Some(code); }
+                                if theme::small_button(ui, &p, &tr("ui.notif.copy_code").replace("{}", &code)).on_hover_text(tr("ui.notif.copy_code_hint")).clicked() { copy_n = Some(code); }
                             }
-                            if theme::small_button(ui, &p, "Copy").clicked() { copy_n = Some(format!("{}\n{}", n.title, n.body)); }
+                            if theme::small_button(ui, &p, tr("ui.notif.copy")).clicked() { copy_n = Some(format!("{}\n{}", n.title, n.body)); }
                             if !n.read {
-                                if theme::small_button(ui, &p, "Mark read").clicked() { mark_one = Some(n.id.clone()); }
+                                if theme::small_button(ui, &p, tr("ui.notif.mark_read")).clicked() { mark_one = Some(n.id.clone()); }
                             }
                         });
                     });
@@ -158,16 +160,16 @@ impl TwinDeskApp {
                 ui.add_space(6.0);
             }
             if shown == 0 && !items.is_empty() {
-                ui.label(RichText::new(if self.notif_unread_only { "No unread notifications." } else if !self.notif_source.is_empty() { "No notifications from that source match the current filters." } else { "No notifications match that search." }).size(13.0).color(p.muted));
+                ui.add(egui::Label::new(RichText::new(if self.notif_unread_only { tr("ui.notif.no_unread") } else if !self.notif_source.is_empty() { tr("ui.notif.no_source_match") } else { tr("ui.notif.no_match") }).size(13.0).color(p.muted)).wrap());
             }
         });
         ui.add_space(12.0);
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Activity", Some("Everything the native core has done, newest first."));
+            theme::section_title(ui, &p, tr("ui.notif.activity"), Some(tr("ui.notif.activity_sub")));
             if activity.is_empty() {
-                ui.label(RichText::new("No activity yet.").size(13.0).color(p.muted));
+                ui.label(RichText::new(tr("ui.notif.no_activity")).size(13.0).color(p.muted));
             }
             for a in &activity {
                 ui.horizontal(|ui| {
