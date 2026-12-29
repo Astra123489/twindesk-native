@@ -283,6 +283,96 @@ pub fn pair(adb: &Path, addr: &str, code: &str) -> Result<String, String> {
 
 
 /// Install (or upgrade) an APK on the device with `adb install -r`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PhoneNotification {
+    pub package: String,
+    pub title: String,
+    pub text: String,
+}
+
+fn dumpsys_value(v: &str) -> Option<String> {
+    let v = v.trim();
+    if v.is_empty() || v == "null" {
+        return None;
+    }
+    // Typical form: String (Alice) or SpannableString (text)
+    if let Some(start) = v.find('(') {
+        if v.ends_with(')') {
+            let inner = v[start + 1..v.len() - 1].trim();
+            return if inner.is_empty() { None } else { Some(inner.to_string()) };
+        }
+    }
+    Some(v.to_string())
+}
+
+/// Parse `adb shell dumpsys notification --noredact` output into active notifications
+/// (package, title, text). Best-effort: Android's dumpsys format is not a stable API.
+pub fn parse_dumpsys_notifications(text: &str) -> Vec<PhoneNotification> {
+    let mut out: Vec<PhoneNotification> = Vec::new();
+    let mut pkg = String::new();
+    let mut title: Option<String> = None;
+    let mut body: Option<String> = None;
+    let mut in_extras = false;
+    let flush = |pkg: &str, title: &Option<String>, body: &Option<String>, out: &mut Vec<PhoneNotification>| {
+        if pkg.is_empty() {
+            return;
+        }
+        let t = title.clone().unwrap_or_default();
+        let b = body.clone().unwrap_or_default();
+        if t.is_empty() && b.is_empty() {
+            return;
+        }
+        let short = pkg.rsplit('.').next().unwrap_or(pkg).to_string();
+        out.push(PhoneNotification {
+            package: pkg.to_string(),
+            title: if t.is_empty() { short } else { t },
+            text: b,
+        });
+    };
+    for line in text.lines() {
+        let trimmed = line.trim_start();
+        if trimmed.contains("NotificationRecord(") {
+            flush(&pkg, &title, &body, &mut out);
+            title = None;
+            body = None;
+            in_extras = false;
+            pkg = trimmed.split("pkg=").nth(1).and_then(|s| s.split_whitespace().next()).unwrap_or("").to_string();
+            continue;
+        }
+        if trimmed.starts_with("extras={") {
+            in_extras = true;
+            continue;
+        }
+        if in_extras {
+            if trimmed.starts_with('}') {
+                in_extras = false;
+                continue;
+            }
+            if let Some(v) = trimmed.strip_prefix("android.title=") {
+                title = dumpsys_value(v);
+            } else if let Some(v) = trimmed.strip_prefix("android.text=") {
+                body = dumpsys_value(v);
+            }
+        }
+    }
+    flush(&pkg, &title, &body, &mut out);
+    out
+}
+
+/// Read the active notifications from the phone over ADB.
+pub fn notifications(adb: &Path, serial: &str) -> Result<Vec<PhoneNotification>, String> {
+    let out = Command::new(adb)
+        .args(["-s", serial, "shell", "dumpsys", "notification", "--noredact"])
+        .output()
+        .map_err(|e| format!("adb could not run: {e}"))?;
+    let text = String::from_utf8_lossy(&out.stdout);
+    if text.trim().is_empty() {
+        let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        return Err(if err.is_empty() { "adb returned no notification data".into() } else { err });
+    }
+    Ok(parse_dumpsys_notifications(&text))
+}
+
 pub fn install_apk(adb: &Path, serial: &str, apk: &Path) -> Result<String, String> {
     if !apk.is_file() {
         return Err("APK file not found".into());
@@ -380,6 +470,26 @@ mod tests {
         assert!(f[0].is_dir && f[0].name == "Zdir");
         assert_eq!(f[1].name, "a.txt");
         assert_eq!(f[2].name, "b.txt");
+    }
+
+    #[test]
+    fn parses_dumpsys_notifications() {
+        let sample = "  NotificationRecord(0x0d2a: pkg=com.whatsapp user=UserHandle{0} id=123 tag=null importance=3 key=0|com.whatsapp|123|null|10234: Notification(channel=msgs))\n    uid=10234 userId=0\n    extras={\n      android.title=String (Alice)\n      android.text=String (Hey, are you there?)\n      android.subText=null\n    }\n  NotificationRecord(0x1b2c: pkg=com.android.systemui user=UserHandle{0} id=7 importance=2 key=0|sys|7)\n    extras={\n      android.title=String (2 new messages)\n      android.text=null\n    }\n  NotificationRecord(0x3c4d: pkg=com.example.quiet id=1)\n    extras={\n      android.title=null\n      android.text=null\n    }\n";
+        let list = parse_dumpsys_notifications(sample);
+        assert_eq!(list.len(), 2);
+        assert_eq!(list[0].package, "com.whatsapp");
+        assert_eq!(list[0].title, "Alice");
+        assert_eq!(list[0].text, "Hey, are you there?");
+        assert_eq!(list[1].package, "com.android.systemui");
+        assert_eq!(list[1].title, "2 new messages");
+        assert_eq!(list[1].text, "");
+        // Title-only record falls back to the short package name.
+        let only_text = "NotificationRecord(0x1: pkg=com.example.app id=1)\n extras={\n  android.text=String (Hello)\n }\n";
+        let l2 = parse_dumpsys_notifications(only_text);
+        assert_eq!(l2.len(), 1);
+        assert_eq!(l2[0].title, "app");
+        assert_eq!(l2[0].text, "Hello");
+        assert!(parse_dumpsys_notifications("").is_empty());
     }
 
     #[test]

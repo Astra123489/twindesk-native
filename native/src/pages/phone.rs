@@ -17,6 +17,7 @@ impl TwinDeskApp {
         let mut want_info = false;
         let mut want_shot = false;
         let mut want_install = false;
+        let mut want_mirror = false;
         let mut tap_at: Option<(u32, u32)> = None;
         let mut key_ev: Option<i32> = None;
         let mut type_text = false;
@@ -146,6 +147,7 @@ impl TwinDeskApp {
                     ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                         if theme::button(ui, &p, "Capture screen", true, false).clicked() { want_shot = true; }
                         if theme::button(ui, &p, "Install APK…", false, false).clicked() { want_install = true; }
+                        if theme::button(ui, &p, "Mirror notifications", false, false).on_hover_text("Reads active notifications with adb shell dumpsys notification and adds new ones to the inbox with source Phone (experimental)").clicked() { want_mirror = true; }
                         if theme::button(ui, &p, "Copy info", false, false).clicked() { copy_info = true; }
                         if theme::button(ui, &p, "Copy serial", false, false).clicked() {
                             let s0 = serial.clone();
@@ -446,6 +448,38 @@ impl TwinDeskApp {
                         }
                         Err(e) => self.adb_msg = Some((false, e)),
                     }
+                }
+            }
+        }
+        if want_mirror {
+            if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
+                match adb::notifications(pb, serial) {
+                    Ok(list) => {
+                        let mut added = 0usize;
+                        for n in &list {
+                            let key = format!("{}|{}|{}", n.package, n.title, n.text);
+                            if !self.phone_notif_seen.insert(key) {
+                                continue;
+                            }
+                            let app = n.package.rsplit('.').next().unwrap_or(&n.package).to_string();
+                            let body = if n.text.is_empty() { format!("from {app}") } else { format!("{} — {}", app, n.text) };
+                            self.data.notify_from("info", n.title.clone(), body.clone(), "Phone");
+                            if self.data.settings.notifications_enabled && self.data.settings.os_toasts && !self.quiet_now() {
+                                crate::platform::show_toast(&format!("{} (phone)", n.title), &body);
+                            }
+                            added += 1;
+                        }
+                        if self.phone_notif_seen.len() > 800 {
+                            self.phone_notif_seen.clear();
+                        }
+                        self.data.push_activity("phone", format!("Mirrored {added} new phone notification(s) ({} active on the phone)", list.len()));
+                        self.save();
+                        self.adb_msg = Some((true, format!("Mirrored {added} new notification(s) — {} active on the phone", list.len())));
+                        if added > 0 {
+                            self.toast(format!("{added} phone notification(s) added to the inbox"));
+                        }
+                    }
+                    Err(e) => self.adb_msg = Some((false, e)),
                 }
             }
         }
