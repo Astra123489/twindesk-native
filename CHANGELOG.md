@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.98.1 — 2026-12-29
+
+real-browser verification pass (Chrome render + live endpoint checks), punch list 9/28 closed
+
 ## v0.98.0 — 2026-12-29
 
 TwinDesk Web pairing codes + computer sound on the phone (/audio.opus + WebCodecs audio); 8/28 punch-list items closed (82%)
+
+- `2978960` docs: refresh CHANGELOG.md (through v0.98.0)
 
 ## v0.97.0 — 2026-12-29
 
