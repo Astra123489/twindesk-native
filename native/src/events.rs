@@ -47,6 +47,7 @@ pub enum AppEvent {
     /// Input received over the opt-in tdv2 UDP lane (already token-checked by the lane).
     LaneInput { kind: String, x: f32, y: f32, value: String },
     WebClip(String),
+    WebClipImage(Vec<u8>),
     /// Result of a ReZume "Capture browser tab" attempt (URL or None).
     BrowserUrl(Option<String>),
     /// POST /api/notify from TwinDesk Web: (kind, title, body).

@@ -961,6 +961,29 @@ impl TwinDeskApp {
                     self.data.push_activity("clipboard", format!("Copied an image {}×{}", img.width, img.height));
                     self.save();
                 }
+                AppEvent::WebClipImage(png) => {
+                    if png.len() > crate::services::clipboard::MAX_IMAGE_BYTES {
+                        self.toast(format!("Image from TwinDesk Web is too large ({} over the 10 MB limit)", fmt_bytes(png.len() as u64)));
+                    } else if let Ok(dec) = image::load_from_memory(&png) {
+                        let rgba = dec.to_rgba8();
+                        let (w, h) = rgba.dimensions();
+                        match self.clip.set_image(w as usize, h as usize, rgba.as_raw()) {
+                            Ok(_) => {
+                                let png_hex = if png.len() <= 2 * 1024 * 1024 { Some(crate::net::hex_encode(&png)) } else { None };
+                                self.data.add_clip_image(w as usize, h as usize, "TwinDesk Web", 50, png_hex);
+                                if self.data.settings.clipboard_sync && self.connected() {
+                                    self.net.send_clip_image(w as usize, h as usize, &png);
+                                }
+                                self.data.push_activity("clipboard", format!("Copied an image {w}×{h} from TwinDesk Web"));
+                                self.save();
+                                self.toast("Image from TwinDesk Web put on the clipboard".to_string());
+                            }
+                            Err(e) => self.toast(format!("Clipboard image failed: {e}")),
+                        }
+                    } else {
+                        self.toast("Image from TwinDesk Web could not be decoded".to_string());
+                    }
+                }
                 AppEvent::WebClip(text) => {
                     self.copy_text(&text, true);
                     if self.data.settings.clipboard_sync && self.connected() {
@@ -2162,7 +2185,8 @@ impl eframe::App for TwinDeskApp {
                 }).collect()).unwrap_or_default();
                 rfiles.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()));
                 rfiles.truncate(50);
-                w.update(&self.data.settings.device_name, &peer, self.data.clipboard.len(), done, activity, clip_preview, rdir.clone(), rfiles.clone());
+                let clip_image: Option<Vec<u8>> = self.data.clipboard.iter().find(|c| c.kind == "image").and_then(|c| c.image_png.as_ref()).and_then(|h| crate::net::hex_decode(h).ok());
+                w.update(&self.data.settings.device_name, &peer, self.data.clipboard.len(), done, activity, clip_preview, rdir.clone(), rfiles.clone(), clip_image);
                 let primary_id = self.net.active().map(|a| a.id).unwrap_or_default();
                 let wpeers: Vec<(String, String, bool)> = self.net.actives().into_iter().map(|a| { let pr = a.id == primary_id; (a.name, a.address, pr) }).collect();
                 w.set_topology(wpeers, vec![self.data.settings.route_files.clone(), self.data.settings.route_terminal.clone(), self.data.settings.route_input.clone(), self.data.settings.route_drive.clone()], ["files", "terminal", "input", "drive"].iter().map(|ch| self.route_peer(ch).map(|a| a.name).unwrap_or_default()).collect());
@@ -2227,7 +2251,8 @@ impl eframe::App for TwinDeskApp {
                 }).collect()).unwrap_or_default();
                 rfiles.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()));
                 rfiles.truncate(50);
-                w.update(&self.data.settings.device_name, &peer, self.data.clipboard.len(), done, activity, clip_preview, rdir.clone(), rfiles.clone());
+                let clip_image: Option<Vec<u8>> = self.data.clipboard.iter().find(|c| c.kind == "image").and_then(|c| c.image_png.as_ref()).and_then(|h| crate::net::hex_decode(h).ok());
+                w.update(&self.data.settings.device_name, &peer, self.data.clipboard.len(), done, activity, clip_preview, rdir.clone(), rfiles.clone(), clip_image);
                 let primary_id = self.net.active().map(|a| a.id).unwrap_or_default();
                 let wpeers: Vec<(String, String, bool)> = self.net.actives().into_iter().map(|a| { let pr = a.id == primary_id; (a.name, a.address, pr) }).collect();
                 w.set_topology(wpeers, vec![self.data.settings.route_files.clone(), self.data.settings.route_terminal.clone(), self.data.settings.route_input.clone(), self.data.settings.route_drive.clone()], ["files", "terminal", "input", "drive"].iter().map(|ch| self.route_peer(ch).map(|a| a.name).unwrap_or_default()).collect());

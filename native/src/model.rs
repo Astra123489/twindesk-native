@@ -158,6 +158,9 @@ pub struct Settings {
     pub drive_auto: bool,
     #[serde(default)]
     pub shared_folders: Vec<String>,
+    /// Folders shared with one specific computer (key = peer device name).
+    #[serde(default)]
+    pub device_shared_folders: std::collections::BTreeMap<String, Vec<String>>,
     #[serde(default)]
     pub last_phone_serial: String,
     #[serde(default)]
@@ -294,6 +297,7 @@ impl Default for Settings {
             drive_dir: String::new(),
             drive_auto: false,
             shared_folders: Vec::new(),
+            device_shared_folders: std::collections::BTreeMap::new(),
             last_phone_serial: String::new(),
             web_enabled: false,
             web_port: d_web_port(),
@@ -678,6 +682,7 @@ mod tests {
         let mut st = Settings::default();
         st.web_clients.push(WebClient { name: "iPhone".into(), token: "abc".into(), created_at: 42, read_only: false });
         st.shared_folders.push("C:/Share".into());
+        st.device_shared_folders.insert("Tablet".into(), vec!["C:/Tablet".into()]);
         st.home_hidden.push("activity".into());
         st.route_files = "peer-a".into();
         st.route_drive = "peer-b".into();
@@ -686,6 +691,8 @@ mod tests {
         assert_eq!(back.web_clients.len(), 1);
         assert_eq!(back.web_clients[0].name, "iPhone");
         assert_eq!(back.shared_folders, vec!["C:/Share".to_string()]);
+        assert_eq!(back.device_shared_folders.get("Tablet").map(|v| v.as_slice()), Some(["C:/Tablet".to_string()].as_slice()));
+        assert!(back.device_shared_folders.get("Other").is_none());
         assert_eq!(back.home_hidden, vec!["activity".to_string()]);
         assert_eq!(back.route_files, "peer-a");
         assert_eq!(back.route_drive, "peer-b");

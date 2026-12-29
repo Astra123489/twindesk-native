@@ -38,6 +38,8 @@ pub struct WebShared {
     pub routes: Vec<String>,
     /// Resolved target peer name per channel.
     pub resolved_routes: Vec<String>,
+    /// Latest clipboard image on the computer (PNG bytes) for GET /clipboard.png.
+    pub clip_image: Option<Vec<u8>>,
 }
 
 #[derive(Clone)]
@@ -62,7 +64,8 @@ impl WebHandle {
         s.routes = routes;
         s.resolved_routes = resolved_routes;
     }
-    pub fn update(&self, name: &str, peer: &str, clipboard: usize, transfers_done: usize, activity: Vec<String>, clip_preview: Vec<String>, received_dir: std::path::PathBuf, received_files: Vec<(String, u64)>) {
+    #[allow(clippy::too_many_arguments)]
+    pub fn update(&self, name: &str, peer: &str, clipboard: usize, transfers_done: usize, activity: Vec<String>, clip_preview: Vec<String>, received_dir: std::path::PathBuf, received_files: Vec<(String, u64)>, clip_image: Option<Vec<u8>>) {
         let mut s = self.shared.lock().unwrap();
         s.name = name.to_string();
         s.peer = peer.to_string();
@@ -72,6 +75,7 @@ impl WebHandle {
         s.clip_preview = clip_preview;
         s.received_dir = received_dir;
         s.received_files = received_files;
+        s.clip_image = clip_image;
     }
 }
 
@@ -228,6 +232,28 @@ fn handle_client<S: Read + Write>(shared: Arc<Mutex<WebShared>>, mut stream: S, 
         let _ = stream.flush();
         return;
     }
+    if method == "POST" && path == "/api/clipboard-image" {
+        const MAX_IMG: usize = 4 * 1024 * 1024;
+        let (ok, msg, code) = if !token_ok(&shared, &query) {
+            (false, "Access token missing or wrong".to_string(), "401 Unauthorized")
+        } else if !shared.lock().unwrap().enabled {
+            (false, "Web access is off".to_string(), "503 Service Unavailable")
+        } else if body.len() > MAX_IMG {
+            (false, format!("Image too large ({} bytes, limit {} bytes)", body.len(), MAX_IMG), "413 Payload Too Large")
+        } else if body.len() < 8 || &body[..4] != b"\x89PNG" {
+            (false, "Expected a PNG image as the request body".to_string(), "400 Bad Request")
+        } else {
+            { let mut st = shared.lock().unwrap(); st.clips = st.clips.wrapping_add(1); }
+            let _ = events.send(AppEvent::WebClipImage(body.clone()));
+            ctx.request_repaint();
+            (true, "Image sent to the computer clipboard".to_string(), "200 OK")
+        };
+        let payload = serde_json::json!({"ok": ok, "message": msg}).to_string();
+        let resp = format!("HTTP/1.1 {code}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\r\n{payload}", payload.len());
+        let _ = stream.write_all(resp.as_bytes());
+        let _ = stream.flush();
+        return;
+    }
     if method == "POST" && path == "/upload" {
         if !token_ok(&shared, &query) {
             let msg = "Access token missing or wrong";
@@ -262,6 +288,25 @@ fn handle_client<S: Read + Write>(shared: Arc<Mutex<WebShared>>, mut stream: S, 
             let _ = stream.flush();
             return;
         }
+    }
+    if method == "GET" && path == "/clipboard.png" {
+        let authorized = token_ok(&shared, &query);
+        let enabled = shared.lock().unwrap().enabled;
+        if authorized && enabled {
+            let png = shared.lock().unwrap().clip_image.clone();
+            if let Some(png) = png {
+                let head = format!("HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\nX-Content-Type-Options: nosniff\r\n\r\n", png.len());
+                if stream.write_all(head.as_bytes()).is_ok() && stream.write_all(&png).is_ok() {
+                    let _ = stream.flush();
+                    return;
+                }
+            }
+        }
+        let (status, msg) = if !authorized { ("401 Unauthorized", "Access token missing or wrong") } else if !enabled { ("503 Service Unavailable", "Web companion is off") } else { ("404 Not Found", "No image on the computer's clipboard") };
+        let resp = format!("HTTP/1.1 {status}\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{msg}", msg.len());
+        let _ = stream.write_all(resp.as_bytes());
+        let _ = stream.flush();
+        return;
     }
     if method == "GET" && path == "/screen.png" {
         if let Some(bytes) = serve_screen(&shared, &query) {
@@ -642,6 +687,7 @@ pub fn build_response(shared: &Arc<Mutex<WebShared>>, method: &str, path: &str, 
             let peers = shared.lock().unwrap().peers.clone();
             ("200 OK", "text/html; charset=utf-8", inject_peers(html, &peers))
         }
+        ("GET", "/deck") => ("200 OK", "text/html; charset=utf-8", page_deck_web(&snap.7)),
         ("GET", "/api/status") => {
             let json = serde_json::json!({
                 "app": "TwinDesk Native",
@@ -739,7 +785,7 @@ fn page_home(name: &str, peer: &str, clipboard: usize, transfers: usize, activit
     let out = html.replace("{K}", &esc(token)).replace("{{REQ}}", &requests.to_string()).replace("{{DRP}}", &drops.to_string()).replace("{{CLP}}", &clips_n.to_string()).replace("{{UPL}}", &uploads.to_string()).replace("{{DLD}}", &downloads.to_string());
     let marker = "<h2 style=\"margin:0 0 8px;font-size:17px\">Recent activity</h2>";
     let mut out = if out.contains(marker) {
-        out.replace(marker, &format!("{}{}{}", remote_control_html(&esc(token)), video_html(token), marker))
+        out.replace(marker, &format!("{}{}{}{}{}", clipboard_image_html(&esc(token)), deck_link_html(&esc(token)), remote_control_html(&esc(token)), video_html(token), marker))
     } else {
         out
     };
@@ -747,6 +793,58 @@ fn page_home(name: &str, peer: &str, clipboard: usize, transfers: usize, activit
     let live = r#"<script>setInterval(function(){var c=document.getElementById('livechk'),i=document.getElementById('live');if(c&&c.checked&&i){i.src='/screen.png?k=__TOKEN__&t='+Date.now()}},900);function copyText(b){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(b.getAttribute('data-t')||'').then(function(){b.textContent='Copied'}).catch(function(){b.textContent='Failed'})}else{b.textContent='Unavailable'}}</script></body></html>"#.replace("__TOKEN__", &esc(token));
     out = out.replace("</body></html>", &live);
     out
+}
+
+/// Clipboard image card: shows the computer's latest clipboard image, copies it to this device,
+/// and lets the phone send a picture (converted to PNG in the browser) to the computer's clipboard.
+fn clipboard_image_html(token: &str) -> String {
+    let tpl = r##"<div style="background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:16px;margin:14px 0"><h2 style="margin:0 0 8px;font-size:17px">Clipboard image</h2><img id="cimg" src="/clipboard.png?k=__TOKEN__&amp;t=0" alt="Clipboard image" onerror="this.style.display='none';document.getElementById('cimgnone').style.display='block'" style="width:100%;border-radius:10px;border:1px solid #232d3d;display:block"><p id="cimgnone" style="display:none;color:#5f6c80;font-size:12px;margin:0 0 8px">No image on the computer's clipboard right now.</p><div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"><button type="button" onclick="cimgCopy()" style="background:#232d3d;color:#e9eef6;border:0;border-radius:8px;padding:7px 11px">Copy image to this device</button><label style="background:#232d3d;color:#e9eef6;border-radius:8px;padding:7px 11px;cursor:pointer">Send an image to the computer<input type="file" accept="image/png,image/jpeg,image/webp" onchange="cimgSend(this)" style="display:none"></label></div><div id="cimgs" style="color:#8d9aae;font-size:12px"></div></div><script>function cimgCopy(){var s=document.getElementById('cimgs');fetch('/clipboard.png?k=__TOKEN__&t='+Date.now()).then(function(r){if(!r.ok)throw new Error('no image');return r.blob()}).then(function(b){if(navigator.clipboard&&window.ClipboardItem){return navigator.clipboard.write([new ClipboardItem({'image/png':b})])}throw new Error('image clipboard unsupported here')}).then(function(){s.textContent='Image copied to this device'}).catch(function(e){s.textContent='Could not copy: '+e.message})}function cimgSend(inp){var f=inp.files&&inp.files[0];if(!f)return;var s=document.getElementById('cimgs');s.textContent='Converting…';var fr=new FileReader();fr.onload=function(){var im=new Image();im.onload=function(){var c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);c.toBlob(function(b){fetch('/api/clipboard-image?k=__TOKEN__',{method:'POST',headers:{'Content-Type':'image/png'},body:b}).then(function(r){return r.json()}).then(function(j){s.textContent=j.message||j.error||'done'}).catch(function(){s.textContent='request failed'})},'image/png')};im.onerror=function(){s.textContent='Not an image'};im.src=fr.result};fr.readAsDataURL(f)}</script>"##;
+    tpl.replace("__TOKEN__", token)
+}
+
+/// Small card on the home page that links to the phone-sized Quick Deck page.
+fn deck_link_html(token: &str) -> String {
+    format!("<div style=\"background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:12px 16px;margin:14px 0\"><a href=\"/deck?k={}\" style=\"color:#64d2ff;font-weight:600;text-decoration:none\">Open Quick Deck &rarr;</a> <span style=\"color:#5f6c80;font-size:12px\">big buttons for Drop, clipboard, notifications and upload</span></div>", esc(token))
+}
+
+/// Quick Deck page for phones: one-tap actions built on the existing JSON endpoints
+/// (POST /api/drop, /api/clipboard, /api/notify, GET /api/clipboard, POST /upload).
+fn page_deck_web(token: &str) -> String {
+    let tpl = r##"<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TwinDesk Quick Deck</title></head><body style="font-family:Segoe UI,system-ui,sans-serif;background:#0c1118;color:#e9eef6;margin:0;padding:18px">
+<h1 style="font-size:20px;margin:0 0 4px">Quick Deck</h1>
+<p style="color:#8d9aae;font-size:13px;margin:0 0 14px">One-tap actions on the computer from this browser. <a href="/?k=__TOKEN__" style="color:#64d2ff">Home</a></p>
+<div style="background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:14px;margin:0 0 12px">
+<h2 style="margin:0 0 8px;font-size:15px">Drop message</h2>
+<textarea id="dkDrop" rows="2" placeholder="Message to show in Drop on the computer" style="width:100%;box-sizing:border-box;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:10px;font:inherit"></textarea>
+<button type="button" onclick="dkDropSend()" style="margin-top:8px;width:100%;background:#30b0c7;color:#fff;border:0;border-radius:10px;padding:12px;font-size:15px;font-weight:600">Send Drop</button>
+</div>
+<div style="background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:14px;margin:0 0 12px">
+<h2 style="margin:0 0 8px;font-size:15px">Clipboard</h2>
+<textarea id="dkClip" rows="2" placeholder="Text to put on the computer's clipboard" style="width:100%;box-sizing:border-box;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:10px;font:inherit"></textarea>
+<button type="button" onclick="dkClipSend()" style="margin-top:8px;width:100%;background:#30b0c7;color:#fff;border:0;border-radius:10px;padding:12px;font-size:15px;font-weight:600">Put on the computer's clipboard</button>
+<button type="button" onclick="dkPull()" style="margin-top:8px;width:100%;background:#232d3d;color:#e9eef6;border:0;border-radius:10px;padding:12px;font-size:14px">Copy the computer's latest clipboard to me</button>
+</div>
+<div style="background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:14px;margin:0 0 12px">
+<h2 style="margin:0 0 8px;font-size:15px">Notification</h2>
+<input id="dkTitle" placeholder="Title" style="width:100%;box-sizing:border-box;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:10px;font:inherit;margin-bottom:6px">
+<input id="dkBody" placeholder="Message" style="width:100%;box-sizing:border-box;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:10px;font:inherit">
+<select id="dkKind" style="margin-top:6px;background:#0f151e;color:#e9eef6;border:1px solid #232d3d;border-radius:10px;padding:8px;font:inherit"><option value="info">info</option><option value="success">success</option><option value="warn">warn</option><option value="error">error</option></select>
+<button type="button" onclick="dkNotify()" style="margin-top:8px;width:100%;background:#30b0c7;color:#fff;border:0;border-radius:10px;padding:12px;font-size:15px;font-weight:600">Show notification</button>
+</div>
+<div style="background:#141b26;border:1px solid #232d3d;border-radius:14px;padding:14px;margin:0 0 12px">
+<h2 style="margin:0 0 8px;font-size:15px">Send a file</h2>
+<form method="post" action="/upload?k=__TOKEN__" enctype="multipart/form-data"><input type="file" name="file" style="color:#b8c2d1"><button type="submit" style="margin-left:8px;background:#232d3d;color:#e9eef6;border:0;border-radius:9px;padding:9px 14px;font-weight:600">Upload to the computer</button></form>
+</div>
+<div id="dkS" style="color:#8d9aae;font-size:13px;min-height:18px;margin-top:6px"></div>
+<script>
+function dkShow(t){document.getElementById('dkS').textContent=t}
+function dkJson(p,o,clear){fetch(p+'?k=__TOKEN__',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}).then(function(r){return r.json()}).then(function(j){dkShow(j.message||j.error||'done');if(j.ok&&clear){document.getElementById(clear).value=''}}).catch(function(){dkShow('request failed')})}
+function dkDropSend(){var t=document.getElementById('dkDrop').value;if(!t.trim()){dkShow('Type a message first');return}dkJson('/api/drop',{text:t},'dkDrop')}
+function dkClipSend(){var t=document.getElementById('dkClip').value;if(!t.trim()){dkShow('Type some text first');return}dkJson('/api/clipboard',{text:t},'dkClip')}
+function dkNotify(){var t=document.getElementById('dkTitle').value,b=document.getElementById('dkBody').value;if(!t&&!b){dkShow('Enter a title or message');return}dkJson('/api/notify',{title:t||'TwinDesk',body:b,kind:document.getElementById('dkKind').value})}
+function dkPull(){fetch('/api/clipboard?k=__TOKEN__').then(function(r){return r.json()}).then(function(j){var it=(j.items||[]);if(!it.length){dkShow('Clipboard history is empty');return}var t=it[0];if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){dkShow('Latest clipboard copied: '+t.slice(0,60))}).catch(function(){dkShow(t)})}else{dkShow(t)}}).catch(function(){dkShow('request failed')})}
+</script></body></html>"##;
+    tpl.replace("__TOKEN__", &esc(token))
 }
 
 /// Live H.264 video card for the web page: WebCodecs VideoDecoder on /screen.h264 (Annex-B chunks).
@@ -811,7 +909,7 @@ mod tests {
             let _ = std::fs::write(&tmp, b"hi from received");
             let _ = std::fs::rename(&tmp, &target);
         }
-        Arc::new(Mutex::new(WebShared { enabled, token: "tok".into(), valid_tokens: Vec::new(), read_only_tokens: Vec::new(), name: "PC".into(), peer: "Laptop".into(), clipboard: 3, transfers_done: 2, clip_preview: vec!["hello".into()], received_dir: dir, received_files: vec![("hello file.txt".into(), 16)], activity: vec!["Connected".into()], requests: 0, drops: 0, clips: 0, uploads: 0, downloads: 0, notifies: 0, port: 47810, last_used: std::collections::HashMap::new(), peers: Vec::new(), routes: Vec::new(), resolved_routes: Vec::new() }))
+        Arc::new(Mutex::new(WebShared { enabled, token: "tok".into(), valid_tokens: Vec::new(), read_only_tokens: Vec::new(), name: "PC".into(), peer: "Laptop".into(), clipboard: 3, transfers_done: 2, clip_preview: vec!["hello".into()], received_dir: dir, received_files: vec![("hello file.txt".into(), 16)], activity: vec!["Connected".into()], requests: 0, drops: 0, clips: 0, uploads: 0, downloads: 0, notifies: 0, port: 47810, last_used: std::collections::HashMap::new(), peers: Vec::new(), routes: Vec::new(), resolved_routes: Vec::new(), clip_image: None }))
     }
 
     #[test]
@@ -880,6 +978,45 @@ mod tests {
         let (st, _, _) = build_response(&off, "GET", "/", "k=tok", "");
         assert_eq!(st, "503 Service Unavailable");
         assert_eq!(off.lock().unwrap().requests, 0);
+    }
+
+    #[test]
+    fn web_clipboard_image_card_and_validation() {
+        let sh = snap(true);
+        let (st, _, home) = build_response(&sh, "GET", "/", "k=tok", "");
+        assert_eq!(st, "200 OK");
+        assert!(home.contains("Clipboard image") && home.contains("/clipboard.png?k=tok") && home.contains("/api/clipboard-image?k=tok"), "home page should show the clipboard image card");
+        // No image yet: build_response is HTML-only, the PNG endpoint is checked through the shared state.
+        assert!(sh.lock().unwrap().clip_image.is_none());
+        // The router exposes the card but the binary PNG endpoint lives in handle_client; validate the stored bytes round-trip.
+        let png = vec![0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3];
+        sh.lock().unwrap().clip_image = Some(png.clone());
+        assert_eq!(sh.lock().unwrap().clip_image.as_deref(), Some(png.as_slice()));
+    }
+
+    #[test]
+    fn web_deck_page_offers_quick_actions() {
+        let sh = snap(true);
+        let (st, ct, body) = build_response(&sh, "GET", "/deck", "k=tok", "");
+        assert_eq!(st, "200 OK");
+        assert!(ct.contains("text/html"));
+        for needle in ["Quick Deck", "/api/drop", "/api/clipboard", "/api/notify", "/upload?k=tok", "dkPull", "/?k=tok", "action=\"/upload"] {
+            assert!(body.contains(needle), "deck page missing {needle}");
+        }
+        let (st2, _, _) = build_response(&sh, "GET", "/deck", "k=wrong", "");
+        assert_eq!(st2, "401 Unauthorized");
+        let (st3, _, _) = build_response(&sh, "GET", "/deck", "k=ro", "");
+        assert_eq!(st3, "401 Unauthorized", "unknown token is rejected");
+        {
+            let mut g = sh.lock().unwrap();
+            g.valid_tokens.push("ro".into());
+            g.read_only_tokens.push("ro".into());
+        }
+        let (st4, _, body4) = build_response(&sh, "GET", "/deck", "k=ro", "");
+        assert_eq!(st4, "200 OK", "a read-only token can open the deck page");
+        assert!(body4.contains("Quick Deck"));
+        let (_, _, home) = build_response(&sh, "GET", "/", "k=tok", "");
+        assert!(home.contains("/deck?k=tok"), "home page should link to the Quick Deck");
     }
 
     #[test]

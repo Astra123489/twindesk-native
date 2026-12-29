@@ -43,9 +43,10 @@ impl TwinDeskApp {
         let mut open_trash = false;
         let mut empty_trash = false;
         let mut add_shared = false;
-        let mut remove_shared: Option<usize> = None;
-        let mut send_shared: Option<usize> = None;
-        let mut open_shared: Option<usize> = None;
+        let mut remove_shared: Option<(Option<String>, usize)> = None;
+        let mut send_shared: Option<(Option<String>, usize)> = None;
+        let mut open_shared: Option<(Option<String>, usize)> = None;
+        let mut shelf_move: Option<(usize, usize)> = None;
 
         // Send card
         theme::card_frame(&p).show(ui, |ui| {
@@ -88,19 +89,32 @@ impl TwinDeskApp {
                 for (i, path) in pending.iter().enumerate() {
                     let name = path.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| path.display().to_string());
                     let size = std::fs::metadata(path).map(|m| m.len()).unwrap_or(0);
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new("▤").size(13.0).color(p.accent));
-                        ui.label(RichText::new(name).size(13.0).color(p.text));
-                        ui.label(RichText::new(fmt_bytes(size)).size(11.5).color(p.faint));
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if theme::small_button(ui, &p, tr("ui.files.remove")).clicked() {
-                                remove_idx = Some(i);
-                            }
-                            if active.is_some() && theme::small_button(ui, &p, tr("ui.files.flick_btn")).on_hover_text(tr("ui.files.flick_btn_hint")).clicked() {
-                                flick_idx = Some(i);
-                            }
+                    let row_id = egui::Id::new(("files_shelf_row", i));
+                    let frame = egui::Frame::new().inner_margin(Margin::symmetric(0, 1));
+                    let (_, dropped) = ui.dnd_drop_zone::<usize, ()>(frame, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.dnd_drag_source(row_id, i, |ui| {
+                                ui.horizontal(|ui| {
+                                    ui.label(RichText::new("⠿").size(13.0).color(p.faint)).on_hover_text(tr("ui.files.drag_hint"));
+                                    ui.label(RichText::new("▤").size(13.0).color(p.accent));
+                                    ui.label(RichText::new(&name).size(13.0).color(p.text));
+                                    ui.label(RichText::new(fmt_bytes(size)).size(11.5).color(p.faint));
+                                });
+                            });
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                if theme::small_button(ui, &p, tr("ui.files.remove")).clicked() {
+                                    remove_idx = Some(i);
+                                }
+                                if active.is_some() && theme::small_button(ui, &p, tr("ui.files.flick_btn")).on_hover_text(tr("ui.files.flick_btn_hint")).clicked() {
+                                    flick_idx = Some(i);
+                                }
+                            });
                         });
                     });
+                    if let Some(from) = dropped {
+                        let from = *from;
+                        if from != i { shelf_move = Some((from, i)); }
+                    }
                 }
             }
             ui.add_space(8.0);
@@ -256,8 +270,14 @@ impl TwinDeskApp {
         });
         ui.add_space(12.0);
 
-        // Shared folders (multiple, each sends to the connected peer)
-        let shared = self.data.settings.shared_folders.clone();
+        // Shared folders: global ones ("Any computer") plus per-computer ones added while connected to that computer
+        let active_name = active.as_ref().map(|a| a.name.clone());
+        let mut rows: Vec<(Option<String>, usize, String)> = self.data.settings.shared_folders.iter().enumerate().map(|(i, d)| (None, i, d.clone())).collect();
+        for (dev, list) in &self.data.settings.device_shared_folders {
+            for (i, d) in list.iter().enumerate() {
+                rows.push((Some(dev.clone()), i, d.clone()));
+            }
+        }
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
@@ -268,17 +288,20 @@ impl TwinDeskApp {
                     if theme::button(ui, &p, tr("ui.files.add_folder"), false, false).clicked() { add_shared = true; }
                 });
             });
-            if shared.is_empty() {
+            if rows.is_empty() {
                 ui.label(RichText::new(tr("ui.files.shared_empty")).size(12.5).color(p.muted));
             }
-            for (i, dir) in shared.iter().enumerate() {
+            for (device, i, dir) in &rows {
+                let connected = device.is_none() || active_name.as_deref() == device.as_deref();
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("▸").size(13.0).color(p.accent));
+                    ui.label(RichText::new("▸").size(13.0).color(if connected { p.accent } else { p.faint }));
                     ui.add(egui::Label::new(RichText::new(dir.clone()).size(12.0).color(p.text).monospace()).truncate());
+                    let badge = device.clone().unwrap_or_else(|| tr("ui.files.shared_all").to_string());
+                    theme::badge(ui, &p, &badge, if connected { p.good } else { p.faint });
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if theme::small_button(ui, &p, tr("ui.files.remove")).clicked() { remove_shared = Some(i); }
-                        if active.is_some() && theme::small_button(ui, &p, tr("ui.drop.send")).clicked() { send_shared = Some(i); }
-                        if theme::small_button(ui, &p, tr("ui.files.open")).clicked() { open_shared = Some(i); }
+                        if theme::small_button(ui, &p, tr("ui.files.remove")).clicked() { remove_shared = Some((device.clone(), *i)); }
+                        if connected && active.is_some() && theme::small_button(ui, &p, tr("ui.drop.send")).clicked() { send_shared = Some((device.clone(), *i)); }
+                        if theme::small_button(ui, &p, tr("ui.files.open")).clicked() { open_shared = Some((device.clone(), *i)); }
                     });
                 });
             }
@@ -333,6 +356,11 @@ impl TwinDeskApp {
                 self.save_pending();
             }
         }
+        if let Some((from, to)) = shelf_move {
+            if reorder_item(&mut self.pending_files, from, to) {
+                self.save_pending();
+            }
+        }
         if clear_queue {
             self.pending_files.clear();
             self.save_pending();
@@ -372,7 +400,7 @@ impl TwinDeskApp {
                 ui.add(egui::Label::new(RichText::new(create.clone()).size(11.0).color(p.muted).monospace()).wrap());
                 if theme::small_button(ui, &p, tr("ui.files.copy_share_cmd")).clicked() {
                     self.copy_text(&create, false);
-                    self.toast("SMB share command copied");
+                    self.toast(tr("ui.toast.f_smb_cmd_copied").to_string());
                 }
             });
             ui.add_space(2.0);
@@ -380,7 +408,7 @@ impl TwinDeskApp {
                 ui.add(egui::Label::new(RichText::new(fw.clone()).size(11.0).color(p.muted).monospace()).wrap());
                 if theme::small_button(ui, &p, tr("ui.files.copy_fw_cmd")).clicked() {
                     self.copy_text(&fw, false);
-                    self.toast("Firewall command copied — run it once in an elevated prompt");
+                    self.toast(tr("ui.toast.f_fw_cmd_copied").to_string());
                 }
             });
             ui.add_space(2.0);
@@ -388,7 +416,7 @@ impl TwinDeskApp {
                 ui.add(egui::Label::new(RichText::new(remove.clone()).size(11.0).color(p.muted).monospace()).wrap());
                 if theme::small_button(ui, &p, tr("ui.files.copy_rm_cmd")).clicked() {
                     self.copy_text(&remove, false);
-                    self.toast("SMB remove command copied");
+                    self.toast(tr("ui.toast.f_smb_remove_copied").to_string());
                 }
             });
             ui.add_space(4.0);
@@ -396,11 +424,11 @@ impl TwinDeskApp {
                 ui.label(RichText::new(tr("ui.files.unc_label").replace("{}", &unc)).size(12.0).color(p.text).monospace());
                 if theme::small_button(ui, &p, tr("ui.files.copy_unc")).clicked() {
                     self.copy_text(&unc, false);
-                    self.toast("UNC path copied");
+                    self.toast(tr("ui.toast.f_unc_copied").to_string());
                 }
                 if theme::small_button(ui, &p, tr("ui.files.open_explorer")).on_hover_text(tr("ui.files.open_explorer_hint")).clicked() {
                     if let Err(e) = crate::platform::open_external(&unc) {
-                        self.toast(format!("Could not open Explorer: {e}"));
+                        self.toast(tr("ui.toast.f_explorer_failed").replacen("{}", &format!("{e}"), 1));
                     }
                 }
             });
@@ -520,11 +548,11 @@ impl TwinDeskApp {
                     Ok(_) => {
                         self.data.transfers.insert(0, TransferRecord { id, name: name.clone(), direction: "in".into(), bytes: total, total, status: "done".into(), path: target.to_string_lossy().to_string(), ts: now_ms(), error: String::new() });
                         self.data.push_activity("files", format!("Copied {name} to Received (local test)"));
-                        self.toast(format!("Copied {name} to Received"));
+                        self.toast(tr("ui.toast.f_copied_received").replacen("{}", &name, 1));
                     }
                     Err(e) => {
                         self.data.transfers.insert(0, TransferRecord { id, name: name.clone(), direction: "in".into(), bytes: 0, total, status: "failed".into(), path: String::new(), ts: now_ms(), error: e.to_string() });
-                        self.toast(format!("Copy failed: {e}"));
+                        self.toast(tr("ui.toast.f_copy_failed").replacen("{}", &format!("{e}"), 1));
                     }
                 }
             }
@@ -537,15 +565,15 @@ impl TwinDeskApp {
                 self.net.set_drive_dir(dir.clone());
                 self.data.push_activity("files", format!("Drive folder set: {}", dir.display()));
                 self.save();
-                self.toast("Drive folder saved");
+                self.toast(tr("ui.toast.f_drive_saved").to_string());
             }
         }
         if sync_drive {
             let dir = std::path::PathBuf::from(self.data.settings.drive_dir.clone());
             if !dir.is_dir() {
-                self.toast("Drive folder is missing — choose it again");
+                self.toast(tr("ui.toast.f_drive_missing").to_string());
             } else if !self.connected() {
-                self.toast("Connect a computer to sync Drive");
+                self.toast(tr("ui.toast.f_drive_need_peer").to_string());
             } else {
                 self.net.set_drive_dir(dir);
                 let target = self.route_peer("drive").map(|a| a.id);
@@ -553,7 +581,7 @@ impl TwinDeskApp {
                     Ok(_) => {
                         self.data.push_activity("files", "Drive sync started (two-way manifest exchange)");
                         self.save();
-                        self.toast("Drive sync started");
+                        self.toast(tr("ui.toast.f_drive_started").to_string());
                     }
                     Err(e) => self.toast(e),
                 }
@@ -570,7 +598,7 @@ impl TwinDeskApp {
         if empty_trash {
             if !self.drive_trash_confirm {
                 self.drive_trash_confirm = true;
-                self.toast("Press Confirm empty .trash to permanently delete trashed Drive files");
+                self.toast(tr("ui.toast.f_trash_confirm").to_string());
             } else {
                 let trash = std::path::PathBuf::from(&self.data.settings.drive_dir).join(".trash");
                 let mut removed = 0usize;
@@ -584,102 +612,141 @@ impl TwinDeskApp {
                 self.drive_trash_confirm = false;
                 self.data.push_activity("files", format!("Emptied Drive .trash ({removed} item(s))"));
                 self.save();
-                self.toast(format!("Emptied .trash ({removed} item(s))"));
+                self.toast(tr("ui.toast.f_trash_emptied").replacen("{}", &removed.to_string(), 1));
             }
         }
         if add_shared {
-            if self.data.settings.shared_folders.len() >= 10 {
-                self.toast("Up to 10 shared folders");
+            // While connected to a computer the new folder belongs to that computer; otherwise it is shared with any computer.
+            let target = active_name.clone();
+            let count = match &target {
+                Some(d) => self.data.settings.device_shared_folders.get(d).map(|v| v.len()).unwrap_or(0),
+                None => self.data.settings.shared_folders.len(),
+            };
+            if count >= 10 {
+                self.toast(tr("ui.toast.f_shared_limit").to_string());
             } else if let Some(dir) = rfd::FileDialog::new().set_title("Add a shared folder").pick_folder() {
                 let p = dir.to_string_lossy().to_string();
-                if !self.data.settings.shared_folders.contains(&p) {
-                    self.data.settings.shared_folders.push(p);
-                    self.save();
-                    self.toast("Shared folder added");
+                match &target {
+                    Some(d) => {
+                        let list = self.data.settings.device_shared_folders.entry(d.clone()).or_default();
+                        if !list.contains(&p) {
+                            list.push(p);
+                            self.save();
+                            self.toast(tr("ui.toast.f_shared_added").to_string());
+                        }
+                    }
+                    None => {
+                        if !self.data.settings.shared_folders.contains(&p) {
+                            self.data.settings.shared_folders.push(p);
+                            self.save();
+                            self.toast(tr("ui.toast.f_shared_added").to_string());
+                        }
+                    }
                 }
             }
         }
-        if let Some(i) = remove_shared {
-            if i < self.data.settings.shared_folders.len() {
-                self.data.settings.shared_folders.remove(i);
-                self.save();
+        if let Some((device, i)) = remove_shared {
+            match device {
+                Some(d) => {
+                    let mut empty = false;
+                    if let Some(list) = self.data.settings.device_shared_folders.get_mut(&d) {
+                        if i < list.len() { list.remove(i); }
+                        empty = list.is_empty();
+                    }
+                    if empty { self.data.settings.device_shared_folders.remove(&d); }
+                    self.save();
+                }
+                None => {
+                    if i < self.data.settings.shared_folders.len() {
+                        self.data.settings.shared_folders.remove(i);
+                        self.save();
+                    }
+                }
             }
         }
-        if let Some(i) = send_shared {
-            if let Some(dir) = self.data.settings.shared_folders.get(i).cloned() {
+        if let Some((device, i)) = send_shared {
+            let dir = match &device {
+                Some(d) => self.data.settings.device_shared_folders.get(d).and_then(|v| v.get(i)).cloned(),
+                None => self.data.settings.shared_folders.get(i).cloned(),
+            };
+            if let Some(dir) = dir {
                 let path = std::path::PathBuf::from(&dir);
                 if path.is_dir() {
                     self.data.push_activity("files", format!("Shared folder send: {dir}"));
                     self.save();
                     self.send_folder_to_peer(path);
                 } else {
-                    self.toast("That shared folder is missing");
+                    self.toast(tr("ui.toast.f_shared_missing").to_string());
                 }
             }
         }
-        if let Some(i) = open_shared {
-            if let Some(dir) = self.data.settings.shared_folders.get(i) {
+        if let Some((device, i)) = open_shared {
+            let dir = match &device {
+                Some(d) => self.data.settings.device_shared_folders.get(d).and_then(|v| v.get(i)).cloned(),
+                None => self.data.settings.shared_folders.get(i).cloned(),
+            };
+            if let Some(dir) = dir {
                 crate::store::open_folder(&std::path::PathBuf::from(dir));
             }
         }
         if copy_done_paths {
             let txt = transfers.iter().filter(|t| t.status == "done" && !t.path.is_empty()).map(|t| t.path.clone()).collect::<Vec<_>>().join("\n");
             self.copy_text(&txt, false);
-            self.toast("Done paths copied");
+            self.toast(tr("ui.toast.f_done_paths_copied").to_string());
         }
         if copy_transfers {
             let txt = transfers.iter().map(|t| format!("{} · {} · {} · {}", t.name, t.direction, t.status, t.path)).collect::<Vec<_>>().join("\n");
             self.copy_text(&txt, false);
-            self.toast("Transfer list copied");
+            self.toast(tr("ui.toast.f_transfer_copied").to_string());
         }
         if copy_received_count {
             let n = std::fs::read_dir(&received_dir).map(|rd| rd.flatten().filter(|e| e.path().is_file()).count()).unwrap_or(0);
             let txt = format!("{n} file(s) in Received");
             self.copy_text(&txt, false);
-            self.toast("Received count copied");
+            self.toast(tr("ui.toast.f_recv_count_copied").to_string());
         }
         if copy_received_names {
             let mut names: Vec<String> = std::fs::read_dir(&received_dir).map(|rd| rd.flatten().filter(|e| e.path().is_file()).map(|e| e.file_name().to_string_lossy().to_string()).collect()).unwrap_or_default();
             names.sort();
-            if names.is_empty() { self.toast("Received folder is empty"); } else { let txt = names.join("\n"); self.copy_text(&txt, false); self.toast(format!("{} received name(s) copied", names.len())); }
+            if names.is_empty() { self.toast(tr("ui.toast.f_recv_empty").to_string()); } else { let txt = names.join("\n"); self.copy_text(&txt, false); self.toast(tr("ui.toast.f_recv_names_copied").replacen("{}", &names.len().to_string(), 1)); }
         }
         if copy_received_paths {
             let mut paths: Vec<String> = std::fs::read_dir(&received_dir).map(|rd| rd.flatten().filter(|e| e.path().is_file()).map(|e| e.path().to_string_lossy().to_string()).collect()).unwrap_or_default();
             paths.sort();
-            if paths.is_empty() { self.toast("Received folder is empty"); } else {
+            if paths.is_empty() { self.toast(tr("ui.toast.f_recv_empty").to_string()); } else {
                 let txt = paths.join("\n");
                 self.copy_text(&txt, false);
-                self.toast(format!("{} received path(s) copied", paths.len()));
+                self.toast(tr("ui.toast.f_recv_paths_copied").replacen("{}", &paths.len().to_string(), 1));
             }
         }
         if copy_queue_summary {
             let total: u64 = pending.iter().map(|p| std::fs::metadata(p).map(|m| m.len()).unwrap_or(0)).sum();
             let txt = format!("File Shelf: {} file(s), {} total", pending.len(), fmt_bytes(total));
             self.copy_text(&txt, false);
-            self.toast("Queue summary copied");
+            self.toast(tr("ui.toast.f_queue_summary_copied").to_string());
         }
         if copy_queue_names {
             let txt = pending.iter().map(|p| p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()).collect::<Vec<_>>().join("\n");
             self.copy_text(&txt, false);
-            self.toast("Queued names copied");
+            self.toast(tr("ui.toast.f_queued_names_copied").to_string());
         }
         if copy_queue {
             let txt = pending.iter().map(|p| p.to_string_lossy().to_string()).collect::<Vec<_>>().join("\n");
             if !txt.is_empty() {
                 self.copy_text(&txt, false);
-                self.toast(format!("{} queued path(s) copied", pending.len()));
+                self.toast(tr("ui.toast.f_queued_paths_copied").replacen("{}", &pending.len().to_string(), 1));
             }
         }
         if let Some(path) = copy_path {
             self.copy_text(&path, false);
-            self.toast("Path copied");
+            self.toast(tr("ui.toast.f_path_copied").to_string());
         }
         if let Some(path) = show_path {
             crate::platform::show_in_folder(&path);
         }
         if let Some(path) = open_path {
             if let Err(e) = crate::platform::open_external(&path) {
-                self.toast(format!("Could not open: {e}"));
+                self.toast(tr("ui.toast.rez_open_failed").replacen("{}", &format!("{e}"), 1));
             }
         }
         if open_received {
@@ -690,8 +757,36 @@ impl TwinDeskApp {
                 self.data.settings.received_dir = dir.to_string_lossy().to_string();
                 self.net.set_received_dir(dir);
                 self.save();
-                self.toast("Received folder changed");
+                self.toast(tr("ui.toast.f_recv_changed").to_string());
             }
         }
+    }
+}
+
+/// Move the item at `from` to index `to` (draggable File Shelf rows). Returns false when nothing moved.
+pub(crate) fn reorder_item<T>(list: &mut Vec<T>, from: usize, to: usize) -> bool {
+    if from >= list.len() || to >= list.len() || from == to {
+        return false;
+    }
+    let item = list.remove(from);
+    list.insert(to, item);
+    true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::reorder_item;
+
+    #[test]
+    fn shelf_reorder_moves_items_and_ignores_bad_indices() {
+        let mut v = vec!["a", "b", "c", "d"];
+        assert!(reorder_item(&mut v, 0, 2));
+        assert_eq!(v, vec!["b", "c", "a", "d"]);
+        assert!(reorder_item(&mut v, 3, 0));
+        assert_eq!(v, vec!["d", "b", "c", "a"]);
+        assert!(!reorder_item(&mut v, 1, 1));
+        assert!(!reorder_item(&mut v, 9, 0));
+        assert!(!reorder_item(&mut v, 0, 9));
+        assert_eq!(v, vec!["d", "b", "c", "a"]);
     }
 }

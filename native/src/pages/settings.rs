@@ -9,6 +9,7 @@ impl TwinDeskApp {
     pub(crate) fn page_settings(&mut self, ui: &mut Ui) {
         let p = self.p;
         let ui_lang = self.data.settings.language.clone();
+        let tr = |key: &str| crate::services::i18n_ui::tr(&ui_lang, key);
         let mut changed_theme = false;
         let mut save = false;
         let mut autostart_change: Option<bool> = None;
@@ -498,29 +499,29 @@ impl TwinDeskApp {
                 if theme::button(ui, &p, "Copy data path", false, false).clicked() {
                     let dir = self.paths.dir.to_string_lossy().to_string();
                     self.copy_text(&dir, false);
-                    self.toast("Data path copied");
+                    self.toast(tr("ui.toast.data_path_copied").to_string());
                 }
                 if theme::button(ui, &p, "Copy device name", false, false).clicked() {
                     let n = self.data.settings.device_name.clone();
                     self.copy_text(&n, false);
-                    self.toast("Device name copied");
+                    self.toast(tr("ui.toast.s_devname_copied").to_string());
                 }
                 if theme::button(ui, &p, "Copy profile", false, false).clicked() {
                     let prof = self.paths.profile.clone();
                     self.copy_text(&prof, false);
-                    self.toast("Profile name copied");
+                    self.toast(tr("ui.toast.s_profile_copied").to_string());
                 }
                 if theme::button(ui, &p, "Copy version", false, false).clicked() {
                     let v = crate::app::VERSION.to_string();
                     self.copy_text(&v, false);
-                    self.toast("Version copied");
+                    self.toast(tr("ui.toast.s_version_copied").to_string());
                 }
                 if theme::button(ui, &p, "Copy Web URL", false, false).clicked() {
                     let port = self.web.as_ref().map(|w| w.port).unwrap_or(self.data.settings.web_port);
                     let scheme = if self.data.settings.web_https { "https" } else { "http" };
                     let url = format!("{scheme}://{}:{}?k={}", self.last_ip, port, self.data.settings.web_token);
                     self.copy_text(&url, false);
-                    self.toast("Web URL copied");
+                    self.toast(tr("ui.toast.s_weburl_copied").to_string());
                 }
                 if theme::button(ui, &p, "Reset settings", false, true).clicked() { reset = true; }
                 if theme::button(ui, &p, "Export settings…", false, false).clicked() { export_settings = true; }
@@ -547,19 +548,19 @@ impl TwinDeskApp {
                 Ok(_) => {
                     self.data.settings.start_with_windows = v;
                     save = true;
-                    self.toast(if v { "TwinDesk Native will start with Windows" } else { "Removed from Windows startup" });
+                    self.toast(tr(if v { "ui.toast.s_start_on" } else { "ui.toast.s_start_off" }).to_string());
                 }
-                Err(e) => self.toast(format!("Could not update startup: {e}")),
+                Err(e) => self.toast(tr("ui.toast.s_start_failed").replacen("{}", &format!("{e}"), 1)),
             }
         }
         if export_settings {
             if let Some(path) = rfd::FileDialog::new().set_title("Export TwinDesk Native settings").set_file_name("twindesk-native-settings.json").add_filter("JSON", &["json"]).save_file() {
                 match serde_json::to_string_pretty(&self.data.settings) {
                     Ok(js) => match std::fs::write(&path, js) {
-                        Ok(_) => self.toast(format!("Settings exported to {}", path.display())),
-                        Err(e) => self.toast(format!("Export failed: {e}")),
+                        Ok(_) => self.toast(tr("ui.toast.s_exported").replacen("{}", &path.display().to_string(), 1)),
+                        Err(e) => self.toast(tr("ui.toast.export_failed").replacen("{}", &format!("{e}"), 1)),
                     },
-                    Err(e) => self.toast(format!("Export failed: {e}")),
+                    Err(e) => self.toast(tr("ui.toast.export_failed").replacen("{}", &format!("{e}"), 1)),
                 }
             }
         }
@@ -577,9 +578,9 @@ impl TwinDeskApp {
                         self.net.set_received_dir(self.paths.received_dir(&self.data));
                         changed_theme = true;
                         save = true;
-                        self.toast("Settings imported — restart for port/Web changes");
+                        self.toast(tr("ui.toast.s_imported").to_string());
                     }
-                    None => self.toast("That file is not a valid TwinDesk Native settings export"),
+                    None => self.toast(tr("ui.toast.s_import_invalid").to_string()),
                 }
             }
         }
@@ -591,7 +592,7 @@ impl TwinDeskApp {
             self.net.set_discovery(true);
             changed_theme = true;
             save = true;
-            self.toast("Settings reset to defaults");
+            self.toast(tr("ui.toast.s_reset").to_string());
         }
         if changed_theme {
             self.refresh_theme();
@@ -609,7 +610,7 @@ impl TwinDeskApp {
             crate::store::open_folder(&dir);
         }
         if let Some(u) = open_update_url {
-            if let Err(e) = crate::platform::open_external(&u) { self.toast(format!("Could not open: {e}")); }
+            if let Err(e) = crate::platform::open_external(&u) { self.toast(tr("ui.toast.rez_open_failed").replacen("{}", &format!("{e}"), 1)); }
         }
         if let Some(what) = maint {
             match what {
@@ -618,26 +619,26 @@ impl TwinDeskApp {
                     let exe = std::env::current_exe().unwrap_or_else(|_| std::path::PathBuf::from("twindesk-native.exe"));
                     match crate::services::shell_integration::set_explorer_menu(&exe, !on) {
                         Ok(_) => {
-                            let msg = if on { "Explorer menu removed" } else { "Explorer menu installed — right-click a file → Send with TwinDesk" };
+                            let msg = if on { tr("ui.toast.s_menu_removed") } else { tr("ui.toast.s_menu_installed") };
                             self.data.push_activity("general", msg);
                             self.save();
-                            self.toast(msg);
+                            self.toast(msg.to_string());
                         }
-                        Err(e) => self.toast(format!("Explorer menu failed: {e}")),
+                        Err(e) => self.toast(tr("ui.toast.s_menu_failed").replacen("{}", &format!("{e}"), 1)),
                     }
                 }
-                "activity" => { self.data.activity.clear(); self.save(); self.toast("Activity log cleared"); }
-                "transfers" => { self.data.transfers.clear(); self.save(); self.toast("Transfer history cleared"); }
-                "drop" => { self.data.drop_messages.clear(); self.data.push_activity("drop", "Drop conversation cleared (Settings)"); self.save(); self.toast("Drop conversation cleared"); }
-                "notifications" => { self.data.notifications.clear(); self.save(); self.toast("Notifications cleared"); }
-                "clipboard" => { self.data.clipboard.clear(); self.data.push_activity("clipboard", "Clipboard history cleared (Settings)"); self.save(); self.toast("Clipboard history cleared"); }
-                "home" => { self.data.settings.home_cards = crate::model::default_home_cards(); self.data.settings.home_hidden.clear(); self.save(); self.toast("Home layout reset"); }
+                "activity" => { self.data.activity.clear(); self.save(); self.toast(tr("ui.toast.s_cleared_activity").to_string()); }
+                "transfers" => { self.data.transfers.clear(); self.save(); self.toast(tr("ui.toast.s_cleared_transfers").to_string()); }
+                "drop" => { self.data.drop_messages.clear(); self.data.push_activity("drop", "Drop conversation cleared (Settings)"); self.save(); self.toast(tr("ui.toast.drop_cleared").to_string()); }
+                "notifications" => { self.data.notifications.clear(); self.save(); self.toast(tr("ui.toast.s_cleared_notifs").to_string()); }
+                "clipboard" => { self.data.clipboard.clear(); self.data.push_activity("clipboard", "Clipboard history cleared (Settings)"); self.save(); self.toast(tr("ui.toast.history_cleared").to_string()); }
+                "home" => { self.data.settings.home_cards = crate::model::default_home_cards(); self.data.settings.home_hidden.clear(); self.save(); self.toast(tr("ui.toast.s_home_reset").to_string()); }
                 "routes" => {
                     self.data.settings.route_files.clear(); self.data.settings.route_terminal.clear();
                     self.data.settings.route_input.clear(); self.data.settings.route_drive.clear();
                     self.data.push_activity("multi", "Routing overrides reset");
                     self.save();
-                    self.toast("Routing reset to automatic");
+                    self.toast(tr("ui.toast.s_routing_reset").to_string());
                 }
                 "backup" => {
                     if let Some(dest) = rfd::FileDialog::new().set_title("Save TwinDesk profile backup").add_filter("JSON backup", &["json"]).set_file_name(format!("twindesk-backup-{}.json", self.paths.profile)).save_file() {
@@ -648,8 +649,8 @@ impl TwinDeskApp {
                             std::fs::copy(&self.paths.data_file, &dest).map(|_| ()).map_err(|e| e.to_string())
                         };
                         match res {
-                            Ok(_) => { self.toast(format!("Backup saved: {}", dest.display())); }
-                            Err(e) => { self.toast(format!("Backup failed: {e}")); }
+                            Ok(_) => { self.toast(tr("ui.toast.s_backup_saved").replacen("{}", &dest.display().to_string(), 1)); }
+                            Err(e) => { self.toast(tr("ui.toast.s_backup_failed").replacen("{}", &format!("{e}"), 1)); }
                         }
                     }
                 }
@@ -663,15 +664,15 @@ impl TwinDeskApp {
                                 self.sync_web_tokens();
                                 if let Some(w) = &self.web { w.set_enabled(self.data.settings.web_enabled); }
                                 self.save();
-                                self.toast("Profile restored — restart TwinDesk Native to apply every setting");
+                                self.toast(tr("ui.toast.s_restored").to_string());
                             }
-                            Err(e) => { self.toast(format!("Restore failed: {e}")); }
+                            Err(e) => { self.toast(tr("ui.toast.s_restore_failed").replacen("{}", &format!("{e}"), 1)); }
                         }
                     }
                 }
                 "elevate" => {
                     match crate::platform::relaunch_elevated() {
-                        Ok(_) => { self.toast("Approve the UAC prompt — an elevated copy is starting"); }
+                        Ok(_) => { self.toast(tr("ui.toast.s_elevate").to_string()); }
                         Err(e) => { self.toast(e); }
                     }
                 }
@@ -693,7 +694,7 @@ impl TwinDeskApp {
                         "routes": {"files": self.data.settings.route_files, "terminal": self.data.settings.route_terminal, "input": self.data.settings.route_input, "drive": self.data.settings.route_drive},
                     }).to_string();
                     self.copy_text(&v, false);
-                    self.toast("Profile summary copied (JSON)");
+                    self.toast(tr("ui.toast.s_profile_json").to_string());
                 }
                 _ => {}
             }
@@ -712,7 +713,7 @@ impl TwinDeskApp {
                 self.data.settings.received_dir = dir.to_string_lossy().to_string();
                 self.net.set_received_dir(dir);
                 self.save();
-                self.toast("Received folder changed");
+                self.toast(tr("ui.toast.f_recv_changed").to_string());
             }
         }
         let _ = (Align::LEFT, Color32::WHITE, Layout::left_to_right(Align::Center));
