@@ -1322,6 +1322,7 @@ impl TwinDeskApp {
             Page::Phone => self.page_phone(ui),
             Page::Drop => self.page_drop(ui),
             Page::Screen => self.page_screen(ui),
+            Page::Cursor => self.page_cursor(ui),
             Page::Clipboard => self.page_clipboard(ui),
             Page::Files => self.page_files(ui),
             Page::Notifications => self.page_notifications(ui),

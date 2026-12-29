@@ -17,7 +17,7 @@
       "weight": 25,
       "percent": 100,
       "status": "done",
-      "note": "Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.43.0) built, tested (89 tests), zero warnings, benchmarked at 74.4 MB WS / 84.2 MB private / 1 process."
+      "note": "Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.44.0) built, tested (89 tests), zero warnings, benchmarked at 74.4 MB WS / 84.2 MB private / 1 process."
     },
     {
       "id": "2",
@@ -39,9 +39,9 @@
       "id": "4",
       "name": "Screen, input & ReZume",
       "weight": 15,
-      "percent": 95,
+      "percent": 96,
       "status": "in progress",
-      "note": "TLS, remote screen preview (~1 fps PNG over TLS), remote mouse/text control with hover pointer moves and key combos, ReZume handoff + auto-offer for copied links and copied files, peer remote commands and SSH via OpenSSH with an SSH setup helper (status detection, ed25519 key + authorized_keys, admin sshd commands, --ssh-setup) work. H.264/H.265, tdv2 UDP lane, virtual display, UI Automation tab detection and phone mirroring remain."
+      "note": "TLS, remote screen preview (~1 fps PNG over TLS), remote mouse/text control with hover pointer moves and key combos, a Cursor & Input page (live pointer map, Share pointer position, experimental handoff at screen edges, remote-control consent, input routing target, Control remote), ReZume handoff + auto-offer for copied links and files, peer remote commands and SSH via OpenSSH with an SSH setup helper work. H.264/H.265, tdv2 UDP lane, virtual display, UI Automation tab detection and phone mirroring remain."
     },
     {
       "id": "5",

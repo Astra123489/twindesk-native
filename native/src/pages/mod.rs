@@ -4,6 +4,7 @@ pub mod about;
 pub mod api;
 pub mod clipboard;
 pub mod connection;
+pub mod cursor;
 pub mod devices;
 pub mod deck;
 pub mod diagnostics;
@@ -34,6 +35,7 @@ pub enum Page {
     Phone,
     Drop,
     Screen,
+    Cursor,
     Clipboard,
     Files,
     Notifications,
@@ -52,7 +54,7 @@ pub enum Page {
 pub const NAV_GROUPS: &[(&str, &[Page])] = &[
     ("Start", &[Page::Home, Page::Deck, Page::Connection, Page::Explore]),
     ("Devices", &[Page::Devices, Page::Phone, Page::Drop]),
-    ("Screen & Input", &[Page::Screen]),
+    ("Screen & Input", &[Page::Screen, Page::Cursor]),
     ("Share", &[Page::Clipboard, Page::Files, Page::Notifications, Page::Rezume, Page::Terminal]),
     ("Web & Mesh", &[Page::Web, Page::Api, Page::Mesh, Page::Iphone, Page::Roadmap]),
     ("System", &[Page::Debug, Page::Settings, Page::About]),
@@ -65,7 +67,7 @@ impl Page {
     pub fn id(self) -> &'static str {
         match self {
             Page::Home => "home", Page::Deck => "deck", Page::Connection => "connection", Page::Explore => "explore",
-            Page::Devices => "devices", Page::Phone => "phone", Page::Drop => "drop", Page::Screen => "screen",
+            Page::Devices => "devices", Page::Phone => "phone", Page::Drop => "drop", Page::Screen => "screen", Page::Cursor => "cursor",
             Page::Clipboard => "clipboard", Page::Files => "files", Page::Notifications => "notifications", Page::Rezume => "rezume", Page::Web => "web", Page::Api => "api", Page::Mesh => "multi", Page::Iphone => "iossign",
             Page::Terminal => "terminal", Page::Roadmap => "roadmap", Page::Debug => "debug", Page::Settings => "general", Page::About => "about",
         }
@@ -73,7 +75,7 @@ impl Page {
     pub fn title(self) -> &'static str {
         match self {
             Page::Home => "Home", Page::Deck => "Deck", Page::Connection => "Connection", Page::Explore => "Explore",
-            Page::Devices => "Devices", Page::Phone => "Phone", Page::Drop => "Drop", Page::Screen => "Screen",
+            Page::Devices => "Devices", Page::Phone => "Phone", Page::Drop => "Drop", Page::Screen => "Screen", Page::Cursor => "Cursor & Input",
             Page::Clipboard => "Clipboard", Page::Files => "File Sharing", Page::Notifications => "Notifications", Page::Rezume => "ReZume", Page::Web => "TwinDesk Web", Page::Api => "Local API", Page::Mesh => "Mesh", Page::Iphone => "TwinDesk iPhone",
             Page::Terminal => "Terminal", Page::Roadmap => "Roadmap", Page::Debug => "Diagnostics", Page::Settings => "Settings", Page::About => "About",
         }
@@ -88,6 +90,7 @@ impl Page {
             Page::Phone => "Android over ADB — groundwork for the full phone bridge.",
             Page::Drop => "Messages and links with your connected device.",
             Page::Screen => "This computer's screen, captured locally.",
+            Page::Cursor => "Share pointers, hand off at screen edges and control the other computer's mouse and keyboard.",
             Page::Clipboard => "Copy on one computer, paste on the other.",
             Page::Files => "Send files between computers.",
             Page::Notifications => "What happened on your desk.",
@@ -106,7 +109,7 @@ impl Page {
     pub fn glyph(self) -> &'static str {
         match self {
             Page::Home => "⌂", Page::Deck => "▦", Page::Connection => "⇄", Page::Explore => "✦", Page::Devices => "▣", Page::Phone => "▯",
-            Page::Drop => "✉", Page::Screen => "▤", Page::Clipboard => "❐", Page::Files => "⇧",
+            Page::Drop => "✉", Page::Screen => "▤", Page::Cursor => "⌖", Page::Clipboard => "❐", Page::Files => "⇧",
             Page::Notifications => "●", Page::Rezume => "↪", Page::Web => "◍", Page::Api => "⌗", Page::Mesh => "⁂", Page::Iphone => "◉", Page::Terminal => ">_", Page::Roadmap => "◎",
             Page::Debug => "✚", Page::Settings => "⚙", Page::About => "ⓘ",
         }
@@ -121,6 +124,7 @@ impl Page {
             Page::Phone => Color32::from_rgb(0x30, 0xd1, 0x58),
             Page::Drop => Color32::from_rgb(0xff, 0x9f, 0x0a),
             Page::Screen => Color32::from_rgb(0x32, 0xad, 0xe6),
+            Page::Cursor => Color32::from_rgb(0x30, 0xd5, 0xc8),
             Page::Clipboard => Color32::from_rgb(0x30, 0xb0, 0xc7),
             Page::Files => Color32::from_rgb(0x0a, 0x84, 0xff),
             Page::Notifications => Color32::from_rgb(0xff, 0x45, 0x3a),

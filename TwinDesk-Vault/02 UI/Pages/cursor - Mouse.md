@@ -4,13 +4,13 @@ id: "cursor"
 title: "Mouse"
 group: "Screen & Input"
 source: "upstream/windows/ui-cursor.js#L7"
-native_status: "planned"
+native_status: "partial"
 tags: ["twindesk", "page", "screen-input"]
 ---
 
 # Mouse (`cursor`)
 
-> **Group:** Screen & Input · **Source:** `upstream/windows/ui-cursor.js` line 7 · **Native status:** `planned`
+> **Group:** Screen & Input · **Source:** `upstream/windows/ui-cursor.js` line 7 · **Native status:** `partial`
 
 ## What it is
 
@@ -31,7 +31,7 @@ Move the pointer off the edge of the screen to go to the other computer.
 
 ## Native TwinDesk status
 
-**Planned** — Not yet ported to the native app. Behaviour and UI are fully catalogued here for the migration.
+**Partial** — Native Cursor & Input page: live pointer map (this PC + peers), Share pointer position, experimental handoff at screen edges, remote-control consent, input routing target and Control remote toggle. tdv2 UDP lane, drag gestures and full multi-device cursor sharing remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

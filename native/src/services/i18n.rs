@@ -40,6 +40,7 @@ const EN: &[(&str, &str)] = table![
     ("page.terminal", "Terminal"), ("page.roadmap", "Roadmap"), ("page.debug", "Diagnostics"),
     ("page.general", "Settings"), ("page.about", "About"),
     ("page.deck", "Deck"),
+    ("page.cursor", "Cursor & Input"),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -53,6 +54,7 @@ const DE: &[(&str, &str)] = table![
     ("page.terminal", "Terminal"), ("page.roadmap", "Roadmap"), ("page.debug", "Diagnose"),
     ("page.general", "Einstellungen"), ("page.about", "Über"),
     ("page.deck", "Deck"),
+    ("page.cursor", "Cursor & Eingabe"),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -66,6 +68,7 @@ const ES: &[(&str, &str)] = table![
     ("page.terminal", "Terminal"), ("page.roadmap", "Hoja de ruta"), ("page.debug", "Diagnóstico"),
     ("page.general", "Ajustes"), ("page.about", "Acerca de"),
     ("page.deck", "Panel"),
+    ("page.cursor", "Cursor y entrada"),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -79,6 +82,7 @@ const FR: &[(&str, &str)] = table![
     ("page.terminal", "Terminal"), ("page.roadmap", "Feuille de route"), ("page.debug", "Diagnostic"),
     ("page.general", "Paramètres"), ("page.about", "À propos"),
     ("page.deck", "Pupitre"),
+    ("page.cursor", "Curseur et saisie"),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -92,6 +96,7 @@ const IT: &[(&str, &str)] = table![
     ("page.terminal", "Terminal"), ("page.roadmap", "Roadmap"), ("page.debug", "Diagnostica"),
     ("page.general", "Impostazioni"), ("page.about", "Informazioni"),
     ("page.deck", "Pannello"),
+    ("page.cursor", "Cursore e input"),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -105,6 +110,7 @@ const PT: &[(&str, &str)] = table![
     ("page.terminal", "Terminal"), ("page.roadmap", "Roteiro"), ("page.debug", "Diagnóstico"),
     ("page.general", "Configurações"), ("page.about", "Sobre"),
     ("page.deck", "Painel"),
+    ("page.cursor", "Cursor e entrada"),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -118,6 +124,7 @@ const NL: &[(&str, &str)] = table![
     ("page.terminal", "Terminal"), ("page.roadmap", "Routekaart"), ("page.debug", "Diagnostiek"),
     ("page.general", "Instellingen"), ("page.about", "Over"),
     ("page.deck", "Paneel"),
+    ("page.cursor", "Cursor en invoer"),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -131,6 +138,7 @@ const RU: &[(&str, &str)] = table![
     ("page.terminal", "Терминал"), ("page.roadmap", "План"), ("page.debug", "Диагностика"),
     ("page.general", "Настройки"), ("page.about", "О программе"),
     ("page.deck", "Пульт"),
+    ("page.cursor", "Курсор и ввод"),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -144,6 +152,7 @@ const TR: &[(&str, &str)] = table![
     ("page.terminal", "Terminal"), ("page.roadmap", "Yol haritası"), ("page.debug", "Tanılama"),
     ("page.general", "Ayarlar"), ("page.about", "Hakkında"),
     ("page.deck", "Panel"),
+    ("page.cursor", "İmleç ve giriş"),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -157,6 +166,7 @@ const ZH: &[(&str, &str)] = table![
     ("page.terminal", "终端"), ("page.roadmap", "路线图"), ("page.debug", "诊断"),
     ("page.general", "设置"), ("page.about", "关于"),
     ("page.deck", "控制台"),
+    ("page.cursor", "光标与输入"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -170,6 +180,7 @@ const JA: &[(&str, &str)] = table![
     ("page.terminal", "ターミナル"), ("page.roadmap", "ロードマップ"), ("page.debug", "診断"),
     ("page.general", "設定"), ("page.about", "このアプリについて"),
     ("page.deck", "デッキ"),
+    ("page.cursor", "カーソルと入力"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -183,6 +194,7 @@ const KO: &[(&str, &str)] = table![
     ("page.terminal", "터미널"), ("page.roadmap", "로드맵"), ("page.debug", "진단"),
     ("page.general", "설정"), ("page.about", "정보"),
     ("page.deck", "덱"),
+    ("page.cursor", "커서 및 입력"),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -196,6 +208,7 @@ const HI: &[(&str, &str)] = table![
     ("page.terminal", "टर्मिनल"), ("page.roadmap", "रोडमैप"), ("page.debug", "निदान"),
     ("page.general", "सेटिंग्स"), ("page.about", "परिचय"),
     ("page.deck", "डेक"),
+    ("page.cursor", "कर्सर और इनपुट"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -209,6 +222,7 @@ const ID: &[(&str, &str)] = table![
     ("page.terminal", "Terminal"), ("page.roadmap", "Peta jalan"), ("page.debug", "Diagnostik"),
     ("page.general", "Pengaturan"), ("page.about", "Tentang"),
     ("page.deck", "Deck"),
+    ("page.cursor", "Kursor & input"),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -222,6 +236,7 @@ const PL: &[(&str, &str)] = table![
     ("page.terminal", "Terminal"), ("page.roadmap", "Plan rozwoju"), ("page.debug", "Diagnostyka"),
     ("page.general", "Ustawienia"), ("page.about", "Informacje"),
     ("page.deck", "Panel"),
+    ("page.cursor", "Kursor i wprowadzanie"),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -235,6 +250,7 @@ const SV: &[(&str, &str)] = table![
     ("page.terminal", "Terminal"), ("page.roadmap", "Färdplan"), ("page.debug", "Diagnostik"),
     ("page.general", "Inställningar"), ("page.about", "Om"),
     ("page.deck", "Panel"),
+    ("page.cursor", "Markör och inmatning"),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -248,6 +264,7 @@ const UK: &[(&str, &str)] = table![
     ("page.terminal", "Термінал"), ("page.roadmap", "План"), ("page.debug", "Діагностика"),
     ("page.general", "Налаштування"), ("page.about", "Про програму"),
     ("page.deck", "Пульт"),
+    ("page.cursor", "Курсор і введення"),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -261,6 +278,7 @@ const VI: &[(&str, &str)] = table![
     ("page.terminal", "Terminal"), ("page.roadmap", "Lộ trình"), ("page.debug", "Chẩn đoán"),
     ("page.general", "Cài đặt"), ("page.about", "Giới thiệu"),
     ("page.deck", "Bảng điều khiển"),
+    ("page.cursor", "Con trỏ & nhập liệu"),
 ];
 
 fn table(lang: &str) -> &'static [(&'static str, &'static str)] {
@@ -328,6 +346,7 @@ pub fn page_key(page: Page) -> &'static str {
         Page::Phone => "page.phone",
         Page::Drop => "page.drop",
         Page::Screen => "page.screen",
+        Page::Cursor => "page.cursor",
         Page::Clipboard => "page.clipboard",
         Page::Files => "page.files",
         Page::Notifications => "page.notifications",

@@ -30,6 +30,7 @@ fn parse_page(s: &str) -> Option<Page> {
         "phone" | "android" => Some(Page::Phone),
         "drop" => Some(Page::Drop),
         "screen" | "mac-pc" | "pc-mac" => Some(Page::Screen),
+        "cursor" | "input" => Some(Page::Cursor),
         "clipboard" | "clip" => Some(Page::Clipboard),
         "files" | "file-sharing" => Some(Page::Files),
         "notifications" | "notifs" => Some(Page::Notifications),
