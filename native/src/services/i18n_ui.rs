@@ -1,8 +1,8 @@
 // TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
 // Translated in-page labels in all 18 languages: Settings section titles, Home card headings,
-// Keyboard, Cursor & Input and Quick Deck labels, and the Drop, ReZume and Diagnostics pages
-// (buttons, search, empty states, composer, handoff cards, system/network/memory cards).
-// The remaining in-page text across the other pages is still English.
+// Keyboard, Cursor & Input and Quick Deck labels, and the Drop, ReZume, Diagnostics and
+// TwinDesk iPhone pages (buttons, search, empty states, composer, handoff cards, system/network/
+// memory cards, iPhone path cards). The remaining in-page text across the other pages is still English.
 
 macro_rules! table {
     ($(($k:literal, $v:literal)),* $(,)?) => { &[$(($k, $v)),*] };
@@ -131,6 +131,33 @@ const EN: &[(&str, &str)] = table![
     ("ui.diag.state_on", "on"),
     ("ui.diag.state_off", "off"),
     ("ui.diag.state_allowed", "allowed"),
+    ("ui.iphone.title", "TwinDesk iPhone"),
+    ("ui.iphone.subtitle", "Three ways upstream connects an iPhone or iPad. In the native app today only the basic TwinDesk Web path works — scan the QR to open it in Safari."),
+    ("ui.iphone.badge_web", "WEB PATH · BASIC"),
+    ("ui.iphone.scan", "Scan with the iPhone Camera"),
+    ("ui.iphone.open_label", "OPEN TWINDESK WEB ON IPHONE / IPAD"),
+    ("ui.iphone.same_wifi", "Both devices must be on the same Wi-Fi. The page works in Safari with no app: live status, Drop messages and clipboard text."),
+    ("ui.iphone.copy_url", "Copy URL"),
+    ("ui.iphone.open_web", "Open Web page"),
+    ("ui.iphone.web_on", "Web access is ON — the QR should load the status page."),
+    ("ui.iphone.web_off", "Web access is OFF — turn it on in TwinDesk Web first, or Safari shows a 503 page."),
+    ("ui.iphone.https_note", "HTTPS with a self-signed certificate (Safari warns once — tap Show Details → Visit). No login yet; use trusted Wi-Fi only."),
+    ("ui.iphone.paths_title", "Three iPhone paths"),
+    ("ui.iphone.path1_title", "1 · Bluetooth (ANCS) — no app"),
+    ("ui.iphone.path1_body", "Calls, messages, notifications, now playing and battery over Bluetooth LE without installing anything. Needs Windows ANCS/BLE handling and the pairing guide."),
+    ("ui.iphone.path2_title", "2 · TwinDesk iPhone app"),
+    ("ui.iphone.path2_body", "Full iPhone/iPad app signed with your own Apple ID (AltStore/SideStore): screen, files, photos, clipboard, camera, sound, remote and Shortcuts. Needs the iOS bridge and signer flow."),
+    ("ui.iphone.path3_title", "3 · TwinDesk Web"),
+    ("ui.iphone.path3_body", "No install: Safari opens the computer's web companion. Native today: status, Drop and clipboard text. Still missing: browser pairing, screen, files, image clipboard, remote and Deck."),
+    ("ui.iphone.badge_planned", "PLANNED"),
+    ("ui.iphone.badge_partial", "PARTIAL"),
+    ("ui.iphone.not_yet_title", "Not yet ported for iPhone / iPad"),
+    ("ui.iphone.not_yet_1", "ANCS over Bluetooth LE (calls, texts, notifications, now playing, battery) and the iPhone Bluetooth guide"),
+    ("ui.iphone.not_yet_2", "TwinDesk iPhone app pairing and the full screen/files/photos/clipboard/camera/remote features"),
+    ("ui.iphone.not_yet_3", "Signing, installing and refreshing the iPhone app with the user's Apple ID (iossign)"),
+    ("ui.iphone.not_yet_4", "Shortcuts / Back Tap actions and Handoff-style behaviours"),
+    ("ui.iphone.not_yet_5", "TwinDesk Web upgrades needed for a real iPhone web client (pairing, HTTPS, screen, files, Deck)"),
+    ("ui.iphone.qr_fail", "QR could not be generated"),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -256,6 +283,33 @@ const DE: &[(&str, &str)] = table![
     ("ui.diag.state_on", "ein"),
     ("ui.diag.state_off", "aus"),
     ("ui.diag.state_allowed", "erlaubt"),
+    ("ui.iphone.title", "TwinDesk iPhone"),
+    ("ui.iphone.subtitle", "Drei Wege, wie Upstream ein iPhone oder iPad verbindet. In der nativen App funktioniert heute nur der einfache TwinDesk-Web-Weg — scanne den QR-Code, um ihn in Safari zu öffnen."),
+    ("ui.iphone.badge_web", "WEB-WEG · EINFACH"),
+    ("ui.iphone.scan", "Mit der iPhone-Kamera scannen"),
+    ("ui.iphone.open_label", "TWINDESK WEB AUF IPHONE / IPAD ÖFFNEN"),
+    ("ui.iphone.same_wifi", "Beide Geräte müssen im selben WLAN sein. Die Seite läuft in Safari ohne App: Live-Status, Drop-Nachrichten und Zwischenablage-Text."),
+    ("ui.iphone.copy_url", "URL kopieren"),
+    ("ui.iphone.open_web", "Webseite öffnen"),
+    ("ui.iphone.web_on", "Webzugriff ist EIN — der QR-Code sollte die Statusseite laden."),
+    ("ui.iphone.web_off", "Webzugriff ist AUS — schalte ihn zuerst in TwinDesk Web ein, sonst zeigt Safari eine 503-Seite."),
+    ("ui.iphone.https_note", "HTTPS mit selbstsigniertem Zertifikat (Safari warnt einmal — tippe auf Details anzeigen → Besuchen). Noch kein Login; nur vertrauenswürdiges WLAN verwenden."),
+    ("ui.iphone.paths_title", "Drei iPhone-Wege"),
+    ("ui.iphone.path1_title", "1 · Bluetooth (ANCS) — ohne App"),
+    ("ui.iphone.path1_body", "Anrufe, Nachrichten, Benachrichtigungen, „Aktuell läuft“ und Akku über Bluetooth LE, ohne etwas zu installieren. Erfordert ANCS/BLE-Unterstützung unter Windows und die Kopplungsanleitung."),
+    ("ui.iphone.path2_title", "2 · TwinDesk iPhone-App"),
+    ("ui.iphone.path2_body", "Vollständige iPhone/iPad-App, mit deiner eigenen Apple-ID signiert (AltStore/SideStore): Bildschirm, Dateien, Fotos, Zwischenablage, Kamera, Ton, Fernsteuerung und Shortcuts. Erfordert die iOS-Brücke und den Signierablauf."),
+    ("ui.iphone.path3_title", "3 · TwinDesk Web"),
+    ("ui.iphone.path3_body", "Keine Installation: Safari öffnet den Web-Begleiter des Computers. Nativ heute: Status, Drop und Zwischenablage-Text. Fehlt noch: Browser-Kopplung, Bildschirm, Dateien, Bild-Zwischenablage, Fernsteuerung und Deck."),
+    ("ui.iphone.badge_planned", "GEPLANT"),
+    ("ui.iphone.badge_partial", "TEILWEISE"),
+    ("ui.iphone.not_yet_title", "Für iPhone / iPad noch nicht portiert"),
+    ("ui.iphone.not_yet_1", "ANCS über Bluetooth LE (Anrufe, SMS, Benachrichtigungen, „Aktuell läuft“, Akku) und die iPhone-Bluetooth-Anleitung"),
+    ("ui.iphone.not_yet_2", "Kopplung der TwinDesk iPhone-App und die vollen Funktionen Bildschirm/Dateien/Fotos/Zwischenablage/Kamera/Fernsteuerung"),
+    ("ui.iphone.not_yet_3", "Signieren, Installieren und Aktualisieren der iPhone-App mit der Apple-ID des Nutzers (iossign)"),
+    ("ui.iphone.not_yet_4", "Shortcuts-/Back-Tap-Aktionen und Handoff-artige Funktionen"),
+    ("ui.iphone.not_yet_5", "TwinDesk-Web-Erweiterungen für einen echten iPhone-Webclient (Kopplung, HTTPS, Bildschirm, Dateien, Deck)"),
+    ("ui.iphone.qr_fail", "QR-Code konnte nicht erzeugt werden"),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -381,6 +435,33 @@ const ES: &[(&str, &str)] = table![
     ("ui.diag.state_on", "activado"),
     ("ui.diag.state_off", "desactivado"),
     ("ui.diag.state_allowed", "permitido"),
+    ("ui.iphone.title", "TwinDesk iPhone"),
+    ("ui.iphone.subtitle", "Tres formas en que upstream conecta un iPhone o iPad. En la app nativa hoy solo funciona la vía básica de TwinDesk Web: escanea el código QR para abrirla en Safari."),
+    ("ui.iphone.badge_web", "VÍA WEB · BÁSICA"),
+    ("ui.iphone.scan", "Escanea con la cámara del iPhone"),
+    ("ui.iphone.open_label", "ABRIR TWINDESK WEB EN IPHONE / IPAD"),
+    ("ui.iphone.same_wifi", "Ambos dispositivos deben estar en la misma Wi-Fi. La página funciona en Safari sin app: estado en vivo, mensajes de Drop y texto del portapapeles."),
+    ("ui.iphone.copy_url", "Copiar URL"),
+    ("ui.iphone.open_web", "Abrir página Web"),
+    ("ui.iphone.web_on", "El acceso web está ACTIVADO: el QR debería cargar la página de estado."),
+    ("ui.iphone.web_off", "El acceso web está DESACTIVADO: actívalo primero en TwinDesk Web o Safari mostrará una página 503."),
+    ("ui.iphone.https_note", "HTTPS con certificado autofirmado (Safari avisa una vez: pulsa Mostrar detalles → Visitar). Aún no hay inicio de sesión; usa solo Wi-Fi de confianza."),
+    ("ui.iphone.paths_title", "Tres vías para iPhone"),
+    ("ui.iphone.path1_title", "1 · Bluetooth (ANCS), sin app"),
+    ("ui.iphone.path1_body", "Llamadas, mensajes, notificaciones, reproducción actual y batería por Bluetooth LE sin instalar nada. Requiere soporte ANCS/BLE en Windows y la guía de emparejamiento."),
+    ("ui.iphone.path2_title", "2 · App TwinDesk iPhone"),
+    ("ui.iphone.path2_body", "App completa para iPhone/iPad firmada con tu propia Apple ID (AltStore/SideStore): pantalla, archivos, fotos, portapapeles, cámara, sonido, control remoto y Atajos. Requiere el puente iOS y el flujo de firma."),
+    ("ui.iphone.path3_title", "3 · TwinDesk Web"),
+    ("ui.iphone.path3_body", "Sin instalación: Safari abre el compañero web del ordenador. Nativo hoy: estado, Drop y texto del portapapeles. Falta: emparejamiento del navegador, pantalla, archivos, portapapeles de imágenes, control remoto y Deck."),
+    ("ui.iphone.badge_planned", "PLANIFICADO"),
+    ("ui.iphone.badge_partial", "PARCIAL"),
+    ("ui.iphone.not_yet_title", "Aún no portado para iPhone / iPad"),
+    ("ui.iphone.not_yet_1", "ANCS por Bluetooth LE (llamadas, mensajes, notificaciones, reproducción actual, batería) y la guía de Bluetooth del iPhone"),
+    ("ui.iphone.not_yet_2", "Emparejamiento de la app TwinDesk iPhone y las funciones completas de pantalla/archivos/fotos/portapapeles/cámara/remoto"),
+    ("ui.iphone.not_yet_3", "Firmar, instalar y renovar la app de iPhone con la Apple ID del usuario (iossign)"),
+    ("ui.iphone.not_yet_4", "Acciones de Atajos / Back Tap y comportamientos tipo Handoff"),
+    ("ui.iphone.not_yet_5", "Mejoras de TwinDesk Web necesarias para un cliente web real de iPhone (emparejamiento, HTTPS, pantalla, archivos, Deck)"),
+    ("ui.iphone.qr_fail", "No se pudo generar el código QR"),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -506,6 +587,33 @@ const FR: &[(&str, &str)] = table![
     ("ui.diag.state_on", "activé"),
     ("ui.diag.state_off", "désactivé"),
     ("ui.diag.state_allowed", "autorisé"),
+    ("ui.iphone.title", "TwinDesk iPhone"),
+    ("ui.iphone.subtitle", "Trois façons dont upstream connecte un iPhone ou un iPad. Dans l'application native, seule la voie de base TwinDesk Web fonctionne aujourd'hui — scannez le QR pour l'ouvrir dans Safari."),
+    ("ui.iphone.badge_web", "VOIE WEB · BASE"),
+    ("ui.iphone.scan", "Scannez avec l'appareil photo de l'iPhone"),
+    ("ui.iphone.open_label", "OUVRIR TWINDESK WEB SUR IPHONE / IPAD"),
+    ("ui.iphone.same_wifi", "Les deux appareils doivent être sur le même Wi-Fi. La page fonctionne dans Safari sans application : statut en direct, messages Drop et texte du presse-papiers."),
+    ("ui.iphone.copy_url", "Copier l'URL"),
+    ("ui.iphone.open_web", "Ouvrir la page Web"),
+    ("ui.iphone.web_on", "L'accès web est ACTIVÉ — le QR doit charger la page de statut."),
+    ("ui.iphone.web_off", "L'accès web est DÉSACTIVÉ — activez-le d'abord dans TwinDesk Web, sinon Safari affiche une page 503."),
+    ("ui.iphone.https_note", "HTTPS avec un certificat auto-signé (Safari prévient une fois — touchez Afficher les détails → Visiter). Pas encore de connexion ; utilisez uniquement un Wi-Fi de confiance."),
+    ("ui.iphone.paths_title", "Trois voies iPhone"),
+    ("ui.iphone.path1_title", "1 · Bluetooth (ANCS) — sans application"),
+    ("ui.iphone.path1_body", "Appels, messages, notifications, lecture en cours et batterie via Bluetooth LE sans rien installer. Nécessite la prise en charge ANCS/BLE sous Windows et le guide d'appairage."),
+    ("ui.iphone.path2_title", "2 · Application TwinDesk iPhone"),
+    ("ui.iphone.path2_body", "Application iPhone/iPad complète signée avec votre propre identifiant Apple (AltStore/SideStore) : écran, fichiers, photos, presse-papiers, caméra, son, télécommande et Raccourcis. Nécessite le pont iOS et le processus de signature."),
+    ("ui.iphone.path3_title", "3 · TwinDesk Web"),
+    ("ui.iphone.path3_body", "Sans installation : Safari ouvre le compagnon web de l'ordinateur. Natif aujourd'hui : statut, Drop et texte du presse-papiers. Manque encore : appairage navigateur, écran, fichiers, presse-papiers d'images, télécommande et Deck."),
+    ("ui.iphone.badge_planned", "PRÉVU"),
+    ("ui.iphone.badge_partial", "PARTIEL"),
+    ("ui.iphone.not_yet_title", "Pas encore porté pour iPhone / iPad"),
+    ("ui.iphone.not_yet_1", "ANCS via Bluetooth LE (appels, SMS, notifications, lecture en cours, batterie) et le guide Bluetooth iPhone"),
+    ("ui.iphone.not_yet_2", "Appairage de l'application TwinDesk iPhone et les fonctions complètes écran/fichiers/photos/presse-papiers/caméra/télécommande"),
+    ("ui.iphone.not_yet_3", "Signature, installation et renouvellement de l'application iPhone avec l'identifiant Apple de l'utilisateur (iossign)"),
+    ("ui.iphone.not_yet_4", "Actions Raccourcis / Back Tap et comportements de type Handoff"),
+    ("ui.iphone.not_yet_5", "Améliorations de TwinDesk Web nécessaires pour un vrai client web iPhone (appairage, HTTPS, écran, fichiers, Deck)"),
+    ("ui.iphone.qr_fail", "Impossible de générer le QR code"),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -631,6 +739,33 @@ const IT: &[(&str, &str)] = table![
     ("ui.diag.state_on", "attivo"),
     ("ui.diag.state_off", "disattivo"),
     ("ui.diag.state_allowed", "consentito"),
+    ("ui.iphone.title", "TwinDesk iPhone"),
+    ("ui.iphone.subtitle", "Tre modi in cui upstream collega un iPhone o iPad. Nell'app nativa oggi funziona solo la via base di TwinDesk Web: scansiona il QR per aprirla in Safari."),
+    ("ui.iphone.badge_web", "VIA WEB · BASE"),
+    ("ui.iphone.scan", "Scansiona con la fotocamera dell'iPhone"),
+    ("ui.iphone.open_label", "APRI TWINDESK WEB SU IPHONE / IPAD"),
+    ("ui.iphone.same_wifi", "Entrambi i dispositivi devono essere sulla stessa Wi-Fi. La pagina funziona in Safari senza app: stato in tempo reale, messaggi Drop e testo degli appunti."),
+    ("ui.iphone.copy_url", "Copia URL"),
+    ("ui.iphone.open_web", "Apri pagina Web"),
+    ("ui.iphone.web_on", "Accesso web ATTIVO: il QR dovrebbe caricare la pagina di stato."),
+    ("ui.iphone.web_off", "Accesso web DISATTIVO: attivalo prima in TwinDesk Web, altrimenti Safari mostra una pagina 503."),
+    ("ui.iphone.https_note", "HTTPS con certificato autofirmato (Safari avvisa una volta: tocca Mostra dettagli → Visita). Ancora nessun accesso; usa solo Wi-Fi affidabili."),
+    ("ui.iphone.paths_title", "Tre vie per iPhone"),
+    ("ui.iphone.path1_title", "1 · Bluetooth (ANCS) — senza app"),
+    ("ui.iphone.path1_body", "Chiamate, messaggi, notifiche, riproduzione in corso e batteria via Bluetooth LE senza installare nulla. Richiede supporto ANCS/BLE su Windows e la guida all'accoppiamento."),
+    ("ui.iphone.path2_title", "2 · App TwinDesk iPhone"),
+    ("ui.iphone.path2_body", "App completa per iPhone/iPad firmata con il tuo Apple ID (AltStore/SideStore): schermo, file, foto, appunti, fotocamera, audio, telecomando e Comandi rapidi. Richiede il ponte iOS e il flusso di firma."),
+    ("ui.iphone.path3_title", "3 · TwinDesk Web"),
+    ("ui.iphone.path3_body", "Nessuna installazione: Safari apre il compagno web del computer. Nativo oggi: stato, Drop e testo degli appunti. Manca ancora: accoppiamento browser, schermo, file, appunti immagini, telecomando e Deck."),
+    ("ui.iphone.badge_planned", "PIANIFICATO"),
+    ("ui.iphone.badge_partial", "PARZIALE"),
+    ("ui.iphone.not_yet_title", "Non ancora portato per iPhone / iPad"),
+    ("ui.iphone.not_yet_1", "ANCS via Bluetooth LE (chiamate, SMS, notifiche, riproduzione in corso, batteria) e la guida Bluetooth per iPhone"),
+    ("ui.iphone.not_yet_2", "Accoppiamento dell'app TwinDesk iPhone e le funzioni complete schermo/file/foto/appunti/fotocamera/telecomando"),
+    ("ui.iphone.not_yet_3", "Firma, installazione e rinnovo dell'app iPhone con l'Apple ID dell'utente (iossign)"),
+    ("ui.iphone.not_yet_4", "Azioni Comandi rapidi / Back Tap e comportamenti in stile Handoff"),
+    ("ui.iphone.not_yet_5", "Miglioramenti di TwinDesk Web necessari per un vero client web iPhone (accoppiamento, HTTPS, schermo, file, Deck)"),
+    ("ui.iphone.qr_fail", "Impossibile generare il codice QR"),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -756,6 +891,33 @@ const PT: &[(&str, &str)] = table![
     ("ui.diag.state_on", "ativado"),
     ("ui.diag.state_off", "desativado"),
     ("ui.diag.state_allowed", "permitido"),
+    ("ui.iphone.title", "TwinDesk iPhone"),
+    ("ui.iphone.subtitle", "Três formas como o upstream conecta um iPhone ou iPad. No app nativo hoje só funciona o caminho básico do TwinDesk Web — escaneie o QR para abri-lo no Safari."),
+    ("ui.iphone.badge_web", "VIA WEB · BÁSICA"),
+    ("ui.iphone.scan", "Escaneie com a câmera do iPhone"),
+    ("ui.iphone.open_label", "ABRIR TWINDESK WEB NO IPHONE / IPAD"),
+    ("ui.iphone.same_wifi", "Os dois dispositivos precisam estar no mesmo Wi-Fi. A página funciona no Safari sem app: status ao vivo, mensagens Drop e texto da área de transferência."),
+    ("ui.iphone.copy_url", "Copiar URL"),
+    ("ui.iphone.open_web", "Abrir página Web"),
+    ("ui.iphone.web_on", "O acesso web está ATIVADO — o QR deve carregar a página de status."),
+    ("ui.iphone.web_off", "O acesso web está DESATIVADO — ative-o primeiro no TwinDesk Web, ou o Safari mostra uma página 503."),
+    ("ui.iphone.https_note", "HTTPS com certificado autoassinado (o Safari avisa uma vez — toque em Mostrar detalhes → Visitar). Ainda sem login; use apenas Wi-Fi confiável."),
+    ("ui.iphone.paths_title", "Três caminhos para iPhone"),
+    ("ui.iphone.path1_title", "1 · Bluetooth (ANCS) — sem app"),
+    ("ui.iphone.path1_body", "Chamadas, mensagens, notificações, reprodução atual e bateria via Bluetooth LE sem instalar nada. Requer suporte ANCS/BLE no Windows e o guia de pareamento."),
+    ("ui.iphone.path2_title", "2 · App TwinDesk iPhone"),
+    ("ui.iphone.path2_body", "App completo para iPhone/iPad assinado com seu próprio Apple ID (AltStore/SideStore): tela, arquivos, fotos, área de transferência, câmera, som, controle remoto e Atalhos. Requer a ponte iOS e o fluxo de assinatura."),
+    ("ui.iphone.path3_title", "3 · TwinDesk Web"),
+    ("ui.iphone.path3_body", "Sem instalação: o Safari abre o companheiro web do computador. Nativo hoje: status, Drop e texto da área de transferência. Ainda falta: pareamento do navegador, tela, arquivos, área de transferência de imagens, controle remoto e Deck."),
+    ("ui.iphone.badge_planned", "PLANEJADO"),
+    ("ui.iphone.badge_partial", "PARCIAL"),
+    ("ui.iphone.not_yet_title", "Ainda não portado para iPhone / iPad"),
+    ("ui.iphone.not_yet_1", "ANCS via Bluetooth LE (chamadas, SMS, notificações, reprodução atual, bateria) e o guia de Bluetooth do iPhone"),
+    ("ui.iphone.not_yet_2", "Pareamento do app TwinDesk iPhone e os recursos completos de tela/arquivos/fotos/área de transferência/câmera/remoto"),
+    ("ui.iphone.not_yet_3", "Assinar, instalar e renovar o app de iPhone com o Apple ID do usuário (iossign)"),
+    ("ui.iphone.not_yet_4", "Ações de Atalhos / Back Tap e comportamentos no estilo Handoff"),
+    ("ui.iphone.not_yet_5", "Melhorias do TwinDesk Web necessárias para um cliente web real de iPhone (pareamento, HTTPS, tela, arquivos, Deck)"),
+    ("ui.iphone.qr_fail", "Não foi possível gerar o código QR"),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -881,6 +1043,33 @@ const NL: &[(&str, &str)] = table![
     ("ui.diag.state_on", "aan"),
     ("ui.diag.state_off", "uit"),
     ("ui.diag.state_allowed", "toegestaan"),
+    ("ui.iphone.title", "TwinDesk iPhone"),
+    ("ui.iphone.subtitle", "Drie manieren waarop upstream een iPhone of iPad verbindt. In de native app werkt vandaag alleen de basisroute van TwinDesk Web — scan de QR om die in Safari te openen."),
+    ("ui.iphone.badge_web", "WEBROUTE · BASIS"),
+    ("ui.iphone.scan", "Scan met de iPhone-camera"),
+    ("ui.iphone.open_label", "TWINDESK WEB OPENEN OP IPHONE / IPAD"),
+    ("ui.iphone.same_wifi", "Beide apparaten moeten op dezelfde wifi zitten. De pagina werkt in Safari zonder app: live status, Drop-berichten en klembordtekst."),
+    ("ui.iphone.copy_url", "URL kopiëren"),
+    ("ui.iphone.open_web", "Webpagina openen"),
+    ("ui.iphone.web_on", "Webtoegang staat AAN — de QR zou de statuspagina moeten laden."),
+    ("ui.iphone.web_off", "Webtoegang staat UIT — zet die eerst aan in TwinDesk Web, anders toont Safari een 503-pagina."),
+    ("ui.iphone.https_note", "HTTPS met een zelfondertekend certificaat (Safari waarschuwt één keer — tik op Meer info → Doorgaan). Nog geen login; gebruik alleen vertrouwd wifi."),
+    ("ui.iphone.paths_title", "Drie iPhone-routes"),
+    ("ui.iphone.path1_title", "1 · Bluetooth (ANCS) — zonder app"),
+    ("ui.iphone.path1_body", "Gesprekken, berichten, meldingen, nu bezig en batterij via Bluetooth LE zonder iets te installeren. Vereist ANCS/BLE-ondersteuning in Windows en de koppelgids."),
+    ("ui.iphone.path2_title", "2 · TwinDesk iPhone-app"),
+    ("ui.iphone.path2_body", "Volledige iPhone/iPad-app ondertekend met je eigen Apple ID (AltStore/SideStore): scherm, bestanden, foto's, klembord, camera, geluid, afstandsbediening en Opdrachten. Vereist de iOS-brug en de ondertekeningsflow."),
+    ("ui.iphone.path3_title", "3 · TwinDesk Web"),
+    ("ui.iphone.path3_body", "Geen installatie: Safari opent de webbegeleider van de computer. Nu native: status, Drop en klembordtekst. Nog nodig: browserkoppeling, scherm, bestanden, afbeeldingsklembord, afstandsbediening en Deck."),
+    ("ui.iphone.badge_planned", "GEPLAND"),
+    ("ui.iphone.badge_partial", "GEDEELTELIJK"),
+    ("ui.iphone.not_yet_title", "Nog niet overgezet voor iPhone / iPad"),
+    ("ui.iphone.not_yet_1", "ANCS via Bluetooth LE (gesprekken, sms, meldingen, nu bezig, batterij) en de iPhone-bluetoothgids"),
+    ("ui.iphone.not_yet_2", "Koppeling van de TwinDesk iPhone-app en de volledige functies scherm/bestanden/foto's/klembord/camera/afstandsbediening"),
+    ("ui.iphone.not_yet_3", "De iPhone-app ondertekenen, installeren en vernieuwen met de Apple ID van de gebruiker (iossign)"),
+    ("ui.iphone.not_yet_4", "Opdrachten-/Back Tap-acties en Handoff-achtige functies"),
+    ("ui.iphone.not_yet_5", "TwinDesk Web-uitbreidingen nodig voor een echte iPhone-webclient (koppeling, HTTPS, scherm, bestanden, Deck)"),
+    ("ui.iphone.qr_fail", "QR-code kon niet worden gemaakt"),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -1006,6 +1195,33 @@ const RU: &[(&str, &str)] = table![
     ("ui.diag.state_on", "вкл."),
     ("ui.diag.state_off", "выкл."),
     ("ui.diag.state_allowed", "разрешено"),
+    ("ui.iphone.title", "TwinDesk iPhone"),
+    ("ui.iphone.subtitle", "Три способа, которыми upstream подключает iPhone или iPad. В нативном приложении сегодня работает только базовый путь TwinDesk Web — отсканируйте QR-код, чтобы открыть его в Safari."),
+    ("ui.iphone.badge_web", "ВЕБ-ПУТЬ · БАЗОВЫЙ"),
+    ("ui.iphone.scan", "Отсканируйте камерой iPhone"),
+    ("ui.iphone.open_label", "ОТКРЫТЬ TWINDESK WEB НА IPHONE / IPAD"),
+    ("ui.iphone.same_wifi", "Оба устройства должны быть в одной сети Wi-Fi. Страница работает в Safari без приложения: статус в реальном времени, сообщения Drop и текст буфера обмена."),
+    ("ui.iphone.copy_url", "Копировать URL"),
+    ("ui.iphone.open_web", "Открыть веб-страницу"),
+    ("ui.iphone.web_on", "Веб-доступ ВКЛЮЧЁН — QR-код должен открыть страницу состояния."),
+    ("ui.iphone.web_off", "Веб-доступ ВЫКЛЮЧЕН — сначала включите его в TwinDesk Web, иначе Safari покажет страницу 503."),
+    ("ui.iphone.https_note", "HTTPS с самоподписанным сертификатом (Safari один раз предупредит — нажмите «Подробнее» → «Перейти»). Входа пока нет; используйте только доверенный Wi-Fi."),
+    ("ui.iphone.paths_title", "Три пути для iPhone"),
+    ("ui.iphone.path1_title", "1 · Bluetooth (ANCS) — без приложения"),
+    ("ui.iphone.path1_body", "Звонки, сообщения, уведомления, «Сейчас играет» и заряд через Bluetooth LE без установки чего-либо. Нужна поддержка ANCS/BLE в Windows и руководство по сопряжению."),
+    ("ui.iphone.path2_title", "2 · Приложение TwinDesk iPhone"),
+    ("ui.iphone.path2_body", "Полноценное приложение для iPhone/iPad, подписанное вашим Apple ID (AltStore/SideStore): экран, файлы, фото, буфер обмена, камера, звук, пульт и «Команды». Нужны мост iOS и процесс подписи."),
+    ("ui.iphone.path3_title", "3 · TwinDesk Web"),
+    ("ui.iphone.path3_body", "Без установки: Safari открывает веб-компаньон компьютера. Работает сейчас: статус, Drop и текст буфера обмена. Пока нет: сопряжения в браузере, экрана, файлов, буфера изображений, пульта и Deck."),
+    ("ui.iphone.badge_planned", "ЗАПЛАНИРОВАНО"),
+    ("ui.iphone.badge_partial", "ЧАСТИЧНО"),
+    ("ui.iphone.not_yet_title", "Пока не перенесено для iPhone / iPad"),
+    ("ui.iphone.not_yet_1", "ANCS через Bluetooth LE (звонки, СМС, уведомления, «Сейчас играет», заряд) и руководство по Bluetooth для iPhone"),
+    ("ui.iphone.not_yet_2", "Сопряжение приложения TwinDesk iPhone и полные функции: экран/файлы/фото/буфер/камера/пульт"),
+    ("ui.iphone.not_yet_3", "Подпись, установка и обновление приложения iPhone с Apple ID пользователя (iossign)"),
+    ("ui.iphone.not_yet_4", "Действия «Команд» / Back Tap и функции в стиле Handoff"),
+    ("ui.iphone.not_yet_5", "Доработки TwinDesk Web для настоящего веб-клиента iPhone (сопряжение, HTTPS, экран, файлы, Deck)"),
+    ("ui.iphone.qr_fail", "Не удалось создать QR-код"),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -1131,6 +1347,33 @@ const TR: &[(&str, &str)] = table![
     ("ui.diag.state_on", "açık"),
     ("ui.diag.state_off", "kapalı"),
     ("ui.diag.state_allowed", "izinli"),
+    ("ui.iphone.title", "TwinDesk iPhone"),
+    ("ui.iphone.subtitle", "Upstream bir iPhone veya iPad'i üç şekilde bağlar. Yerel uygulamada bugün yalnızca temel TwinDesk Web yolu çalışır — Safari'de açmak için QR kodu tarayın."),
+    ("ui.iphone.badge_web", "WEB YOLU · TEMEL"),
+    ("ui.iphone.scan", "iPhone kamerasıyla tarayın"),
+    ("ui.iphone.open_label", "IPHONE / IPAD'DE TWINDESK WEB'İ AÇIN"),
+    ("ui.iphone.same_wifi", "İki cihaz da aynı Wi-Fi ağında olmalıdır. Sayfa Safari'de uygulamasız çalışır: canlı durum, Drop mesajları ve pano metni."),
+    ("ui.iphone.copy_url", "URL'yi kopyala"),
+    ("ui.iphone.open_web", "Web sayfasını aç"),
+    ("ui.iphone.web_on", "Web erişimi AÇIK — QR kod durum sayfasını yüklemelidir."),
+    ("ui.iphone.web_off", "Web erişimi KAPALI — önce TwinDesk Web'de açın, aksi halde Safari 503 sayfası gösterir."),
+    ("ui.iphone.https_note", "Kendinden imzalı sertifikayla HTTPS (Safari bir kez uyarır — Ayrıntıları Göster → Ziyaret Et'e dokunun). Henüz oturum açma yok; yalnızca güvenilir Wi-Fi kullanın."),
+    ("ui.iphone.paths_title", "Üç iPhone yolu"),
+    ("ui.iphone.path1_title", "1 · Bluetooth (ANCS) — uygulamasız"),
+    ("ui.iphone.path1_body", "Arama, mesaj, bildirim, şu çalan ve pil bilgisi Bluetooth LE üzerinden hiçbir şey yüklemeden. Windows'ta ANCS/BLE desteği ve eşleştirme kılavuzu gerekir."),
+    ("ui.iphone.path2_title", "2 · TwinDesk iPhone uygulaması"),
+    ("ui.iphone.path2_body", "Kendi Apple ID'nizle imzalanmış tam iPhone/iPad uygulaması (AltStore/SideStore): ekran, dosyalar, fotoğraflar, pano, kamera, ses, uzaktan kumanda ve Kısayollar. iOS köprüsü ve imzalama akışı gerekir."),
+    ("ui.iphone.path3_title", "3 · TwinDesk Web"),
+    ("ui.iphone.path3_body", "Kurulum yok: Safari bilgisayarın web yardımcısını açar. Bugün yerel: durum, Drop ve pano metni. Hâlâ eksik: tarayıcı eşleştirme, ekran, dosyalar, görsel panosu, uzaktan kumanda ve Deck."),
+    ("ui.iphone.badge_planned", "PLANLANDI"),
+    ("ui.iphone.badge_partial", "KISMİ"),
+    ("ui.iphone.not_yet_title", "iPhone / iPad için henüz aktarılmadı"),
+    ("ui.iphone.not_yet_1", "Bluetooth LE üzerinden ANCS (aramalar, SMS, bildirimler, şu çalan, pil) ve iPhone Bluetooth kılavuzu"),
+    ("ui.iphone.not_yet_2", "TwinDesk iPhone uygulaması eşleştirmesi ve tam ekran/dosyalar/fotoğraflar/pano/kamera/uzaktan kumanda özellikleri"),
+    ("ui.iphone.not_yet_3", "iPhone uygulamasını kullanıcının Apple ID'siyle imzalama, yükleme ve yenileme (iossign)"),
+    ("ui.iphone.not_yet_4", "Kısayollar / Back Tap eylemleri ve Handoff benzeri davranışlar"),
+    ("ui.iphone.not_yet_5", "Gerçek bir iPhone web istemcisi için gereken TwinDesk Web geliştirmeleri (eşleştirme, HTTPS, ekran, dosyalar, Deck)"),
+    ("ui.iphone.qr_fail", "QR kod oluşturulamadı"),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -1256,6 +1499,33 @@ const ZH: &[(&str, &str)] = table![
     ("ui.diag.state_on", "开启"),
     ("ui.diag.state_off", "关闭"),
     ("ui.diag.state_allowed", "允许"),
+    ("ui.iphone.title", "TwinDesk iPhone"),
+    ("ui.iphone.subtitle", "上游连接 iPhone 或 iPad 的三种方式。本机应用目前只有基础的 TwinDesk Web 路径可用——扫描二维码即可在 Safari 中打开。"),
+    ("ui.iphone.badge_web", "网页路径 · 基础"),
+    ("ui.iphone.scan", "用 iPhone 相机扫描"),
+    ("ui.iphone.open_label", "在 IPHONE / IPAD 上打开 TWINDESK WEB"),
+    ("ui.iphone.same_wifi", "两台设备必须连接同一 Wi-Fi。页面无需安装应用即可在 Safari 中运行：实时状态、Drop 消息和剪贴板文本。"),
+    ("ui.iphone.copy_url", "复制 URL"),
+    ("ui.iphone.open_web", "打开网页"),
+    ("ui.iphone.web_on", "Web 访问已开启——二维码应能打开状态页面。"),
+    ("ui.iphone.web_off", "Web 访问已关闭——请先在 TwinDesk Web 中开启，否则 Safari 会显示 503 页面。"),
+    ("ui.iphone.https_note", "HTTPS 使用自签名证书（Safari 会警告一次——点击“显示详细信息”→“访问”）。暂不支持登录；请仅在可信 Wi-Fi 下使用。"),
+    ("ui.iphone.paths_title", "三种 iPhone 路径"),
+    ("ui.iphone.path1_title", "1 · 蓝牙 (ANCS) —— 无需应用"),
+    ("ui.iphone.path1_body", "通过蓝牙 LE 获取通话、短信、通知、正在播放和电量，无需安装任何东西。需要 Windows 端支持 ANCS/BLE 以及配对指南。"),
+    ("ui.iphone.path2_title", "2 · TwinDesk iPhone 应用"),
+    ("ui.iphone.path2_body", "用你自己的 Apple ID 签名的完整 iPhone/iPad 应用（AltStore/SideStore）：屏幕、文件、照片、剪贴板、相机、声音、远程控制和快捷指令。需要 iOS 桥接和签名流程。"),
+    ("ui.iphone.path3_title", "3 · TwinDesk Web"),
+    ("ui.iphone.path3_body", "无需安装：Safari 打开电脑的网页伴侣。目前已实现：状态、Drop 和剪贴板文本。仍缺少：浏览器配对、屏幕、文件、图片剪贴板、远程控制和 Deck。"),
+    ("ui.iphone.badge_planned", "计划中"),
+    ("ui.iphone.badge_partial", "部分"),
+    ("ui.iphone.not_yet_title", "iPhone / iPad 尚未移植"),
+    ("ui.iphone.not_yet_1", "基于蓝牙 LE 的 ANCS（通话、短信、通知、正在播放、电量）及 iPhone 蓝牙指南"),
+    ("ui.iphone.not_yet_2", "TwinDesk iPhone 应用配对及完整的屏幕/文件/照片/剪贴板/相机/远程控制功能"),
+    ("ui.iphone.not_yet_3", "使用用户的 Apple ID 对 iPhone 应用进行签名、安装和续签（iossign）"),
+    ("ui.iphone.not_yet_4", "快捷指令 / 轻点背面操作以及 Handoff 风格的行为"),
+    ("ui.iphone.not_yet_5", "真正的 iPhone 网页客户端所需的 TwinDesk Web 升级（配对、HTTPS、屏幕、文件、Deck）"),
+    ("ui.iphone.qr_fail", "无法生成二维码"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -1381,6 +1651,33 @@ const JA: &[(&str, &str)] = table![
     ("ui.diag.state_on", "オン"),
     ("ui.diag.state_off", "オフ"),
     ("ui.diag.state_allowed", "許可"),
+    ("ui.iphone.title", "TwinDesk iPhone"),
+    ("ui.iphone.subtitle", "アップストリームが iPhone や iPad を接続する 3 つの方法。ネイティブ アプリで現在動くのは基本の TwinDesk Web 経路のみ — QR コードをスキャンして Safari で開きます。"),
+    ("ui.iphone.badge_web", "Web 経路 · 基本"),
+    ("ui.iphone.scan", "iPhone のカメラでスキャン"),
+    ("ui.iphone.open_label", "IPHONE / IPAD で TWINDESK WEB を開く"),
+    ("ui.iphone.same_wifi", "両方のデバイスが同じ Wi-Fi に接続されている必要があります。ページはアプリなしで Safari で動作します: ライブ ステータス、Drop メッセージ、クリップボードのテキスト。"),
+    ("ui.iphone.copy_url", "URL をコピー"),
+    ("ui.iphone.open_web", "Web ページを開く"),
+    ("ui.iphone.web_on", "Web アクセスはオン — QR コードでステータス ページが読み込まれます。"),
+    ("ui.iphone.web_off", "Web アクセスはオフ — 先に TwinDesk Web でオンにしてください。そうしないと Safari に 503 ページが表示されます。"),
+    ("ui.iphone.https_note", "自己署名証明書による HTTPS（Safari で一度警告されます — 詳細を表示 → アクセス をタップ）。ログインはまだありません。信頼できる Wi-Fi でのみ使用してください。"),
+    ("ui.iphone.paths_title", "iPhone への 3 つの経路"),
+    ("ui.iphone.path1_title", "1 · Bluetooth (ANCS) — アプリ不要"),
+    ("ui.iphone.path1_body", "通話、メッセージ、通知、再生中、バッテリーを Bluetooth LE 経由で、何もインストールせずに取得します。Windows 側の ANCS/BLE 対応とペアリング ガイドが必要です。"),
+    ("ui.iphone.path2_title", "2 · TwinDesk iPhone アプリ"),
+    ("ui.iphone.path2_body", "自分の Apple ID で署名した iPhone/iPad 用フル アプリ（AltStore/SideStore）: 画面、ファイル、写真、クリップボード、カメラ、音声、リモート、ショートカット。iOS ブリッジと署名フローが必要です。"),
+    ("ui.iphone.path3_title", "3 · TwinDesk Web"),
+    ("ui.iphone.path3_body", "インストール不要: Safari でコンピューターの Web コンパニオンを開きます。現在ネイティブで対応: ステータス、Drop、クリップボードのテキスト。未対応: ブラウザー ペアリング、画面、ファイル、画像クリップボード、リモート、Deck。"),
+    ("ui.iphone.badge_planned", "予定"),
+    ("ui.iphone.badge_partial", "一部"),
+    ("ui.iphone.not_yet_title", "iPhone / iPad 向けはまだ未移植"),
+    ("ui.iphone.not_yet_1", "Bluetooth LE 経由の ANCS（通話、SMS、通知、再生中、バッテリー）と iPhone の Bluetooth ガイド"),
+    ("ui.iphone.not_yet_2", "TwinDesk iPhone アプリのペアリングと、画面/ファイル/写真/クリップボード/カメラ/リモートの全機能"),
+    ("ui.iphone.not_yet_3", "ユーザーの Apple ID で iPhone アプリを署名、インストール、更新（iossign）"),
+    ("ui.iphone.not_yet_4", "ショートカット / Back Tap アクションと Handoff 風の動作"),
+    ("ui.iphone.not_yet_5", "本格的な iPhone Web クライアントに必要な TwinDesk Web の強化（ペアリング、HTTPS、画面、ファイル、Deck）"),
+    ("ui.iphone.qr_fail", "QR コードを生成できませんでした"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -1506,6 +1803,33 @@ const KO: &[(&str, &str)] = table![
     ("ui.diag.state_on", "켜짐"),
     ("ui.diag.state_off", "꺼짐"),
     ("ui.diag.state_allowed", "허용"),
+    ("ui.iphone.title", "TwinDesk iPhone"),
+    ("ui.iphone.subtitle", "업스트림이 iPhone 또는 iPad를 연결하는 세 가지 방법. 네이티브 앱에서는 현재 기본 TwinDesk Web 경로만 작동합니다 — QR 코드를 스캔해 Safari에서 여세요."),
+    ("ui.iphone.badge_web", "웹 경로 · 기본"),
+    ("ui.iphone.scan", "iPhone 카메라로 스캔"),
+    ("ui.iphone.open_label", "IPHONE / IPAD에서 TWINDESK WEB 열기"),
+    ("ui.iphone.same_wifi", "두 기기가 같은 Wi-Fi에 있어야 합니다. 페이지는 앱 없이 Safari에서 작동합니다: 실시간 상태, Drop 메시지, 클립보드 텍스트."),
+    ("ui.iphone.copy_url", "URL 복사"),
+    ("ui.iphone.open_web", "웹 페이지 열기"),
+    ("ui.iphone.web_on", "웹 접근이 켜짐 — QR 코드로 상태 페이지가 열립니다."),
+    ("ui.iphone.web_off", "웹 접근이 꺼짐 — 먼저 TwinDesk Web에서 켜세요. 그렇지 않으면 Safari에 503 페이지가 표시됩니다."),
+    ("ui.iphone.https_note", "자체 서명 인증서를 사용하는 HTTPS(Safari가 한 번 경고합니다 — 세부 사항 보기 → 방문을 누르세요). 아직 로그인이 없습니다. 신뢰할 수 있는 Wi-Fi에서만 사용하세요."),
+    ("ui.iphone.paths_title", "세 가지 iPhone 경로"),
+    ("ui.iphone.path1_title", "1 · Bluetooth(ANCS) — 앱 없음"),
+    ("ui.iphone.path1_body", "Bluetooth LE로 통화, 메시지, 알림, 현재 재생 중, 배터리를 아무것도 설치하지 않고 받습니다. Windows의 ANCS/BLE 지원과 페어링 안내가 필요합니다."),
+    ("ui.iphone.path2_title", "2 · TwinDesk iPhone 앱"),
+    ("ui.iphone.path2_body", "사용자의 Apple ID로 서명한 전체 iPhone/iPad 앱(AltStore/SideStore): 화면, 파일, 사진, 클립보드, 카메라, 소리, 원격 제어, 단축어. iOS 브리지와 서명 흐름이 필요합니다."),
+    ("ui.iphone.path3_title", "3 · TwinDesk Web"),
+    ("ui.iphone.path3_body", "설치 없음: Safari로 컴퓨터의 웹 컴패니언을 엽니다. 현재 네이티브: 상태, Drop, 클립보드 텍스트. 아직 없음: 브라우저 페어링, 화면, 파일, 이미지 클립보드, 원격 제어, Deck."),
+    ("ui.iphone.badge_planned", "예정"),
+    ("ui.iphone.badge_partial", "부분"),
+    ("ui.iphone.not_yet_title", "iPhone / iPad용 아직 이식되지 않음"),
+    ("ui.iphone.not_yet_1", "Bluetooth LE를 통한 ANCS(통화, 문자, 알림, 현재 재생 중, 배터리) 및 iPhone Bluetooth 안내"),
+    ("ui.iphone.not_yet_2", "TwinDesk iPhone 앱 페어링과 전체 화면/파일/사진/클립보드/카메라/원격 제어 기능"),
+    ("ui.iphone.not_yet_3", "사용자의 Apple ID로 iPhone 앱 서명, 설치, 갱신(iossign)"),
+    ("ui.iphone.not_yet_4", "단축어 / Back Tap 동작 및 Handoff 스타일 동작"),
+    ("ui.iphone.not_yet_5", "진정한 iPhone 웹 클라이언트에 필요한 TwinDesk Web 업그레이드(페어링, HTTPS, 화면, 파일, Deck)"),
+    ("ui.iphone.qr_fail", "QR 코드를 생성할 수 없습니다"),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -1631,6 +1955,33 @@ const HI: &[(&str, &str)] = table![
     ("ui.diag.state_on", "चालू"),
     ("ui.diag.state_off", "बंद"),
     ("ui.diag.state_allowed", "अनुमत"),
+    ("ui.iphone.title", "TwinDesk iPhone"),
+    ("ui.iphone.subtitle", "अपस्ट्रीम iPhone या iPad को तीन तरह से जोड़ता है। नेटिव ऐप में आज केवल बुनियादी TwinDesk Web रास्ता काम करता है — Safari में खोलने के लिए QR स्कैन करें।"),
+    ("ui.iphone.badge_web", "वेब रास्ता · बुनियादी"),
+    ("ui.iphone.scan", "iPhone कैमरे से स्कैन करें"),
+    ("ui.iphone.open_label", "IPHONE / IPAD पर TWINDESK WEB खोलें"),
+    ("ui.iphone.same_wifi", "दोनों डिवाइस एक ही Wi-Fi पर होने चाहिए। पेज बिना ऐप के Safari में चलता है: लाइव स्थिति, Drop संदेश और क्लिपबोर्ड टेक्स्ट।"),
+    ("ui.iphone.copy_url", "URL कॉपी करें"),
+    ("ui.iphone.open_web", "वेब पेज खोलें"),
+    ("ui.iphone.web_on", "वेब एक्सेस चालू है — QR स्थिति पेज लोड करेगा।"),
+    ("ui.iphone.web_off", "वेब एक्सेस बंद है — पहले TwinDesk Web में चालू करें, वरना Safari 503 पेज दिखाएगा।"),
+    ("ui.iphone.https_note", "स्व-हस्ताक्षरित प्रमाणपत्र के साथ HTTPS (Safari एक बार चेतावनी देगा — विवरण दिखाएँ → जाएँ पर टैप करें)। अभी लॉगिन नहीं है; केवल भरोसेमंद Wi-Fi पर उपयोग करें।"),
+    ("ui.iphone.paths_title", "iPhone के तीन रास्ते"),
+    ("ui.iphone.path1_title", "1 · Bluetooth (ANCS) — बिना ऐप"),
+    ("ui.iphone.path1_body", "कॉल, संदेश, सूचनाएँ, अभी चल रहा और बैटरी Bluetooth LE से, बिना कुछ इंस्टॉल किए। Windows में ANCS/BLE समर्थन और पेयरिंग गाइड चाहिए।"),
+    ("ui.iphone.path2_title", "2 · TwinDesk iPhone ऐप"),
+    ("ui.iphone.path2_body", "अपनी Apple ID से हस्ताक्षरित पूरा iPhone/iPad ऐप (AltStore/SideStore): स्क्रीन, फ़ाइलें, फ़ोटो, क्लिपबोर्ड, कैमरा, ध्वनि, रिमोट और शॉर्टकट। iOS ब्रिज और साइनिंग प्रवाह चाहिए।"),
+    ("ui.iphone.path3_title", "3 · TwinDesk Web"),
+    ("ui.iphone.path3_body", "इंस्टॉल नहीं: Safari कंप्यूटर का वेब साथी खोलता है। अभी नेटिव: स्थिति, Drop और क्लिपबोर्ड टेक्स्ट। अभी बाकी: ब्राउज़र पेयरिंग, स्क्रीन, फ़ाइलें, इमेज क्लिपबोर्ड, रिमोट और Deck।"),
+    ("ui.iphone.badge_planned", "नियोजित"),
+    ("ui.iphone.badge_partial", "आंशिक"),
+    ("ui.iphone.not_yet_title", "iPhone / iPad के लिए अभी पोर्ट नहीं हुआ"),
+    ("ui.iphone.not_yet_1", "Bluetooth LE पर ANCS (कॉल, SMS, सूचनाएँ, अभी चल रहा, बैटरी) और iPhone Bluetooth गाइड"),
+    ("ui.iphone.not_yet_2", "TwinDesk iPhone ऐप पेयरिंग और पूरी स्क्रीन/फ़ाइलें/फ़ोटो/क्लिपबोर्ड/कैमरा/रिमोट सुविधाएँ"),
+    ("ui.iphone.not_yet_3", "उपयोगकर्ता की Apple ID से iPhone ऐप पर हस्ताक्षर, इंस्टॉल और नवीनीकरण (iossign)"),
+    ("ui.iphone.not_yet_4", "शॉर्टकट / Back Tap क्रियाएँ और Handoff जैसा व्यवहार"),
+    ("ui.iphone.not_yet_5", "असली iPhone वेब क्लाइंट के लिए आवश्यक TwinDesk Web सुधार (पेयरिंग, HTTPS, स्क्रीन, फ़ाइलें, Deck)"),
+    ("ui.iphone.qr_fail", "QR कोड नहीं बन सका"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -1756,6 +2107,33 @@ const ID: &[(&str, &str)] = table![
     ("ui.diag.state_on", "aktif"),
     ("ui.diag.state_off", "nonaktif"),
     ("ui.diag.state_allowed", "diizinkan"),
+    ("ui.iphone.title", "TwinDesk iPhone"),
+    ("ui.iphone.subtitle", "Tiga cara upstream menghubungkan iPhone atau iPad. Di aplikasi native saat ini hanya jalur dasar TwinDesk Web yang berfungsi — pindai QR untuk membukanya di Safari."),
+    ("ui.iphone.badge_web", "JALUR WEB · DASAR"),
+    ("ui.iphone.scan", "Pindai dengan kamera iPhone"),
+    ("ui.iphone.open_label", "BUKA TWINDESK WEB DI IPHONE / IPAD"),
+    ("ui.iphone.same_wifi", "Kedua perangkat harus berada di Wi-Fi yang sama. Halaman berjalan di Safari tanpa aplikasi: status langsung, pesan Drop, dan teks papan klip."),
+    ("ui.iphone.copy_url", "Salin URL"),
+    ("ui.iphone.open_web", "Buka halaman Web"),
+    ("ui.iphone.web_on", "Akses web AKTIF — QR akan memuat halaman status."),
+    ("ui.iphone.web_off", "Akses web NONAKTIF — aktifkan dulu di TwinDesk Web, atau Safari akan menampilkan halaman 503."),
+    ("ui.iphone.https_note", "HTTPS dengan sertifikat yang ditandatangani sendiri (Safari memberi peringatan sekali — ketuk Tampilkan Detail → Kunjungi). Belum ada login; gunakan hanya Wi-Fi tepercaya."),
+    ("ui.iphone.paths_title", "Tiga jalur iPhone"),
+    ("ui.iphone.path1_title", "1 · Bluetooth (ANCS) — tanpa aplikasi"),
+    ("ui.iphone.path1_body", "Panggilan, pesan, notifikasi, sedang diputar, dan baterai lewat Bluetooth LE tanpa memasang apa pun. Perlu dukungan ANCS/BLE di Windows dan panduan pemasangan."),
+    ("ui.iphone.path2_title", "2 · Aplikasi TwinDesk iPhone"),
+    ("ui.iphone.path2_body", "Aplikasi iPhone/iPad lengkap yang ditandatangani dengan Apple ID Anda sendiri (AltStore/SideStore): layar, file, foto, papan klip, kamera, suara, remote, dan Pintasan. Perlu jembatan iOS dan alur penandatanganan."),
+    ("ui.iphone.path3_title", "3 · TwinDesk Web"),
+    ("ui.iphone.path3_body", "Tanpa pemasangan: Safari membuka pendamping web komputer. Sudah native: status, Drop, dan teks papan klip. Masih kurang: pemasangan browser, layar, file, papan klip gambar, remote, dan Deck."),
+    ("ui.iphone.badge_planned", "DIRENCANAKAN"),
+    ("ui.iphone.badge_partial", "SEBAGIAN"),
+    ("ui.iphone.not_yet_title", "Belum dialihkan untuk iPhone / iPad"),
+    ("ui.iphone.not_yet_1", "ANCS lewat Bluetooth LE (panggilan, SMS, notifikasi, sedang diputar, baterai) dan panduan Bluetooth iPhone"),
+    ("ui.iphone.not_yet_2", "Pemasangan aplikasi TwinDesk iPhone dan fitur lengkap layar/file/foto/papan klip/kamera/remote"),
+    ("ui.iphone.not_yet_3", "Menandatangani, memasang, dan memperbarui aplikasi iPhone dengan Apple ID pengguna (iossign)"),
+    ("ui.iphone.not_yet_4", "Tindakan Pintasan / Back Tap dan perilaku bergaya Handoff"),
+    ("ui.iphone.not_yet_5", "Peningkatan TwinDesk Web yang diperlukan untuk klien web iPhone sungguhan (pemasangan, HTTPS, layar, file, Deck)"),
+    ("ui.iphone.qr_fail", "Kode QR tidak dapat dibuat"),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -1881,6 +2259,33 @@ const PL: &[(&str, &str)] = table![
     ("ui.diag.state_on", "wł."),
     ("ui.diag.state_off", "wył."),
     ("ui.diag.state_allowed", "dozwolone"),
+    ("ui.iphone.title", "TwinDesk iPhone"),
+    ("ui.iphone.subtitle", "Trzy sposoby, w jakie upstream łączy iPhone'a lub iPada. W aplikacji natywnej dziś działa tylko podstawowa ścieżka TwinDesk Web — zeskanuj kod QR, aby otworzyć ją w Safari."),
+    ("ui.iphone.badge_web", "ŚCIEŻKA WEB · PODSTAWOWA"),
+    ("ui.iphone.scan", "Zeskanuj aparatem iPhone'a"),
+    ("ui.iphone.open_label", "OTWÓRZ TWINDESK WEB NA IPHONE / IPAD"),
+    ("ui.iphone.same_wifi", "Oba urządzenia muszą być w tej samej sieci Wi-Fi. Strona działa w Safari bez aplikacji: status na żywo, wiadomości Drop i tekst ze schowka."),
+    ("ui.iphone.copy_url", "Kopiuj URL"),
+    ("ui.iphone.open_web", "Otwórz stronę Web"),
+    ("ui.iphone.web_on", "Dostęp web jest WŁĄCZONY — kod QR powinien załadować stronę statusu."),
+    ("ui.iphone.web_off", "Dostęp web jest WYŁĄCZONY — najpierw włącz go w TwinDesk Web, inaczej Safari pokaże stronę 503."),
+    ("ui.iphone.https_note", "HTTPS z certyfikatem z podpisem własnym (Safari ostrzeże raz — dotknij Pokaż szczegóły → Odwiedź). Logowania jeszcze nie ma; używaj tylko zaufanego Wi-Fi."),
+    ("ui.iphone.paths_title", "Trzy ścieżki dla iPhone'a"),
+    ("ui.iphone.path1_title", "1 · Bluetooth (ANCS) — bez aplikacji"),
+    ("ui.iphone.path1_body", "Połączenia, wiadomości, powiadomienia, teraz odtwarzane i bateria przez Bluetooth LE bez instalowania czegokolwiek. Wymaga obsługi ANCS/BLE w Windows i przewodnika po parowaniu."),
+    ("ui.iphone.path2_title", "2 · Aplikacja TwinDesk iPhone"),
+    ("ui.iphone.path2_body", "Pełna aplikacja na iPhone'a/iPada podpisana własnym Apple ID (AltStore/SideStore): ekran, pliki, zdjęcia, schowek, aparat, dźwięk, pilot i Skróty. Wymaga mostu iOS i procesu podpisywania."),
+    ("ui.iphone.path3_title", "3 · TwinDesk Web"),
+    ("ui.iphone.path3_body", "Bez instalacji: Safari otwiera towarzysza web komputera. Dziś natywnie: status, Drop i tekst ze schowka. Wciąż brakuje: parowania w przeglądarce, ekranu, plików, schowka obrazów, pilota i Deck."),
+    ("ui.iphone.badge_planned", "PLANOWANE"),
+    ("ui.iphone.badge_partial", "CZĘŚCIOWE"),
+    ("ui.iphone.not_yet_title", "Jeszcze nie przeniesiono dla iPhone / iPad"),
+    ("ui.iphone.not_yet_1", "ANCS przez Bluetooth LE (połączenia, SMS-y, powiadomienia, teraz odtwarzane, bateria) i przewodnik Bluetooth dla iPhone'a"),
+    ("ui.iphone.not_yet_2", "Parowanie aplikacji TwinDesk iPhone oraz pełne funkcje ekran/pliki/zdjęcia/schowek/aparat/pilot"),
+    ("ui.iphone.not_yet_3", "Podpisywanie, instalowanie i odnawianie aplikacji iPhone z Apple ID użytkownika (iossign)"),
+    ("ui.iphone.not_yet_4", "Akcje Skrótów / Back Tap i zachowania w stylu Handoff"),
+    ("ui.iphone.not_yet_5", "Ulepszenia TwinDesk Web potrzebne do prawdziwego klienta web na iPhone'a (parowanie, HTTPS, ekran, pliki, Deck)"),
+    ("ui.iphone.qr_fail", "Nie udało się wygenerować kodu QR"),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -2006,6 +2411,33 @@ const SV: &[(&str, &str)] = table![
     ("ui.diag.state_on", "på"),
     ("ui.diag.state_off", "av"),
     ("ui.diag.state_allowed", "tillåtet"),
+    ("ui.iphone.title", "TwinDesk iPhone"),
+    ("ui.iphone.subtitle", "Tre sätt som upstream ansluter en iPhone eller iPad. I den inbyggda appen fungerar i dag bara den enkla TwinDesk Web-vägen — skanna QR-koden för att öppna den i Safari."),
+    ("ui.iphone.badge_web", "WEBBVÄG · ENKEL"),
+    ("ui.iphone.scan", "Skanna med iPhones kamera"),
+    ("ui.iphone.open_label", "ÖPPNA TWINDESK WEB PÅ IPHONE / IPAD"),
+    ("ui.iphone.same_wifi", "Båda enheterna måste vara på samma wifi. Sidan fungerar i Safari utan app: livestatus, Drop-meddelanden och urklippstext."),
+    ("ui.iphone.copy_url", "Kopiera URL"),
+    ("ui.iphone.open_web", "Öppna webbsida"),
+    ("ui.iphone.web_on", "Webbåtkomst är PÅ — QR-koden bör ladda statussidan."),
+    ("ui.iphone.web_off", "Webbåtkomst är AV — slå på den i TwinDesk Web först, annars visar Safari en 503-sida."),
+    ("ui.iphone.https_note", "HTTPS med självsignerat certifikat (Safari varnar en gång — tryck Visa information → Besök). Ingen inloggning än; använd bara betrott wifi."),
+    ("ui.iphone.paths_title", "Tre iPhone-vägar"),
+    ("ui.iphone.path1_title", "1 · Bluetooth (ANCS) — utan app"),
+    ("ui.iphone.path1_body", "Samtal, meddelanden, aviseringar, spelas nu och batteri via Bluetooth LE utan att installera något. Kräver ANCS/BLE-stöd i Windows och parkopplingsguiden."),
+    ("ui.iphone.path2_title", "2 · TwinDesk iPhone-app"),
+    ("ui.iphone.path2_body", "Fullständig iPhone/iPad-app signerad med ditt eget Apple-ID (AltStore/SideStore): skärm, filer, foton, urklipp, kamera, ljud, fjärrstyrning och Kommandon. Kräver iOS-bryggan och signeringsflödet."),
+    ("ui.iphone.path3_title", "3 · TwinDesk Web"),
+    ("ui.iphone.path3_body", "Ingen installation: Safari öppnar datorns webbkompanjon. Inbyggt idag: status, Drop och urklippstext. Saknas ännu: webbläsarparning, skärm, filer, bildurklipp, fjärrstyrning och Deck."),
+    ("ui.iphone.badge_planned", "PLANERAD"),
+    ("ui.iphone.badge_partial", "DELVIS"),
+    ("ui.iphone.not_yet_title", "Inte porterat för iPhone / iPad än"),
+    ("ui.iphone.not_yet_1", "ANCS via Bluetooth LE (samtal, sms, aviseringar, spelas nu, batteri) och iPhone-Bluetoothguiden"),
+    ("ui.iphone.not_yet_2", "Parkoppling av TwinDesk iPhone-appen och de fulla funktionerna skärm/filer/foton/urklipp/kamera/fjärrstyrning"),
+    ("ui.iphone.not_yet_3", "Signera, installera och förnya iPhone-appen med användarens Apple-ID (iossign)"),
+    ("ui.iphone.not_yet_4", "Kommandon / Back Tap-åtgärder och Handoff-liknande beteenden"),
+    ("ui.iphone.not_yet_5", "TwinDesk Web-utökningar som behövs för en riktig iPhone-webbklient (parning, HTTPS, skärm, filer, Deck)"),
+    ("ui.iphone.qr_fail", "QR-koden kunde inte skapas"),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -2131,6 +2563,33 @@ const UK: &[(&str, &str)] = table![
     ("ui.diag.state_on", "увімк."),
     ("ui.diag.state_off", "вимк."),
     ("ui.diag.state_allowed", "дозволено"),
+    ("ui.iphone.title", "TwinDesk iPhone"),
+    ("ui.iphone.subtitle", "Три способи, якими upstream підключає iPhone чи iPad. У нативній програмі сьогодні працює лише базовий шлях TwinDesk Web — відскануйте QR-код, щоб відкрити його в Safari."),
+    ("ui.iphone.badge_web", "ВЕБ-ШЛЯХ · БАЗОВИЙ"),
+    ("ui.iphone.scan", "Відскануйте камерою iPhone"),
+    ("ui.iphone.open_label", "ВІДКРИТИ TWINDESK WEB НА IPHONE / IPAD"),
+    ("ui.iphone.same_wifi", "Обидва пристрої мають бути в одній мережі Wi-Fi. Сторінка працює в Safari без програми: статус у реальному часі, повідомлення Drop і текст буфера обміну."),
+    ("ui.iphone.copy_url", "Копіювати URL"),
+    ("ui.iphone.open_web", "Відкрити вебсторінку"),
+    ("ui.iphone.web_on", "Веб-доступ УВІМКНЕНО — QR-код має відкрити сторінку стану."),
+    ("ui.iphone.web_off", "Веб-доступ ВИМКНЕНО — спершу увімкніть його в TwinDesk Web, інакше Safari покаже сторінку 503."),
+    ("ui.iphone.https_note", "HTTPS із самопідписаним сертифікатом (Safari попередить один раз — натисніть «Докладніше» → «Відвідати»). Входу ще немає; користуйтеся лише довіреною мережею Wi-Fi."),
+    ("ui.iphone.paths_title", "Три шляхи для iPhone"),
+    ("ui.iphone.path1_title", "1 · Bluetooth (ANCS) — без програми"),
+    ("ui.iphone.path1_body", "Дзвінки, повідомлення, сповіщення, «Зараз грає» та заряд через Bluetooth LE без нічого встановленого. Потрібна підтримка ANCS/BLE у Windows і посібник зі сполучення."),
+    ("ui.iphone.path2_title", "2 · Програма TwinDesk iPhone"),
+    ("ui.iphone.path2_body", "Повноцінна програма для iPhone/iPad, підписана вашим Apple ID (AltStore/SideStore): екран, файли, фото, буфер обміну, камера, звук, пульт і «Команди». Потрібні міст iOS і процес підпису."),
+    ("ui.iphone.path3_title", "3 · TwinDesk Web"),
+    ("ui.iphone.path3_body", "Без встановлення: Safari відкриває веб-компаньйон комп'ютера. Працює зараз: статус, Drop і текст буфера обміну. Ще немає: сполучення в браузері, екрана, файлів, буфера зображень, пульта й Deck."),
+    ("ui.iphone.badge_planned", "ЗАПЛАНОВАНО"),
+    ("ui.iphone.badge_partial", "ЧАСТКОВО"),
+    ("ui.iphone.not_yet_title", "Ще не перенесено для iPhone / iPad"),
+    ("ui.iphone.not_yet_1", "ANCS через Bluetooth LE (дзвінки, SMS, сповіщення, «Зараз грає», заряд) і посібник із Bluetooth для iPhone"),
+    ("ui.iphone.not_yet_2", "Сполучення програми TwinDesk iPhone і повні функції: екран/файли/фото/буфер/камера/пульт"),
+    ("ui.iphone.not_yet_3", "Підпис, встановлення й оновлення програми iPhone з Apple ID користувача (iossign)"),
+    ("ui.iphone.not_yet_4", "Дії «Команд» / Back Tap і поведінка на кшталт Handoff"),
+    ("ui.iphone.not_yet_5", "Доопрацювання TwinDesk Web для справжнього вебклієнта iPhone (сполучення, HTTPS, екран, файли, Deck)"),
+    ("ui.iphone.qr_fail", "Не вдалося створити QR-код"),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -2256,6 +2715,33 @@ const VI: &[(&str, &str)] = table![
     ("ui.diag.state_on", "bật"),
     ("ui.diag.state_off", "tắt"),
     ("ui.diag.state_allowed", "cho phép"),
+    ("ui.iphone.title", "TwinDesk iPhone"),
+    ("ui.iphone.subtitle", "Ba cách upstream kết nối iPhone hoặc iPad. Trong ứng dụng gốc hiện chỉ có đường TwinDesk Web cơ bản hoạt động — quét mã QR để mở trong Safari."),
+    ("ui.iphone.badge_web", "ĐƯỜNG WEB · CƠ BẢN"),
+    ("ui.iphone.scan", "Quét bằng camera iPhone"),
+    ("ui.iphone.open_label", "MỞ TWINDESK WEB TRÊN IPHONE / IPAD"),
+    ("ui.iphone.same_wifi", "Cả hai thiết bị phải cùng mạng Wi-Fi. Trang chạy trong Safari không cần ứng dụng: trạng thái trực tiếp, tin nhắn Drop và văn bản bảng nhớ tạm."),
+    ("ui.iphone.copy_url", "Sao chép URL"),
+    ("ui.iphone.open_web", "Mở trang Web"),
+    ("ui.iphone.web_on", "Quyền truy cập web ĐANG BẬT — mã QR sẽ tải trang trạng thái."),
+    ("ui.iphone.web_off", "Quyền truy cập web ĐANG TẮT — hãy bật trong TwinDesk Web trước, nếu không Safari sẽ hiện trang 503."),
+    ("ui.iphone.https_note", "HTTPS với chứng chỉ tự ký (Safari cảnh báo một lần — nhấn Hiện chi tiết → Truy cập). Chưa có đăng nhập; chỉ dùng Wi-Fi tin cậy."),
+    ("ui.iphone.paths_title", "Ba đường cho iPhone"),
+    ("ui.iphone.path1_title", "1 · Bluetooth (ANCS) — không cần ứng dụng"),
+    ("ui.iphone.path1_body", "Cuộc gọi, tin nhắn, thông báo, đang phát và pin qua Bluetooth LE mà không cần cài gì. Cần hỗ trợ ANCS/BLE trên Windows và hướng dẫn ghép nối."),
+    ("ui.iphone.path2_title", "2 · Ứng dụng TwinDesk iPhone"),
+    ("ui.iphone.path2_body", "Ứng dụng iPhone/iPad đầy đủ được ký bằng Apple ID của bạn (AltStore/SideStore): màn hình, tệp, ảnh, bảng nhớ tạm, camera, âm thanh, điều khiển từ xa và Lối tắt. Cần cầu nối iOS và quy trình ký."),
+    ("ui.iphone.path3_title", "3 · TwinDesk Web"),
+    ("ui.iphone.path3_body", "Không cài đặt: Safari mở trang web đồng hành của máy tính. Hiện có: trạng thái, Drop và văn bản bảng nhớ tạm. Còn thiếu: ghép nối trình duyệt, màn hình, tệp, bảng nhớ ảnh, điều khiển từ xa và Deck."),
+    ("ui.iphone.badge_planned", "DỰ KIẾN"),
+    ("ui.iphone.badge_partial", "MỘT PHẦN"),
+    ("ui.iphone.not_yet_title", "Chưa chuyển cho iPhone / iPad"),
+    ("ui.iphone.not_yet_1", "ANCS qua Bluetooth LE (cuộc gọi, SMS, thông báo, đang phát, pin) và hướng dẫn Bluetooth cho iPhone"),
+    ("ui.iphone.not_yet_2", "Ghép nối ứng dụng TwinDesk iPhone và các tính năng đầy đủ màn hình/tệp/ảnh/bảng nhớ tạm/camera/điều khiển từ xa"),
+    ("ui.iphone.not_yet_3", "Ký, cài đặt và gia hạn ứng dụng iPhone bằng Apple ID của người dùng (iossign)"),
+    ("ui.iphone.not_yet_4", "Hành động Lối tắt / Back Tap và hành vi kiểu Handoff"),
+    ("ui.iphone.not_yet_5", "Nâng cấp TwinDesk Web cần thiết cho trình khách web iPhone thực sự (ghép nối, HTTPS, màn hình, tệp, Deck)"),
+    ("ui.iphone.qr_fail", "Không thể tạo mã QR"),
 ];
 
 fn table(lang: &str) -> &'static [(&'static str, &'static str)] {
@@ -2272,7 +2758,7 @@ pub fn key_count() -> usize { EN.len() }
 
 /// Human-readable list of what is translated so far (shown on the Settings → Language card).
 pub fn coverage() -> &'static str {
-    "navigation, page titles, page subtitles, Settings / Home / Keyboard / Cursor & Input / Quick Deck labels and the Drop, ReZume and Diagnostics pages"
+    "navigation, page titles, page subtitles, Settings / Home / Keyboard / Cursor & Input / Quick Deck labels and the Drop, ReZume, Diagnostics and TwinDesk iPhone pages"
 }
 
 /// Translate an in-page label key, falling back to English.
@@ -2291,10 +2777,10 @@ mod tests {
 
     #[test]
     fn every_language_has_every_ui_label() {
-        assert_eq!(EN.len(), 133);
+        assert_eq!(EN.len(), 160);
         for (code, _) in crate::services::i18n::LANGS {
             let t = table(code);
-            assert_eq!(t.len(), 133, "language {code} has {} labels", t.len());
+            assert_eq!(t.len(), 160, "language {code} has {} labels", t.len());
             for (key, _) in EN {
                 let v = tr(code, key);
                 assert!(!v.is_empty(), "missing {key} for {code}");
@@ -2322,7 +2808,7 @@ mod tests {
         assert_eq!(tr("zh", "ui.deck.flick"), "快传文件");
         assert_eq!(tr("fr", "ui.deck.copy_sync"), "Copier et synchroniser");
         // Drop page
-        assert_eq!(key_count(), 133);
+        assert_eq!(key_count(), 160);
         assert_eq!(tr("en", "ui.drop.send"), "Send");
         assert_eq!(tr("de", "ui.drop.send"), "Senden");
         assert_eq!(tr("zh", "ui.drop.empty_connected"), "还没有消息。打个招呼或粘贴一个链接吧。");
@@ -2349,7 +2835,16 @@ mod tests {
         assert_eq!(tr("ko", "ui.diag.state_allowed"), "허용");
         assert_eq!(tr("vi", "ui.diag.copy_api"), "Sao chép URL API");
         assert_eq!(tr("xx", "ui.diag.copy_diag"), "Copy diagnostics");
-        // Every language translates the Drop, ReZume and Diagnostics pages, not just copies the English text.
+        // TwinDesk iPhone page
+        assert_eq!(tr("en", "ui.iphone.copy_url"), "Copy URL");
+        assert_eq!(tr("de", "ui.iphone.copy_url"), "URL kopieren");
+        assert_eq!(tr("zh", "ui.iphone.scan"), "用 iPhone 相机扫描");
+        assert_eq!(tr("fr", "ui.iphone.badge_web"), "VOIE WEB · BASE");
+        assert_eq!(tr("ja", "ui.iphone.badge_partial"), "一部");
+        assert_eq!(tr("es", "ui.iphone.qr_fail"), "No se pudo generar el código QR");
+        assert_eq!(tr("vi", "ui.iphone.not_yet_title"), "Chưa chuyển cho iPhone / iPad");
+        assert_eq!(tr("xx", "ui.iphone.copy_url"), "Copy URL");
+        // Every language translates the Drop, ReZume, Diagnostics and iPhone pages, not just copies the English text.
         for (code, _) in crate::services::i18n::LANGS {
             if *code == "en" { continue; }
             assert_ne!(tr(code, "ui.drop.input_disabled"), "Connect a device first", "untranslated Drop hint for {code}");
@@ -2361,6 +2856,9 @@ mod tests {
             assert_ne!(tr(code, "ui.diag.state_off"), "off", "untranslated Diagnostics off state for {code}");
             assert_ne!(tr(code, "ui.diag.no_events"), "No events recorded yet.", "untranslated Diagnostics empty state for {code}");
             assert_ne!(tr(code, "ui.diag.working_set"), "MB working set", "untranslated working-set suffix for {code}");
+            assert_ne!(tr(code, "ui.iphone.copy_url"), "Copy URL", "untranslated iPhone copy URL for {code}");
+            assert_ne!(tr(code, "ui.iphone.badge_planned"), "PLANNED", "untranslated iPhone planned badge for {code}");
+            assert_ne!(tr(code, "ui.iphone.not_yet_title"), "Not yet ported for iPhone / iPad", "untranslated iPhone not-yet title for {code}");
         }
     }
 }

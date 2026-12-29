@@ -6,11 +6,11 @@ use crate::platform;
 use crate::theme;
 use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, Rect, RichText, Stroke, Ui, Vec2};
 
-fn draw_qr(ui: &mut Ui, data: &str, size: f32) {
+fn draw_qr(ui: &mut Ui, data: &str, size: f32, fail_msg: &str) {
     let code = match qrcode::QrCode::new(data.as_bytes()) {
         Ok(c) => c,
         Err(_) => {
-            ui.label(RichText::new("QR could not be generated").size(12.0).color(Color32::RED));
+            ui.label(RichText::new(fail_msg).size(12.0).color(Color32::RED));
             return;
         }
     };
@@ -34,6 +34,8 @@ fn draw_qr(ui: &mut Ui, data: &str, size: f32) {
 impl TwinDeskApp {
     pub(crate) fn page_iphone(&mut self, ui: &mut Ui) {
         let p = self.p;
+        let ui_lang = self.data.settings.language.clone();
+        let tr = |key: &str| crate::services::i18n_ui::tr(&ui_lang, key);
         let port = self.web.as_ref().map(|w| w.port).unwrap_or(self.data.settings.web_port);
         let scheme = if self.data.settings.web_https { "https" } else { "http" };
         let token = self.data.settings.web_token.clone();
@@ -45,37 +47,37 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    theme::section_title(ui, &p, "TwinDesk iPhone", Some("Three ways upstream connects an iPhone or iPad. In the native app today only the basic TwinDesk Web path works — scan the QR to open it in Safari."));
+                    theme::section_title(ui, &p, tr("ui.iphone.title"), Some(tr("ui.iphone.subtitle")));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                    theme::badge(ui, &p, "WEB PATH · BASIC", p.warn);
+                    theme::badge(ui, &p, tr("ui.iphone.badge_web"), p.warn);
                 });
             });
             ui.add_space(6.0);
             ui.columns(2, |cols| {
                 cols[0].vertical_centered(|ui| {
-                    draw_qr(ui, &url, 240.0);
+                    draw_qr(ui, &url, 240.0, tr("ui.iphone.qr_fail"));
                     ui.add_space(6.0);
-                    ui.label(RichText::new("Scan with the iPhone Camera").size(12.0).color(p.muted));
+                    ui.label(RichText::new(tr("ui.iphone.scan")).size(12.0).color(p.muted));
                 });
                 cols[1].vertical(|ui| {
-                    ui.label(RichText::new("OPEN TWINDESK WEB ON IPHONE / IPAD").size(10.5).color(p.faint).strong());
+                    ui.label(RichText::new(tr("ui.iphone.open_label")).size(10.5).color(p.faint).strong());
                     ui.add_space(4.0);
                     ui.label(RichText::new(url.clone()).size(20.0).color(p.text).strong().monospace());
                     ui.add_space(4.0);
-                    ui.label(RichText::new("Both devices must be on the same Wi-Fi. The page works in Safari with no app: live status, Drop messages and clipboard text.").size(12.5).color(p.muted));
+                    ui.add(egui::Label::new(RichText::new(tr("ui.iphone.same_wifi")).size(12.5).color(p.muted)).wrap());
                     ui.add_space(8.0);
                     ui.horizontal_wrapped(|ui| {
-                        if theme::button(ui, &p, "Copy URL", false, false).clicked() { copy_url = true; }
-                        if theme::button(ui, &p, "Open Web page", false, false).clicked() { self.page = Page::Web; }
+                        if theme::button(ui, &p, tr("ui.iphone.copy_url"), false, false).clicked() { copy_url = true; }
+                        if theme::button(ui, &p, tr("ui.iphone.open_web"), false, false).clicked() { self.page = Page::Web; }
                     });
                     ui.add_space(6.0);
                     if web_on {
-                        ui.label(RichText::new("Web access is ON — the QR should load the status page.").size(12.0).color(p.good));
+                        ui.add(egui::Label::new(RichText::new(tr("ui.iphone.web_on")).size(12.0).color(p.good)).wrap());
                     } else {
-                        ui.label(RichText::new("Web access is OFF — turn it on in TwinDesk Web first, or Safari shows a 503 page.").size(12.0).color(p.warn));
+                        ui.add(egui::Label::new(RichText::new(tr("ui.iphone.web_off")).size(12.0).color(p.warn)).wrap());
                     }
-                    ui.label(RichText::new("HTTPS with a self-signed certificate (Safari warns once — tap Show Details → Visit). No login yet; use trusted Wi-Fi only.").size(11.5).color(p.faint));
+                    ui.add(egui::Label::new(RichText::new(tr("ui.iphone.https_note")).size(11.5).color(p.faint)).wrap());
                 });
             });
         });
@@ -83,11 +85,13 @@ impl TwinDeskApp {
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Three iPhone paths", None);
+            theme::section_title(ui, &p, tr("ui.iphone.paths_title"), None);
+            let planned = tr("ui.iphone.badge_planned");
+            let partial = tr("ui.iphone.badge_partial");
             for (title, badge, col, body) in [
-                ("1 · Bluetooth (ANCS) — no app", "PLANNED", p.faint, "Calls, messages, notifications, now playing and battery over Bluetooth LE without installing anything. Needs Windows ANCS/BLE handling and the pairing guide."),
-                ("2 · TwinDesk iPhone app", "PLANNED", p.faint, "Full iPhone/iPad app signed with your own Apple ID (AltStore/SideStore): screen, files, photos, clipboard, camera, sound, remote and Shortcuts. Needs the iOS bridge and signer flow."),
-                ("3 · TwinDesk Web", "PARTIAL", p.good, "No install: Safari opens the computer's web companion. Native today: status, Drop and clipboard text. Still missing: browser pairing, screen, files, image clipboard, remote and Deck."),
+                (tr("ui.iphone.path1_title"), planned, p.faint, tr("ui.iphone.path1_body")),
+                (tr("ui.iphone.path2_title"), planned, p.faint, tr("ui.iphone.path2_body")),
+                (tr("ui.iphone.path3_title"), partial, p.good, tr("ui.iphone.path3_body")),
             ] {
                 egui::Frame::new().fill(p.inset).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(10)).show(ui, |ui| {
                     ui.set_width(ui.available_width());
@@ -109,13 +113,13 @@ impl TwinDeskApp {
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Not yet ported for iPhone / iPad", None);
+            theme::section_title(ui, &p, tr("ui.iphone.not_yet_title"), None);
             for line in [
-                "ANCS over Bluetooth LE (calls, texts, notifications, now playing, battery) and the iPhone Bluetooth guide",
-                "TwinDesk iPhone app pairing and the full screen/files/photos/clipboard/camera/remote features",
-                "Signing, installing and refreshing the iPhone app with the user's Apple ID (iossign)",
-                "Shortcuts / Back Tap actions and Handoff-style behaviours",
-                "TwinDesk Web upgrades needed for a real iPhone web client (pairing, HTTPS, screen, files, Deck)",
+                tr("ui.iphone.not_yet_1"),
+                tr("ui.iphone.not_yet_2"),
+                tr("ui.iphone.not_yet_3"),
+                tr("ui.iphone.not_yet_4"),
+                tr("ui.iphone.not_yet_5"),
             ] {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("○").size(12.0).color(p.faint));

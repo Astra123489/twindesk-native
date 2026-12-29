@@ -17,7 +17,7 @@
       "weight": 25,
       "percent": 100,
       "status": "done",
-      "note": "Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.59.0) built, tested (104 tests), zero warnings, benchmarked at 74.4 MB WS / 84.2 MB private / 1 process."
+      "note": "Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.60.0) built, tested (104 tests), zero warnings, benchmarked at 74.4 MB WS / 84.2 MB private / 1 process."
     },
     {
       "id": "2",
@@ -25,7 +25,7 @@
       "weight": 10,
       "percent": 99,
       "status": "in progress",
-      "note": "Theme, accent, UI scale (90–150%), tray, close-to-tray, autostart, clipboard filters/limits, Home deck customization, OS toast toggle, settings persistence, app lock (PIN lock screen: lock on start, idle auto-lock, Ctrl+L / palette / top-bar Lock, --set-pin, salted SHA-256 hash), Settings → Maintenance (clear logs/history, reset Home/routing, copy profile summary, backup & restore profile, restart as administrator), language picker with all 18 upstream languages for navigation, page titles, page subtitles, Settings section titles, Home card headings, Keyboard, Cursor & Input Deck, Drop, ReZume and Diagnostics page labels (133 in-page keys × 18 languages), update-check + download with SHA-256 verification, Ed25519-signed manifests, auto-install, release packager and per-user installer script work. Translating the remaining in-page labels on the other pages remains."
+      "note": "Theme, accent, UI scale (90–150%), tray, close-to-tray, autostart, clipboard filters/limits, Home deck customization, OS toast toggle, settings persistence, app lock (PIN lock screen: lock on start, idle auto-lock, Ctrl+L / palette / top-bar Lock, --set-pin, salted SHA-256 hash), Settings → Maintenance (clear logs/history, reset Home/routing, copy profile summary, backup & restore profile, restart as administrator), language picker with all 18 upstream languages for navigation, page titles, page subtitles, Settings section titles, Home card headings, Keyboard, Cursor & Input Deck, Drop, ReZume, Diagnostics and TwinDesk iPhone page labels (160 in-page keys × 18 languages), update-check + download with SHA-256 verification, Ed25519-signed manifests, auto-install, release packager and per-user installer script work. Translating the remaining in-page labels on the other pages remains."
     },
     {
       "id": "3",

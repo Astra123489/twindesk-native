@@ -165,7 +165,7 @@ impl TwinDeskApp {
         // Language
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.language"), Some("Navigation, page titles, subtitles, Settings / Home / Keyboard / Cursor & Input / Quick Deck labels and the Drop, ReZume and Diagnostics pages are translated in all 18 upstream languages. The rest of the native UI is still English — full UI translation is still in progress."));
+            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.language"), Some("Navigation, page titles, subtitles, Settings / Home / Keyboard / Cursor & Input / Quick Deck labels and the Drop, ReZume, Diagnostics and TwinDesk iPhone pages are translated in all 18 upstream languages. The rest of the native UI is still English — full UI translation is still in progress."));
             ui.horizontal_wrapped(|ui| {
                 let current = self.data.settings.language.clone();
                 for (code, name) in crate::services::i18n::LANGS {

@@ -33,7 +33,7 @@ Install TwinDesk on an iPhone or iPad from {computer} and keep it from expiring,
 
 ## Native TwinDesk status
 
-**Partial** — Native TwinDesk iPhone page: QR code to open the built-in Web companion on iPhone/iPad, the three upstream iPhone paths with honest status, and the missing-feature list. ANCS, the iOS app bridge and Apple-ID signing/installing are not yet ported.
+**Partial** — Native TwinDesk iPhone page: QR code to open the built-in Web companion on iPhone/iPad, the three upstream iPhone paths with honest status, and the missing-feature list; page labels (QR card, path cards, not-yet list, badges) translated into all 18 languages. ANCS, the iOS app bridge and Apple-ID signing/installing are not yet ported.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 
