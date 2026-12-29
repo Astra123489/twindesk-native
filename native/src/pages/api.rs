@@ -22,8 +22,10 @@ impl TwinDeskApp {
         let mut open_plugins = false;
         let mut copy_mcp_config = false;
         let mut copy_mcp_command = false;
+        let mut copy_plugins = false;
         let mut toggle_plugin: Option<(String, bool)> = None;
         let mut delete_plugin: Option<String> = None;
+        let mut run_action: Option<(String, crate::services::plugins::PluginAction)> = None;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -175,12 +177,13 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    theme::section_title(ui, &p, "Plugins (groundwork)", Some("Manifests in this profile's plugins folder are listed here. Executing plugin code, sandboxing and exposing tools over the Local API are still planned."));
+                    theme::section_title(ui, &p, "Plugins (declarative actions)", Some("Manifests in this profile's plugins folder are listed here. Enabled plugins can run their declared actions — open_url, copy_text, drop_text or notify — with no code execution, shell or file access. Script plugins, a plugin store and API/MCP tool exposure are still planned."));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                     if theme::button(ui, &p, "Open folder", false, false).clicked() { open_plugins = true; }
                     if theme::button(ui, &p, "Reload", false, false).clicked() { reload_plugins = true; }
                     if theme::button(ui, &p, "Add example", false, false).clicked() { add_example = true; }
+                    if !self.plugins.is_empty() && theme::button(ui, &p, "Copy plugins", false, false).clicked() { copy_plugins = true; }
                 });
             });
             ui.add_space(4.0);
@@ -205,6 +208,21 @@ impl TwinDeskApp {
                     });
                     if !m.description.is_empty() {
                         ui.add(egui::Label::new(RichText::new(m.description.clone()).size(11.5).color(p.muted)).wrap());
+                    }
+                    if !m.actions.is_empty() {
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label(RichText::new("Actions:").size(11.5).color(p.faint));
+                            for a in &m.actions {
+                                let label = format!("▶ {}", crate::services::plugins::action_label(a));
+                                if m.enabled {
+                                    if theme::small_button(ui, &p, &label).on_hover_text(format!("{}: {}", a.kind, a.value)).clicked() {
+                                        run_action = Some((m.name.clone(), a.clone()));
+                                    }
+                                } else {
+                                    ui.add_enabled(false, egui::Button::new(RichText::new(label).size(11.5)).small()).on_disabled_hover_text("Enable the plugin to run its actions");
+                                }
+                            }
+                        });
                     }
                     ui.add_space(4.0);
                 }
@@ -250,6 +268,14 @@ impl TwinDeskApp {
         if open_plugins {
             crate::store::open_folder(&crate::services::plugins::plugins_dir(&self.paths.dir));
         }
+        if copy_plugins {
+            let txt = self.plugins.iter().map(|m| {
+                let acts: Vec<String> = m.actions.iter().map(|a| format!("{}:{}", a.kind, crate::services::plugins::action_label(a))).collect();
+                format!("{} v{} [{}]{}", m.name, if m.version.is_empty() { "?" } else { &m.version }, if m.enabled { "enabled" } else { "disabled" }, if acts.is_empty() { String::new() } else { format!(" actions: {}", acts.join(", ")) })
+            }).collect::<Vec<_>>().join("\n");
+            self.copy_text(&txt, false);
+            self.toast("Plugin list copied");
+        }
         if copy_mcp_config {
             self.copy_text(&mcp_cfg, false);
             self.toast("MCP config copied");
@@ -276,6 +302,46 @@ impl TwinDeskApp {
                     self.data.push_activity("api", format!("Plugin manifest deleted: {name}"));
                     self.save();
                     self.toast(format!("{name} manifest deleted"));
+                }
+                Err(e) => self.toast(e),
+            }
+        }
+        if let Some((plugin, action)) = run_action {
+            use crate::services::plugins::PluginEffect;
+            match crate::services::plugins::plan_action(&action) {
+                Ok(effect) => {
+                    match effect {
+                        PluginEffect::OpenUrl(url) => {
+                            if let Err(e) = crate::platform::open_external(&url) {
+                                self.toast(format!("Could not open link: {e}"));
+                            }
+                            self.data.push_activity("api", format!("Plugin {plugin}: opened {url}"));
+                        }
+                        PluginEffect::CopyText(text) => {
+                            self.copy_text(&text, true);
+                            self.data.push_activity("api", format!("Plugin {plugin}: copied text to the clipboard"));
+                            self.toast("Plugin action copied text");
+                        }
+                        PluginEffect::DropText(text) => {
+                            if self.connected() && self.net.send_drop(&text) {
+                                let peer = self.net.active().map(|a| a.name).unwrap_or_default();
+                                self.data.drop_messages.push(DropMessage { id: new_id("d"), text: text.clone(), ts: now_ms(), outgoing: true, peer: peer.clone() });
+                                self.data.push_activity("drop", format!("Drop sent by plugin {plugin} to {peer}"));
+                                self.toast("Drop sent by plugin");
+                            } else {
+                                self.data.drop_messages.push(DropMessage { id: new_id("d"), text: text.clone(), ts: now_ms(), outgoing: false, peer: "Plugin".into() });
+                                self.data.push_activity("drop", format!("Drop from plugin {plugin} landed in this computer's inbox"));
+                                self.toast("No computer connected — Drop saved in the inbox");
+                            }
+                            self.data.drop_messages.truncate(200);
+                        }
+                        PluginEffect::Notify { title, body } => {
+                            self.data.notify("info", title.clone(), body.clone());
+                            self.notify_os(&title, &body);
+                            self.toast(format!("Plugin {plugin}: {title}"));
+                        }
+                    }
+                    self.save();
                 }
                 Err(e) => self.toast(e),
             }

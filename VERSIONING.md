@@ -12,7 +12,7 @@ TwinDesk Native uses `0.MINOR.PATCH` while it is pre-1.0 (parity incomplete). Ve
 
 ## Current line
 
-- **0.15.0** — current minor release (Batch X: per-channel routing table in Mesh — files, remote terminal, remote input and Drive sync each target their own connected peer with automatic fallback).
+- **0.16.0** — current minor release (Batch Y: declarative plugin actions — sandboxed open_url / copy_text / drop_text / notify actions declared in plugin manifests and runnable from the Local API page).
 - **Next expected minor:** `0.8.0` for the first substantive Batch D/E item (e.g., simultaneous multi-peer Mesh or real Android scrcpy/ANCS bridge). Small fixes ship as patch releases (e.g. `0.7.3`) only when batched.
 - **1.0.0** — reserved for complete parity: no `planned` rows in `TwinDesk-Vault/04 Migration/Parity Matrix.md`, plus end-to-end verification against real devices.
 

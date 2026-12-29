@@ -249,7 +249,7 @@ def build_parity():
             "| ReZume | Cross-platform activity handoff | None | `planned` | 5 |",
             "| AirPlay / SMB | AirPlay receiver, SMB share | None | `planned` | 6 |",
             "| Login & UAC / Phone unlock | Professional service + biometric | None | `planned` | 6 |",
-            "| Plugins | JS plugin store + phone pages | Manifest discovery in `<profile>/plugins/*.json`, example manifest, enable/disable and delete from the Local API page; no execution, sandbox or store yet | `partial` | 6 |",
+            "| Plugins | JS plugin store + phone pages | Manifest discovery in `<profile>/plugins/*.json`, example manifest, enable/disable/delete, and declarative sandboxed actions (`open_url`, `copy_text`, `drop_text`, `notify`) runnable from the Local API page; no script execution or store yet | `partial` | 6 |",
             "| Local API / MCP / CLI | HTTP API, MCP server, CLI plugin | Loopback-only JSON API (`/v1/status`, `/v1/peers`, `/v1/files`, `/v1/activity`, `POST /v1/drop`, `POST /v1/clipboard`) with bearer token, `--api` CLI client and a `--mcp` stdio MCP server exposing the same 6 operations as tools; plugin CLI and broader tool set remain | `partial` | 6 |",
             "", "## Definition of done for parity", "",
             "A page is only `working` when: (1) every control in its vault page note exists, (2) the behaviour in its feature note works against a real peer, (3) regressions are covered by tests, and (4) it has been measured not to regress idle RAM above the budget in [[05 Benchmarks/RAM Reduction Estimate]].", "",
