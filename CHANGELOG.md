@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.78.1 — 2026-12-29
+
+batch CK - polish: Phone Files shortcuts, firewall button on Connection
+
 ## v0.78.0 — 2026-12-29
 
 batch CJ - Phone Files page (two-pane two-way file manager: phone over ADB <-> PC folder)
+
+- `a91cbfe` docs: refresh CHANGELOG.md (through v0.78.0)
 
 ## v0.77.0 — 2026-12-29
 
