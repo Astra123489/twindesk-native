@@ -6,7 +6,7 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 |---|---|
 | `upstream/` | Clone of [InukaAsith/TwinDesk](https://github.com/InukaAsith/TwinDesk) (Windows package 3.6.3, GPL-3.0) — the reference source |
 | `TwinDesk-Vault/` | **Open this folder in Obsidian.** Complete feature vault: 46 page notes, 3,319 extracted UI strings, 16 feature deep-dives, architecture, parity matrix, roadmap, benchmarks, canvas, and `Progress.md` |
-| `native/` | Rust + `egui` single-process rewrite (`twindesk-native.exe`, 12.2 MB) |
+| `native/` | Rust + `egui` single-process rewrite (`twindesk-native.exe`, 16.2 MB) |
 | `reports/` | Measured RAM baselines, native benchmark, parity report |
 | `screenshots/` | Screenshots of all 13 native pages (1200×800) |
 | `tools/` | Reproducible scripts: inventory extraction, vault build, catalog sync, progress refresh |
@@ -28,11 +28,11 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 | Working set, idle | 895.6 MB | **74.4 MB** | **−91.7% · 12.0× smaller** |
 | Private bytes, idle | 452.3 MB | **84.2 MB** | **−81.4% · 5.4× smaller** |
 | Processes | 8 | **1** | 8 → 1 |
-| Executable | 245.8 MB (+47 MB app) | **12.2 MB** | ~26× smaller |
+| Executable | 245.8 MB (+47 MB app) | **16.2 MB** | ~26× smaller |
 
 PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `reports/native_benchmark.md` and `TwinDesk-Vault/05 Benchmarks/RAM Reduction Estimate.md`.
 
-## What the native app does today (v0.92.0)
+## What the native app does today (v0.93.0)
 
 **Working / partial (44 feature areas of 46 catalogued pages — every catalogued page now has a native page):**
 - **Home** — dashboard with a customizable card deck (reorder / hide / show, Ctrl+E), quick actions, paired/nearby peers, live memory comparison
@@ -55,10 +55,10 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 - **Phone Files** — two-pane two-way file manager: phone storage over ADB on the left (Browse/Up, new folder, inline rename, two-step delete, Copy to PC, Send folder…), a folder on this computer on the right (Open/Up, new folder, rename, delete, Send to phone); copies land in the transfer list and activity log; page labels in all 18 languages
 - **TwinDesk iPhone** — QR code to open the Web companion on iPhone/iPad, plus the three upstream iPhone paths and honest status; page labels in all 18 languages
 - **Mesh** — topology overview, simultaneous multi-peer TLS sessions with per-channel routing (files, terminal, input, Drive), shared pointer map, experimental edge handoff and an opt-in **tdv2 UDP input lane** (token-authenticated JSON datagrams, `--udp-input`, `--set-lane on|off`); page labels in all 18 languages
-- **Mesh manager** — opt-in (off by default) lock / sleep / restart / shut down of paired computers over the encrypted peer session, with a two-step confirm, request ids, replies and recent mesh events; page labels in all 18 languages
+- **Mesh manager** — opt-in (off by default) lock / sleep / restart / shut down / **restart as administrator** (UAC prompt on that computer) of paired computers over the encrypted peer session, with a two-step confirm, request ids, replies and recent mesh events; page labels in all 18 languages
 - **Cursor & Input / Keyboard / Quick Deck** — live pointer map, remote-control consent, input routing target, edge handoff (tdv2 UDP lane first, TLS fallback), **gamepad forwarding** (XInput controller → remote pointer/click/scroll over the UDP lane), virtual keyboard with Ctrl/Shift/Alt combos, touch-friendly deck tiles
 - **TwinDesk Web (basic)** — opt-in local **HTTPS** (self-signed) + **access-token** protected status page + Drop form + Send clipboard text form + Received-files download + browser upload + screen snapshot with ~1 fps refresh + **H.264 live video** (`/screen.h264` streamed access units decoded in the page with WebCodecs `VideoDecoder`, Chrome/Edge) + remote control (`/api/input`) + named full/read-only browser tokens + JSON APIs (`/api/status`, `/api/health`, `/api/files`, `/api/activity`, `/api/clipboard`, `/api/peers`, `/api/routes`) + `POST /api/notify`
-- **Local API / MCP / Plugins** — loopback JSON API (status, peers, files, files/send, activity with `kind`/`q` filters, plugins, routes, drop, clipboard, notify, input), `--api` CLI client (incl. `send <path…> [--flick]`), MCP stdio server (`--mcp`, 11 tools incl. `twindesk_send_files`) and plugin manifests (declarative actions plus **script plugins**: a `.ps1` next to a manifest runs only after a two-step confirm, output lands in a notification) with a store index; page labels in all 18 languages
+- **Local API / MCP / Plugins** — loopback JSON API (status, peers, files, files/send, activity with `kind`/`q` filters, plugins, routes, drop, clipboard, notify, input), `--api` CLI client (incl. `send <path…> [--flick]`), MCP stdio server (`--mcp`, 11 tools incl. `twindesk_send_files`) and plugin manifests (declarative actions plus **script plugins**: a `.ps1` next to a manifest runs only after a two-step confirm, and a `.js` runs in a **sandboxed JavaScript engine** — pure Boa JS with only `log()` and `notify()`, loop/recursion limits, no files or network — output and notifications land in the inbox) with a store index; page labels in all 18 languages
 - **ReZume** — explicit handoff of a copied link, existing file path or foreground window title, auto-offer copied links option, Open here / Copy / Dismiss, and **active browser-tab capture** (3-second countdown reads the browser address bar via Ctrl+L, restores the clipboard, Esc; Chrome/Edge/Firefox/Zen/Brave/Vivaldi/Opera; `--detect-url` CLI); page labels in all 18 languages
 - **Notifications** — in-app inbox + native Windows toast notifications (toggle in Settings, test button in Diagnostics) + activity timeline; page labels in all 18 languages
 - **Activity** — one timeline of everything TwinDesk did on this profile with 9 kind filters, live search, Copy list / Copy shown, CSV export and a two-step Clear; page labels in all 18 languages
@@ -75,7 +75,7 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 - **Roadmap** — weighted migration progress, same score as `Progress.md`; page labels in all 18 languages (phase status notes stay English)
 - **About** — licence, credits, live RAM comparison; page labels in all 18 languages (the GPL notice itself stays English)
 
-**Not yet ported (depth inside partial pages):** Android/iPhone companion apps, ANCS over Bluetooth, in-app SMS sending without the phone's app, iMessage, Bluetooth calling, a live filesystem mount of the phone, per-computer volume for shared sound, microphone sharing, sending computer sound to the phone, camera sharing (phone camera as a PC webcam), remote login/UAC, AirPlay, a full JS plugin sandbox. Page labels, the status lines and toasts of the newest pages and of the Phone, Phone Files, Settings lock, Local API store, Mesh and connection flows are translated into all 18 languages (1255 in-page keys); deeper diagnostics, activity-log lines and the developer roadmap notes stay English. Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
+**Not yet ported (depth inside partial pages):** Android/iPhone companion apps, ANCS over Bluetooth, in-app SMS sending without the phone's app, iMessage, Bluetooth calling, a live filesystem mount of the phone, per-computer volume for shared sound, microphone sharing, sending computer sound to the phone, camera sharing (phone camera as a PC webcam), remote login screens (full KVM), AirPlay, a signed plugin store. Page labels, the status lines and toasts of the newest pages and of the Phone, Phone Files, Settings lock, Local API store, Mesh and connection flows are translated into all 18 languages (1255 in-page keys); deeper diagnostics, activity-log lines and the developer roadmap notes stay English. Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
 
 > **Honest status:** the vault captures 100% of the upstream feature surface and every one of the 46 catalogued pages now has a native page (5 working, 41 partial, 0 planned). Many pages are honest partial implementations — the remaining depth items are listed on each page and in `TwinDesk-Vault/04 Migration/Parity Matrix.md` — so the native binary is **not a complete 1:1 replacement yet**.
 

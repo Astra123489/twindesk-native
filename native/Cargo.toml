@@ -1,6 +1,6 @@
 [package]
 name = "twindesk-native"
-version = "0.92.0"
+version = "0.93.0"
 edition = "2021"
 license = "GPL-3.0-only"
 description = "TwinDesk Native: a low-RAM Rust/egui reimplementation of TwinDesk's desktop core"
@@ -27,6 +27,7 @@ cpal = "0.18.2"
 audiopus = "0.3.0-rc.0"
 rusty_h265 = "1.0.0"
 wasapi = "0.29.0"
+boa_engine = { version = "0.22.0", default-features = false }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.60.2", features = [

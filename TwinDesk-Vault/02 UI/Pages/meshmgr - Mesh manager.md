@@ -33,7 +33,7 @@ The computers that accepted this one as their manager
 
 ## Native TwinDesk status
 
-**Partial** — Native Mesh manager page: this computer can opt in (off by default) to let paired computers connected over the encrypted peer session lock (LockWorkStation), sleep (SetSuspendState), restart or shut down it — every request is checked against the switch and announced in notifications and activity; the page lists connected computers with Lock / Sleep / Restart / Shut down buttons, two-step confirmation, request ids and replies, plus recent mesh/connection events. Per-computer consent prompts, biometric unlock and remote wake remain.
+**Partial** — Native Mesh manager page: this computer can opt in (off by default) to let paired computers connected over the encrypted peer session lock (LockWorkStation), sleep (SetSuspendState), restart or shut down it — every request is checked against the switch and announced in notifications and activity; the page lists connected computers with Lock / Sleep / Restart / Shut down / Restart as admin buttons (the last asks the remote computer to relaunch elevated, UAC prompt there), two-step confirmation, request ids and replies, plus recent mesh/connection events. Per-computer consent prompts, biometric unlock and remote wake remain.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 

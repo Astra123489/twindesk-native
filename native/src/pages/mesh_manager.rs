@@ -70,13 +70,14 @@ impl TwinDeskApp {
                     });
                     ui.add_space(4.0);
                     ui.horizontal_wrapped(|ui| {
-                        for (action, key) in [("lock", "ui.mm.lock"), ("sleep", "ui.mm.sleep"), ("restart", "ui.mm.restart"), ("shutdown", "ui.mm.shutdown")] {
+                        for (action, key) in [("lock", "ui.mm.lock"), ("sleep", "ui.mm.sleep"), ("restart", "ui.mm.restart"), ("shutdown", "ui.mm.shutdown"), ("elevate", "ui.mm.elevate")] {
                             let armed = self.mesh_power_arm.as_ref().map(|(pid, act)| pid == &a.id && act == action).unwrap_or(false);
+                            let tip = if action == "elevate" { tr("ui.mm.elevate_hint") } else { "" };
                             if armed {
                                 let label = tr("ui.mm.confirm").replace("{}", tr(key));
                                 if theme::button(ui, &p, &label, false, true).clicked() { send = Some((a.id.clone(), action.to_string())); }
                                 if theme::small_button(ui, &p, tr("ui.files.cancel")).clicked() { disarm = true; }
-                            } else if theme::button(ui, &p, tr(key), false, false).clicked() {
+                            } else if theme::button(ui, &p, tr(key), false, false).on_hover_text(tip).clicked() {
                                 arm = Some((a.id.clone(), action.to_string()));
                             }
                         }
@@ -125,7 +126,7 @@ impl TwinDeskApp {
         if let Some((peer_id, action)) = send {
             self.mesh_power_arm = None;
             let peer_name = actives.iter().find(|a| a.id == peer_id).map(|a| a.name.clone()).unwrap_or_else(|| "peer".into());
-            let label_key = match action.as_str() { "lock" => "ui.mm.lock", "sleep" => "ui.mm.sleep", "restart" => "ui.mm.restart", _ => "ui.mm.shutdown" };
+            let label_key = match action.as_str() { "lock" => "ui.mm.lock", "sleep" => "ui.mm.sleep", "restart" => "ui.mm.restart", "elevate" => "ui.mm.elevate", _ => "ui.mm.shutdown" };
             let label = tr(label_key).to_string();
             match self.net.send_mesh_power(&peer_id, &action) {
                 Some(id) => {

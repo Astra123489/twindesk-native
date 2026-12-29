@@ -212,3 +212,10 @@ wasapi (0.29.0)
 Source:  https://github.com/HEnquist/wasapi-rs
 Used in: native/ (services/audio_share.rs): WASAPI loopback capture of the default output device for sound sharing
 License: MIT — Copyright (c) HEnquist / wasapi-rs contributors
+
+
+Boa JavaScript engine (boa_engine 0.22.0 and the boa_* crates it pulls in)
+-------------------------------------------------------------------------
+Source:  https://github.com/boa-dev/boa
+Used in: native/ (services/plugins.rs): sandboxed JavaScript plugin actions
+License: Unlicense OR MIT — Copyright (c) Boa contributors (https://github.com/boa-dev/boa/blob/main/LICENSE.md)

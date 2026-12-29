@@ -965,6 +965,8 @@ const EN: &[(&str, &str)] = table![
     ("ui.mm.sleep", "Sleep"),
     ("ui.mm.restart", "Restart"),
     ("ui.mm.shutdown", "Shut down"),
+    ("ui.mm.elevate", "Restart as admin"),
+    ("ui.mm.elevate_hint", "Ask that computer to restart itself as administrator. Windows shows a UAC prompt there and someone at that computer has to accept it."),
     ("ui.mm.confirm", "Confirm {}"),
     ("ui.mm.sent", "Sent {} to {} — waiting for the reply"),
     ("ui.mm.actions_title", "Actions on this computer"),
@@ -2234,6 +2236,8 @@ const DE: &[(&str, &str)] = table![
     ("ui.mm.sleep", "Ruhezustand"),
     ("ui.mm.restart", "Neu starten"),
     ("ui.mm.shutdown", "Herunterfahren"),
+    ("ui.mm.elevate", "Als Admin neu starten"),
+    ("ui.mm.elevate_hint", "Bittet den Computer, sich als Administrator neu zu starten. Windows zeigt dort eine UAC-Abfrage, die jemand an diesem Computer bestätigen muss."),
     ("ui.mm.confirm", "{} bestätigen"),
     ("ui.mm.sent", "{} an {} gesendet — warte auf Antwort"),
     ("ui.mm.actions_title", "Aktionen auf diesem Computer"),
@@ -3503,6 +3507,8 @@ const ES: &[(&str, &str)] = table![
     ("ui.mm.sleep", "Suspender"),
     ("ui.mm.restart", "Reiniciar"),
     ("ui.mm.shutdown", "Apagar"),
+    ("ui.mm.elevate", "Reiniciar como admin"),
+    ("ui.mm.elevate_hint", "Pide a ese equipo que se reinicie como administrador. Windows muestra allí un aviso de UAC y alguien en ese equipo debe aceptarlo."),
     ("ui.mm.confirm", "Confirmar {}"),
     ("ui.mm.sent", "{} enviado a {} — esperando respuesta"),
     ("ui.mm.actions_title", "Acciones en este ordenador"),
@@ -4772,6 +4778,8 @@ const FR: &[(&str, &str)] = table![
     ("ui.mm.sleep", "Veille"),
     ("ui.mm.restart", "Redémarrer"),
     ("ui.mm.shutdown", "Éteindre"),
+    ("ui.mm.elevate", "Relancer en admin"),
+    ("ui.mm.elevate_hint", "Demande à cet ordinateur de redémarrer en tant qu'administrateur. Windows y affiche une invite UAC que quelqu'un doit accepter sur place."),
     ("ui.mm.confirm", "Confirmer {}"),
     ("ui.mm.sent", "{} envoyé à {} — en attente de la réponse"),
     ("ui.mm.actions_title", "Actions sur cet ordinateur"),
@@ -6041,6 +6049,8 @@ const IT: &[(&str, &str)] = table![
     ("ui.mm.sleep", "Sospendi"),
     ("ui.mm.restart", "Riavvia"),
     ("ui.mm.shutdown", "Spegni"),
+    ("ui.mm.elevate", "Riavvia come admin"),
+    ("ui.mm.elevate_hint", "Chiede a quel computer di riavviarsi come amministratore. Windows mostra lì un prompt UAC e qualcuno su quel computer deve accettarlo."),
     ("ui.mm.confirm", "Conferma {}"),
     ("ui.mm.sent", "{} inviato a {} — in attesa di risposta"),
     ("ui.mm.actions_title", "Azioni su questo computer"),
@@ -7310,6 +7320,8 @@ const PT: &[(&str, &str)] = table![
     ("ui.mm.sleep", "Suspender"),
     ("ui.mm.restart", "Reiniciar"),
     ("ui.mm.shutdown", "Encerrar"),
+    ("ui.mm.elevate", "Reiniciar como admin"),
+    ("ui.mm.elevate_hint", "Pede a esse computador para reiniciar como administrador. O Windows mostra lá um pedido UAC e alguém nesse computador tem de o aceitar."),
     ("ui.mm.confirm", "Confirmar {}"),
     ("ui.mm.sent", "{} enviado para {} — à espera de resposta"),
     ("ui.mm.actions_title", "Ações neste computador"),
@@ -8579,6 +8591,8 @@ const NL: &[(&str, &str)] = table![
     ("ui.mm.sleep", "Slaapstand"),
     ("ui.mm.restart", "Herstarten"),
     ("ui.mm.shutdown", "Afsluiten"),
+    ("ui.mm.elevate", "Herstarten als admin"),
+    ("ui.mm.elevate_hint", "Vraagt die computer om als administrator opnieuw op te starten. Windows toont daar een UAC-melding en iemand op die computer moet die accepteren."),
     ("ui.mm.confirm", "{} bevestigen"),
     ("ui.mm.sent", "{} verzonden naar {} — wachten op antwoord"),
     ("ui.mm.actions_title", "Acties op deze computer"),
@@ -9848,6 +9862,8 @@ const RU: &[(&str, &str)] = table![
     ("ui.mm.sleep", "Сон"),
     ("ui.mm.restart", "Перезагрузка"),
     ("ui.mm.shutdown", "Выключить"),
+    ("ui.mm.elevate", "Перезапуск от админа"),
+    ("ui.mm.elevate_hint", "Просит тот компьютер перезапуститься от имени администратора. Windows покажет там запрос UAC, и кто-то за тем компьютером должен его подтвердить."),
     ("ui.mm.confirm", "Подтвердить {}"),
     ("ui.mm.sent", "{} отправлено на {} — ждём ответа"),
     ("ui.mm.actions_title", "Действия на этом компьютере"),
@@ -11117,6 +11133,8 @@ const TR: &[(&str, &str)] = table![
     ("ui.mm.sleep", "Uyku"),
     ("ui.mm.restart", "Yeniden başlat"),
     ("ui.mm.shutdown", "Kapat"),
+    ("ui.mm.elevate", "Yönetici olarak yeniden başlat"),
+    ("ui.mm.elevate_hint", "O bilgisayardan yönetici olarak yeniden başlamasını ister. Windows orada bir UAC istemi gösterir ve o bilgisayardaki birinin bunu kabul etmesi gerekir."),
     ("ui.mm.confirm", "{} işlemini onayla"),
     ("ui.mm.sent", "{} → {} gönderildi — yanıt bekleniyor"),
     ("ui.mm.actions_title", "Bu bilgisayardaki işlemler"),
@@ -12386,6 +12404,8 @@ const ZH: &[(&str, &str)] = table![
     ("ui.mm.sleep", "睡眠"),
     ("ui.mm.restart", "重启"),
     ("ui.mm.shutdown", "关闭"),
+    ("ui.mm.elevate", "以管理员身份重启"),
+    ("ui.mm.elevate_hint", "请求该电脑以管理员身份重新启动。Windows 会在那台电脑上显示 UAC 提示，需要有人在那里确认。"),
     ("ui.mm.confirm", "确认{}"),
     ("ui.mm.sent", "已向 {} 发送{} — 等待回复"),
     ("ui.mm.actions_title", "此电脑上的操作"),
@@ -13655,6 +13675,8 @@ const JA: &[(&str, &str)] = table![
     ("ui.mm.sleep", "スリープ"),
     ("ui.mm.restart", "再起動"),
     ("ui.mm.shutdown", "シャットダウン"),
+    ("ui.mm.elevate", "管理者として再起動"),
+    ("ui.mm.elevate_hint", "そのパソコンに管理者として再起動するよう依頼します。Windows はそのパソコンに UAC の確認を表示し、そこにいる誰かが承認する必要があります。"),
     ("ui.mm.confirm", "{} を確認"),
     ("ui.mm.sent", "{} を {} に送信しました — 応答待ち"),
     ("ui.mm.actions_title", "このコンピューターでの操作"),
@@ -14924,6 +14946,8 @@ const KO: &[(&str, &str)] = table![
     ("ui.mm.sleep", "절전"),
     ("ui.mm.restart", "다시 시작"),
     ("ui.mm.shutdown", "종료"),
+    ("ui.mm.elevate", "관리자로 다시 시작"),
+    ("ui.mm.elevate_hint", "그 컴퓨터에 관리자 권한으로 다시 시작하도록 요청합니다. Windows가 그 컴퓨터에 UAC 확인 창을 표시하며, 그곳에 있는 사람이 수락해야 합니다."),
     ("ui.mm.confirm", "{} 확인"),
     ("ui.mm.sent", "{}을(를) {}에 보냄 — 응답 대기 중"),
     ("ui.mm.actions_title", "이 컴퓨터의 작업"),
@@ -16193,6 +16217,8 @@ const HI: &[(&str, &str)] = table![
     ("ui.mm.sleep", "स्लीप"),
     ("ui.mm.restart", "रीस्टार्ट करें"),
     ("ui.mm.shutdown", "शट डाउन करें"),
+    ("ui.mm.elevate", "एडमिन के रूप में रीस्टार्ट करें"),
+    ("ui.mm.elevate_hint", "उस कंप्यूटर से एडमिनिस्ट्रेटर के रूप में रीस्टार्ट होने को कहता है। Windows वहाँ UAC संकेत दिखाता है और उस कंप्यूटर पर किसी को उसे स्वीकार करना होगा।"),
     ("ui.mm.confirm", "{} की पुष्टि करें"),
     ("ui.mm.sent", "{} को {} भेजा गया — उत्तर की प्रतीक्षा"),
     ("ui.mm.actions_title", "इस कंप्यूटर पर क्रियाएँ"),
@@ -17462,6 +17488,8 @@ const ID: &[(&str, &str)] = table![
     ("ui.mm.sleep", "Tidur"),
     ("ui.mm.restart", "Mulai ulang"),
     ("ui.mm.shutdown", "Matikan"),
+    ("ui.mm.elevate", "Mulai ulang sebagai admin"),
+    ("ui.mm.elevate_hint", "Meminta komputer itu memulai ulang sebagai administrator. Windows menampilkan permintaan UAC di sana dan seseorang di komputer itu harus menyetujuinya."),
     ("ui.mm.confirm", "Konfirmasi {}"),
     ("ui.mm.sent", "{} dikirim ke {} — menunggu balasan"),
     ("ui.mm.actions_title", "Tindakan di komputer ini"),
@@ -18731,6 +18759,8 @@ const PL: &[(&str, &str)] = table![
     ("ui.mm.sleep", "Uśpij"),
     ("ui.mm.restart", "Uruchom ponownie"),
     ("ui.mm.shutdown", "Wyłącz"),
+    ("ui.mm.elevate", "Uruchom ponownie jako admin"),
+    ("ui.mm.elevate_hint", "Prosi tamten komputer o ponowne uruchomienie jako administrator. Windows pokaże tam monit UAC i ktoś przy tym komputerze musi go zaakceptować."),
     ("ui.mm.confirm", "Potwierdź {}"),
     ("ui.mm.sent", "Wysłano {} do {} — czekam na odpowiedź"),
     ("ui.mm.actions_title", "Działania na tym komputerze"),
@@ -20000,6 +20030,8 @@ const SV: &[(&str, &str)] = table![
     ("ui.mm.sleep", "Viloläge"),
     ("ui.mm.restart", "Starta om"),
     ("ui.mm.shutdown", "Stäng av"),
+    ("ui.mm.elevate", "Starta om som admin"),
+    ("ui.mm.elevate_hint", "Ber den datorn att starta om som administratör. Windows visar en UAC-fråga där och någon vid den datorn måste godkänna den."),
     ("ui.mm.confirm", "Bekräfta {}"),
     ("ui.mm.sent", "{} skickat till {} — väntar på svar"),
     ("ui.mm.actions_title", "Åtgärder på den här datorn"),
@@ -21269,6 +21301,8 @@ const UK: &[(&str, &str)] = table![
     ("ui.mm.sleep", "Сон"),
     ("ui.mm.restart", "Перезавантажити"),
     ("ui.mm.shutdown", "Вимкнути"),
+    ("ui.mm.elevate", "Перезапуск від адміністратора"),
+    ("ui.mm.elevate_hint", "Просить той комп'ютер перезапуститися від імені адміністратора. Windows покаже там запит UAC, і хтось за тим комп'ютером має його підтвердити."),
     ("ui.mm.confirm", "Підтвердити {}"),
     ("ui.mm.sent", "{} надіслано на {} — чекаємо відповіді"),
     ("ui.mm.actions_title", "Дії на цьому комп'ютері"),
@@ -22538,6 +22572,8 @@ const VI: &[(&str, &str)] = table![
     ("ui.mm.sleep", "Ngủ"),
     ("ui.mm.restart", "Khởi động lại"),
     ("ui.mm.shutdown", "Tắt máy"),
+    ("ui.mm.elevate", "Khởi động lại với quyền admin"),
+    ("ui.mm.elevate_hint", "Yêu cầu máy tính đó khởi động lại với quyền quản trị viên. Windows sẽ hiện lời nhắc UAC ở đó và người ngồi tại máy tính đó phải chấp nhận."),
     ("ui.mm.confirm", "Xác nhận {}"),
     ("ui.mm.sent", "Đã gửi {} tới {} — đang chờ phản hồi"),
     ("ui.mm.actions_title", "Thao tác trên máy tính này"),
@@ -22897,10 +22933,10 @@ mod tests {
 
     #[test]
     fn every_language_has_every_ui_label() {
-        assert_eq!(EN.len(), 1277);
+        assert_eq!(EN.len(), 1279);
         for (code, _) in crate::services::i18n::LANGS {
             let t = table(code);
-            assert_eq!(t.len(), 1277, "language {code} has {} labels", t.len());
+            assert_eq!(t.len(), 1279, "language {code} has {} labels", t.len());
             for (key, _) in EN {
                 let v = tr(code, key);
                 assert!(!v.is_empty(), "missing {key} for {code}");
@@ -22928,7 +22964,7 @@ mod tests {
         assert_eq!(tr("zh", "ui.deck.flick"), "快传文件");
         assert_eq!(tr("fr", "ui.deck.copy_sync"), "Copier et synchroniser");
         // Drop page
-        assert_eq!(key_count(), 1277);
+        assert_eq!(key_count(), 1279);
         // Status lines with placeholders: trf fills {} in order and leaves extra placeholders alone.
         assert_eq!(trf("en", "ui.st.tapped", &["10", "20"]), "Tapped phone at 10,20");
         assert_eq!(trf("de", "ui.st.tapped", &["10", "20"]), "Telefon angetippt bei 10,20");

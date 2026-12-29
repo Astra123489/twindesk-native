@@ -1,6 +1,6 @@
 # TwinDesk Native — parity & migration report
 
-**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.92.0
+**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.93.0
 
 ## 1. What was delivered
 
@@ -10,8 +10,8 @@
 | Obsidian vault | `TwinDesk-Vault/` | 85 Markdown notes + canvas + `.obsidian` config |
 | Progress dashboard card | `TwinDesk-Vault/Progress.md` | Weighted bar, stage, **last refreshed**, page parity, refresh script |
 | Feature inventory | `vault_data/inventory.json` | 46 canonical pages, 3,319 UI labels, 51 tab registrations, 18 languages, 4,503 i18n keys |
-| Native Rust app | `native/` → `native/target/release/twindesk-native.exe` | 12.2 MB single process, builds & runs |
-| Tests | `native/src/` (`cargo test`) | 161 passed + 7 live-device tests (TLS two-peer pairing, pinned-certificate rejection, clipboard text + PNG, Drop, file transfer, remote terminal, ADB parsing/guards, mesh power protocol, i18n coverage in 18 languages, API/MCP helpers) |
+| Native Rust app | `native/` → `native/target/release/twindesk-native.exe` | 16.2 MB single process, builds & runs |
+| Tests | `native/src/` (`cargo test`) | 163 passed + 7 live-device tests (TLS two-peer pairing, pinned-certificate rejection, clipboard text + PNG, Drop, file transfer, remote terminal, ADB parsing/guards, mesh power protocol, i18n coverage in 18 languages, API/MCP helpers) |
 | Benchmarks | `reports/*.md`, `TwinDesk-Vault/05 Benchmarks/` | Measured |
 | Screenshots | `screenshots/*.png` | 89 images, 1200×800 |
 
@@ -80,6 +80,7 @@ Method: idle, window open, no device connected, same PC (Windows 10 Pro, i5-1040
 - **0.90.0** — scrcpy server upgraded to v5.2 with the v5.x protocol (codec id header + session metadata, new frame-header flag bits), H.265/HEVC mirroring decoded by the pure-Rust `rusty_h265` decoder, phone camera streaming and a 1280×720 virtual display — all live-verified on a Xiaomi Pad 6 (Android 14).
 - **0.91.0** — sound sharing between computers: WASAPI loopback capture → Opus (48 kHz stereo, 20 ms frames, 96 kb/s) → `Wire::AudioFrame` over the encrypted peer session → cpal playback; Sound sharing card with toggles and packet counters on the Audio page.
 - **0.92.0** — web companion H.264 live video (`/screen.h264` + WebCodecs `VideoDecoder` card), scrcpy `start_app` Launch-app field for virtual displays, shared-sound mute + 0–100 % volume slider, control-socket write timeout.
+- **0.93.0** — sandboxed JavaScript plugin actions (Boa engine, `log()`/`notify()` only, loop/recursion limits, 64 KB cap) and a Mesh manager **Restart as admin** action (remote UAC prompt).
 
 ## 6. Recommended next steps
 

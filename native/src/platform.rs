@@ -514,7 +514,7 @@ pub fn foreground_browser_url_via_clipboard() -> Option<String> {
 /// Open an http/https URL or an existing local file/folder from a ReZume offer.
 /// True for the power actions a mesh manager may request.
 pub fn is_power_action(action: &str) -> bool {
-    matches!(action.trim().to_lowercase().as_str(), "lock" | "sleep" | "restart" | "shutdown")
+    matches!(action.trim().to_lowercase().as_str(), "lock" | "sleep" | "restart" | "shutdown" | "elevate")
 }
 
 /// External command for restart/shutdown (lock and sleep use Windows APIs directly).
@@ -550,6 +550,7 @@ pub fn run_power_action(action: &str) -> Result<(), String> {
             #[cfg(not(windows))]
             return Err("Sleep is only supported on Windows".into());
         }
+        "elevate" => relaunch_elevated(),
         "restart" | "shutdown" => {
             let (prog, args) = power_command(&a).ok_or_else(|| format!("Unknown power action: {action}"))?;
             let mut cmd = std::process::Command::new(prog);
@@ -679,7 +680,9 @@ mod tests {
     #[test]
     fn power_actions_map_to_expected_commands() {
         assert!(is_power_action("lock") && is_power_action("sleep") && is_power_action("RESTART") && is_power_action(" shutdown "));
+        assert!(is_power_action("elevate") && is_power_action(" Elevate "));
         assert!(!is_power_action("format") && !is_power_action(""));
+        assert!(power_command("elevate").is_none());
         assert_eq!(power_command("restart"), Some(("shutdown", vec!["/r", "/t", "3"])));
         assert_eq!(power_command("shutdown"), Some(("shutdown", vec!["/s", "/t", "3"])));
         assert!(power_command("lock").is_none() && power_command("sleep").is_none());

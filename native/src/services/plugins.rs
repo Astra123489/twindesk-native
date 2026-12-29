@@ -27,6 +27,8 @@ pub enum PluginEffect {
     Notify { title: String, body: String },
     /// Run a `.ps1` file stored next to the manifest (only after explicit confirmation in the UI).
     RunScript { name: String, script: PathBuf },
+    /// Run a `.js` file stored next to the manifest in the pure-JavaScript Boa sandbox (only after confirmation).
+    RunJs { name: String, script: PathBuf },
 }
 
 pub const ACTION_KINDS: &[(&str, &str)] = &[
@@ -35,6 +37,7 @@ pub const ACTION_KINDS: &[(&str, &str)] = &[
     ("drop_text", "Send a Drop message to the connected computer"),
     ("notify", "Show an in-app notification and Windows toast"),
     ("powershell", "Run a PowerShell (.ps1) script stored next to the manifest (asks for confirmation first)"),
+    ("javascript", "Run a sandboxed JavaScript (.js) script stored next to the manifest: pure JS with log() and notify(title, body) only — no files, network or shell (asks for confirmation first)"),
 ];
 
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
@@ -119,32 +122,102 @@ pub fn plan_action(action: &PluginAction) -> Result<PluginEffect, String> {
     }
 }
 
-/// A script file name that stays inside the plugin folder: 1–64 chars, letters/digits/`-`/`_`/`.`, ends in `.ps1`.
-pub fn valid_script_name(value: &str) -> bool {
+/// A script file name that stays inside the plugin folder: 1–64 chars, letters/digits/`-`/`_`/`.`, with the given extension.
+pub fn valid_plugin_file(value: &str, ext: &str) -> bool {
     let v = value.trim();
-    (5..=64).contains(&v.len())
-        && v.to_ascii_lowercase().ends_with(".ps1")
+    let suffix = format!(".{ext}");
+    (3 + suffix.len()..=64).contains(&v.len())
+        && v.to_ascii_lowercase().ends_with(&suffix)
         && !v.contains("..")
         && v.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_' || b == b'.')
+}
+
+/// A PowerShell script file name (`.ps1`) that stays inside the plugin folder.
+pub fn valid_script_name(value: &str) -> bool {
+    valid_plugin_file(value, "ps1")
 }
 
 /// Plan an action with the manifest at hand: `powershell` resolves to a `.ps1` file next to the
 /// manifest (and must exist); every other kind goes through `plan_action`.
 pub fn plan_action_in(manifest: &PluginManifest, action: &PluginAction) -> Result<PluginEffect, String> {
     let label = action_label(action);
-    if action.kind.trim() == "powershell" {
+    let kind = action.kind.trim();
+    if kind == "powershell" || kind == "javascript" {
+        let ext = if kind == "powershell" { "ps1" } else { "js" };
         let value = action.value.trim();
-        if !valid_script_name(value) {
-            return Err(format!("Action '{label}': powershell needs a .ps1 file name next to the manifest (letters, digits, . _ -)"));
+        if !valid_plugin_file(value, ext) {
+            return Err(format!("Action '{label}': {kind} needs a .{ext} file name next to the manifest (letters, digits, . _ -)"));
         }
         let dir = manifest.dir.clone().ok_or_else(|| format!("Action '{label}': the manifest folder is unknown"))?;
         let path = dir.join(value);
         if !path.is_file() {
             return Err(format!("Action '{label}': script '{value}' was not found next to the manifest"));
         }
-        return Ok(PluginEffect::RunScript { name: label, script: path });
+        return Ok(if kind == "powershell" { PluginEffect::RunScript { name: label, script: path } } else { PluginEffect::RunJs { name: label, script: path } });
     }
     plan_action(action)
+}
+
+/// Result of running a JavaScript plugin: collected `log()` lines and `notify(title, body)` requests.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct JsOutcome {
+    pub output: String,
+    pub notes: Vec<(String, String)>,
+}
+
+/// Largest JavaScript plugin file accepted (bytes).
+pub const JS_MAX_BYTES: usize = 64 * 1024;
+/// Loop iterations and recursion depth a JavaScript plugin may use before the engine stops it.
+pub const JS_LOOP_LIMIT: u64 = 2_000_000;
+pub const JS_RECURSION_LIMIT: usize = 256;
+
+/// The whole host API of the JavaScript sandbox: `log(...)` and `notify(title, body)`.
+const JS_PRELUDE: &str = r#"var __out = [];
+function log() { var s = ''; for (var i = 0; i < arguments.length; i++) { s += (i ? ' ' : '') + String(arguments[i]); } __out.push(s); }
+function notify(title, body) { __out.push('' + JSON.stringify([String(title), String(body)])); }
+"#;
+
+/// Run a `.js` plugin file in the Boa JavaScript sandbox.
+pub fn run_js(script: &Path) -> Result<JsOutcome, String> {
+    let code = std::fs::read_to_string(script).map_err(|e| format!("Could not read the script: {e}"))?;
+    run_js_source(&code)
+}
+
+/// Run JavaScript source in a fresh Boa context. Only pure JavaScript built-ins plus `log` and
+/// `notify` exist: no filesystem, network, timers, shell or host objects. Loop iterations and
+/// recursion are capped so a runaway script stops with an error instead of hanging.
+pub fn run_js_source(code: &str) -> Result<JsOutcome, String> {
+    if code.len() > JS_MAX_BYTES {
+        return Err(format!("JavaScript plugin is too large ({} KB, limit {} KB)", code.len() / 1024, JS_MAX_BYTES / 1024));
+    }
+    use boa_engine::{Context, Source};
+    let mut ctx = Context::default();
+    ctx.runtime_limits_mut().set_loop_iteration_limit(JS_LOOP_LIMIT);
+    ctx.runtime_limits_mut().set_recursion_limit(JS_RECURSION_LIMIT);
+    ctx.eval(Source::from_bytes(JS_PRELUDE)).map_err(|e| format!("sandbox init failed: {e}"))?;
+    let wrapped = format!("(function(){{\n{code}\n}})();");
+    ctx.eval(Source::from_bytes(wrapped.as_bytes())).map_err(|e| format!("{e}"))?;
+    let val = ctx.eval(Source::from_bytes("JSON.stringify(__out)")).map_err(|e| format!("{e}"))?;
+    let json = val.to_string(&mut ctx).map_err(|e| format!("{e}"))?.to_std_string_escaped();
+    let items: Vec<String> = serde_json::from_str(&json).unwrap_or_default();
+    let mut lines: Vec<String> = Vec::new();
+    let mut notes: Vec<(String, String)> = Vec::new();
+    for it in items {
+        if let Some(rest) = it.strip_prefix('\u{1}') {
+            if let Ok(pair) = serde_json::from_str::<Vec<String>>(rest) {
+                if pair.len() == 2 {
+                    notes.push((pair[0].chars().take(200).collect(), pair[1].chars().take(1000).collect()));
+                }
+            }
+        } else {
+            lines.push(it);
+        }
+    }
+    let mut output = lines.join("\n");
+    if output.chars().count() > 4000 {
+        output = output.chars().take(4000).collect::<String>() + "…";
+    }
+    Ok(JsOutcome { output, notes })
 }
 
 /// Run a confirmed plugin script with Windows PowerShell and return its combined output
@@ -186,7 +259,7 @@ pub fn ensure_example(data_dir: &Path) -> Result<PathBuf, String> {
         let example = serde_json::json!({
             "name": "Example: Hello",
             "version": "0.1.0",
-            "description": "Placeholder manifest showing the plugin format. Declarative actions only; a powershell action can run a .ps1 file placed next to a manifest after you confirm it.",
+            "description": "Placeholder manifest showing the plugin format. Declarative actions need no code; a powershell action can run a .ps1 file and a javascript action a sandboxed .js file placed next to a manifest, each after you confirm it.",
             "author": "TwinDesk Native",
             "enabled": false,
             "actions": [
@@ -305,7 +378,7 @@ mod tests {
         assert!(plan_action(&a("notify", "|")).is_err());
         assert!(plan_action(&a("exec", "calc.exe")).is_err());
         assert!(plan_action(&a("shell", "whoami")).is_err());
-        assert_eq!(ACTION_KINDS.len(), 5);
+        assert_eq!(ACTION_KINDS.len(), 6);
         // powershell is never allowed through the manifest-less path.
         assert!(plan_action(&a("powershell", "hello.ps1")).is_err());
     }
@@ -338,6 +411,57 @@ mod tests {
     }
 
     #[cfg(windows)]
+    #[test]
+    fn javascript_actions_need_a_js_file_next_to_the_manifest() {
+        let a = |kind: &str, value: &str| PluginAction { id: "x".into(), label: "Do".into(), kind: kind.into(), value: value.into() };
+        let dir = std::env::temp_dir().join(format!("tdn-plugins-js-{}", crate::model::now_ms()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("hello.js"), "log('hi');").unwrap();
+        let mut m = PluginManifest { name: "JS".into(), dir: Some(dir.clone()), ..Default::default() };
+        match plan_action_in(&m, &a("javascript", "hello.js")) {
+            Ok(PluginEffect::RunJs { name, script }) => {
+                assert_eq!(name, "Do");
+                assert_eq!(script, dir.join("hello.js"));
+            }
+            other => panic!("unexpected: {other:?}"),
+        }
+        assert!(plan_action_in(&m, &a("javascript", "../evil.js")).is_err());
+        assert!(plan_action_in(&m, &a("javascript", "C:\\Windows\\x.js")).is_err());
+        assert!(plan_action_in(&m, &a("javascript", "hello.ps1")).is_err());
+        assert!(plan_action_in(&m, &a("javascript", "missing.js")).is_err());
+        assert!(plan_action_in(&m, &a("javascript", "")).is_err());
+        assert!(plan_action_in(&m, &a("javascript", "evil.js.exe")).is_err());
+        // The manifest-less plugin cannot resolve scripts at all.
+        m.dir = None;
+        assert!(plan_action_in(&m, &a("javascript", "hello.js")).is_err());
+        // A .js action is not accepted by the declarative-only planner.
+        assert!(plan_action(&a("javascript", "hello.js")).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn javascript_sandbox_runs_logs_notifies_and_blocks_hosts() {
+        // Pure JS works: log() collects lines, notify() becomes a notification request.
+        let out = run_js_source("log('sum', 1 + 2); log('two'); notify('Hi', 'there'); var s = 0; for (var i = 0; i < 10; i++) s += i; log(s);").expect("js");
+        assert_eq!(out.output, "sum 3\ntwo\n45");
+        assert_eq!(out.notes, vec![("Hi".to_string(), "there".to_string())]);
+        // No host objects exist: no require / fetch / process / file access.
+        let out2 = run_js_source("log(typeof require, typeof fetch, typeof process, typeof XMLHttpRequest, typeof setTimeout, typeof Deno, typeof window, typeof importScripts);").expect("js");
+        assert_eq!(out2.output, "undefined undefined undefined undefined undefined undefined undefined undefined");
+        // Syntax errors and runtime errors come back as Err.
+        assert!(run_js_source("function (").is_err());
+        assert!(run_js_source("notify('x'); throw new Error('boom');").is_err());
+        // A runaway loop is stopped by the engine's loop-iteration limit instead of hanging.
+        let t0 = std::time::Instant::now();
+        assert!(run_js_source("while (true) {}").is_err());
+        assert!(t0.elapsed().as_secs() < 10, "loop limit took too long");
+        // Oversized plugins are rejected up front.
+        let big = "x".repeat(JS_MAX_BYTES + 10);
+        assert!(run_js_source(&big).unwrap_err().contains("too large"));
+        // A file missing on disk is reported cleanly.
+        assert!(run_js(std::path::Path::new("Z:/definitely/missing/plugin.js")).is_err());
+    }
+
     #[test]
     fn run_script_returns_output_and_errors() {
         let dir = std::env::temp_dir().join(format!("tdn-plugins-run-{}", crate::model::now_ms()));

@@ -249,12 +249,13 @@ impl TwinDeskApp {
                             ui.label(RichText::new(tr("ui.api.actions_label")).size(11.5).color(p.faint));
                             for a in &m.actions {
                                 let label = format!("▶ {}", crate::services::plugins::action_label(a));
-                                let is_script = a.kind.trim() == "powershell";
+                                let is_script = matches!(a.kind.trim(), "powershell" | "javascript");
                                 let confirming = is_script && self.plugin_script_confirm.as_ref().map(|(pn, aid)| pn == &m.name && aid == &a.id).unwrap_or(false);
                                 if m.enabled {
                                     if confirming {
                                         let confirm = tr("ui.mm.confirm").replace("{}", &crate::services::plugins::action_label(a));
-                                        if theme::small_button(ui, &p, &confirm).on_hover_text(format!("Run {} with PowerShell", a.value)).clicked() {
+                                        let runner = if a.kind.trim() == "javascript" { "JavaScript sandbox" } else { "PowerShell" };
+                                        if theme::small_button(ui, &p, &confirm).on_hover_text(format!("Run {} with {runner}", a.value)).clicked() {
                                             run_action = Some((m.name.clone(), a.clone()));
                                         }
                                         if theme::small_button(ui, &p, tr("ui.files.cancel")).clicked() {
@@ -431,6 +432,30 @@ impl TwinDeskApp {
                             self.data.notify("info", title.clone(), body.clone());
                             self.notify_os(&title, &body);
                             self.toast(format!("Plugin {plugin}: {title}"));
+                        }
+                        PluginEffect::RunJs { name, script } => {
+                            self.plugin_script_confirm = None;
+                            let file = script.file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
+                            match crate::services::plugins::run_js(&script) {
+                                Ok(out) => {
+                                    let first = out.output.lines().next().unwrap_or("").trim().to_string();
+                                    let done = tr("ui.api.script_done").replace("{}", &name);
+                                    let empty_body = tr("ui.api.script_no_output").replace("{}", &name);
+                                    self.toast(if first.is_empty() { done } else { format!("{name}: {first}") });
+                                    let body = if out.output.is_empty() { empty_body } else { out.output.clone() };
+                                    self.data.notify("info", format!("Plugin {plugin}: {name}"), body.clone());
+                                    self.notify_os(&format!("Plugin {plugin}: {name}"), &body);
+                                    for (title, text) in &out.notes {
+                                        self.data.notify("info", title.clone(), text.clone());
+                                        self.notify_os(title, text);
+                                    }
+                                    self.data.push_activity("api", format!("Plugin {plugin} ran JavaScript {file} ({} line(s), {} notification(s))", out.output.lines().count(), out.notes.len()));
+                                }
+                                Err(e) => {
+                                    self.toast(format!("{name}: {e}"));
+                                    self.data.push_activity("api", format!("Plugin {plugin} JavaScript {file} failed"));
+                                }
+                            }
                         }
                         PluginEffect::RunScript { name, script } => {
                             self.plugin_script_confirm = None;
