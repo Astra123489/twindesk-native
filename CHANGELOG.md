@@ -2,6 +2,14 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.35.0 — 2026-12-29
+
+batch AR - profile backup & restore in Maintenance, ReZume auto-offer for copied files
+
+## v0.34.0 — 2026-12-29
+
+batch AQ - Settings Maintenance card, lite/full edition packaging, generated CHANGELOG.md, Updates copy fix
+
 ## v0.33.0 — 2026-12-29
 
 batch AP - POST /v1/notify + twindesk_notify MCP tool (9 tools), live ~1 fps screen refresh on Web page (fix notify event dispatch)
