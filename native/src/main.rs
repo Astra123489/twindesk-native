@@ -56,6 +56,7 @@ fn usage() {
            --page <id>          Start on a page: home, connection, explore, devices, drop, screen,\n\
                                 clipboard, files, notifications, terminal, roadmap, debug, settings, about\n\
            --hidden             Start hidden in the tray (used by Windows autostart)\n\
+           --lang <code>        Set the UI language and save it in the profile (en, de, es, fr, it, pt, nl, ru, tr, zh, ja, ko, hi, id)\n\
            --smoke              Open the window for a few frames, then exit 0 (CI smoke test)\n\
            --screenshot <path>  Save a PNG of the first rendered frame, then exit\n\
            --exit-after <secs>  Exit automatically after N seconds (benchmarking)\n\
@@ -137,7 +138,7 @@ fn api_client(profile: &str, args: &[String]) -> i32 {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let mut opts = Options { profile: "default".into(), smoke: false, screenshot: None, exit_after: None, hidden: false, start_page: None };
+    let mut opts = Options { profile: "default".into(), smoke: false, screenshot: None, exit_after: None, hidden: false, start_page: None, lang: None };
     let mut mcp_mode = false;
     let mut api_args: Option<Vec<String>> = None;
     let mut i = 0;
@@ -153,6 +154,12 @@ fn main() {
                 i += 1;
                 if let Some(v) = args.get(i) {
                     opts.start_page = parse_page(v);
+                }
+            }
+            "--lang" => {
+                i += 1;
+                if let Some(v) = args.get(i) {
+                    opts.lang = Some(v.clone());
                 }
             }
             "--hidden" => opts.hidden = true,

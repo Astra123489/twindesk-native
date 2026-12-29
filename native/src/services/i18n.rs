@@ -1,0 +1,344 @@
+// TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
+// Localisation groundwork: language list + translated navigation groups and page titles.
+// Upstream ships 18 languages for the whole UI; the native port starts with navigation
+// and page titles in 14 languages, with the rest of the interface still in English.
+use crate::pages::Page;
+
+pub const LANGS: &[(&str, &str)] = &[
+    ("en", "English"),
+    ("de", "Deutsch"),
+    ("es", "Español"),
+    ("fr", "Français"),
+    ("it", "Italiano"),
+    ("pt", "Português"),
+    ("nl", "Nederlands"),
+    ("ru", "Русский"),
+    ("tr", "Türkçe"),
+    ("zh", "中文"),
+    ("ja", "日本語"),
+    ("ko", "한국어"),
+    ("hi", "हिन्दी"),
+    ("id", "Bahasa Indonesia"),
+];
+
+macro_rules! table {
+    ($(($k:literal, $v:literal)),* $(,)?) => { &[$(($k, $v)),*] };
+}
+
+const EN: &[(&str, &str)] = table![
+    ("nav.start", "Start"), ("nav.devices", "Devices"), ("nav.screen", "Screen & Input"),
+    ("nav.share", "Share"), ("nav.webmesh", "Web & Mesh"), ("nav.system", "System"),
+    ("page.home", "Home"), ("page.connection", "Connection"), ("page.explore", "Explore"),
+    ("page.devices", "Devices"), ("page.phone", "Phone"), ("page.drop", "Drop"),
+    ("page.screen", "Screen"), ("page.clipboard", "Clipboard"), ("page.files", "File Sharing"),
+    ("page.notifications", "Notifications"), ("page.rezume", "ReZume"), ("page.web", "TwinDesk Web"),
+    ("page.api", "Local API"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
+    ("page.terminal", "Terminal"), ("page.roadmap", "Roadmap"), ("page.debug", "Diagnostics"),
+    ("page.general", "Settings"), ("page.about", "About"),
+];
+
+const DE: &[(&str, &str)] = table![
+    ("nav.start", "Start"), ("nav.devices", "Geräte"), ("nav.screen", "Bildschirm & Eingabe"),
+    ("nav.share", "Teilen"), ("nav.webmesh", "Web & Mesh"), ("nav.system", "System"),
+    ("page.home", "Start"), ("page.connection", "Verbindung"), ("page.explore", "Entdecken"),
+    ("page.devices", "Geräte"), ("page.phone", "Telefon"), ("page.drop", "Drop"),
+    ("page.screen", "Bildschirm"), ("page.clipboard", "Zwischenablage"), ("page.files", "Dateifreigabe"),
+    ("page.notifications", "Benachrichtigungen"), ("page.rezume", "ReZume"), ("page.web", "TwinDesk Web"),
+    ("page.api", "Lokale API"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
+    ("page.terminal", "Terminal"), ("page.roadmap", "Roadmap"), ("page.debug", "Diagnose"),
+    ("page.general", "Einstellungen"), ("page.about", "Über"),
+];
+
+const ES: &[(&str, &str)] = table![
+    ("nav.start", "Inicio"), ("nav.devices", "Dispositivos"), ("nav.screen", "Pantalla y entrada"),
+    ("nav.share", "Compartir"), ("nav.webmesh", "Web y Mesh"), ("nav.system", "Sistema"),
+    ("page.home", "Inicio"), ("page.connection", "Conexión"), ("page.explore", "Explorar"),
+    ("page.devices", "Dispositivos"), ("page.phone", "Teléfono"), ("page.drop", "Drop"),
+    ("page.screen", "Pantalla"), ("page.clipboard", "Portapapeles"), ("page.files", "Compartir archivos"),
+    ("page.notifications", "Notificaciones"), ("page.rezume", "ReZume"), ("page.web", "TwinDesk Web"),
+    ("page.api", "API local"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
+    ("page.terminal", "Terminal"), ("page.roadmap", "Hoja de ruta"), ("page.debug", "Diagnóstico"),
+    ("page.general", "Ajustes"), ("page.about", "Acerca de"),
+];
+
+const FR: &[(&str, &str)] = table![
+    ("nav.start", "Démarrer"), ("nav.devices", "Appareils"), ("nav.screen", "Écran et saisie"),
+    ("nav.share", "Partager"), ("nav.webmesh", "Web et Mesh"), ("nav.system", "Système"),
+    ("page.home", "Accueil"), ("page.connection", "Connexion"), ("page.explore", "Explorer"),
+    ("page.devices", "Appareils"), ("page.phone", "Téléphone"), ("page.drop", "Drop"),
+    ("page.screen", "Écran"), ("page.clipboard", "Presse-papiers"), ("page.files", "Partage de fichiers"),
+    ("page.notifications", "Notifications"), ("page.rezume", "ReZume"), ("page.web", "TwinDesk Web"),
+    ("page.api", "API locale"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
+    ("page.terminal", "Terminal"), ("page.roadmap", "Feuille de route"), ("page.debug", "Diagnostic"),
+    ("page.general", "Paramètres"), ("page.about", "À propos"),
+];
+
+const IT: &[(&str, &str)] = table![
+    ("nav.start", "Avvio"), ("nav.devices", "Dispositivi"), ("nav.screen", "Schermo e input"),
+    ("nav.share", "Condividi"), ("nav.webmesh", "Web e Mesh"), ("nav.system", "Sistema"),
+    ("page.home", "Home"), ("page.connection", "Connessione"), ("page.explore", "Esplora"),
+    ("page.devices", "Dispositivi"), ("page.phone", "Telefono"), ("page.drop", "Drop"),
+    ("page.screen", "Schermo"), ("page.clipboard", "Appunti"), ("page.files", "Condivisione file"),
+    ("page.notifications", "Notifiche"), ("page.rezume", "ReZume"), ("page.web", "TwinDesk Web"),
+    ("page.api", "API locale"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
+    ("page.terminal", "Terminal"), ("page.roadmap", "Roadmap"), ("page.debug", "Diagnostica"),
+    ("page.general", "Impostazioni"), ("page.about", "Informazioni"),
+];
+
+const PT: &[(&str, &str)] = table![
+    ("nav.start", "Início"), ("nav.devices", "Dispositivos"), ("nav.screen", "Tela e entrada"),
+    ("nav.share", "Compartilhar"), ("nav.webmesh", "Web e Mesh"), ("nav.system", "Sistema"),
+    ("page.home", "Início"), ("page.connection", "Conexão"), ("page.explore", "Explorar"),
+    ("page.devices", "Dispositivos"), ("page.phone", "Telefone"), ("page.drop", "Drop"),
+    ("page.screen", "Tela"), ("page.clipboard", "Área de transferência"), ("page.files", "Compartilhar arquivos"),
+    ("page.notifications", "Notificações"), ("page.rezume", "ReZume"), ("page.web", "TwinDesk Web"),
+    ("page.api", "API local"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
+    ("page.terminal", "Terminal"), ("page.roadmap", "Roteiro"), ("page.debug", "Diagnóstico"),
+    ("page.general", "Configurações"), ("page.about", "Sobre"),
+];
+
+const NL: &[(&str, &str)] = table![
+    ("nav.start", "Start"), ("nav.devices", "Apparaten"), ("nav.screen", "Scherm en invoer"),
+    ("nav.share", "Delen"), ("nav.webmesh", "Web en Mesh"), ("nav.system", "Systeem"),
+    ("page.home", "Start"), ("page.connection", "Verbinding"), ("page.explore", "Verkennen"),
+    ("page.devices", "Apparaten"), ("page.phone", "Telefoon"), ("page.drop", "Drop"),
+    ("page.screen", "Scherm"), ("page.clipboard", "Klembord"), ("page.files", "Bestanden delen"),
+    ("page.notifications", "Meldingen"), ("page.rezume", "ReZume"), ("page.web", "TwinDesk Web"),
+    ("page.api", "Lokale API"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
+    ("page.terminal", "Terminal"), ("page.roadmap", "Routekaart"), ("page.debug", "Diagnostiek"),
+    ("page.general", "Instellingen"), ("page.about", "Over"),
+];
+
+const RU: &[(&str, &str)] = table![
+    ("nav.start", "Старт"), ("nav.devices", "Устройства"), ("nav.screen", "Экран и ввод"),
+    ("nav.share", "Обмен"), ("nav.webmesh", "Веб и Mesh"), ("nav.system", "Система"),
+    ("page.home", "Главная"), ("page.connection", "Подключение"), ("page.explore", "Обзор"),
+    ("page.devices", "Устройства"), ("page.phone", "Телефон"), ("page.drop", "Drop"),
+    ("page.screen", "Экран"), ("page.clipboard", "Буфер обмена"), ("page.files", "Обмен файлами"),
+    ("page.notifications", "Уведомления"), ("page.rezume", "ReZume"), ("page.web", "TwinDesk Web"),
+    ("page.api", "Локальный API"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
+    ("page.terminal", "Терминал"), ("page.roadmap", "План"), ("page.debug", "Диагностика"),
+    ("page.general", "Настройки"), ("page.about", "О программе"),
+];
+
+const TR: &[(&str, &str)] = table![
+    ("nav.start", "Başlangıç"), ("nav.devices", "Cihazlar"), ("nav.screen", "Ekran ve giriş"),
+    ("nav.share", "Paylaş"), ("nav.webmesh", "Web ve Mesh"), ("nav.system", "Sistem"),
+    ("page.home", "Ana sayfa"), ("page.connection", "Bağlantı"), ("page.explore", "Keşfet"),
+    ("page.devices", "Cihazlar"), ("page.phone", "Telefon"), ("page.drop", "Drop"),
+    ("page.screen", "Ekran"), ("page.clipboard", "Pano"), ("page.files", "Dosya paylaşımı"),
+    ("page.notifications", "Bildirimler"), ("page.rezume", "ReZume"), ("page.web", "TwinDesk Web"),
+    ("page.api", "Yerel API"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
+    ("page.terminal", "Terminal"), ("page.roadmap", "Yol haritası"), ("page.debug", "Tanılama"),
+    ("page.general", "Ayarlar"), ("page.about", "Hakkında"),
+];
+
+const ZH: &[(&str, &str)] = table![
+    ("nav.start", "开始"), ("nav.devices", "设备"), ("nav.screen", "屏幕与输入"),
+    ("nav.share", "共享"), ("nav.webmesh", "网页与 Mesh"), ("nav.system", "系统"),
+    ("page.home", "主页"), ("page.connection", "连接"), ("page.explore", "探索"),
+    ("page.devices", "设备"), ("page.phone", "手机"), ("page.drop", "快传"),
+    ("page.screen", "屏幕"), ("page.clipboard", "剪贴板"), ("page.files", "文件共享"),
+    ("page.notifications", "通知"), ("page.rezume", "ReZume"), ("page.web", "TwinDesk Web"),
+    ("page.api", "本地 API"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
+    ("page.terminal", "终端"), ("page.roadmap", "路线图"), ("page.debug", "诊断"),
+    ("page.general", "设置"), ("page.about", "关于"),
+];
+
+const JA: &[(&str, &str)] = table![
+    ("nav.start", "開始"), ("nav.devices", "デバイス"), ("nav.screen", "画面と入力"),
+    ("nav.share", "共有"), ("nav.webmesh", "Web と Mesh"), ("nav.system", "システム"),
+    ("page.home", "ホーム"), ("page.connection", "接続"), ("page.explore", "探索"),
+    ("page.devices", "デバイス"), ("page.phone", "スマートフォン"), ("page.drop", "ドロップ"),
+    ("page.screen", "画面"), ("page.clipboard", "クリップボード"), ("page.files", "ファイル共有"),
+    ("page.notifications", "通知"), ("page.rezume", "ReZume"), ("page.web", "TwinDesk Web"),
+    ("page.api", "ローカル API"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
+    ("page.terminal", "ターミナル"), ("page.roadmap", "ロードマップ"), ("page.debug", "診断"),
+    ("page.general", "設定"), ("page.about", "このアプリについて"),
+];
+
+const KO: &[(&str, &str)] = table![
+    ("nav.start", "시작"), ("nav.devices", "기기"), ("nav.screen", "화면 및 입력"),
+    ("nav.share", "공유"), ("nav.webmesh", "웹 및 Mesh"), ("nav.system", "시스템"),
+    ("page.home", "홈"), ("page.connection", "연결"), ("page.explore", "탐색"),
+    ("page.devices", "기기"), ("page.phone", "휴대폰"), ("page.drop", "드롭"),
+    ("page.screen", "화면"), ("page.clipboard", "클립보드"), ("page.files", "파일 공유"),
+    ("page.notifications", "알림"), ("page.rezume", "ReZume"), ("page.web", "TwinDesk Web"),
+    ("page.api", "로컬 API"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
+    ("page.terminal", "터미널"), ("page.roadmap", "로드맵"), ("page.debug", "진단"),
+    ("page.general", "설정"), ("page.about", "정보"),
+];
+
+const HI: &[(&str, &str)] = table![
+    ("nav.start", "शुरू करें"), ("nav.devices", "डिवाइस"), ("nav.screen", "स्क्रीन और इनपुट"),
+    ("nav.share", "साझा करें"), ("nav.webmesh", "वेब और Mesh"), ("nav.system", "सिस्टम"),
+    ("page.home", "होम"), ("page.connection", "कनेक्शन"), ("page.explore", "अन्वेषण"),
+    ("page.devices", "डिवाइस"), ("page.phone", "फ़ोन"), ("page.drop", "Drop"),
+    ("page.screen", "स्क्रीन"), ("page.clipboard", "क्लिपबोर्ड"), ("page.files", "फ़ाइल साझाकरण"),
+    ("page.notifications", "सूचनाएँ"), ("page.rezume", "ReZume"), ("page.web", "TwinDesk Web"),
+    ("page.api", "लोकल API"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
+    ("page.terminal", "टर्मिनल"), ("page.roadmap", "रोडमैप"), ("page.debug", "निदान"),
+    ("page.general", "सेटिंग्स"), ("page.about", "परिचय"),
+];
+
+const ID: &[(&str, &str)] = table![
+    ("nav.start", "Mulai"), ("nav.devices", "Perangkat"), ("nav.screen", "Layar & Input"),
+    ("nav.share", "Bagikan"), ("nav.webmesh", "Web & Mesh"), ("nav.system", "Sistem"),
+    ("page.home", "Beranda"), ("page.connection", "Koneksi"), ("page.explore", "Jelajahi"),
+    ("page.devices", "Perangkat"), ("page.phone", "Ponsel"), ("page.drop", "Drop"),
+    ("page.screen", "Layar"), ("page.clipboard", "Papan klip"), ("page.files", "Berbagi file"),
+    ("page.notifications", "Notifikasi"), ("page.rezume", "ReZume"), ("page.web", "TwinDesk Web"),
+    ("page.api", "API lokal"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
+    ("page.terminal", "Terminal"), ("page.roadmap", "Peta jalan"), ("page.debug", "Diagnostik"),
+    ("page.general", "Pengaturan"), ("page.about", "Tentang"),
+];
+
+fn table(lang: &str) -> &'static [(&'static str, &'static str)] {
+    match lang {
+        "de" => DE, "es" => ES, "fr" => FR, "it" => IT, "pt" => PT, "nl" => NL,
+        "ru" => RU, "tr" => TR, "zh" => ZH, "ja" => JA, "ko" => KO, "hi" => HI, "id" => ID,
+        _ => EN,
+    }
+}
+
+/// Translate a key for the given language, falling back to English when missing.
+pub fn t(lang: &str, key: &str) -> &'static str {
+    table(lang)
+        .iter()
+        .find(|(k, _)| *k == key)
+        .map(|(_, v)| *v)
+        .or_else(|| EN.iter().find(|(k, _)| *k == key).map(|(_, v)| *v))
+        .unwrap_or("")
+}
+
+/// English (Latin-script) name for a language code, used in the picker when the
+/// native script needs a fallback font that is not loaded yet.
+pub fn english_name(code: &str) -> &'static str {
+    match code {
+        "en" => "English", "de" => "German", "es" => "Spanish", "fr" => "French",
+        "it" => "Italian", "pt" => "Portuguese", "nl" => "Dutch", "ru" => "Russian",
+        "tr" => "Turkish", "zh" => "Chinese", "ja" => "Japanese", "ko" => "Korean",
+        "hi" => "Hindi", "id" => "Indonesian", _ => "English",
+    }
+}
+
+/// Native display name for a language code.
+pub fn lang_name(code: &str) -> &'static str {
+    LANGS.iter().find(|(c, _)| *c == code).map(|(_, n)| *n).unwrap_or("English")
+}
+
+/// Whether the code is one of the supported languages.
+pub fn is_supported(code: &str) -> bool {
+    LANGS.iter().any(|(c, _)| *c == code)
+}
+
+/// Translation key for a sidebar group (English group name from NAV_GROUPS).
+pub fn nav_key(group: &str) -> &'static str {
+    match group {
+        "Start" => "nav.start",
+        "Devices" => "nav.devices",
+        "Screen & Input" => "nav.screen",
+        "Share" => "nav.share",
+        "Web & Mesh" => "nav.webmesh",
+        "System" => "nav.system",
+        _ => "",
+    }
+}
+
+/// Translation key for a page title.
+pub fn page_key(page: Page) -> &'static str {
+    match page {
+        Page::Home => "page.home",
+        Page::Connection => "page.connection",
+        Page::Explore => "page.explore",
+        Page::Devices => "page.devices",
+        Page::Phone => "page.phone",
+        Page::Drop => "page.drop",
+        Page::Screen => "page.screen",
+        Page::Clipboard => "page.clipboard",
+        Page::Files => "page.files",
+        Page::Notifications => "page.notifications",
+        Page::Rezume => "page.rezume",
+        Page::Web => "page.web",
+        Page::Api => "page.api",
+        Page::Mesh => "page.multi",
+        Page::Iphone => "page.iossign",
+        Page::Terminal => "page.terminal",
+        Page::Roadmap => "page.roadmap",
+        Page::Debug => "page.debug",
+        Page::Settings => "page.general",
+        Page::About => "page.about",
+    }
+}
+
+/// Translated page title (falls back to the English title if the key is missing).
+pub fn page_title(page: Page, lang: &str) -> String {
+    let s = t(lang, page_key(page));
+    if s.is_empty() { page.title().to_string() } else { s.to_string() }
+}
+
+/// Translated sidebar group name.
+pub fn nav_group(group: &str, lang: &str) -> String {
+    let key = nav_key(group);
+    if key.is_empty() {
+        group.to_string()
+    } else {
+        let s = t(lang, key);
+        if s.is_empty() { group.to_string() } else { s.to_string() }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_language_resolves_every_key() {
+        assert_eq!(LANGS.len(), 14);
+        for (code, name) in LANGS {
+            assert!(!name.is_empty());
+            for (key, _) in EN {
+                let v = t(code, key);
+                assert!(!v.is_empty(), "missing {key} for {code}");
+            }
+            for page in Page::all() {
+                assert!(!page_title(page, code).is_empty());
+            }
+        }
+    }
+
+    #[test]
+    fn known_translations_and_fallbacks() {
+        assert_eq!(t("en", "page.general"), "Settings");
+        assert_eq!(t("de", "page.general"), "Einstellungen");
+        assert_eq!(t("zh", "page.home"), "主页");
+        assert_eq!(t("ja", "page.general"), "設定");
+        assert_eq!(page_title(Page::Settings, "fr"), "Paramètres");
+        assert_eq!(page_title(Page::Settings, "xx"), "Settings"); // unknown -> English
+        assert_eq!(nav_group("Web & Mesh", "de"), "Web & Mesh");
+        assert_eq!(nav_group("Share", "es"), "Compartir");
+        assert_eq!(nav_group("Unknown", "de"), "Unknown");
+        assert_eq!(lang_name("tr"), "Türkçe");
+        assert_eq!(lang_name("nope"), "English");
+        assert!(is_supported("ko"));
+        assert!(!is_supported("xx"));
+        assert_eq!(english_name("zh"), "Chinese");
+        assert_eq!(english_name("hi"), "Hindi");
+    }
+
+    #[test]
+    fn language_codes_are_unique_and_keys_cover_all_pages() {
+        let mut codes: Vec<&str> = LANGS.iter().map(|(c, _)| *c).collect();
+        codes.sort();
+        codes.dedup();
+        assert_eq!(codes.len(), LANGS.len());
+        for page in Page::all() {
+            let key = page_key(page);
+            assert!(EN.iter().any(|(k, _)| *k == key), "no EN entry for {key}");
+        }
+        // Every sidebar group in NAV_GROUPS has a translation key.
+        for (group, _) in crate::pages::NAV_GROUPS {
+            assert!(!nav_key(group).is_empty(), "no nav key for {group}");
+        }
+    }
+}

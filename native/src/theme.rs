@@ -86,7 +86,7 @@ impl Palette {
     }
 }
 
-pub fn install_fonts(ctx: &egui::Context) {
+pub fn install_fonts(ctx: &egui::Context, lang: &str) {
     let mut fonts = FontDefinitions::default();
     let candidates: [(&str, &[&str], FontFamily); 3] = [
         ("segoe", &["C:\\Windows\\Fonts\\segoeui.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"], FontFamily::Proportional),
@@ -105,6 +105,23 @@ pub fn install_fonts(ctx: &egui::Context) {
     }
     for (name, family) in &loaded {
         fonts.families.entry(family.clone()).or_default().insert(0, name.clone());
+    }
+    // Script fallback fonts are only loaded when the UI language needs them (keeps idle RAM low).
+    let script_fonts: &[(&str, &[&str])] = match lang {
+        "zh" => &[("cjk_zh", &["C:////Windows////Fonts////msyh.ttc", "C:////Windows////Fonts////simsun.ttc", "C:////Windows////Fonts////simhei.ttf"])],
+        "ja" => &[("cjk_ja", &["C:////Windows////Fonts////YuGothM.ttc", "C:////Windows////Fonts////meiryo.ttc", "C:////Windows////Fonts////msgothic.ttc"])],
+        "ko" => &[("cjk_ko", &["C:////Windows////Fonts////malgun.ttf", "C:////Windows////Fonts////gulim.ttc"])],
+        "hi" => &[("indic_hi", &["C:////Windows////Fonts////Nirmala.ttf", "C:////Windows////Fonts////mangal.ttf"])],
+        _ => &[],
+    };
+    for (name, paths) in script_fonts {
+        for p in *paths {
+            if let Ok(bytes) = std::fs::read(p) {
+                fonts.font_data.insert((*name).to_owned(), Arc::new(FontData::from_owned(bytes)));
+                fonts.families.entry(FontFamily::Proportional).or_default().push((*name).to_owned());
+                break;
+            }
+        }
     }
     // Symbol/emoji fallbacks from egui's bundled fonts remain at the end of each family.
     ctx.set_fonts(fonts);

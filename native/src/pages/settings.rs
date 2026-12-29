@@ -18,6 +18,35 @@ impl TwinDeskApp {
         let mut export_settings = false;
         let mut import_settings = false;
 
+        // Language
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::section_title(ui, &p, "Language", Some("Navigation and page titles are translated in 14 languages as localisation groundwork. Upstream ships 18 languages for the whole interface; the rest of the native UI is still English."));
+            ui.horizontal_wrapped(|ui| {
+                let current = self.data.settings.language.clone();
+                for (code, name) in crate::services::i18n::LANGS {
+                    let selected = current == *code;
+                    // Native names whose script font is not loaded yet fall back to the English name.
+                    let latin_ok = matches!(*code, "en" | "de" | "es" | "fr" | "it" | "pt" | "nl" | "ru" | "tr" | "id") || selected;
+                    let label = if latin_ok { *name } else { crate::services::i18n::english_name(code) };
+                    let btn = egui::Button::new(RichText::new(label).size(12.5).color(if selected { p.on_accent } else { p.text }).strong())
+                        .fill(if selected { p.accent } else { p.card_hi })
+                        .stroke(if selected { Stroke::NONE } else { Stroke::new(1.0, p.border) })
+                        .corner_radius(CornerRadius::same(8))
+                        .min_size(egui::vec2(0.0, 28.0));
+                    if ui.add(btn).clicked() && !selected {
+                        self.data.settings.language = (*code).to_string();
+                        theme::install_fonts(ui.ctx(), code);
+                        save = true;
+                        ui.ctx().request_repaint();
+                    }
+                }
+            });
+            ui.add_space(4.0);
+            ui.label(RichText::new(format!("Current: {} ({}) · {} of 18 upstream languages started", crate::services::i18n::lang_name(&self.data.settings.language), self.data.settings.language, crate::services::i18n::LANGS.len())).size(11.5).color(p.faint));
+        });
+        ui.add_space(12.0);
+
         // Appearance
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());

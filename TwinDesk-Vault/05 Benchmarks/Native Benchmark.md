@@ -5,7 +5,7 @@ tags: ["twindesk", "benchmark", "native", "ram"]
 
 # Native Benchmark
 
-**Date:** 2026-12-28 · **Version:** 0.12.0 · **Binary:** `native/target/release/twindesk-native.exe` (5.2 MB) · **Stack:** Rust 1.98.1 + eframe/egui 0.38.1 (glow), release `opt-level="s"`, `lto="thin"`, stripped.
+**Date:** 2026-12-28 · **Version:** 0.13.0 · **Binary:** `native/target/release/twindesk-native.exe` (5.2 MB) · **Stack:** Rust 1.98.1 + eframe/egui 0.38.1 (glow), release `opt-level="s"`, `lto="thin"`, stripped.
 
 **Machine:** same as [[05 Benchmarks/Electron Baseline]] (i5-10400, 16 GB, RTX 3050, Windows 10 Pro 19045).
 
@@ -55,3 +55,5 @@ tags: ["twindesk", "benchmark", "native", "ram"]
 - [[05 Benchmarks/Electron Baseline]]
 - [[05 Benchmarks/RAM Reduction Estimate]]
 - [[04 Migration/Native Architecture (To-Be)]]
+
+> Localisation note (v0.13.0): script fallback fonts (Chinese/Japanese/Korean/Hindi) are loaded only when that language is selected, so the default English idle figures stay at 73.0 MB WS / 83.6 MB private. With a CJK font loaded the app shows roughly +15–20 MB while that language is active.

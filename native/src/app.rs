@@ -29,6 +29,7 @@ pub struct Options {
     pub exit_after: Option<u64>,
     pub hidden: bool,
     pub start_page: Option<Page>,
+    pub lang: Option<String>,
 }
 
 pub struct ScreenInfo {
@@ -145,9 +146,14 @@ pub struct TwinDeskApp {
 impl TwinDeskApp {
     pub fn new(cc: &eframe::CreationContext<'_>, opts: Options) -> Self {
         let ctx = cc.egui_ctx.clone();
-        theme::install_fonts(&ctx);
         let paths = Paths::new(&opts.profile);
         let mut data = store::load(&paths);
+        if let Some(l) = &opts.lang {
+            if crate::services::i18n::is_supported(l) {
+                data.settings.language = l.clone();
+            }
+        }
+        theme::install_fonts(&ctx, &data.settings.language);
         // Apply CLI port overrides for local multi-instance testing.
         if let Ok(p) = std::env::var("TDN_TCP_PORT") {
             if let Ok(v) = p.parse::<u16>() {
@@ -872,6 +878,7 @@ impl TwinDeskApp {
         let unread = self.data.unread_notifications();
         let active = self.net.active();
         let mut go: Option<Page> = None;
+        let ui_lang = self.data.settings.language.clone();
         let nav_h = (ui.available_height() - 86.0).max(200.0);
         egui::ScrollArea::vertical().id_salt("nav-scroll").max_height(nav_h).auto_shrink([false, false]).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 1.0;
@@ -879,7 +886,7 @@ impl TwinDeskApp {
                 if gi > 0 {
                     ui.add_space(5.0);
                 }
-                ui.label(RichText::new(group.to_uppercase()).size(10.0).color(p.faint).strong());
+                ui.label(RichText::new(crate::services::i18n::nav_group(group, &ui_lang).to_uppercase()).size(10.0).color(p.faint).strong());
                 ui.add_space(1.0);
                 for &page in pages.iter() {
                     let selected = self.page == page;
@@ -899,7 +906,7 @@ impl TwinDeskApp {
                     ui.painter().rect_filled(tile, CornerRadius::same(6), bg);
                     ui.painter().text(tile.center() + egui::vec2(0.0, -0.5), egui::Align2::CENTER_CENTER, page.glyph(), FontId::new(11.0, egui::FontFamily::Proportional), col);
                     let tcol = if selected { p.text } else { p.muted };
-                    ui.painter().text(egui::pos2(tile.right() + 10.0, rect.center().y), egui::Align2::LEFT_CENTER, page.title(), FontId::new(13.0, egui::FontFamily::Proportional), tcol);
+                    ui.painter().text(egui::pos2(tile.right() + 10.0, rect.center().y), egui::Align2::LEFT_CENTER, crate::services::i18n::page_title(page, &ui_lang), FontId::new(13.0, egui::FontFamily::Proportional), tcol);
                     // right-side badge
                     let mut badge_txt: Option<(String, Color32)> = None;
                     if page == Page::Notifications && unread > 0 {
@@ -1036,9 +1043,9 @@ impl TwinDeskApp {
         let q = self.palette_query.trim().to_lowercase();
         let mut out: Vec<(String, String, Action)> = Vec::new();
         for page in Page::all() {
-            let hay = format!("{} {}", page.title(), page.subtitle()).to_lowercase();
+            let hay = format!("{} {} {}", page.title(), crate::services::i18n::page_title(page, &self.data.settings.language), page.subtitle()).to_lowercase();
             if q.is_empty() || hay.contains(&q) || page.id().contains(&q) {
-                out.push((page.title().to_string(), page.subtitle().to_string(), Action::Go(page)));
+                out.push((crate::services::i18n::page_title(page, &self.data.settings.language), page.subtitle().to_string(), Action::Go(page)));
             }
         }
         let mut actions: Vec<(&str, &str, Action)> = vec![
@@ -1308,7 +1315,7 @@ impl eframe::App for TwinDeskApp {
                             ui.set_width(w);
                             // Page header
                             ui.horizontal(|ui| {
-                                ui.label(theme::strong(self.page.title(), 24.0, p.text));
+                                ui.label(theme::strong(crate::services::i18n::page_title(self.page, &self.data.settings.language), 24.0, p.text));
                                 if self.page == Page::Home {
                                     theme::badge(ui, &p, "NATIVE CORE", p.accent);
                                 }
