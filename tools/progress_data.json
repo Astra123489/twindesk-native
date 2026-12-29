@@ -17,15 +17,15 @@
       "weight": 25,
       "percent": 100,
       "status": "done",
-      "note": "Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.21.0) built, tested (61 tests), zero warnings, benchmarked at 73.0 MB WS / 83.6 MB private / 1 process."
+      "note": "Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.22.0) built, tested (61 tests), zero warnings, benchmarked at 73.0 MB WS / 83.6 MB private / 1 process."
     },
     {
       "id": "2",
       "name": "Desktop polish & background service",
       "weight": 10,
-      "percent": 62,
+      "percent": 70,
       "status": "in progress",
-      "note": "Theme, accent, tray, close-to-tray, autostart, clipboard filters/limits, Home deck customization, OS toast toggle, settings persistence, language picker (14 languages for navigation/page titles, --lang), update-check + download with SHA-256 verification (latest.json, --check-update, --download-update, Settings → Updates), release packager (zip + manifest with sha256) and per-user installer script work. Full settings, complete 18-language UI, signed manifests and auto-install remain."
+      "note": "Theme, accent, tray, close-to-tray, autostart, clipboard filters/limits, Home deck customization, OS toast toggle, settings persistence, language picker with all 18 upstream languages for navigation/page titles (--lang), update-check + download with SHA-256 verification (latest.json, --check-update, --download-update, Settings → Updates), release packager (zip + manifest with sha256) and per-user installer script work. Full settings, translating the rest of the UI, signed manifests and auto-install remain."
     },
     {
       "id": "3",

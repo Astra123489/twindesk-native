@@ -25,13 +25,13 @@ impl TwinDeskApp {
         // Language
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Language", Some("Navigation and page titles are translated in 14 languages as localisation groundwork. Upstream ships 18 languages for the whole interface; the rest of the native UI is still English."));
+            theme::section_title(ui, &p, "Language", Some("Navigation and page titles are translated in all 18 upstream languages. The rest of the native UI is still English — full UI translation is still in progress."));
             ui.horizontal_wrapped(|ui| {
                 let current = self.data.settings.language.clone();
                 for (code, name) in crate::services::i18n::LANGS {
                     let selected = current == *code;
                     // Native names whose script font is not loaded yet fall back to the English name.
-                    let latin_ok = matches!(*code, "en" | "de" | "es" | "fr" | "it" | "pt" | "nl" | "ru" | "tr" | "id") || selected;
+                    let latin_ok = matches!(*code, "en" | "de" | "es" | "fr" | "it" | "pt" | "nl" | "ru" | "tr" | "id" | "pl" | "sv" | "uk" | "vi") || selected;
                     let label = if latin_ok { *name } else { crate::services::i18n::english_name(code) };
                     let btn = egui::Button::new(RichText::new(label).size(12.5).color(if selected { p.on_accent } else { p.text }).strong())
                         .fill(if selected { p.accent } else { p.card_hi })
@@ -54,7 +54,7 @@ impl TwinDeskApp {
         // Updates
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, "Updates", Some("Update check groundwork: reads a latest.json manifest (http:// on your LAN, file:// or a local path) and compares versions. Downloading or installing updates is not implemented yet — newer versions open in the browser."));
+            theme::section_title(ui, &p, "Updates", Some("Reads a latest.json manifest (http:// on your LAN, file:// or a local path), compares versions, and can download a newer build into the profile's updates folder with SHA-256 verification. Installing a downloaded update is still manual and manifests are not signed yet."));
             ui.horizontal(|ui| {
                 ui.label(RichText::new("Update manifest URL").size(12.5).color(p.muted));
                 let resp = ui.add(egui::TextEdit::singleline(&mut self.data.settings.update_url).hint_text("http://192.168.1.10:8000/latest.json  or  C:\\path\\latest.json").desired_width(430.0).margin(Margin::symmetric(10, 6)));

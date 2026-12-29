@@ -1,7 +1,7 @@
 // TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
 // Localisation groundwork: language list + translated navigation groups and page titles.
-// Upstream ships 18 languages for the whole UI; the native port starts with navigation
-// and page titles in 14 languages, with the rest of the interface still in English.
+// Upstream ships 18 languages for the whole UI; the native port translates navigation
+// and page titles in all 18 languages, with the rest of the interface still in English.
 use crate::pages::Page;
 
 pub const LANGS: &[(&str, &str)] = &[
@@ -19,6 +19,10 @@ pub const LANGS: &[(&str, &str)] = &[
     ("ko", "한국어"),
     ("hi", "हिन्दी"),
     ("id", "Bahasa Indonesia"),
+    ("pl", "Polski"),
+    ("sv", "Svenska"),
+    ("uk", "Українська"),
+    ("vi", "Tiếng Việt"),
 ];
 
 macro_rules! table {
@@ -193,10 +197,59 @@ const ID: &[(&str, &str)] = table![
     ("page.general", "Pengaturan"), ("page.about", "Tentang"),
 ];
 
+const PL: &[(&str, &str)] = table![
+    ("nav.start", "Start"), ("nav.devices", "Urządzenia"), ("nav.screen", "Ekran i wprowadzanie"),
+    ("nav.share", "Udostępnianie"), ("nav.webmesh", "Sieć i Mesh"), ("nav.system", "System"),
+    ("page.home", "Start"), ("page.connection", "Połączenie"), ("page.explore", "Odkrywaj"),
+    ("page.devices", "Urządzenia"), ("page.phone", "Telefon"), ("page.drop", "Drop"),
+    ("page.screen", "Ekran"), ("page.clipboard", "Schowek"), ("page.files", "Udostępnianie plików"),
+    ("page.notifications", "Powiadomienia"), ("page.rezume", "ReZume"), ("page.web", "TwinDesk Web"),
+    ("page.api", "Lokalne API"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
+    ("page.terminal", "Terminal"), ("page.roadmap", "Plan rozwoju"), ("page.debug", "Diagnostyka"),
+    ("page.general", "Ustawienia"), ("page.about", "Informacje"),
+];
+
+const SV: &[(&str, &str)] = table![
+    ("nav.start", "Start"), ("nav.devices", "Enheter"), ("nav.screen", "Skärm och inmatning"),
+    ("nav.share", "Dela"), ("nav.webmesh", "Webb och Mesh"), ("nav.system", "System"),
+    ("page.home", "Start"), ("page.connection", "Anslutning"), ("page.explore", "Utforska"),
+    ("page.devices", "Enheter"), ("page.phone", "Telefon"), ("page.drop", "Drop"),
+    ("page.screen", "Skärm"), ("page.clipboard", "Urklipp"), ("page.files", "Fildelning"),
+    ("page.notifications", "Aviseringar"), ("page.rezume", "ReZume"), ("page.web", "TwinDesk Web"),
+    ("page.api", "Lokalt API"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
+    ("page.terminal", "Terminal"), ("page.roadmap", "Färdplan"), ("page.debug", "Diagnostik"),
+    ("page.general", "Inställningar"), ("page.about", "Om"),
+];
+
+const UK: &[(&str, &str)] = table![
+    ("nav.start", "Старт"), ("nav.devices", "Пристрої"), ("nav.screen", "Екран і введення"),
+    ("nav.share", "Обмін"), ("nav.webmesh", "Веб і Mesh"), ("nav.system", "Система"),
+    ("page.home", "Головна"), ("page.connection", "Підключення"), ("page.explore", "Огляд"),
+    ("page.devices", "Пристрої"), ("page.phone", "Телефон"), ("page.drop", "Drop"),
+    ("page.screen", "Екран"), ("page.clipboard", "Буфер обміну"), ("page.files", "Обмін файлами"),
+    ("page.notifications", "Сповіщення"), ("page.rezume", "ReZume"), ("page.web", "TwinDesk Web"),
+    ("page.api", "Локальний API"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
+    ("page.terminal", "Термінал"), ("page.roadmap", "План"), ("page.debug", "Діагностика"),
+    ("page.general", "Налаштування"), ("page.about", "Про програму"),
+];
+
+const VI: &[(&str, &str)] = table![
+    ("nav.start", "Bắt đầu"), ("nav.devices", "Thiết bị"), ("nav.screen", "Màn hình & nhập liệu"),
+    ("nav.share", "Chia sẻ"), ("nav.webmesh", "Web & Mesh"), ("nav.system", "Hệ thống"),
+    ("page.home", "Trang chính"), ("page.connection", "Kết nối"), ("page.explore", "Khám phá"),
+    ("page.devices", "Thiết bị"), ("page.phone", "Điện thoại"), ("page.drop", "Drop"),
+    ("page.screen", "Màn hình"), ("page.clipboard", "Bộ nhớ tạm"), ("page.files", "Chia sẻ tệp"),
+    ("page.notifications", "Thông báo"), ("page.rezume", "ReZume"), ("page.web", "TwinDesk Web"),
+    ("page.api", "API cục bộ"), ("page.multi", "Mesh"), ("page.iossign", "TwinDesk iPhone"),
+    ("page.terminal", "Terminal"), ("page.roadmap", "Lộ trình"), ("page.debug", "Chẩn đoán"),
+    ("page.general", "Cài đặt"), ("page.about", "Giới thiệu"),
+];
+
 fn table(lang: &str) -> &'static [(&'static str, &'static str)] {
     match lang {
         "de" => DE, "es" => ES, "fr" => FR, "it" => IT, "pt" => PT, "nl" => NL,
         "ru" => RU, "tr" => TR, "zh" => ZH, "ja" => JA, "ko" => KO, "hi" => HI, "id" => ID,
+        "pl" => PL, "sv" => SV, "uk" => UK, "vi" => VI,
         _ => EN,
     }
 }
@@ -218,7 +271,8 @@ pub fn english_name(code: &str) -> &'static str {
         "en" => "English", "de" => "German", "es" => "Spanish", "fr" => "French",
         "it" => "Italian", "pt" => "Portuguese", "nl" => "Dutch", "ru" => "Russian",
         "tr" => "Turkish", "zh" => "Chinese", "ja" => "Japanese", "ko" => "Korean",
-        "hi" => "Hindi", "id" => "Indonesian", _ => "English",
+        "hi" => "Hindi", "id" => "Indonesian", "pl" => "Polish", "sv" => "Swedish",
+        "uk" => "Ukrainian", "vi" => "Vietnamese", _ => "English",
     }
 }
 
@@ -294,7 +348,7 @@ mod tests {
 
     #[test]
     fn every_language_resolves_every_key() {
-        assert_eq!(LANGS.len(), 14);
+        assert_eq!(LANGS.len(), 18);
         for (code, name) in LANGS {
             assert!(!name.is_empty());
             for (key, _) in EN {
@@ -324,6 +378,12 @@ mod tests {
         assert!(!is_supported("xx"));
         assert_eq!(english_name("zh"), "Chinese");
         assert_eq!(english_name("hi"), "Hindi");
+        assert_eq!(t("pl", "page.general"), "Ustawienia");
+        assert_eq!(t("sv", "page.general"), "Inställningar");
+        assert_eq!(t("uk", "page.general"), "Налаштування");
+        assert_eq!(t("vi", "page.general"), "Cài đặt");
+        assert_eq!(nav_group("Share", "pl"), "Udostępnianie");
+        assert_eq!(page_title(Page::Files, "vi"), "Chia sẻ tệp");
     }
 
     #[test]

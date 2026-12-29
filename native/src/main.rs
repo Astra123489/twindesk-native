@@ -56,7 +56,7 @@ fn usage() {
            --page <id>          Start on a page: home, connection, explore, devices, drop, screen,\n\
                                 clipboard, files, notifications, terminal, roadmap, debug, settings, about\n\
            --hidden             Start hidden in the tray (used by Windows autostart)\n\
-           --lang <code>        Set the UI language and save it in the profile (en, de, es, fr, it, pt, nl, ru, tr, zh, ja, ko, hi, id)\n\
+           --lang <code>        Set the UI language and save it in the profile (en, de, es, fr, it, pt, nl, ru, tr, zh, ja, ko, hi, id, pl, sv, uk, vi)\n\
            --smoke              Open the window for a few frames, then exit 0 (CI smoke test)\n\
            --screenshot <path>  Save a PNG of the first rendered frame, then exit\n\
            --exit-after <secs>  Exit automatically after N seconds (benchmarking)\n\
