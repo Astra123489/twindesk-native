@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.95.2 — 2026-12-29
+
+Clipboard and Terminal toasts localised (31 shared ui.toast.* keys x 18 languages)
+
 ## v0.95.1 — 2026-12-29
 
 Connection and Drop toasts localised (22 shared ui.toast.* keys x 18 languages), Mesh manager subtitle refreshed
+
+- `198da18` docs: refresh CHANGELOG.md (through v0.95.1)
 
 ## v0.95.0 — 2026-12-29
 
