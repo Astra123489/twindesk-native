@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.46.0 — 2026-12-29
+
+batch BC - UI scale setting (90-150%), --web-url CLI, ReZume Open on this PC
+
 ## v0.45.0 — 2026-12-29
 
 batch BB - Keyboard page (virtual keys, Ctrl/Shift/Alt combos, F1-F12, typed text to routed input computer), 19 partial pages
+
+- `7304827` docs: refresh CHANGELOG.md (through v0.45.0)
 
 ## v0.44.0 — 2026-12-29
 
