@@ -63,7 +63,7 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             theme::section_title(ui, &p, tr("ui.settings.lock_title"), Some(tr("ui.settings.lock_sub")));
             ui.horizontal_wrapped(|ui| {
-                theme::badge(ui, &p, if has_pin { "PIN SET" } else { "NO PIN" }, if has_pin { p.good } else { p.faint });
+                theme::badge(ui, &p, if has_pin { tr("ui.settings.badge_pin_set") } else { tr("ui.settings.badge_no_pin") }, if has_pin { p.good } else { p.faint });
                 if has_pin {
                     theme::badge(ui, &p, if self.data.settings.lock_on_start { "LOCKS ON START" } else { "NO LOCK ON START" }, if self.data.settings.lock_on_start { p.accent } else { p.faint });
                     let auto_txt = if self.data.settings.lock_auto_minutes > 0 { format!("AUTO-LOCK {} MIN", self.data.settings.lock_auto_minutes) } else { "NO AUTO-LOCK".to_string() };
@@ -169,7 +169,7 @@ impl TwinDeskApp {
         // Language
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.language"), Some("Navigation, page titles, subtitles, Settings / Home / Keyboard / Cursor & Input / Quick Deck labels and the Drop, ReZume, Diagnostics, TwinDesk iPhone, Notifications, Screen, Explore, Devices, Connection, Clipboard, Local API, TwinDesk Web, Terminal, Mesh, Mesh manager, Files, Phone, Phone Files, Photos, Phone Apps, Mirroring, Mount, Messages, Start Apps, Audio, Calls, Camera & Controller, Login & UAC, Phone unlock, iPhone home, Share apps, iPhone calls, iPhone overview, Android overview, TV overview, iPhone mirroring, iPhone messages, Remote, About, Roadmap, Activity and Overview pages are translated in all 18 upstream languages, and relative timestamps (just now / 5m ago…) are localised everywhere. Phone, Phone Files, Settings lock, Local API store, Mesh and connection status lines and toasts are translated too; deeper diagnostics and the developer roadmap notes remain English."));
+            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.language"), Some(tr("ui.settings.lang_sub")));
             ui.horizontal_wrapped(|ui| {
                 let current = self.data.settings.language.clone();
                 for (code, name) in crate::services::i18n::LANGS {
@@ -234,13 +234,13 @@ impl TwinDeskApp {
                             theme::badge(ui, &p, &format!("UP TO DATE · {}", c.latest.to_uppercase()), p.faint);
                         }
                         if c.signature_ok == Some(true) {
-                            theme::badge(ui, &p, "SIGNED · VERIFIED", p.good);
+                            theme::badge(ui, &p, tr("ui.settings.badge_signed"), p.good);
                         } else if self.data.settings.update_pubkey.trim().is_empty() {
-                            theme::badge(ui, &p, "UNSIGNED CHECK · NO KEY SET", p.warn);
+                            theme::badge(ui, &p, tr("ui.settings.badge_unsigned"), p.warn);
                         }
                     }
-                    Some(Err(_)) => { theme::badge(ui, &p, "CHECK FAILED", p.bad); }
-                    None => { theme::badge(ui, &p, "NOT CHECKED YET", p.faint); }
+                    Some(Err(_)) => { theme::badge(ui, &p, tr("ui.settings.badge_check_failed"), p.bad); }
+                    None => { theme::badge(ui, &p, tr("ui.settings.badge_not_checked"), p.faint); }
                 }
             });
             if let Some(res) = &self.update_check {
@@ -252,13 +252,13 @@ impl TwinDeskApp {
                         if !c.notes.is_empty() { ui.add(egui::Label::new(RichText::new(c.notes.clone()).size(12.0).color(p.muted)).wrap()); }
                         if !c.url.is_empty() {
                             ui.horizontal_wrapped(|ui| {
-                                if theme::button(ui, &p, "Open download page", true, false).clicked() { open_update_url = Some(c.url.clone()); }
+                                if theme::button(ui, &p, tr("ui.settings.open_dl_page"), true, false).clicked() { open_update_url = Some(c.url.clone()); }
                                 if c.newer {
                                     let can_dl = !self.update_downloading && !c.url.trim().starts_with("https://");
-                                    if ui.add_enabled(can_dl, egui::Button::new(RichText::new(if self.update_downloading { "Downloading…" } else { "Download update" }).size(12.5).color(p.on_accent).strong()).fill(p.accent).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 28.0))).on_disabled_hover_text("HTTPS downloads are not fetched in-app — use Open download page").clicked() {
+                                    if ui.add_enabled(can_dl, egui::Button::new(RichText::new(if self.update_downloading { tr("ui.settings.downloading") } else { tr("ui.settings.download_update") }).size(12.5).color(p.on_accent).strong()).fill(p.accent).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 28.0))).on_disabled_hover_text("HTTPS downloads are not fetched in-app — use Open download page").clicked() {
                                         download_update = Some((c.url.clone(), c.sha256.clone(), c.latest.clone()));
                                     }
-                                    ui.label(RichText::new(if c.sha256.is_empty() { "No sha256 in manifest — download will be saved unverified" } else { "SHA-256 will be checked against the manifest" }).size(11.0).color(if c.sha256.is_empty() { p.warn } else { p.good }));
+                                    ui.label(RichText::new(if c.sha256.is_empty() { tr("ui.settings.no_sha_warn") } else { tr("ui.settings.sha_will_check") }).size(11.0).color(if c.sha256.is_empty() { p.warn } else { p.good }));
                                 }
                             });
                             ui.add(egui::Label::new(RichText::new(c.url.clone()).size(10.5).color(p.faint).monospace()).wrap());
@@ -272,40 +272,40 @@ impl TwinDeskApp {
                 match res {
                     Ok(r) => {
                         ui.horizontal_wrapped(|ui| {
-                            theme::badge(ui, &p, if r.verified { "DOWNLOADED · SHA-256 VERIFIED" } else { "DOWNLOADED · UNVERIFIED" }, if r.verified { p.good } else { p.warn });
+                            theme::badge(ui, &p, if r.verified { tr("ui.settings.badge_dl_verified") } else { tr("ui.settings.badge_dl_unverified") }, if r.verified { p.good } else { p.warn });
                             ui.label(RichText::new(format!("{} ({})", r.path, crate::model::fmt_bytes(r.bytes))).size(11.5).color(p.muted));
-                            if theme::button(ui, &p, "Open folder", false, false).clicked() { open_update_folder = Some(r.path.clone()); }
+                            if theme::button(ui, &p, tr("ui.api.open_folder"), false, false).clicked() { open_update_folder = Some(r.path.clone()); }
                         });
                         ui.add(egui::Label::new(RichText::new(format!("sha256 {}", r.sha256)).size(10.5).color(p.faint).monospace()).wrap());
                         ui.add_space(2.0);
                         if r.verified {
                             if self.confirm_install_update {
                                 ui.horizontal_wrapped(|ui| {
-                                    theme::badge(ui, &p, "CONFIRM INSTALL & RESTART", p.warn);
-                                    if theme::button(ui, &p, "Install & restart now", true, false).clicked() { do_install = true; }
-                                    if theme::button(ui, &p, "Cancel", false, false).clicked() { cancel_install = true; }
+                                    theme::badge(ui, &p, tr("ui.settings.badge_confirm_install"), p.warn);
+                                    if theme::button(ui, &p, tr("ui.settings.install_now"), true, false).clicked() { do_install = true; }
+                                    if theme::button(ui, &p, tr("ui.files.cancel"), false, false).clicked() { cancel_install = true; }
                                 });
                                 ui.label(RichText::new(tr("ui.settings.install_warn")).size(11.5).color(p.muted));
-                            } else if theme::button(ui, &p, "Install & restart", false, false).clicked() {
+                            } else if theme::button(ui, &p, tr("ui.settings.install_restart"), false, false).clicked() {
                                 ask_install = true;
                             }
                         } else {
                             ui.label(RichText::new(tr("ui.settings.install_need_sha")).size(11.5).color(p.warn));
                         }
                     }
-                    Err(e) => { ui.add(egui::Label::new(RichText::new(format!("Download failed: {e}")).size(12.0).color(p.bad)).wrap()); }
+                    Err(e) => { ui.add(egui::Label::new(RichText::new(tr("ui.settings.dl_failed").replacen("{}", &format!("{e}"), 1)).size(12.0).color(p.bad)).wrap()); }
                 }
             }
-            ui.label(RichText::new(format!("Current version {}. Manifest format: {{\"version\",\"url\",\"notes\",\"published\",\"sha256\",\"signature\"}} — sign with `--sign-update <latest.json> <seed>` (key pair from `--gen-update-key`). Auto-install needs a SHA-256 verified download.", crate::app::VERSION)).size(11.5).color(p.faint));
+            ui.label(RichText::new(tr("ui.settings.version_manifest").replacen("{}", crate::app::VERSION, 1)).size(11.5).color(p.faint));
         });
         ui.add_space(12.0);
 
         // Appearance
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.appearance"), Some("Upstream has Aether, Simple and store themes with light/dark and accent colours. v0.1 ships the dark/light palette and accent colours."));
+            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.appearance"), Some(tr("ui.settings.appearance_sub")));
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Theme").size(13.0).color(p.muted));
+                ui.label(RichText::new(tr("ui.settings.theme")).size(13.0).color(p.muted));
                 ui.add_space(8.0);
                 for (value, label) in [("dark", "Dark"), ("light", "Light")] {
                     let selected = self.data.settings.theme == value;
@@ -323,7 +323,7 @@ impl TwinDeskApp {
             });
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                ui.label(RichText::new("UI scale").size(13.0).color(p.muted));
+                ui.label(RichText::new(tr("ui.settings.ui_scale")).size(13.0).color(p.muted));
                 ui.add_space(8.0);
                 for pct in [90u32, 100, 110, 125, 150] {
                     let scale = pct as f32 / 100.0;
@@ -339,7 +339,7 @@ impl TwinDeskApp {
                         save = true;
                     }
                 }
-                ui.label(RichText::new("Applies immediately and is saved in settings.").size(11.5).color(p.faint));
+                ui.label(RichText::new(tr("ui.settings.applies_immediately")).size(11.5).color(p.faint));
             });
             ui.add_space(6.0);
             ui.horizontal(|ui| {
@@ -349,12 +349,12 @@ impl TwinDeskApp {
                     changed_theme = true;
                     save = true;
                 }
-                ui.label(RichText::new("Larger buttons and hit targets (accessibility)").size(12.5).color(p.text));
-                ui.label(RichText::new("Tab moves focus; focused controls show an accent ring and Space/Enter activates them.").size(11.5).color(p.faint));
+                ui.label(RichText::new(tr("ui.settings.larger_controls")).size(12.5).color(p.text));
+                ui.label(RichText::new(tr("ui.settings.focus_hint")).size(11.5).color(p.faint));
             });
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Accent colour").size(13.0).color(p.muted));
+                ui.label(RichText::new(tr("ui.settings.accent")).size(13.0).color(p.muted));
                 ui.add_space(8.0);
                 for (value, label) in theme::accent_names() {
                     let col = theme::accent_color(value);
@@ -385,8 +385,8 @@ impl TwinDeskApp {
                     autostart_change = Some(v);
                 }
                 ui.vertical(|ui| {
-                    ui.label(RichText::new("Start with Windows").size(13.5).color(p.text));
-                    ui.label(RichText::new("Adds TwinDesk Native to HKCU\\…\\Run, starting hidden in the tray.").size(12.0).color(p.muted));
+                    ui.label(RichText::new(tr("ui.settings.start_with_windows")).size(13.5).color(p.text));
+                    ui.label(RichText::new(tr("ui.settings.start_with_windows_hint")).size(12.0).color(p.muted));
                 });
             });
             ui.horizontal(|ui| {
@@ -396,7 +396,7 @@ impl TwinDeskApp {
                     save = true;
                 }
                 ui.vertical(|ui| {
-                    ui.label(RichText::new("Close to tray instead of quitting").size(13.5).color(if self.has_tray() { p.text } else { p.faint }));
+                    ui.label(RichText::new(tr("ui.settings.close_to_tray")).size(13.5).color(if self.has_tray() { p.text } else { p.faint }));
                     ui.label(RichText::new(if self.has_tray() { "The window hides; clipboard sync, discovery and connected peers keep running. Use the tray menu to quit." } else { "Tray icon is unavailable in this session, so closing quits." }).size(12.0).color(p.muted));
                 });
             });
@@ -408,8 +408,8 @@ impl TwinDeskApp {
                     save = true;
                 }
                 ui.vertical(|ui| {
-                    ui.label(RichText::new("LAN discovery").size(13.5).color(p.text));
-                    ui.label(RichText::new("Announce this computer over UDP broadcast and listen for other native TwinDesk instances.").size(12.0).color(p.muted));
+                    ui.label(RichText::new(tr("ui.settings.lan_discovery")).size(13.5).color(p.text));
+                    ui.label(RichText::new(tr("ui.settings.lan_discovery_hint")).size(12.0).color(p.muted));
                 });
             });
             ui.horizontal(|ui| {
@@ -418,7 +418,7 @@ impl TwinDeskApp {
                     self.data.settings.clipboard_sync = v;
                     save = true;
                 }
-                ui.label(RichText::new("Clipboard sync with connected peers").size(13.5).color(p.text));
+                ui.label(RichText::new(tr("ui.settings.clipboard_sync")).size(13.5).color(p.text));
             });
             ui.horizontal(|ui| {
                 let mut v = self.data.settings.clipboard_auto_apply;
@@ -426,7 +426,7 @@ impl TwinDeskApp {
                     self.data.settings.clipboard_auto_apply = v;
                     save = true;
                 }
-                ui.label(RichText::new("Put received clipboard text on this computer's clipboard").size(13.5).color(p.text));
+                ui.label(RichText::new(tr("ui.settings.clipboard_apply")).size(13.5).color(p.text));
             });
             ui.horizontal(|ui| {
                 let mut v = self.data.settings.notifications_enabled;
@@ -434,7 +434,7 @@ impl TwinDeskApp {
                     self.data.settings.notifications_enabled = v;
                     save = true;
                 }
-                ui.label(RichText::new("In-app notifications").size(13.5).color(p.text));
+                ui.label(RichText::new(tr("ui.settings.inapp_notifs")).size(13.5).color(p.text));
             });
             ui.horizontal(|ui| {
                 let mut v = self.data.settings.os_toasts;
@@ -444,8 +444,8 @@ impl TwinDeskApp {
                 }
                 ui.vertical(|ui| {
                     ui.spacing_mut().item_spacing.y = 1.0;
-                    ui.label(RichText::new("Windows toast notifications").size(13.5).color(p.text));
-                    ui.label(RichText::new("Native OS toasts for connected/disconnected, files, Drop and image clipboard events. Delivered through the built-in Windows notifier identity until a registered app identity is added.").size(12.0).color(p.muted));
+                    ui.label(RichText::new(tr("ui.settings.toast_notifs")).size(13.5).color(p.text));
+                    ui.label(RichText::new(tr("ui.settings.toast_hint")).size(12.0).color(p.muted));
                 });
             });
         });
@@ -454,17 +454,17 @@ impl TwinDeskApp {
         // Network
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.network"), Some("Ports are read at launch. For local multi-instance testing you can set TDN_TCP_PORT / TDN_UDP_PORT."));
+            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.network"), Some(tr("ui.settings.network_sub")));
             ui.horizontal(|ui| {
-                ui.label(RichText::new("TCP session port").size(13.0).color(p.muted));
+                ui.label(RichText::new(tr("ui.settings.tcp_port")).size(13.0).color(p.muted));
                 let mut tcp = self.data.settings.tcp_port as u32;
                 if ui.add(egui::DragValue::new(&mut tcp).range(1024..=65535).speed(1)).changed() {
                     self.data.settings.tcp_port = tcp as u16;
                     save = true;
                 }
-                ui.label(RichText::new(format!("(listening on {})", self.net.own_port())).size(11.5).color(p.faint));
+                ui.label(RichText::new(tr("ui.settings.listening_on").replacen("{}", &self.net.own_port().to_string(), 1)).size(11.5).color(p.faint));
                 ui.add_space(12.0);
-                ui.label(RichText::new("UDP discovery port").size(13.0).color(p.muted));
+                ui.label(RichText::new(tr("ui.settings.udp_port")).size(13.0).color(p.muted));
                 let mut udp = self.data.settings.udp_port as u32;
                 if ui.add(egui::DragValue::new(&mut udp).range(1024..=65535).speed(1)).changed() {
                     self.data.settings.udp_port = udp as u16;
@@ -473,12 +473,12 @@ impl TwinDeskApp {
             });
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Computer name").size(13.0).color(p.muted));
+                ui.label(RichText::new(tr("ui.settings.computer_name")).size(13.0).color(p.muted));
                 let resp = ui.add(egui::TextEdit::singleline(&mut self.data.settings.device_name).desired_width(260.0).margin(Margin::symmetric(10, 6)));
                 if resp.changed() {
                     save = true;
                 }
-                ui.label(RichText::new("shown to other computers (next launch for discovery)").size(11.5).color(p.faint));
+                ui.label(RichText::new(tr("ui.settings.computer_name_hint")).size(11.5).color(p.faint));
             });
         });
         ui.add_space(12.0);
@@ -493,50 +493,50 @@ impl TwinDeskApp {
             theme::kv(ui, &p, "Profile", &self.paths.profile);
             ui.add_space(8.0);
             ui.horizontal_wrapped(|ui| {
-                if theme::button(ui, &p, "Open Received folder", false, false).clicked() { open_received = true; }
-                if theme::button(ui, &p, "Change Received folder…", false, false).clicked() { change_received = true; }
-                if theme::button(ui, &p, "Open data folder", false, false).clicked() { open_data = true; }
-                if theme::button(ui, &p, "Copy data path", false, false).clicked() {
+                if theme::button(ui, &p, tr("ui.diag.open_recv"), false, false).clicked() { open_received = true; }
+                if theme::button(ui, &p, tr("ui.settings.change_received"), false, false).clicked() { change_received = true; }
+                if theme::button(ui, &p, tr("ui.about.open_data"), false, false).clicked() { open_data = true; }
+                if theme::button(ui, &p, tr("ui.settings.copy_data_path"), false, false).clicked() {
                     let dir = self.paths.dir.to_string_lossy().to_string();
                     self.copy_text(&dir, false);
                     self.toast(tr("ui.toast.data_path_copied").to_string());
                 }
-                if theme::button(ui, &p, "Copy device name", false, false).clicked() {
+                if theme::button(ui, &p, tr("ui.settings.copy_device_name"), false, false).clicked() {
                     let n = self.data.settings.device_name.clone();
                     self.copy_text(&n, false);
                     self.toast(tr("ui.toast.s_devname_copied").to_string());
                 }
-                if theme::button(ui, &p, "Copy profile", false, false).clicked() {
+                if theme::button(ui, &p, tr("ui.settings.copy_profile"), false, false).clicked() {
                     let prof = self.paths.profile.clone();
                     self.copy_text(&prof, false);
                     self.toast(tr("ui.toast.s_profile_copied").to_string());
                 }
-                if theme::button(ui, &p, "Copy version", false, false).clicked() {
+                if theme::button(ui, &p, tr("ui.settings.copy_version"), false, false).clicked() {
                     let v = crate::app::VERSION.to_string();
                     self.copy_text(&v, false);
                     self.toast(tr("ui.toast.s_version_copied").to_string());
                 }
-                if theme::button(ui, &p, "Copy Web URL", false, false).clicked() {
+                if theme::button(ui, &p, tr("ui.settings.copy_web_url"), false, false).clicked() {
                     let port = self.web.as_ref().map(|w| w.port).unwrap_or(self.data.settings.web_port);
                     let scheme = if self.data.settings.web_https { "https" } else { "http" };
                     let url = format!("{scheme}://{}:{}?k={}", self.last_ip, port, self.data.settings.web_token);
                     self.copy_text(&url, false);
                     self.toast(tr("ui.toast.s_weburl_copied").to_string());
                 }
-                if theme::button(ui, &p, "Reset settings", false, true).clicked() { reset = true; }
-                if theme::button(ui, &p, "Export settings…", false, false).clicked() { export_settings = true; }
-                if theme::button(ui, &p, "Import settings…", false, false).clicked() { import_settings = true; }
+                if theme::button(ui, &p, tr("ui.settings.reset_settings"), false, true).clicked() { reset = true; }
+                if theme::button(ui, &p, tr("ui.settings.export_settings"), false, false).clicked() { export_settings = true; }
+                if theme::button(ui, &p, tr("ui.settings.import_settings"), false, false).clicked() { import_settings = true; }
             });
             ui.add_space(4.0);
-            ui.label(RichText::new("Reset restores settings only. Pairings, clipboard history, transfers and messages are kept.").size(11.5).color(p.faint));
+            ui.label(RichText::new(tr("ui.settings.reset_note")).size(11.5).color(p.faint));
         });
         ui.add_space(12.0);
 
         // Upstream settings not yet ported
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.todo"), Some("Catalogue only — see the vault note for the full list of 141 UI strings."));
-            ui.label(RichText::new("Permissions (Firewall check/Fix, Bluetooth, Location) · Startup extras · Security (lock together, proximity lock) · Privacy · full Appearance · 18 languages · Tutorial · Bluetooth switches/roles/stability · Right-click Explorer menu · Tailscale · Mouse & keyboard helper · Virtual display driver · Connections (prioritise performance, local API) · Advanced (input protocol tdv1/tdv2, encoder, engines) · Plugins & Modules.").size(12.5).color(p.muted));
+            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.todo"), Some(tr("ui.settings.todo_sub")));
+            ui.label(RichText::new(tr("ui.settings.todo_list")).size(12.5).color(p.muted));
         });
 
         // Apply
@@ -554,7 +554,7 @@ impl TwinDeskApp {
             }
         }
         if export_settings {
-            if let Some(path) = rfd::FileDialog::new().set_title("Export TwinDesk Native settings").set_file_name("twindesk-native-settings.json").add_filter("JSON", &["json"]).save_file() {
+            if let Some(path) = rfd::FileDialog::new().set_title(tr("ui.settings.dlg_export")).set_file_name("twindesk-native-settings.json").add_filter("JSON", &["json"]).save_file() {
                 match serde_json::to_string_pretty(&self.data.settings) {
                     Ok(js) => match std::fs::write(&path, js) {
                         Ok(_) => self.toast(tr("ui.toast.s_exported").replacen("{}", &path.display().to_string(), 1)),
@@ -565,7 +565,7 @@ impl TwinDeskApp {
             }
         }
         if import_settings {
-            if let Some(path) = rfd::FileDialog::new().set_title("Import TwinDesk Native settings").add_filter("JSON", &["json"]).pick_file() {
+            if let Some(path) = rfd::FileDialog::new().set_title(tr("ui.settings.dlg_import")).add_filter("JSON", &["json"]).pick_file() {
                 match std::fs::read_to_string(&path).ok().and_then(|t| serde_json::from_str::<Settings>(&t).ok()) {
                     Some(imported) => {
                         self.data.settings = imported;
@@ -641,7 +641,7 @@ impl TwinDeskApp {
                     self.toast(tr("ui.toast.s_routing_reset").to_string());
                 }
                 "backup" => {
-                    if let Some(dest) = rfd::FileDialog::new().set_title("Save TwinDesk profile backup").add_filter("JSON backup", &["json"]).set_file_name(format!("twindesk-backup-{}.json", self.paths.profile)).save_file() {
+                    if let Some(dest) = rfd::FileDialog::new().set_title(tr("ui.settings.dlg_backup")).add_filter("JSON backup", &["json"]).set_file_name(format!("twindesk-backup-{}.json", self.paths.profile)).save_file() {
                         let res = if self.paths.data_file.is_file() {
                             std::fs::copy(&self.paths.data_file, &dest).map(|_| ()).map_err(|e| e.to_string())
                         } else {
@@ -655,7 +655,7 @@ impl TwinDeskApp {
                     }
                 }
                 "restore" => {
-                    if let Some(src) = rfd::FileDialog::new().set_title("Choose a TwinDesk profile backup").add_filter("JSON backup", &["json"]).pick_file() {
+                    if let Some(src) = rfd::FileDialog::new().set_title(tr("ui.settings.dlg_choose_backup")).add_filter("JSON backup", &["json"]).pick_file() {
                         match std::fs::read_to_string(&src).map_err(|e| e.to_string()).and_then(|t| crate::store::validate_backup(&t)) {
                             Ok(backup) => {
                                 self.data = backup;
@@ -709,7 +709,7 @@ impl TwinDeskApp {
             store::open_folder(&self.paths.dir);
         }
         if change_received {
-            if let Some(dir) = rfd::FileDialog::new().set_title("Choose the Received files folder").pick_folder() {
+            if let Some(dir) = rfd::FileDialog::new().set_title(tr("ui.settings.dlg_received")).pick_folder() {
                 self.data.settings.received_dir = dir.to_string_lossy().to_string();
                 self.net.set_received_dir(dir);
                 self.save();

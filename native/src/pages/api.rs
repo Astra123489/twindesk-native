@@ -195,7 +195,7 @@ impl TwinDeskApp {
             ui.add_space(4.0);
             ui.horizontal(|ui| {
                 ui.label(RichText::new(tr("ui.api.store_index")).size(12.5).color(p.muted));
-                let resp = ui.add(egui::TextEdit::singleline(&mut self.data.settings.plugin_store_url).hint_text("http://192.168.1.10:8000/index.json  or  local path").desired_width(380.0).margin(Margin::symmetric(10, 6)));
+                let resp = ui.add(egui::TextEdit::singleline(&mut self.data.settings.plugin_store_url).hint_text(tr("ui.api.store_url_hint")).desired_width(380.0).margin(Margin::symmetric(10, 6)));
                 if resp.changed() { self.save(); }
                 if theme::button(ui, &p, tr("ui.api.load_store"), false, false).on_hover_text(tr("ui.api.load_store_hint")).clicked() { load_store = true; }
                 if let Some((ok, msg)) = &self.plugin_store_msg {
@@ -204,7 +204,7 @@ impl TwinDeskApp {
             });
             ui.horizontal(|ui| {
                 ui.label(RichText::new(tr("ui.api.store_pubkey")).size(12.5).color(p.muted));
-                let resp = ui.add(egui::TextEdit::singleline(&mut self.data.settings.plugin_store_pubkey).hint_text("64 hex chars (Ed25519 public key)").desired_width(380.0).margin(Margin::symmetric(10, 6)));
+                let resp = ui.add(egui::TextEdit::singleline(&mut self.data.settings.plugin_store_pubkey).hint_text(tr("ui.api.store_pubkey_hint")).desired_width(380.0).margin(Margin::symmetric(10, 6)));
                 if resp.changed() { self.save(); }
             });
             if !self.plugin_store.is_empty() {
