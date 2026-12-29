@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.41.0 — 2026-12-29
+
+batch AX - Android app list & launch over ADB on Phone page
+
 ## v0.40.0 — 2026-12-29
 
 batch AW - translated in-page labels (Settings section titles + Home card headings in all 18 languages)
+
+- `889168c` docs: refresh CHANGELOG.md (through v0.40.0)
 
 ## v0.39.0 — 2026-12-29
 
