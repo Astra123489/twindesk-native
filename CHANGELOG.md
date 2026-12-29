@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.97.0 — 2026-12-29
+
+punch-list batch 1 — Files/Settings toasts, draggable File Shelf, per-device shared folders, web Quick Deck + image clipboard (6/28 closed, 81%)
+
 ## v0.96.0 — 2026-12-29
 
 honest progress metric — effort-weighted punch list (tools/remaining.json), Roadmap shows open items with effort/blocker, stale not-yet strings fixed
+
+- `320fff1` docs: refresh CHANGELOG.md (through v0.96.0)
 
 ## v0.95.4 — 2026-12-29
 
