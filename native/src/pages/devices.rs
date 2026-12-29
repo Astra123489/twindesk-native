@@ -108,6 +108,15 @@ impl TwinDeskApp {
             let sent = self.data.transfers.iter().filter(|t| t.direction == "out" && t.status == "done").count();
             let recv = self.data.transfers.iter().filter(|t| t.direction == "in" && t.status == "done").count();
             let notes = self.data.notifications.len();
+            let bytes_sent: u64 = self.data.transfers.iter().filter(|t| t.direction == "out" && t.status == "done").map(|t| t.total).sum();
+            let bytes_recv: u64 = self.data.transfers.iter().filter(|t| t.direction == "in" && t.status == "done").map(|t| t.total).sum();
+            let links = self.net.actives().len();
+            let uptime = self.net.actives().first().map(|a| {
+                let s = a.since.elapsed().as_secs();
+                if s >= 3600 { format!("{}h {}m", s / 3600, (s % 3600) / 60) } else if s >= 60 { format!("{}m {}s", s / 60, s % 60) } else { format!("{s}s") }
+            }).unwrap_or_else(|| "—".into());
+            let last_act = self.data.activity.first().map(|a| format!("{} · {}", a.kind, fmt_ago(a.ts))).unwrap_or_else(|| "—".into());
+            let peer_notes = self.data.notifications.iter().filter(|n| n.source != "This PC").count();
             theme::card_frame(&p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 theme::section_title(ui, &p, "Overview at a glance", Some("What has moved between this computer and the connected one in this profile."));
@@ -125,6 +134,23 @@ impl TwinDeskApp {
                         });
                     }
                 });
+                ui.add_space(8.0);
+                ui.columns(5, |cols| {
+                    for (i, (label, value, col)) in [
+                        ("DATA SENT", crate::model::fmt_bytes(bytes_sent), p.good),
+                        ("DATA RECEIVED", crate::model::fmt_bytes(bytes_recv), p.good),
+                        ("ACTIVE LINKS", links.to_string(), p.accent),
+                        ("SESSION UPTIME", uptime, p.accent),
+                        ("FROM PEERS", peer_notes.to_string(), p.muted),
+                    ].iter().enumerate() {
+                        cols[i].vertical_centered(|c| {
+                            c.label(RichText::new(*label).size(9.5).color(p.faint).strong());
+                            c.label(RichText::new(value.clone()).size(15.0).color(*col).strong());
+                        });
+                    }
+                });
+                ui.add_space(4.0);
+                ui.label(RichText::new(format!("Last activity: {}", last_act)).size(11.0).color(p.faint));
             });
             ui.add_space(12.0);
         }

@@ -94,6 +94,8 @@ pub struct Settings {
     pub flick_auto_send: bool,
     #[serde(default = "d_true")]
     pub os_toasts: bool,
+    #[serde(default = "d_true")]
+    pub notify_mesh: bool,
     #[serde(default)]
     pub screen_share: bool,
     #[serde(default)]
@@ -191,6 +193,7 @@ impl Default for Settings {
             allow_remote_terminal: false,
             flick_auto_send: false,
             os_toasts: true,
+            notify_mesh: true,
             screen_share: false,
             allow_remote_control: false,
             rezume_enabled: false,
@@ -294,9 +297,13 @@ pub struct AppNotification {
     pub read: bool,
     #[serde(default = "d_info")]
     pub kind: String,
+    /// Where the notification came from: "This PC" or a peer name.
+    #[serde(default = "d_this_pc")]
+    pub source: String,
 }
 
 fn d_info() -> String { "info".into() }
+fn d_this_pc() -> String { "This PC".into() }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ActivityItem {
@@ -394,6 +401,11 @@ impl StoreData {
     }
 
     pub fn notify(&mut self, kind: &str, title: impl Into<String>, body: impl Into<String>) {
+        self.notify_from(kind, title, body, "This PC");
+    }
+
+    /// Record a notification that came from another computer (source = peer name).
+    pub fn notify_from(&mut self, kind: &str, title: impl Into<String>, body: impl Into<String>, source: &str) {
         self.notifications.insert(0, AppNotification {
             id: new_id("n"),
             title: title.into(),
@@ -401,6 +413,7 @@ impl StoreData {
             ts: now_ms(),
             read: false,
             kind: kind.into(),
+            source: source.to_string(),
         });
         self.notifications.truncate(100);
     }
@@ -521,6 +534,17 @@ mod tests {
         let images = d.clipboard.iter().filter(|c| c.kind == "image").count();
         assert_eq!(images, 5, "only 5 unpinned image entries should remain");
         assert!(d.clipboard[0].image_png.is_some());
+    }
+
+    #[test]
+    fn notifications_default_source_and_roundtrip() {
+        let old: AppNotification = serde_json::from_str("{\"id\":\"n1\",\"title\":\"T\",\"body\":\"B\",\"ts\":1,\"kind\":\"info\"}").unwrap();
+        assert_eq!(old.source, "This PC");
+        let mut d = StoreData::default();
+        d.notify_from("warn", "From laptop", "Disk almost full", "Laptop");
+        assert_eq!(d.notifications[0].source, "Laptop");
+        d.notify("good", "Local", "Done");
+        assert_eq!(d.notifications[0].source, "This PC");
     }
 
     #[test]

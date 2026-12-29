@@ -26,7 +26,7 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    theme::section_title(ui, &p, "Notifications", Some("In-app inbox plus Windows toast notifications for native events (toggle in Settings). Phone notification mirroring, per-app rules and reply actions are not yet ported."));
+                    theme::section_title(ui, &p, "Notifications", Some("One inbox for this computer and connected computers: notifications are shared across the mesh (toggle below), tagged by source and can be filtered by device. Phone notification mirroring, per-app rules and reply actions are not yet ported."));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                     let mut on = self.data.settings.notifications_enabled;
@@ -59,6 +59,17 @@ impl TwinDeskApp {
                 }
                 ui.label(RichText::new("Unread only").size(12.5).color(p.text));
             });
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                let mut share = self.data.settings.notify_mesh;
+                if theme::toggle(ui, &p, &mut share, true) {
+                    self.data.settings.notify_mesh = share;
+                    self.save();
+                    self.toast(if share { "Notifications will be shared with connected computers" } else { "Notifications stay on this computer" });
+                }
+                ui.label(RichText::new("Share notifications with connected computers").size(12.5).color(p.text));
+                ui.label(RichText::new("Events on this PC are sent to every connected peer and appear here tagged with the sender.").size(11.5).color(p.faint));
+            });
         });
         ui.add_space(12.0);
 
@@ -66,6 +77,25 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             theme::section_title(ui, &p, "Inbox", None);
             ui.add(egui::TextEdit::singleline(&mut self.notif_query).hint_text("Search notifications by title or text…").desired_width(340.0).margin(Margin::symmetric(10, 6)));
+            let mut sources: Vec<String> = items.iter().map(|n| n.source.clone()).collect();
+            sources.sort();
+            sources.dedup();
+            if sources.len() > 1 || sources.iter().any(|s| s != "This PC") {
+                ui.add_space(4.0);
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new("Source:").size(11.5).color(p.muted));
+                    let all_sel = self.notif_source.is_empty();
+                    if ui.add(egui::Button::new(RichText::new("All").size(11.5).color(if all_sel { p.on_accent } else { p.text }).strong()).fill(if all_sel { p.accent } else { p.card_hi }).stroke(if all_sel { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 24.0))).clicked() && !all_sel {
+                        self.notif_source.clear();
+                    }
+                    for src in &sources {
+                        let sel = &self.notif_source == src;
+                        if ui.add(egui::Button::new(RichText::new(src.clone()).size(11.5).color(if sel { p.on_accent } else { p.text }).strong()).fill(if sel { p.accent } else { p.card_hi }).stroke(if sel { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 24.0))).clicked() && !sel {
+                            self.notif_source = src.clone();
+                        }
+                    }
+                });
+            }
             ui.add_space(4.0);
             if items.is_empty() {
                 ui.add_space(8.0);
@@ -76,6 +106,7 @@ impl TwinDeskApp {
             let nq = self.notif_query.trim().to_lowercase();
             for n in &items {
                 if self.notif_unread_only && n.read { continue; }
+                if !self.notif_source.is_empty() && n.source != self.notif_source { continue; }
                 if !nq.is_empty() && !n.title.to_lowercase().contains(&nq) && !n.body.to_lowercase().contains(&nq) { continue; }
                 shown += 1;
                 let col = match n.kind.as_str() { "good" => p.good, "warn" => p.warn, "bad" => p.bad, _ => p.accent };
@@ -91,6 +122,9 @@ impl TwinDeskApp {
                         });
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             ui.label(RichText::new(fmt_ago(n.ts)).size(11.0).color(p.faint));
+                            if n.source != "This PC" {
+                                theme::badge(ui, &p, &n.source.to_uppercase(), p.accent);
+                            }
                             if theme::small_button(ui, &p, "Copy").clicked() { copy_n = Some(format!("{}\n{}", n.title, n.body)); }
                             if !n.read {
                                 if theme::small_button(ui, &p, "Mark read").clicked() { mark_one = Some(n.id.clone()); }
@@ -101,7 +135,7 @@ impl TwinDeskApp {
                 ui.add_space(6.0);
             }
             if shown == 0 && !items.is_empty() {
-                ui.label(RichText::new(if self.notif_unread_only { "No unread notifications." } else { "No notifications match that search." }).size(13.0).color(p.muted));
+                ui.label(RichText::new(if self.notif_unread_only { "No unread notifications." } else if !self.notif_source.is_empty() { "No notifications from that source match the current filters." } else { "No notifications match that search." }).size(13.0).color(p.muted));
             }
         });
         ui.add_space(12.0);
@@ -132,7 +166,7 @@ impl TwinDeskApp {
         }
         if copy_filtered {
             let nq = self.notif_query.trim().to_lowercase();
-            let txt = items.iter().filter(|n| (!self.notif_unread_only || !n.read) && (nq.is_empty() || n.title.to_lowercase().contains(&nq) || n.body.to_lowercase().contains(&nq))).map(|n| format!("{} — {}", n.title, n.body)).collect::<Vec<_>>().join("\n");
+            let txt = items.iter().filter(|n| (!self.notif_unread_only || !n.read) && (self.notif_source.is_empty() || n.source == self.notif_source) && (nq.is_empty() || n.title.to_lowercase().contains(&nq) || n.body.to_lowercase().contains(&nq))).map(|n| format!("[{}] {} — {}", n.source, n.title, n.body)).collect::<Vec<_>>().join("\n");
             if txt.is_empty() { self.toast("Nothing matches the current filter"); } else { self.copy_text(&txt, false); self.toast("Filtered notifications copied"); }
         }
         if copy_latest {

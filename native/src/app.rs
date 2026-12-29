@@ -124,6 +124,7 @@ pub struct TwinDeskApp {
     pub(crate) drop_query: String,
     pub(crate) drive_trash_confirm: bool,
     pub(crate) notif_query: String,
+    pub(crate) notif_source: String,
     pub(crate) web_client_name: String,
     pub(crate) target_peer: Option<String>,
     pub(crate) update_check: Option<Result<UpdateCheck, String>>,
@@ -274,7 +275,7 @@ impl TwinDeskApp {
             home_edit: false, term_remote: false, term_ssh: false, term_pending_remote: None, flick_anim: None,
             remote_control: false, remote_text: String::new(), remote_move_at: None, ssh_status: None, ssh_msg: None,
             adb_devices: Vec::new(), adb_msg: None, adb_path, phone_addr: String::new(),
-            phone_pair_addr: String::new(), phone_pair_code: String::new(), phone_type_text: String::new(), clip_query: String::new(), notif_unread_only: false, drop_query: String::new(), drive_trash_confirm: false, notif_query: String::new(), web_client_name: String::new(), target_peer: None, update_check: None, update_running: false, update_auto_done: false, update_download: None, update_downloading: false,
+            phone_pair_addr: String::new(), phone_pair_code: String::new(), phone_type_text: String::new(), clip_query: String::new(), notif_unread_only: false, drop_query: String::new(), drive_trash_confirm: false, notif_query: String::new(), notif_source: String::new(), web_client_name: String::new(), target_peer: None, update_check: None, update_running: false, update_auto_done: false, update_download: None, update_downloading: false,
             adb_selected: None, adb_info: Vec::new(), phone_tex: None, phone_tex_info: None,
             phone_path: "/sdcard/".into(), phone_files: Vec::new(), phone_files_msg: None, phone_confirm_delete: None,
             phone_live, phone_live_serial, phone_frames: 0,
@@ -398,6 +399,10 @@ impl TwinDeskApp {
     pub(crate) fn notify_os(&self, title: &str, body: &str) {
         if self.data.settings.os_toasts && self.data.settings.notifications_enabled {
             platform::show_toast(title, body);
+        }
+        // One notification pool across the mesh: share the event with connected computers.
+        if self.data.settings.notify_mesh && self.data.settings.notifications_enabled && self.connected() {
+            self.net.send_notify(title, body, "info");
         }
     }
 
@@ -682,6 +687,16 @@ impl TwinDeskApp {
                     self.save();
                 } else {
                     self.data.push_activity("warn", format!("Drive transfer incomplete: {path}"));
+                    self.save();
+                }
+            }
+            NetEvent::NotifyReceived { from, kind, title, body } => {
+                if self.data.settings.notifications_enabled {
+                    self.data.notify_from(if kind.is_empty() { "info" } else { &kind }, title.clone(), body.clone(), &from);
+                    if self.data.settings.os_toasts {
+                        platform::show_toast(&format!("{} (from {})", title, from), &body);
+                    }
+                    self.data.push_activity("notifications", format!("Notification shared by {from}: {title}"));
                     self.save();
                 }
             }

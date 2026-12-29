@@ -63,6 +63,7 @@ pub enum Wire {
     ScreenFrame { width: u32, height: u32, png: String },
     RemoteInput { kind: String, x: f32, y: f32, value: String },
     Rezume { kind: String, value: String, title: String },
+    Notify { kind: String, title: String, body: String },
     DriveManifest { entries: Vec<DriveEntry>, reply: bool },
     DriveRequest { path: String },
     DriveFileStart { path: String, size: u64, mtime: u64 },
@@ -447,6 +448,11 @@ impl NetHandle {
 
     pub fn send_drop(&self, text: &str) -> bool {
         self.ctx.send_wire_all(&Wire::Drop { text: text.to_string() }).is_ok()
+    }
+
+    /// Share a notification with every connected peer (one notification pool across the mesh).
+    pub fn send_notify(&self, title: &str, body: &str, kind: &str) -> bool {
+        self.ctx.send_wire_all(&Wire::Notify { kind: kind.to_string(), title: title.chars().take(200).collect(), body: body.chars().take(1000).collect() }).is_ok()
     }
 
     pub fn send_clip_image(&self, width: usize, height: usize, png: &[u8]) -> bool {
@@ -860,6 +866,10 @@ fn read_loop(c: Arc<Ctx>, stream: Arc<Mutex<tls::ConnStream>>, peer_id: String) 
                     crate::platform::inject_remote_input(&kind, x, y, &value);
                 }
             }
+            Wire::Notify { kind, title, body } => {
+                let from = c.shared.lock().unwrap().actives.iter().find(|a| a.id == peer_id).map(|a| a.name.clone()).unwrap_or_else(|| "peer".into());
+                c.emit(NetEvent::NotifyReceived { from, kind, title, body });
+            }
             Wire::Rezume { kind, value, title } => {
                 let (enabled, from) = {
                     let sh = c.shared.lock().unwrap();
@@ -1185,6 +1195,7 @@ mod tests {
             Wire::ScreenFrame { width: 4, height: 4, png: "89504e47".into() },
             Wire::RemoteInput { kind: "click_left".into(), x: 0.5, y: 0.5, value: String::new() },
             Wire::Rezume { kind: "link".into(), value: "https://example.com".into(), title: "Example".into() },
+            Wire::Notify { kind: "info".into(), title: "Hello".into(), body: "World".into() },
             Wire::DriveManifest { entries: vec![DriveEntry { path: "a.txt".into(), size: 1, mtime: 2, deleted: false }], reply: false },
             Wire::DriveRequest { path: "a.txt".into() },
             Wire::DriveFileStart { path: "a.txt".into(), size: 1, mtime: 2 },
@@ -1289,6 +1300,18 @@ mod tests {
                 assert_eq!(title, "Example tab");
             }
             other => panic!("no rezume offer: {other:?}"),
+        }
+
+        // Mesh notification pool: B shares a notification; A receives it with the sender name.
+        assert!(b.send_notify("File received", "report.pdf", "good"));
+        match wait_for(&rx_a, 5, |e| matches!(e, NetEvent::NotifyReceived { .. })) {
+            Some(NetEvent::NotifyReceived { from, kind, title, body }) => {
+                assert_eq!(from, "Computer B");
+                assert_eq!(kind, "good");
+                assert_eq!(title, "File received");
+                assert_eq!(body, "report.pdf");
+            }
+            other => panic!("no shared notification: {other:?}"),
         }
 
         // Remote terminal: B asks A (which allows it) to run a command.

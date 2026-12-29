@@ -222,7 +222,7 @@ mod tests {
         let mut data = StoreData::default();
         data.settings.clipboard_encrypt = true;
         data.drop_messages.push(crate::model::DropMessage { id: "d1".into(), text: "secret drop text".into(), ts: 5, outgoing: true, peer: "Laptop".into() });
-        data.notifications.push(crate::model::AppNotification { id: "n1".into(), title: "Secret title".into(), body: "Secret body".into(), ts: 6, read: false, kind: "info".into() });
+        data.notifications.push(crate::model::AppNotification { id: "n1".into(), title: "Secret title".into(), body: "Secret body".into(), ts: 6, read: false, kind: "info".into(), source: "This PC".into() });
         data.rezume_offer = Some(crate::model::RezumeOffer { kind: "link".into(), value: "https://secret.example/page".into(), title: "Secret page".into(), from: "Laptop".into(), ts: 7 });
         save(&paths, &data).unwrap();
         let raw = std::fs::read_to_string(&paths.data_file).unwrap();

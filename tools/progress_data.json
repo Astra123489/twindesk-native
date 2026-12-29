@@ -17,7 +17,7 @@
       "weight": 25,
       "percent": 100,
       "status": "done",
-      "note": "Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.22.0) built, tested (61 tests), zero warnings, benchmarked at 73.0 MB WS / 83.6 MB private / 1 process."
+      "note": "Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.23.0) built, tested (62 tests), zero warnings, benchmarked at 73.0 MB WS / 83.6 MB private / 1 process."
     },
     {
       "id": "2",
@@ -31,9 +31,9 @@
       "id": "3",
       "name": "Desktop feature parity",
       "weight": 20,
-      "percent": 88,
+      "percent": 91,
       "status": "in progress",
-      "note": "Clipboard text + live images with replayable history, filters, DPAPI encryption at rest for clipboard/Drop/notifications/ReZume (+ --set-encryption CLI), chunked files, Send folder, Shared folders, two-way Drive sync with auto-sync + conflict copies + .trash tombstones, Flick quick-send + animation, Windows toasts, Drop, Home deck, Device Overview stats and Diagnostics work. OS edge-throw, phone notifications and full Overviews remain."
+      "note": "Clipboard text + live images with replayable history, filters, DPAPI encryption at rest for clipboard/Drop/notifications/ReZume (+ --set-encryption CLI), chunked files, Send folder, Shared folders, two-way Drive sync with auto-sync + conflict copies + .trash tombstones, Flick quick-send + animation, Windows toasts, Drop, Home deck, expanded Device Overview (data totals, active links, session uptime, last activity) and Diagnostics work. OS edge-throw and phone notifications remain."
     },
     {
       "id": "4",
@@ -55,9 +55,9 @@
       "id": "6",
       "name": "Advanced & ecosystem",
       "weight": 8,
-      "percent": 46,
+      "percent": 52,
       "status": "planned",
-      "note": "Simultaneous multi-peer TLS sessions with broadcast clipboard/images/Drop/screen/ReZume and a per-channel routing table; loopback Local automation API + --api CLI client; MCP stdio server (6 tools); plugin manifests with enable/disable/delete and declarative sandboxed actions (open_url, copy_text, drop_text, notify — no code execution). Shared pointer map, full notification pool, script plugins + store, AirPlay, SMB, Login & UAC, Phone unlock, auto-update and editions remain."
+      "note": "Simultaneous multi-peer TLS sessions with broadcast clipboard/images/Drop/screen/ReZume and a per-channel routing table; one shared notification pool across connected computers (Wire::Notify, source tags, per-device filter); loopback Local automation API + --api CLI client; MCP stdio server (6 tools); plugin manifests with enable/disable/delete and declarative sandboxed actions. Shared pointer map, script plugins + store, AirPlay, SMB, Login & UAC, Phone unlock, auto-update and editions remain."
     }
   ]
 }
