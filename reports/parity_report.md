@@ -1,6 +1,6 @@
 # TwinDesk Native — parity & migration report
 
-**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.66.0
+**Date:** 2026-12-28 · **Upstream analysed:** InukaAsith/TwinDesk `main` (Windows package 3.6.3, GPL-3.0) · **Native version:** 0.67.0
 
 ## 1. What was delivered
 

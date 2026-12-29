@@ -29,7 +29,7 @@ Copy on one computer, paste on the other.
 
 ## Native TwinDesk status
 
-**Partial** — Live text and PNG image capture/sync, history with pin/copy/delete/clear, max text size and excluded-app filter. Up to 5 recent images (PNG ≤ 2 MB each) are stored replayable; larger images are live-only. Clipboard text, Drop messages, notifications and ReZume offers are encrypted at rest with Windows DPAPI (toggle on the Clipboard page, `--set-encryption on|off` CLI). Per-app queueing and queue-while-away remain.
+**Partial** — Live text and PNG image capture/sync, history with pin/copy/delete/clear, max text size and excluded-app filter. Up to 5 recent images (PNG ≤ 2 MB each) are stored replayable; larger images are live-only. Clipboard text, Drop messages, notifications and ReZume offers are encrypted at rest with Windows DPAPI (toggle on the Clipboard page, `--set-encryption on|off` CLI). Per-app queueing and queue-while-away remain. Page labels (history toolbar, search, item badges, settings card) translated into all 18 languages.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 
