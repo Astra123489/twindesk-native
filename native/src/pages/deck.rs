@@ -11,6 +11,8 @@ use eframe::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Stroke, 
 impl TwinDeskApp {
     pub(crate) fn page_deck(&mut self, ui: &mut Ui) {
         let p = self.p;
+        let ui_lang = self.data.settings.language.clone();
+        let tr = |key: &str| crate::services::i18n_ui::tr(&ui_lang, key);
         let active = self.net.active();
         let actives = self.net.actives();
         let mut send_drop = false;
@@ -40,26 +42,26 @@ impl TwinDeskApp {
             // Tile 1: Send Drop
             theme::card_frame(&p).show(&mut cols[0], |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(RichText::new("Send Drop").size(16.0).color(p.text).strong());
+                ui.label(RichText::new(tr("ui.deck.send_drop")).size(16.0).color(p.text).strong());
                 ui.label(RichText::new("Text or link to the connected computer").size(11.5).color(p.muted));
                 ui.add_space(4.0);
                 ui.add(egui::TextEdit::multiline(&mut self.deck_drop).desired_rows(2).hint_text("Type here…").desired_width(ui.available_width()).margin(Margin::symmetric(10, 8)));
                 ui.add_space(4.0);
                 let can = !self.deck_drop.trim().is_empty() && active.is_some();
-                if ui.add_enabled(can, egui::Button::new(RichText::new("Send Drop").size(14.0).color(p.on_accent).strong()).fill(p.accent).corner_radius(CornerRadius::same(10)).min_size(egui::vec2(ui.available_width(), 40.0))).clicked() {
+                if ui.add_enabled(can, egui::Button::new(RichText::new(tr("ui.deck.send_drop")).size(14.0).color(p.on_accent).strong()).fill(p.accent).corner_radius(CornerRadius::same(10)).min_size(egui::vec2(ui.available_width(), 40.0))).clicked() {
                     send_drop = true;
                 }
             });
             // Tile 2: Send clipboard text
             theme::card_frame(&p).show(&mut cols[1], |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(RichText::new("Send clipboard text").size(16.0).color(p.text).strong());
+                ui.label(RichText::new(tr("ui.deck.send_clip")).size(16.0).color(p.text).strong());
                 ui.label(RichText::new("Puts text on this clipboard and syncs it to the peer").size(11.5).color(p.muted));
                 ui.add_space(4.0);
                 ui.add(egui::TextEdit::multiline(&mut self.deck_clip).desired_rows(2).hint_text("Text to copy…").desired_width(ui.available_width()).margin(Margin::symmetric(10, 8)));
                 ui.add_space(4.0);
                 let can = !self.deck_clip.trim().is_empty();
-                if ui.add_enabled(can, egui::Button::new(RichText::new("Copy & sync").size(14.0).color(p.on_accent).strong()).fill(p.accent).corner_radius(CornerRadius::same(10)).min_size(egui::vec2(ui.available_width(), 40.0))).clicked() {
+                if ui.add_enabled(can, egui::Button::new(RichText::new(tr("ui.deck.copy_sync")).size(14.0).color(p.on_accent).strong()).fill(p.accent).corner_radius(CornerRadius::same(10)).min_size(egui::vec2(ui.available_width(), 40.0))).clicked() {
                     send_clip = true;
                 }
             });
@@ -70,7 +72,7 @@ impl TwinDeskApp {
             // Tile 3: Screen sharing
             theme::card_frame(&p).show(&mut cols[0], |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(RichText::new("Share my screen").size(15.0).color(p.text).strong());
+                ui.label(RichText::new(tr("ui.deck.share_screen")).size(15.0).color(p.text).strong());
                 ui.label(RichText::new("Send ~1 fps preview frames over TLS").size(11.0).color(p.muted));
                 ui.add_space(4.0);
                 let mut on = self.data.settings.screen_share;
@@ -80,14 +82,14 @@ impl TwinDeskApp {
                     self.data.push_activity("screen", if on { "Screen sharing on (from Deck)" } else { "Screen sharing off (from Deck)" });
                     self.save();
                 }
-                ui.label(RichText::new(if self.data.settings.screen_share { "Sharing" } else { "Off" }).size(12.0).color(if self.data.settings.screen_share { p.good } else { p.muted }));
+                ui.label(RichText::new(if self.data.settings.screen_share { tr("ui.deck.sharing") } else { tr("ui.deck.off") }).size(12.0).color(if self.data.settings.screen_share { p.good } else { p.muted }));
                 ui.add_space(4.0);
-                if theme::button(ui, &p, "Capture screen", false, false).clicked() { shoot = true; }
+                if theme::button(ui, &p, tr("ui.deck.capture"), false, false).clicked() { shoot = true; }
             });
             // Tile 4: Allow remote control here
             theme::card_frame(&p).show(&mut cols[1], |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(RichText::new("Allow remote control").size(15.0).color(p.text).strong());
+                ui.label(RichText::new(tr("ui.deck.allow_rc")).size(15.0).color(p.text).strong());
                 ui.label(RichText::new("Let the connected computer control mouse & keyboard here").size(11.0).color(p.muted));
                 ui.add_space(4.0);
                 let mut on = self.data.settings.allow_remote_control;
@@ -97,12 +99,12 @@ impl TwinDeskApp {
                     self.data.push_activity("screen", if on { "Remote control allowed (from Deck)" } else { "Remote control turned off (from Deck)" });
                     self.save();
                 }
-                ui.label(RichText::new(if self.data.settings.allow_remote_control { "Control allowed" } else { "Off" }).size(12.0).color(if self.data.settings.allow_remote_control { p.warn } else { p.muted }));
+                ui.label(RichText::new(if self.data.settings.allow_remote_control { tr("ui.deck.control_allowed") } else { tr("ui.deck.off") }).size(12.0).color(if self.data.settings.allow_remote_control { p.warn } else { p.muted }));
             });
             // Tile 5: Web access
             theme::card_frame(&p).show(&mut cols[2], |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(RichText::new("TwinDesk Web").size(15.0).color(p.text).strong());
+                ui.label(RichText::new(tr("ui.deck.web")).size(15.0).color(p.text).strong());
                 ui.label(RichText::new("Browser companion on your network").size(11.0).color(p.muted));
                 ui.add_space(4.0);
                 let mut on = self.data.settings.web_enabled;
@@ -112,9 +114,9 @@ impl TwinDeskApp {
                     self.data.push_activity("web", if on { "TwinDesk Web on (from Deck)" } else { "TwinDesk Web off (from Deck)" });
                     self.save();
                 }
-                ui.label(RichText::new(if self.data.settings.web_enabled { "Web access on" } else { "Web access off" }).size(12.0).color(if self.data.settings.web_enabled { p.good } else { p.muted }));
+                ui.label(RichText::new(if self.data.settings.web_enabled { tr("ui.deck.web_on") } else { tr("ui.deck.web_off") }).size(12.0).color(if self.data.settings.web_enabled { p.good } else { p.muted }));
                 ui.add_space(4.0);
-                if theme::button(ui, &p, "Open in browser", false, false).clicked() { open_web = true; }
+                if theme::button(ui, &p, tr("ui.deck.open_browser"), false, false).clicked() { open_web = true; }
             });
         });
         ui.add_space(12.0);
@@ -124,12 +126,12 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    ui.label(RichText::new("Flick files").size(15.0).color(p.text).strong());
+                    ui.label(RichText::new(tr("ui.deck.flick")).size(15.0).color(p.text).strong());
                     ui.label(RichText::new("Pick files and send them straight to the connected computer").size(11.0).color(p.muted));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     let can = active.is_some();
-                    if ui.add_enabled(can, egui::Button::new(RichText::new("Flick files…").size(13.5).color(p.on_accent).strong()).fill(p.accent).corner_radius(CornerRadius::same(10)).min_size(egui::vec2(150.0, 40.0))).clicked() {
+                    if ui.add_enabled(can, egui::Button::new(RichText::new(tr("ui.deck.flick_btn")).size(13.5).color(p.on_accent).strong()).fill(p.accent).corner_radius(CornerRadius::same(10)).min_size(egui::vec2(150.0, 40.0))).clicked() {
                         flick = true;
                     }
                 });

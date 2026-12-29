@@ -30,6 +30,21 @@ const EN: &[(&str, &str)] = table![
     ("ui.cursor.open_routing", "Open Mesh routing"),
     ("ui.cursor.allowed", "Allowed"),
     ("ui.cursor.blocked", "Blocked"),
+    ("ui.deck.send_drop", "Send Drop"),
+    ("ui.deck.send_clip", "Send clipboard text"),
+    ("ui.deck.copy_sync", "Copy & sync"),
+    ("ui.deck.share_screen", "Share my screen"),
+    ("ui.deck.capture", "Capture screen"),
+    ("ui.deck.allow_rc", "Allow remote control"),
+    ("ui.deck.web", "TwinDesk Web"),
+    ("ui.deck.open_browser", "Open in browser"),
+    ("ui.deck.flick", "Flick files"),
+    ("ui.deck.flick_btn", "Flick files…"),
+    ("ui.deck.sharing", "Sharing"),
+    ("ui.deck.off", "Off"),
+    ("ui.deck.control_allowed", "Control allowed"),
+    ("ui.deck.web_on", "Web access on"),
+    ("ui.deck.web_off", "Web access off"),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -56,6 +71,21 @@ const DE: &[(&str, &str)] = table![
     ("ui.cursor.open_routing", "Mesh-Routing öffnen"),
     ("ui.cursor.allowed", "Erlaubt"),
     ("ui.cursor.blocked", "Blockiert"),
+    ("ui.deck.send_drop", "Drop senden"),
+    ("ui.deck.send_clip", "Zwischenablage-Text senden"),
+    ("ui.deck.copy_sync", "Kopieren & synchronisieren"),
+    ("ui.deck.share_screen", "Meinen Bildschirm teilen"),
+    ("ui.deck.capture", "Bildschirm aufnehmen"),
+    ("ui.deck.allow_rc", "Fernsteuerung erlauben"),
+    ("ui.deck.web", "TwinDesk Web"),
+    ("ui.deck.open_browser", "Im Browser öffnen"),
+    ("ui.deck.flick", "Dateien flitschen"),
+    ("ui.deck.flick_btn", "Dateien flitschen…"),
+    ("ui.deck.sharing", "Wird geteilt"),
+    ("ui.deck.off", "Aus"),
+    ("ui.deck.control_allowed", "Steuerung erlaubt"),
+    ("ui.deck.web_on", "Web-Zugriff an"),
+    ("ui.deck.web_off", "Web-Zugriff aus"),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -82,6 +112,21 @@ const ES: &[(&str, &str)] = table![
     ("ui.cursor.open_routing", "Abrir enrutado de Mesh"),
     ("ui.cursor.allowed", "Permitido"),
     ("ui.cursor.blocked", "Bloqueado"),
+    ("ui.deck.send_drop", "Enviar Drop"),
+    ("ui.deck.send_clip", "Enviar texto del portapapeles"),
+    ("ui.deck.copy_sync", "Copiar y sincronizar"),
+    ("ui.deck.share_screen", "Compartir mi pantalla"),
+    ("ui.deck.capture", "Capturar pantalla"),
+    ("ui.deck.allow_rc", "Permitir control remoto"),
+    ("ui.deck.web", "TwinDesk Web"),
+    ("ui.deck.open_browser", "Abrir en el navegador"),
+    ("ui.deck.flick", "Lanzar archivos"),
+    ("ui.deck.flick_btn", "Lanzar archivos…"),
+    ("ui.deck.sharing", "Compartiendo"),
+    ("ui.deck.off", "Desactivado"),
+    ("ui.deck.control_allowed", "Control permitido"),
+    ("ui.deck.web_on", "Acceso web activado"),
+    ("ui.deck.web_off", "Acceso web desactivado"),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -108,6 +153,21 @@ const FR: &[(&str, &str)] = table![
     ("ui.cursor.open_routing", "Ouvrir le routage Mesh"),
     ("ui.cursor.allowed", "Autorisé"),
     ("ui.cursor.blocked", "Bloqué"),
+    ("ui.deck.send_drop", "Envoyer un Drop"),
+    ("ui.deck.send_clip", "Envoyer le texte du presse-papiers"),
+    ("ui.deck.copy_sync", "Copier et synchroniser"),
+    ("ui.deck.share_screen", "Partager mon écran"),
+    ("ui.deck.capture", "Capturer l'écran"),
+    ("ui.deck.allow_rc", "Autoriser le contrôle à distance"),
+    ("ui.deck.web", "TwinDesk Web"),
+    ("ui.deck.open_browser", "Ouvrir dans le navigateur"),
+    ("ui.deck.flick", "Envoyer des fichiers (Flick)"),
+    ("ui.deck.flick_btn", "Envoyer des fichiers…"),
+    ("ui.deck.sharing", "Partage en cours"),
+    ("ui.deck.off", "Désactivé"),
+    ("ui.deck.control_allowed", "Contrôle autorisé"),
+    ("ui.deck.web_on", "Accès web activé"),
+    ("ui.deck.web_off", "Accès web désactivé"),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -134,6 +194,21 @@ const IT: &[(&str, &str)] = table![
     ("ui.cursor.open_routing", "Apri routing Mesh"),
     ("ui.cursor.allowed", "Consentito"),
     ("ui.cursor.blocked", "Bloccato"),
+    ("ui.deck.send_drop", "Invia Drop"),
+    ("ui.deck.send_clip", "Invia testo degli appunti"),
+    ("ui.deck.copy_sync", "Copia e sincronizza"),
+    ("ui.deck.share_screen", "Condividi il mio schermo"),
+    ("ui.deck.capture", "Cattura schermo"),
+    ("ui.deck.allow_rc", "Consenti controllo remoto"),
+    ("ui.deck.web", "TwinDesk Web"),
+    ("ui.deck.open_browser", "Apri nel browser"),
+    ("ui.deck.flick", "Invia file con Flick"),
+    ("ui.deck.flick_btn", "Invia file con Flick…"),
+    ("ui.deck.sharing", "Condivisione"),
+    ("ui.deck.off", "Off"),
+    ("ui.deck.control_allowed", "Controllo consentito"),
+    ("ui.deck.web_on", "Accesso web attivo"),
+    ("ui.deck.web_off", "Accesso web disattivato"),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -160,6 +235,21 @@ const PT: &[(&str, &str)] = table![
     ("ui.cursor.open_routing", "Abrir roteamento do Mesh"),
     ("ui.cursor.allowed", "Permitido"),
     ("ui.cursor.blocked", "Bloqueado"),
+    ("ui.deck.send_drop", "Enviar Drop"),
+    ("ui.deck.send_clip", "Enviar texto da área de transferência"),
+    ("ui.deck.copy_sync", "Copiar e sincronizar"),
+    ("ui.deck.share_screen", "Compartilhar minha tela"),
+    ("ui.deck.capture", "Capturar tela"),
+    ("ui.deck.allow_rc", "Permitir controle remoto"),
+    ("ui.deck.web", "TwinDesk Web"),
+    ("ui.deck.open_browser", "Abrir no navegador"),
+    ("ui.deck.flick", "Enviar arquivos com Flick"),
+    ("ui.deck.flick_btn", "Enviar arquivos…"),
+    ("ui.deck.sharing", "Compartilhando"),
+    ("ui.deck.off", "Desligado"),
+    ("ui.deck.control_allowed", "Controle permitido"),
+    ("ui.deck.web_on", "Acesso web ativado"),
+    ("ui.deck.web_off", "Acesso web desativado"),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -186,6 +276,21 @@ const NL: &[(&str, &str)] = table![
     ("ui.cursor.open_routing", "Mesh-routering openen"),
     ("ui.cursor.allowed", "Toegestaan"),
     ("ui.cursor.blocked", "Geblokkeerd"),
+    ("ui.deck.send_drop", "Drop verzenden"),
+    ("ui.deck.send_clip", "Klembordtekst verzenden"),
+    ("ui.deck.copy_sync", "Kopiëren en synchroniseren"),
+    ("ui.deck.share_screen", "Mijn scherm delen"),
+    ("ui.deck.capture", "Scherm vastleggen"),
+    ("ui.deck.allow_rc", "Extern beheer toestaan"),
+    ("ui.deck.web", "TwinDesk Web"),
+    ("ui.deck.open_browser", "Openen in browser"),
+    ("ui.deck.flick", "Bestanden flitsen"),
+    ("ui.deck.flick_btn", "Bestanden flitsen…"),
+    ("ui.deck.sharing", "Delen"),
+    ("ui.deck.off", "Uit"),
+    ("ui.deck.control_allowed", "Bediening toegestaan"),
+    ("ui.deck.web_on", "Webtoegang aan"),
+    ("ui.deck.web_off", "Webtoegang uit"),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -212,6 +317,21 @@ const RU: &[(&str, &str)] = table![
     ("ui.cursor.open_routing", "Открыть маршрутизацию Mesh"),
     ("ui.cursor.allowed", "Разрешено"),
     ("ui.cursor.blocked", "Заблокировано"),
+    ("ui.deck.send_drop", "Отправить Drop"),
+    ("ui.deck.send_clip", "Отправить текст буфера обмена"),
+    ("ui.deck.copy_sync", "Копировать и синхронизировать"),
+    ("ui.deck.share_screen", "Поделиться экраном"),
+    ("ui.deck.capture", "Снять экран"),
+    ("ui.deck.allow_rc", "Разрешить удалённое управление"),
+    ("ui.deck.web", "TwinDesk Web"),
+    ("ui.deck.open_browser", "Открыть в браузере"),
+    ("ui.deck.flick", "Отправить файлы (Flick)"),
+    ("ui.deck.flick_btn", "Отправить файлы…"),
+    ("ui.deck.sharing", "Трансляция"),
+    ("ui.deck.off", "Выкл."),
+    ("ui.deck.control_allowed", "Управление разрешено"),
+    ("ui.deck.web_on", "Веб-доступ включён"),
+    ("ui.deck.web_off", "Веб-доступ выключен"),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -238,6 +358,21 @@ const TR: &[(&str, &str)] = table![
     ("ui.cursor.open_routing", "Mesh yönlendirmesini aç"),
     ("ui.cursor.allowed", "İzin verildi"),
     ("ui.cursor.blocked", "Engellendi"),
+    ("ui.deck.send_drop", "Drop gönder"),
+    ("ui.deck.send_clip", "Pano metnini gönder"),
+    ("ui.deck.copy_sync", "Kopyala ve eşitle"),
+    ("ui.deck.share_screen", "Ekranımı paylaş"),
+    ("ui.deck.capture", "Ekranı yakala"),
+    ("ui.deck.allow_rc", "Uzaktan kontrolü izin ver"),
+    ("ui.deck.web", "TwinDesk Web"),
+    ("ui.deck.open_browser", "Tarayıcıda aç"),
+    ("ui.deck.flick", "Dosyaları fırlat"),
+    ("ui.deck.flick_btn", "Dosyaları fırlat…"),
+    ("ui.deck.sharing", "Paylaşılıyor"),
+    ("ui.deck.off", "Kapalı"),
+    ("ui.deck.control_allowed", "Kontrol izin verildi"),
+    ("ui.deck.web_on", "Web erişimi açık"),
+    ("ui.deck.web_off", "Web erişimi kapalı"),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -264,6 +399,21 @@ const ZH: &[(&str, &str)] = table![
     ("ui.cursor.open_routing", "打开 Mesh 路由"),
     ("ui.cursor.allowed", "已允许"),
     ("ui.cursor.blocked", "已阻止"),
+    ("ui.deck.send_drop", "发送快传"),
+    ("ui.deck.send_clip", "发送剪贴板文字"),
+    ("ui.deck.copy_sync", "复制并同步"),
+    ("ui.deck.share_screen", "共享我的屏幕"),
+    ("ui.deck.capture", "截取屏幕"),
+    ("ui.deck.allow_rc", "允许远程控制"),
+    ("ui.deck.web", "TwinDesk Web"),
+    ("ui.deck.open_browser", "在浏览器中打开"),
+    ("ui.deck.flick", "快传文件"),
+    ("ui.deck.flick_btn", "快传文件…"),
+    ("ui.deck.sharing", "共享中"),
+    ("ui.deck.off", "关闭"),
+    ("ui.deck.control_allowed", "已允许控制"),
+    ("ui.deck.web_on", "网页访问已开启"),
+    ("ui.deck.web_off", "网页访问已关闭"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -290,6 +440,21 @@ const JA: &[(&str, &str)] = table![
     ("ui.cursor.open_routing", "Mesh ルーティングを開く"),
     ("ui.cursor.allowed", "許可済み"),
     ("ui.cursor.blocked", "ブロック中"),
+    ("ui.deck.send_drop", "ドロップを送信"),
+    ("ui.deck.send_clip", "クリップボードのテキストを送信"),
+    ("ui.deck.copy_sync", "コピーして同期"),
+    ("ui.deck.share_screen", "画面を共有"),
+    ("ui.deck.capture", "画面をキャプチャ"),
+    ("ui.deck.allow_rc", "リモート操作を許可"),
+    ("ui.deck.web", "TwinDesk Web"),
+    ("ui.deck.open_browser", "ブラウザーで開く"),
+    ("ui.deck.flick", "ファイルをフリック"),
+    ("ui.deck.flick_btn", "ファイルをフリック…"),
+    ("ui.deck.sharing", "共有中"),
+    ("ui.deck.off", "オフ"),
+    ("ui.deck.control_allowed", "操作を許可"),
+    ("ui.deck.web_on", "Web アクセス オン"),
+    ("ui.deck.web_off", "Web アクセス オフ"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -316,6 +481,21 @@ const KO: &[(&str, &str)] = table![
     ("ui.cursor.open_routing", "Mesh 라우팅 열기"),
     ("ui.cursor.allowed", "허용됨"),
     ("ui.cursor.blocked", "차단됨"),
+    ("ui.deck.send_drop", "드롭 보내기"),
+    ("ui.deck.send_clip", "클립보드 텍스트 보내기"),
+    ("ui.deck.copy_sync", "복사 및 동기화"),
+    ("ui.deck.share_screen", "내 화면 공유"),
+    ("ui.deck.capture", "화면 캡처"),
+    ("ui.deck.allow_rc", "원격 제어 허용"),
+    ("ui.deck.web", "TwinDesk Web"),
+    ("ui.deck.open_browser", "브라우저에서 열기"),
+    ("ui.deck.flick", "파일 플릭"),
+    ("ui.deck.flick_btn", "파일 플릭…"),
+    ("ui.deck.sharing", "공유 중"),
+    ("ui.deck.off", "꺼짐"),
+    ("ui.deck.control_allowed", "제어 허용됨"),
+    ("ui.deck.web_on", "웹 액세스 켜짐"),
+    ("ui.deck.web_off", "웹 액세스 꺼짐"),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -342,6 +522,21 @@ const HI: &[(&str, &str)] = table![
     ("ui.cursor.open_routing", "Mesh रूटिंग खोलें"),
     ("ui.cursor.allowed", "अनुमति है"),
     ("ui.cursor.blocked", "अवरुद्ध"),
+    ("ui.deck.send_drop", "Drop भेजें"),
+    ("ui.deck.send_clip", "क्लिपबोर्ड टेक्स्ट भेजें"),
+    ("ui.deck.copy_sync", "कॉपी और सिंक करें"),
+    ("ui.deck.share_screen", "मेरी स्क्रीन साझा करें"),
+    ("ui.deck.capture", "स्क्रीन कैप्चर करें"),
+    ("ui.deck.allow_rc", "रिमोट नियंत्रण की अनुमति दें"),
+    ("ui.deck.web", "TwinDesk Web"),
+    ("ui.deck.open_browser", "ब्राउज़र में खोलें"),
+    ("ui.deck.flick", "फ़ाइलें फ़्लिक करें"),
+    ("ui.deck.flick_btn", "फ़ाइलें फ़्लिक करें…"),
+    ("ui.deck.sharing", "साझा हो रहा है"),
+    ("ui.deck.off", "बंद"),
+    ("ui.deck.control_allowed", "नियंत्रण की अनुमति"),
+    ("ui.deck.web_on", "वेब एक्सेस चालू"),
+    ("ui.deck.web_off", "वेब एक्सेस बंद"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -368,6 +563,21 @@ const ID: &[(&str, &str)] = table![
     ("ui.cursor.open_routing", "Buka perutean Mesh"),
     ("ui.cursor.allowed", "Diizinkan"),
     ("ui.cursor.blocked", "Diblokir"),
+    ("ui.deck.send_drop", "Kirim Drop"),
+    ("ui.deck.send_clip", "Kirim teks papan klip"),
+    ("ui.deck.copy_sync", "Salin & sinkronkan"),
+    ("ui.deck.share_screen", "Bagikan layar saya"),
+    ("ui.deck.capture", "Tangkap layar"),
+    ("ui.deck.allow_rc", "Izinkan kontrol jarak jauh"),
+    ("ui.deck.web", "TwinDesk Web"),
+    ("ui.deck.open_browser", "Buka di browser"),
+    ("ui.deck.flick", "Flick file"),
+    ("ui.deck.flick_btn", "Flick file…"),
+    ("ui.deck.sharing", "Berbagi"),
+    ("ui.deck.off", "Mati"),
+    ("ui.deck.control_allowed", "Kontrol diizinkan"),
+    ("ui.deck.web_on", "Akses web aktif"),
+    ("ui.deck.web_off", "Akses web mati"),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -394,6 +604,21 @@ const PL: &[(&str, &str)] = table![
     ("ui.cursor.open_routing", "Otwórz trasowanie Mesh"),
     ("ui.cursor.allowed", "Zezwolono"),
     ("ui.cursor.blocked", "Zablokowano"),
+    ("ui.deck.send_drop", "Wyślij Drop"),
+    ("ui.deck.send_clip", "Wyślij tekst schowka"),
+    ("ui.deck.copy_sync", "Kopiuj i synchronizuj"),
+    ("ui.deck.share_screen", "Udostępnij mój ekran"),
+    ("ui.deck.capture", "Przechwyć ekran"),
+    ("ui.deck.allow_rc", "Zezwól na zdalne sterowanie"),
+    ("ui.deck.web", "TwinDesk Web"),
+    ("ui.deck.open_browser", "Otwórz w przeglądarce"),
+    ("ui.deck.flick", "Wyślij pliki (Flick)"),
+    ("ui.deck.flick_btn", "Wyślij pliki…"),
+    ("ui.deck.sharing", "Udostępnianie"),
+    ("ui.deck.off", "Wyłączone"),
+    ("ui.deck.control_allowed", "Sterowanie dozwolone"),
+    ("ui.deck.web_on", "Dostęp webowy włączony"),
+    ("ui.deck.web_off", "Dostęp webowy wyłączony"),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -420,6 +645,21 @@ const SV: &[(&str, &str)] = table![
     ("ui.cursor.open_routing", "Öppna Mesh-routning"),
     ("ui.cursor.allowed", "Tillåtet"),
     ("ui.cursor.blocked", "Blockerat"),
+    ("ui.deck.send_drop", "Skicka Drop"),
+    ("ui.deck.send_clip", "Skicka urklippstext"),
+    ("ui.deck.copy_sync", "Kopiera och synka"),
+    ("ui.deck.share_screen", "Dela min skärm"),
+    ("ui.deck.capture", "Fånga skärm"),
+    ("ui.deck.allow_rc", "Tillåt fjärrstyrning"),
+    ("ui.deck.web", "TwinDesk Web"),
+    ("ui.deck.open_browser", "Öppna i webbläsaren"),
+    ("ui.deck.flick", "Flicka filer"),
+    ("ui.deck.flick_btn", "Flicka filer…"),
+    ("ui.deck.sharing", "Delar"),
+    ("ui.deck.off", "Av"),
+    ("ui.deck.control_allowed", "Styrning tillåten"),
+    ("ui.deck.web_on", "Webbåtkomst på"),
+    ("ui.deck.web_off", "Webbåtkomst av"),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -446,6 +686,21 @@ const UK: &[(&str, &str)] = table![
     ("ui.cursor.open_routing", "Відкрити маршрутизацію Mesh"),
     ("ui.cursor.allowed", "Дозволено"),
     ("ui.cursor.blocked", "Заблоковано"),
+    ("ui.deck.send_drop", "Надіслати Drop"),
+    ("ui.deck.send_clip", "Надіслати текст буфера обміну"),
+    ("ui.deck.copy_sync", "Копіювати й синхронізувати"),
+    ("ui.deck.share_screen", "Поділитися своїм екраном"),
+    ("ui.deck.capture", "Зняти екран"),
+    ("ui.deck.allow_rc", "Дозволити віддалене керування"),
+    ("ui.deck.web", "TwinDesk Web"),
+    ("ui.deck.open_browser", "Відкрити в браузері"),
+    ("ui.deck.flick", "Надіслати файли (Flick)"),
+    ("ui.deck.flick_btn", "Надіслати файли…"),
+    ("ui.deck.sharing", "Трансляція"),
+    ("ui.deck.off", "Вимк."),
+    ("ui.deck.control_allowed", "Керування дозволено"),
+    ("ui.deck.web_on", "Веб-доступ увімкнено"),
+    ("ui.deck.web_off", "Веб-доступ вимкнено"),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -472,6 +727,21 @@ const VI: &[(&str, &str)] = table![
     ("ui.cursor.open_routing", "Mở định tuyến Mesh"),
     ("ui.cursor.allowed", "Đã cho phép"),
     ("ui.cursor.blocked", "Đã chặn"),
+    ("ui.deck.send_drop", "Gửi Drop"),
+    ("ui.deck.send_clip", "Gửi văn bản bộ nhớ tạm"),
+    ("ui.deck.copy_sync", "Sao chép & đồng bộ"),
+    ("ui.deck.share_screen", "Chia sẻ màn hình của tôi"),
+    ("ui.deck.capture", "Chụp màn hình"),
+    ("ui.deck.allow_rc", "Cho phép điều khiển từ xa"),
+    ("ui.deck.web", "TwinDesk Web"),
+    ("ui.deck.open_browser", "Mở trong trình duyệt"),
+    ("ui.deck.flick", "Flick tệp"),
+    ("ui.deck.flick_btn", "Flick tệp…"),
+    ("ui.deck.sharing", "Đang chia sẻ"),
+    ("ui.deck.off", "Tắt"),
+    ("ui.deck.control_allowed", "Đã cho phép điều khiển"),
+    ("ui.deck.web_on", "Đã bật truy cập web"),
+    ("ui.deck.web_off", "Đã tắt truy cập web"),
 ];
 
 fn table(lang: &str) -> &'static [(&'static str, &'static str)] {
@@ -499,10 +769,10 @@ mod tests {
 
     #[test]
     fn every_language_has_every_ui_label() {
-        assert_eq!(EN.len(), 34);
+        assert_eq!(EN.len(), 49);
         for (code, _) in crate::services::i18n::LANGS {
             let t = table(code);
-            assert_eq!(t.len(), 34, "language {code} has {} labels", t.len());
+            assert_eq!(t.len(), 49, "language {code} has {} labels", t.len());
             for (key, _) in EN {
                 let v = tr(code, key);
                 assert!(!v.is_empty(), "missing {key} for {code}");
@@ -526,5 +796,8 @@ mod tests {
         assert_eq!(tr("de", "ui.cursor.pointer_map"), "Zeigerkarte");
         assert_eq!(tr("zh", "ui.cursor.control_this"), "控制本机");
         assert_eq!(tr("fr", "ui.cursor.handoff"), "Passage aux bords (expérimental)");
+        assert_eq!(tr("de", "ui.deck.send_drop"), "Drop senden");
+        assert_eq!(tr("zh", "ui.deck.flick"), "快传文件");
+        assert_eq!(tr("fr", "ui.deck.copy_sync"), "Copier et synchroniser");
     }
 }
