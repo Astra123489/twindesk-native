@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.76.0 — 2026-12-29
+
+batch CH - Activity page (filters, search, CSV export, guarded clear), catalogued as working
+
 ## v0.75.0 — 2026-12-29
 
 batch CG - phone files new folder/rename/send folder, Explorer Send with TwinDesk menu, --send CLI, /v1/files/send API, firewall helper
+
+- `08a09a2` docs: refresh CHANGELOG.md (through v0.75.0)
 
 ## v0.74.0 — 2026-12-29
 
