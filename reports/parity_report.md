@@ -10,7 +10,7 @@
 | Obsidian vault | `TwinDesk-Vault/` | 85 Markdown notes + canvas + `.obsidian` config |
 | Progress dashboard card | `TwinDesk-Vault/Progress.md` | Honest bar from the effort-weighted punch list (`tools/remaining.json`), stage, **last refreshed**, open punch list with effort and blocker, page parity, refresh script |
 | Feature inventory | `vault_data/inventory.json` | 46 canonical pages, 3,319 UI labels, 51 tab registrations, 18 languages, 4,503 i18n keys |
-| Native Rust app | `native/` → `native/target/release/twindesk-native.exe` | 16.6 MB single process, builds & runs |
+| Native Rust app | `native/` → `native/target/release/twindesk-native.exe` | 16.7 MB single process, builds & runs |
 | Tests | `native/src/` (`cargo test`) | 176 passed + 7 live-device tests (TLS two-peer pairing, pinned-certificate rejection, clipboard text + PNG, Drop, file transfer, remote terminal, ADB parsing/guards, mesh power protocol, i18n coverage in 18 languages, API/MCP helpers) |
 | Benchmarks | `reports/*.md`, `TwinDesk-Vault/05 Benchmarks/` | Measured |
 | Screenshots | `screenshots/*.png` | 89 images, 1200×800 |
