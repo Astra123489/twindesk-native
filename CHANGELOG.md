@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.83.0 — 2026-12-29
+
+batch CP - Audio, Calls, Camera & Controller, Login & UAC and Phone unlock pages
+
 ## v0.82.0 — 2026-12-29
 
 batch CO - Mount, Messages and Start Apps pages (ADB mirror folder + subst drive letter, phone SMS prefilled + inbox read, Start menu app launcher)
+
+- `7bf5a90` docs: refresh CHANGELOG.md (through v0.82.0)
 
 ## v0.81.0 — 2026-12-29
 
