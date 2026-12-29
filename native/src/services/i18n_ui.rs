@@ -1,6 +1,7 @@
 // TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
-// Translated in-page labels: Settings section titles and Home card headings in all 18 languages.
-// (The remaining in-page text across the other pages is still English.)
+// Translated in-page labels in all 18 languages: Settings section titles, Home card headings,
+// Keyboard, Cursor & Input and Quick Deck labels, and the Drop page (buttons, search, empty states,
+// composer). The remaining in-page text across the other pages is still English.
 
 macro_rules! table {
     ($(($k:literal, $v:literal)),* $(,)?) => { &[$(($k, $v)),*] };
@@ -45,6 +46,27 @@ const EN: &[(&str, &str)] = table![
     ("ui.deck.control_allowed", "Control allowed"),
     ("ui.deck.web_on", "Web access on"),
     ("ui.deck.web_off", "Web access off"),
+    ("ui.drop.title", "Drop"),
+    ("ui.drop.subtitle", "One conversation with your connected computer: messages and links, stored locally."),
+    ("ui.drop.copy_last", "Copy last"),
+    ("ui.drop.copy_all", "Copy all"),
+    ("ui.drop.copy_mine", "Copy mine"),
+    ("ui.drop.copy_received", "Copy received"),
+    ("ui.drop.copy_summary", "Copy summary"),
+    ("ui.drop.copy_peer", "Copy peer"),
+    ("ui.drop.export", "Export…"),
+    ("ui.drop.clear_chat", "Clear chat"),
+    ("ui.drop.search", "Search this conversation…"),
+    ("ui.drop.clear", "Clear"),
+    ("ui.drop.empty_connected", "No messages yet. Say hello or paste a link."),
+    ("ui.drop.empty_disconnected", "Connect a computer to start a Drop conversation."),
+    ("ui.drop.go_connect", "Go to Connection"),
+    ("ui.drop.copy", "Copy"),
+    ("ui.drop.no_match", "No messages match that search."),
+    ("ui.drop.input_hint", "Message or link…"),
+    ("ui.drop.input_disabled", "Connect a device first"),
+    ("ui.drop.send", "Send"),
+    ("ui.drop.you", "You"),
 ];
 
 const DE: &[(&str, &str)] = table![
@@ -86,6 +108,27 @@ const DE: &[(&str, &str)] = table![
     ("ui.deck.control_allowed", "Steuerung erlaubt"),
     ("ui.deck.web_on", "Web-Zugriff an"),
     ("ui.deck.web_off", "Web-Zugriff aus"),
+    ("ui.drop.title", "Drop"),
+    ("ui.drop.subtitle", "Ein Gespräch mit deinem verbundenen Computer: Nachrichten und Links, lokal gespeichert."),
+    ("ui.drop.copy_last", "Letzte kopieren"),
+    ("ui.drop.copy_all", "Alle kopieren"),
+    ("ui.drop.copy_mine", "Meine kopieren"),
+    ("ui.drop.copy_received", "Empfangene kopieren"),
+    ("ui.drop.copy_summary", "Zusammenfassung kopieren"),
+    ("ui.drop.copy_peer", "Gegenüber kopieren"),
+    ("ui.drop.export", "Exportieren…"),
+    ("ui.drop.clear_chat", "Chat leeren"),
+    ("ui.drop.search", "In diesem Gespräch suchen…"),
+    ("ui.drop.clear", "Leeren"),
+    ("ui.drop.empty_connected", "Noch keine Nachrichten. Sag Hallo oder füge einen Link ein."),
+    ("ui.drop.empty_disconnected", "Verbinde einen Computer, um ein Drop-Gespräch zu starten."),
+    ("ui.drop.go_connect", "Zur Verbindung"),
+    ("ui.drop.copy", "Kopieren"),
+    ("ui.drop.no_match", "Keine Nachrichten passen zu dieser Suche."),
+    ("ui.drop.input_hint", "Nachricht oder Link…"),
+    ("ui.drop.input_disabled", "Zuerst ein Gerät verbinden"),
+    ("ui.drop.send", "Senden"),
+    ("ui.drop.you", "Du"),
 ];
 
 const ES: &[(&str, &str)] = table![
@@ -127,6 +170,27 @@ const ES: &[(&str, &str)] = table![
     ("ui.deck.control_allowed", "Control permitido"),
     ("ui.deck.web_on", "Acceso web activado"),
     ("ui.deck.web_off", "Acceso web desactivado"),
+    ("ui.drop.title", "Drop"),
+    ("ui.drop.subtitle", "Una conversación con tu ordenador conectado: mensajes y enlaces, guardados localmente."),
+    ("ui.drop.copy_last", "Copiar último"),
+    ("ui.drop.copy_all", "Copiar todo"),
+    ("ui.drop.copy_mine", "Copiar míos"),
+    ("ui.drop.copy_received", "Copiar recibidos"),
+    ("ui.drop.copy_summary", "Copiar resumen"),
+    ("ui.drop.copy_peer", "Copiar remitente"),
+    ("ui.drop.export", "Exportar…"),
+    ("ui.drop.clear_chat", "Vaciar chat"),
+    ("ui.drop.search", "Buscar en esta conversación…"),
+    ("ui.drop.clear", "Borrar"),
+    ("ui.drop.empty_connected", "Aún no hay mensajes. Saluda o pega un enlace."),
+    ("ui.drop.empty_disconnected", "Conecta un ordenador para iniciar una conversación de Drop."),
+    ("ui.drop.go_connect", "Ir a Conexión"),
+    ("ui.drop.copy", "Copiar"),
+    ("ui.drop.no_match", "Ningún mensaje coincide con esa búsqueda."),
+    ("ui.drop.input_hint", "Mensaje o enlace…"),
+    ("ui.drop.input_disabled", "Conecta un dispositivo primero"),
+    ("ui.drop.send", "Enviar"),
+    ("ui.drop.you", "Tú"),
 ];
 
 const FR: &[(&str, &str)] = table![
@@ -168,6 +232,27 @@ const FR: &[(&str, &str)] = table![
     ("ui.deck.control_allowed", "Contrôle autorisé"),
     ("ui.deck.web_on", "Accès web activé"),
     ("ui.deck.web_off", "Accès web désactivé"),
+    ("ui.drop.title", "Drop"),
+    ("ui.drop.subtitle", "Une conversation avec votre ordinateur connecté : messages et liens, stockés localement."),
+    ("ui.drop.copy_last", "Copier le dernier"),
+    ("ui.drop.copy_all", "Tout copier"),
+    ("ui.drop.copy_mine", "Copier les miens"),
+    ("ui.drop.copy_received", "Copier les reçus"),
+    ("ui.drop.copy_summary", "Copier le résumé"),
+    ("ui.drop.copy_peer", "Copier le correspondant"),
+    ("ui.drop.export", "Exporter…"),
+    ("ui.drop.clear_chat", "Effacer la discussion"),
+    ("ui.drop.search", "Rechercher dans cette conversation…"),
+    ("ui.drop.clear", "Effacer"),
+    ("ui.drop.empty_connected", "Aucun message. Dites bonjour ou collez un lien."),
+    ("ui.drop.empty_disconnected", "Connectez un ordinateur pour démarrer une conversation Drop."),
+    ("ui.drop.go_connect", "Aller à Connexion"),
+    ("ui.drop.copy", "Copier"),
+    ("ui.drop.no_match", "Aucun message ne correspond à cette recherche."),
+    ("ui.drop.input_hint", "Message ou lien…"),
+    ("ui.drop.input_disabled", "Connectez d'abord un appareil"),
+    ("ui.drop.send", "Envoyer"),
+    ("ui.drop.you", "Vous"),
 ];
 
 const IT: &[(&str, &str)] = table![
@@ -209,6 +294,27 @@ const IT: &[(&str, &str)] = table![
     ("ui.deck.control_allowed", "Controllo consentito"),
     ("ui.deck.web_on", "Accesso web attivo"),
     ("ui.deck.web_off", "Accesso web disattivato"),
+    ("ui.drop.title", "Drop"),
+    ("ui.drop.subtitle", "Una conversazione con il computer collegato: messaggi e link, salvati localmente."),
+    ("ui.drop.copy_last", "Copia ultimo"),
+    ("ui.drop.copy_all", "Copia tutto"),
+    ("ui.drop.copy_mine", "Copia miei"),
+    ("ui.drop.copy_received", "Copia ricevuti"),
+    ("ui.drop.copy_summary", "Copia riepilogo"),
+    ("ui.drop.copy_peer", "Copia interlocutore"),
+    ("ui.drop.export", "Esporta…"),
+    ("ui.drop.clear_chat", "Svuota chat"),
+    ("ui.drop.search", "Cerca in questa conversazione…"),
+    ("ui.drop.clear", "Cancella"),
+    ("ui.drop.empty_connected", "Ancora nessun messaggio. Saluta o incolla un link."),
+    ("ui.drop.empty_disconnected", "Collega un computer per iniziare una conversazione Drop."),
+    ("ui.drop.go_connect", "Vai a Connessione"),
+    ("ui.drop.copy", "Copia"),
+    ("ui.drop.no_match", "Nessun messaggio corrisponde alla ricerca."),
+    ("ui.drop.input_hint", "Messaggio o link…"),
+    ("ui.drop.input_disabled", "Collega prima un dispositivo"),
+    ("ui.drop.send", "Invia"),
+    ("ui.drop.you", "Tu"),
 ];
 
 const PT: &[(&str, &str)] = table![
@@ -250,6 +356,27 @@ const PT: &[(&str, &str)] = table![
     ("ui.deck.control_allowed", "Controle permitido"),
     ("ui.deck.web_on", "Acesso web ativado"),
     ("ui.deck.web_off", "Acesso web desativado"),
+    ("ui.drop.title", "Drop"),
+    ("ui.drop.subtitle", "Uma conversa com o computador conectado: mensagens e links, guardados localmente."),
+    ("ui.drop.copy_last", "Copiar última"),
+    ("ui.drop.copy_all", "Copiar tudo"),
+    ("ui.drop.copy_mine", "Copiar minhas"),
+    ("ui.drop.copy_received", "Copiar recebidas"),
+    ("ui.drop.copy_summary", "Copiar resumo"),
+    ("ui.drop.copy_peer", "Copiar remetente"),
+    ("ui.drop.export", "Exportar…"),
+    ("ui.drop.clear_chat", "Limpar conversa"),
+    ("ui.drop.search", "Pesquisar nesta conversa…"),
+    ("ui.drop.clear", "Limpar"),
+    ("ui.drop.empty_connected", "Ainda não há mensagens. Diga olá ou cole um link."),
+    ("ui.drop.empty_disconnected", "Conecte um computador para iniciar uma conversa Drop."),
+    ("ui.drop.go_connect", "Ir para Conexão"),
+    ("ui.drop.copy", "Copiar"),
+    ("ui.drop.no_match", "Nenhuma mensagem corresponde à pesquisa."),
+    ("ui.drop.input_hint", "Mensagem ou link…"),
+    ("ui.drop.input_disabled", "Conecte um dispositivo primeiro"),
+    ("ui.drop.send", "Enviar"),
+    ("ui.drop.you", "Você"),
 ];
 
 const NL: &[(&str, &str)] = table![
@@ -291,6 +418,27 @@ const NL: &[(&str, &str)] = table![
     ("ui.deck.control_allowed", "Bediening toegestaan"),
     ("ui.deck.web_on", "Webtoegang aan"),
     ("ui.deck.web_off", "Webtoegang uit"),
+    ("ui.drop.title", "Drop"),
+    ("ui.drop.subtitle", "Eén gesprek met je verbonden computer: berichten en links, lokaal opgeslagen."),
+    ("ui.drop.copy_last", "Laatste kopiëren"),
+    ("ui.drop.copy_all", "Alles kopiëren"),
+    ("ui.drop.copy_mine", "Mijn kopiëren"),
+    ("ui.drop.copy_received", "Ontvangen kopiëren"),
+    ("ui.drop.copy_summary", "Samenvatting kopiëren"),
+    ("ui.drop.copy_peer", "Tegenpartij kopiëren"),
+    ("ui.drop.export", "Exporteren…"),
+    ("ui.drop.clear_chat", "Chat wissen"),
+    ("ui.drop.search", "Zoek in dit gesprek…"),
+    ("ui.drop.clear", "Wissen"),
+    ("ui.drop.empty_connected", "Nog geen berichten. Zeg hallo of plak een link."),
+    ("ui.drop.empty_disconnected", "Verbind een computer om een Drop-gesprek te starten."),
+    ("ui.drop.go_connect", "Naar Verbinding"),
+    ("ui.drop.copy", "Kopiëren"),
+    ("ui.drop.no_match", "Geen berichten gevonden voor die zoekopdracht."),
+    ("ui.drop.input_hint", "Bericht of link…"),
+    ("ui.drop.input_disabled", "Verbind eerst een apparaat"),
+    ("ui.drop.send", "Verzenden"),
+    ("ui.drop.you", "Jij"),
 ];
 
 const RU: &[(&str, &str)] = table![
@@ -332,6 +480,27 @@ const RU: &[(&str, &str)] = table![
     ("ui.deck.control_allowed", "Управление разрешено"),
     ("ui.deck.web_on", "Веб-доступ включён"),
     ("ui.deck.web_off", "Веб-доступ выключен"),
+    ("ui.drop.title", "Drop"),
+    ("ui.drop.subtitle", "Один диалог с подключённым компьютером: сообщения и ссылки, хранятся локально."),
+    ("ui.drop.copy_last", "Копировать последнее"),
+    ("ui.drop.copy_all", "Копировать всё"),
+    ("ui.drop.copy_mine", "Копировать мои"),
+    ("ui.drop.copy_received", "Копировать входящие"),
+    ("ui.drop.copy_summary", "Копировать сводку"),
+    ("ui.drop.copy_peer", "Копировать собеседника"),
+    ("ui.drop.export", "Экспорт…"),
+    ("ui.drop.clear_chat", "Очистить чат"),
+    ("ui.drop.search", "Поиск в этом диалоге…"),
+    ("ui.drop.clear", "Очистить"),
+    ("ui.drop.empty_connected", "Сообщений пока нет. Поздоровайтесь или вставьте ссылку."),
+    ("ui.drop.empty_disconnected", "Подключите компьютер, чтобы начать диалог Drop."),
+    ("ui.drop.go_connect", "Перейти к подключению"),
+    ("ui.drop.copy", "Копировать"),
+    ("ui.drop.no_match", "Нет сообщений по этому запросу."),
+    ("ui.drop.input_hint", "Сообщение или ссылка…"),
+    ("ui.drop.input_disabled", "Сначала подключите устройство"),
+    ("ui.drop.send", "Отправить"),
+    ("ui.drop.you", "Вы"),
 ];
 
 const TR: &[(&str, &str)] = table![
@@ -373,6 +542,27 @@ const TR: &[(&str, &str)] = table![
     ("ui.deck.control_allowed", "Kontrol izin verildi"),
     ("ui.deck.web_on", "Web erişimi açık"),
     ("ui.deck.web_off", "Web erişimi kapalı"),
+    ("ui.drop.title", "Drop"),
+    ("ui.drop.subtitle", "Bağlı bilgisayarınızla tek konuşma: mesajlar ve bağlantılar, yerel olarak saklanır."),
+    ("ui.drop.copy_last", "Sonu kopyala"),
+    ("ui.drop.copy_all", "Tümünü kopyala"),
+    ("ui.drop.copy_mine", "Benimkileri kopyala"),
+    ("ui.drop.copy_received", "Gelenleri kopyala"),
+    ("ui.drop.copy_summary", "Özeti kopyala"),
+    ("ui.drop.copy_peer", "Karşı tarafı kopyala"),
+    ("ui.drop.export", "Dışa aktar…"),
+    ("ui.drop.clear_chat", "Sohbeti temizle"),
+    ("ui.drop.search", "Bu konuşmada ara…"),
+    ("ui.drop.clear", "Temizle"),
+    ("ui.drop.empty_connected", "Henüz mesaj yok. Merhaba deyin veya bir bağlantı yapıştırın."),
+    ("ui.drop.empty_disconnected", "Drop konuşması başlatmak için bir bilgisayar bağlayın."),
+    ("ui.drop.go_connect", "Bağlantı sayfasına git"),
+    ("ui.drop.copy", "Kopyala"),
+    ("ui.drop.no_match", "Bu aramayla eşleşen mesaj yok."),
+    ("ui.drop.input_hint", "Mesaj veya bağlantı…"),
+    ("ui.drop.input_disabled", "Önce bir cihaz bağlayın"),
+    ("ui.drop.send", "Gönder"),
+    ("ui.drop.you", "Siz"),
 ];
 
 const ZH: &[(&str, &str)] = table![
@@ -414,6 +604,27 @@ const ZH: &[(&str, &str)] = table![
     ("ui.deck.control_allowed", "已允许控制"),
     ("ui.deck.web_on", "网页访问已开启"),
     ("ui.deck.web_off", "网页访问已关闭"),
+    ("ui.drop.title", "Drop"),
+    ("ui.drop.subtitle", "与已连接电脑的单一对话：消息和链接，保存在本机。"),
+    ("ui.drop.copy_last", "复制最后一条"),
+    ("ui.drop.copy_all", "复制全部"),
+    ("ui.drop.copy_mine", "复制我发送的"),
+    ("ui.drop.copy_received", "复制收到的"),
+    ("ui.drop.copy_summary", "复制摘要"),
+    ("ui.drop.copy_peer", "复制对方名称"),
+    ("ui.drop.export", "导出…"),
+    ("ui.drop.clear_chat", "清空对话"),
+    ("ui.drop.search", "搜索此对话…"),
+    ("ui.drop.clear", "清除"),
+    ("ui.drop.empty_connected", "还没有消息。打个招呼或粘贴一个链接吧。"),
+    ("ui.drop.empty_disconnected", "连接一台电脑即可开始 Drop 对话。"),
+    ("ui.drop.go_connect", "前往连接"),
+    ("ui.drop.copy", "复制"),
+    ("ui.drop.no_match", "没有符合该搜索的消息。"),
+    ("ui.drop.input_hint", "消息或链接…"),
+    ("ui.drop.input_disabled", "请先连接设备"),
+    ("ui.drop.send", "发送"),
+    ("ui.drop.you", "你"),
 ];
 
 const JA: &[(&str, &str)] = table![
@@ -455,6 +666,27 @@ const JA: &[(&str, &str)] = table![
     ("ui.deck.control_allowed", "操作を許可"),
     ("ui.deck.web_on", "Web アクセス オン"),
     ("ui.deck.web_off", "Web アクセス オフ"),
+    ("ui.drop.title", "Drop"),
+    ("ui.drop.subtitle", "接続中のコンピューターとの 1 つの会話: メッセージとリンクをローカルに保存します。"),
+    ("ui.drop.copy_last", "最後をコピー"),
+    ("ui.drop.copy_all", "すべてコピー"),
+    ("ui.drop.copy_mine", "自分のをコピー"),
+    ("ui.drop.copy_received", "受信をコピー"),
+    ("ui.drop.copy_summary", "要約をコピー"),
+    ("ui.drop.copy_peer", "相手をコピー"),
+    ("ui.drop.export", "エクスポート…"),
+    ("ui.drop.clear_chat", "チャットを消去"),
+    ("ui.drop.search", "この会話を検索…"),
+    ("ui.drop.clear", "クリア"),
+    ("ui.drop.empty_connected", "まだメッセージはありません。あいさつするかリンクを貼り付けてください。"),
+    ("ui.drop.empty_disconnected", "Drop の会話を始めるにはコンピューターを接続してください。"),
+    ("ui.drop.go_connect", "接続へ移動"),
+    ("ui.drop.copy", "コピー"),
+    ("ui.drop.no_match", "検索に一致するメッセージはありません。"),
+    ("ui.drop.input_hint", "メッセージまたはリンク…"),
+    ("ui.drop.input_disabled", "先にデバイスを接続してください"),
+    ("ui.drop.send", "送信"),
+    ("ui.drop.you", "自分"),
 ];
 
 const KO: &[(&str, &str)] = table![
@@ -496,6 +728,27 @@ const KO: &[(&str, &str)] = table![
     ("ui.deck.control_allowed", "제어 허용됨"),
     ("ui.deck.web_on", "웹 액세스 켜짐"),
     ("ui.deck.web_off", "웹 액세스 꺼짐"),
+    ("ui.drop.title", "Drop"),
+    ("ui.drop.subtitle", "연결된 컴퓨터와의 대화 하나: 메시지와 링크를 로컬에 저장합니다."),
+    ("ui.drop.copy_last", "마지막 복사"),
+    ("ui.drop.copy_all", "전체 복사"),
+    ("ui.drop.copy_mine", "내 메시지 복사"),
+    ("ui.drop.copy_received", "받은 메시지 복사"),
+    ("ui.drop.copy_summary", "요약 복사"),
+    ("ui.drop.copy_peer", "상대 복사"),
+    ("ui.drop.export", "내보내기…"),
+    ("ui.drop.clear_chat", "채팅 지우기"),
+    ("ui.drop.search", "이 대화에서 검색…"),
+    ("ui.drop.clear", "지우기"),
+    ("ui.drop.empty_connected", "아직 메시지가 없습니다. 인사하거나 링크를 붙여넣으세요."),
+    ("ui.drop.empty_disconnected", "Drop 대화를 시작하려면 컴퓨터를 연결하세요."),
+    ("ui.drop.go_connect", "연결로 이동"),
+    ("ui.drop.copy", "복사"),
+    ("ui.drop.no_match", "검색과 일치하는 메시지가 없습니다."),
+    ("ui.drop.input_hint", "메시지 또는 링크…"),
+    ("ui.drop.input_disabled", "먼저 기기를 연결하세요"),
+    ("ui.drop.send", "보내기"),
+    ("ui.drop.you", "나"),
 ];
 
 const HI: &[(&str, &str)] = table![
@@ -537,6 +790,27 @@ const HI: &[(&str, &str)] = table![
     ("ui.deck.control_allowed", "नियंत्रण की अनुमति"),
     ("ui.deck.web_on", "वेब एक्सेस चालू"),
     ("ui.deck.web_off", "वेब एक्सेस बंद"),
+    ("ui.drop.title", "Drop"),
+    ("ui.drop.subtitle", "कनेक्टेड कंप्यूटर के साथ एक बातचीत: संदेश और लिंक, स्थानीय रूप से सहेजे गए।"),
+    ("ui.drop.copy_last", "अंतिम कॉपी करें"),
+    ("ui.drop.copy_all", "सभी कॉपी करें"),
+    ("ui.drop.copy_mine", "मेरे कॉपी करें"),
+    ("ui.drop.copy_received", "प्राप्त कॉपी करें"),
+    ("ui.drop.copy_summary", "सारांश कॉपी करें"),
+    ("ui.drop.copy_peer", "साथी कॉपी करें"),
+    ("ui.drop.export", "निर्यात…"),
+    ("ui.drop.clear_chat", "चैट साफ़ करें"),
+    ("ui.drop.search", "इस बातचीत में खोजें…"),
+    ("ui.drop.clear", "साफ़ करें"),
+    ("ui.drop.empty_connected", "अभी कोई संदेश नहीं। नमस्ते कहें या लिंक पेस्ट करें।"),
+    ("ui.drop.empty_disconnected", "Drop बातचीत शुरू करने के लिए कंप्यूटर कनेक्ट करें।"),
+    ("ui.drop.go_connect", "कनेक्शन पर जाएँ"),
+    ("ui.drop.copy", "कॉपी करें"),
+    ("ui.drop.no_match", "उस खोज से मेल खाता कोई संदेश नहीं।"),
+    ("ui.drop.input_hint", "संदेश या लिंक…"),
+    ("ui.drop.input_disabled", "पहले डिवाइस कनेक्ट करें"),
+    ("ui.drop.send", "भेजें"),
+    ("ui.drop.you", "आप"),
 ];
 
 const ID: &[(&str, &str)] = table![
@@ -578,6 +852,27 @@ const ID: &[(&str, &str)] = table![
     ("ui.deck.control_allowed", "Kontrol diizinkan"),
     ("ui.deck.web_on", "Akses web aktif"),
     ("ui.deck.web_off", "Akses web mati"),
+    ("ui.drop.title", "Drop"),
+    ("ui.drop.subtitle", "Satu percakapan dengan komputer yang terhubung: pesan dan tautan, disimpan secara lokal."),
+    ("ui.drop.copy_last", "Salin terakhir"),
+    ("ui.drop.copy_all", "Salin semua"),
+    ("ui.drop.copy_mine", "Salin milik saya"),
+    ("ui.drop.copy_received", "Salin yang diterima"),
+    ("ui.drop.copy_summary", "Salin ringkasan"),
+    ("ui.drop.copy_peer", "Salin lawan bicara"),
+    ("ui.drop.export", "Ekspor…"),
+    ("ui.drop.clear_chat", "Hapus obrolan"),
+    ("ui.drop.search", "Cari di percakapan ini…"),
+    ("ui.drop.clear", "Bersihkan"),
+    ("ui.drop.empty_connected", "Belum ada pesan. Sapa atau tempel tautan."),
+    ("ui.drop.empty_disconnected", "Hubungkan komputer untuk memulai percakapan Drop."),
+    ("ui.drop.go_connect", "Buka Koneksi"),
+    ("ui.drop.copy", "Salin"),
+    ("ui.drop.no_match", "Tidak ada pesan yang cocok dengan pencarian itu."),
+    ("ui.drop.input_hint", "Pesan atau tautan…"),
+    ("ui.drop.input_disabled", "Hubungkan perangkat terlebih dahulu"),
+    ("ui.drop.send", "Kirim"),
+    ("ui.drop.you", "Anda"),
 ];
 
 const PL: &[(&str, &str)] = table![
@@ -619,6 +914,27 @@ const PL: &[(&str, &str)] = table![
     ("ui.deck.control_allowed", "Sterowanie dozwolone"),
     ("ui.deck.web_on", "Dostęp webowy włączony"),
     ("ui.deck.web_off", "Dostęp webowy wyłączony"),
+    ("ui.drop.title", "Drop"),
+    ("ui.drop.subtitle", "Jedna rozmowa z połączonym komputerem: wiadomości i linki, zapisane lokalnie."),
+    ("ui.drop.copy_last", "Kopiuj ostatnią"),
+    ("ui.drop.copy_all", "Kopiuj wszystko"),
+    ("ui.drop.copy_mine", "Kopiuj moje"),
+    ("ui.drop.copy_received", "Kopiuj odebrane"),
+    ("ui.drop.copy_summary", "Kopiuj podsumowanie"),
+    ("ui.drop.copy_peer", "Kopiuj rozmówcę"),
+    ("ui.drop.export", "Eksportuj…"),
+    ("ui.drop.clear_chat", "Wyczyść czat"),
+    ("ui.drop.search", "Szukaj w tej rozmowie…"),
+    ("ui.drop.clear", "Wyczyść"),
+    ("ui.drop.empty_connected", "Brak wiadomości. Przywitaj się lub wklej link."),
+    ("ui.drop.empty_disconnected", "Połącz komputer, aby rozpocząć rozmowę Drop."),
+    ("ui.drop.go_connect", "Przejdź do Połączenia"),
+    ("ui.drop.copy", "Kopiuj"),
+    ("ui.drop.no_match", "Żadna wiadomość nie pasuje do tego wyszukiwania."),
+    ("ui.drop.input_hint", "Wiadomość lub link…"),
+    ("ui.drop.input_disabled", "Najpierw połącz urządzenie"),
+    ("ui.drop.send", "Wyślij"),
+    ("ui.drop.you", "Ty"),
 ];
 
 const SV: &[(&str, &str)] = table![
@@ -660,6 +976,27 @@ const SV: &[(&str, &str)] = table![
     ("ui.deck.control_allowed", "Styrning tillåten"),
     ("ui.deck.web_on", "Webbåtkomst på"),
     ("ui.deck.web_off", "Webbåtkomst av"),
+    ("ui.drop.title", "Drop"),
+    ("ui.drop.subtitle", "En konversation med din anslutna dator: meddelanden och länkar, sparade lokalt."),
+    ("ui.drop.copy_last", "Kopiera sista"),
+    ("ui.drop.copy_all", "Kopiera alla"),
+    ("ui.drop.copy_mine", "Kopiera mina"),
+    ("ui.drop.copy_received", "Kopiera mottagna"),
+    ("ui.drop.copy_summary", "Kopiera sammanfattning"),
+    ("ui.drop.copy_peer", "Kopiera motpart"),
+    ("ui.drop.export", "Exportera…"),
+    ("ui.drop.clear_chat", "Rensa chatten"),
+    ("ui.drop.search", "Sök i den här konversationen…"),
+    ("ui.drop.clear", "Rensa"),
+    ("ui.drop.empty_connected", "Inga meddelanden än. Säg hej eller klistra in en länk."),
+    ("ui.drop.empty_disconnected", "Anslut en dator för att starta en Drop-konversation."),
+    ("ui.drop.go_connect", "Gå till Anslutning"),
+    ("ui.drop.copy", "Kopiera"),
+    ("ui.drop.no_match", "Inga meddelanden matchar sökningen."),
+    ("ui.drop.input_hint", "Meddelande eller länk…"),
+    ("ui.drop.input_disabled", "Anslut en enhet först"),
+    ("ui.drop.send", "Skicka"),
+    ("ui.drop.you", "Du"),
 ];
 
 const UK: &[(&str, &str)] = table![
@@ -701,6 +1038,27 @@ const UK: &[(&str, &str)] = table![
     ("ui.deck.control_allowed", "Керування дозволено"),
     ("ui.deck.web_on", "Веб-доступ увімкнено"),
     ("ui.deck.web_off", "Веб-доступ вимкнено"),
+    ("ui.drop.title", "Drop"),
+    ("ui.drop.subtitle", "Одна розмова з підключеним комп'ютером: повідомлення та посилання, зберігаються локально."),
+    ("ui.drop.copy_last", "Копіювати останнє"),
+    ("ui.drop.copy_all", "Копіювати все"),
+    ("ui.drop.copy_mine", "Копіювати мої"),
+    ("ui.drop.copy_received", "Копіювати отримані"),
+    ("ui.drop.copy_summary", "Копіювати підсумок"),
+    ("ui.drop.copy_peer", "Копіювати співрозмовника"),
+    ("ui.drop.export", "Експорт…"),
+    ("ui.drop.clear_chat", "Очистити чат"),
+    ("ui.drop.search", "Пошук у цій розмові…"),
+    ("ui.drop.clear", "Очистити"),
+    ("ui.drop.empty_connected", "Повідомлень ще немає. Привітайтеся або вставте посилання."),
+    ("ui.drop.empty_disconnected", "Підключіть комп'ютер, щоб почати розмову Drop."),
+    ("ui.drop.go_connect", "До підключення"),
+    ("ui.drop.copy", "Копіювати"),
+    ("ui.drop.no_match", "Немає повідомлень за цим запитом."),
+    ("ui.drop.input_hint", "Повідомлення або посилання…"),
+    ("ui.drop.input_disabled", "Спочатку підключіть пристрій"),
+    ("ui.drop.send", "Надіслати"),
+    ("ui.drop.you", "Ви"),
 ];
 
 const VI: &[(&str, &str)] = table![
@@ -742,6 +1100,27 @@ const VI: &[(&str, &str)] = table![
     ("ui.deck.control_allowed", "Đã cho phép điều khiển"),
     ("ui.deck.web_on", "Đã bật truy cập web"),
     ("ui.deck.web_off", "Đã tắt truy cập web"),
+    ("ui.drop.title", "Drop"),
+    ("ui.drop.subtitle", "Một cuộc trò chuyện với máy tính đã kết nối: tin nhắn và liên kết, lưu cục bộ."),
+    ("ui.drop.copy_last", "Sao chép tin cuối"),
+    ("ui.drop.copy_all", "Sao chép tất cả"),
+    ("ui.drop.copy_mine", "Sao chép tin của tôi"),
+    ("ui.drop.copy_received", "Sao chép tin nhận"),
+    ("ui.drop.copy_summary", "Sao chép tóm tắt"),
+    ("ui.drop.copy_peer", "Sao chép tên đối phương"),
+    ("ui.drop.export", "Xuất…"),
+    ("ui.drop.clear_chat", "Xóa trò chuyện"),
+    ("ui.drop.search", "Tìm trong cuộc trò chuyện này…"),
+    ("ui.drop.clear", "Xóa"),
+    ("ui.drop.empty_connected", "Chưa có tin nhắn. Hãy chào hoặc dán một liên kết."),
+    ("ui.drop.empty_disconnected", "Kết nối một máy tính để bắt đầu trò chuyện Drop."),
+    ("ui.drop.go_connect", "Đến Kết nối"),
+    ("ui.drop.copy", "Sao chép"),
+    ("ui.drop.no_match", "Không có tin nhắn nào khớp với tìm kiếm."),
+    ("ui.drop.input_hint", "Tin nhắn hoặc liên kết…"),
+    ("ui.drop.input_disabled", "Hãy kết nối thiết bị trước"),
+    ("ui.drop.send", "Gửi"),
+    ("ui.drop.you", "Bạn"),
 ];
 
 fn table(lang: &str) -> &'static [(&'static str, &'static str)] {
@@ -751,6 +1130,14 @@ fn table(lang: &str) -> &'static [(&'static str, &'static str)] {
         "pl" => PL, "sv" => SV, "uk" => UK, "vi" => VI,
         _ => EN,
     }
+}
+
+/// Number of translated in-page keys per language.
+pub fn key_count() -> usize { EN.len() }
+
+/// Human-readable list of what is translated so far (shown on the Settings → Language card).
+pub fn coverage() -> &'static str {
+    "navigation, page titles, page subtitles, Settings / Home / Keyboard / Cursor & Input / Quick Deck labels and the Drop page"
 }
 
 /// Translate an in-page label key, falling back to English.
@@ -769,10 +1156,10 @@ mod tests {
 
     #[test]
     fn every_language_has_every_ui_label() {
-        assert_eq!(EN.len(), 49);
+        assert_eq!(EN.len(), 70);
         for (code, _) in crate::services::i18n::LANGS {
             let t = table(code);
-            assert_eq!(t.len(), 49, "language {code} has {} labels", t.len());
+            assert_eq!(t.len(), 70, "language {code} has {} labels", t.len());
             for (key, _) in EN {
                 let v = tr(code, key);
                 assert!(!v.is_empty(), "missing {key} for {code}");
@@ -799,5 +1186,21 @@ mod tests {
         assert_eq!(tr("de", "ui.deck.send_drop"), "Drop senden");
         assert_eq!(tr("zh", "ui.deck.flick"), "快传文件");
         assert_eq!(tr("fr", "ui.deck.copy_sync"), "Copier et synchroniser");
+        // Drop page
+        assert_eq!(key_count(), 70);
+        assert_eq!(tr("en", "ui.drop.send"), "Send");
+        assert_eq!(tr("de", "ui.drop.send"), "Senden");
+        assert_eq!(tr("zh", "ui.drop.empty_connected"), "还没有消息。打个招呼或粘贴一个链接吧。");
+        assert_eq!(tr("fr", "ui.drop.input_hint"), "Message ou lien…");
+        assert_eq!(tr("ja", "ui.drop.you"), "自分");
+        assert_eq!(tr("vi", "ui.drop.go_connect"), "Đến Kết nối");
+        assert_eq!(tr("uk", "ui.drop.clear_chat"), "Очистити чат");
+        assert_eq!(tr("xx", "ui.drop.send"), "Send");
+        // Every language translates the Drop page composer, not just copies the English hint.
+        for (code, _) in crate::services::i18n::LANGS {
+            if *code == "en" { continue; }
+            assert_ne!(tr(code, "ui.drop.input_disabled"), "Connect a device first", "untranslated Drop hint for {code}");
+            assert_ne!(tr(code, "ui.drop.send"), "Send", "untranslated Send for {code}");
+        }
     }
 }

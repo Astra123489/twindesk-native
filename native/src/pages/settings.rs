@@ -165,7 +165,7 @@ impl TwinDeskApp {
         // Language
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.language"), Some("Navigation and page titles are translated in all 18 upstream languages. The rest of the native UI is still English — full UI translation is still in progress."));
+            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.language"), Some("Navigation, page titles, subtitles, Settings / Home / Keyboard / Cursor & Input / Quick Deck labels and the Drop page are translated in all 18 upstream languages. The rest of the native UI is still English — full UI translation is still in progress."));
             ui.horizontal_wrapped(|ui| {
                 let current = self.data.settings.language.clone();
                 for (code, name) in crate::services::i18n::LANGS {
@@ -188,6 +188,7 @@ impl TwinDeskApp {
             });
             ui.add_space(4.0);
             ui.label(RichText::new(format!("Current: {} ({}) · {} of 18 upstream languages started", crate::services::i18n::lang_name(&self.data.settings.language), self.data.settings.language, crate::services::i18n::LANGS.len())).size(11.5).color(p.faint));
+            ui.label(RichText::new(format!("Translated in-page strings: {} keys × 18 languages ({})", crate::services::i18n_ui::key_count(), crate::services::i18n_ui::coverage())).size(11.5).color(p.faint));
         });
         ui.add_space(12.0);
 

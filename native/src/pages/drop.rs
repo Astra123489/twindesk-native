@@ -8,6 +8,8 @@ use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText,
 impl TwinDeskApp {
     pub(crate) fn page_drop(&mut self, ui: &mut Ui) {
         let p = self.p;
+        let ui_lang = self.data.settings.language.clone();
+        let tr = |key: &str| crate::services::i18n_ui::tr(&ui_lang, key);
         let active = self.net.active();
         let msgs: Vec<DropMessage> = self.data.drop_messages.clone();
         let mut send = false;
@@ -25,7 +27,7 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    theme::section_title(ui, &p, "Drop", Some("One conversation with your connected computer: messages and links, stored locally."));
+                    theme::section_title(ui, &p, tr("ui.drop.title"), Some(tr("ui.drop.subtitle")));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                     if let Some(a) = &active {
@@ -33,40 +35,44 @@ impl TwinDeskApp {
                     } else {
                         theme::badge(ui, &p, "NOT CONNECTED", p.warn);
                     }
-                    if !msgs.is_empty() && theme::button(ui, &p, "Copy last", false, false).clicked() {
-                        copy_last = true;
-                    }
-                    if !msgs.is_empty() && theme::button(ui, &p, "Copy all", false, false).clicked() {
-                        copy_all_chat = true;
-                    }
-                    if msgs.iter().any(|m| m.outgoing) && theme::button(ui, &p, "Copy mine", false, false).clicked() {
-                        copy_mine = true;
-                    }
-                    if msgs.iter().any(|m| !m.outgoing) && theme::button(ui, &p, "Copy received", false, false).clicked() {
-                        copy_received = true;
-                    }
-                    if !msgs.is_empty() && theme::button(ui, &p, "Copy summary", false, false).clicked() {
-                        copy_summary = true;
-                    }
-                    if msgs.iter().any(|m| !m.outgoing) && theme::button(ui, &p, "Copy peer", false, false).clicked() {
-                        copy_peer = true;
-                    }
-                    if !msgs.is_empty() && theme::button(ui, &p, "Export…", false, false).clicked() {
-                        export_chat = true;
-                    }
-                    if !msgs.is_empty() && theme::button(ui, &p, "Clear chat", false, true).clicked() {
-                        clear_chat = true;
-                    }
                 });
+            });
+            // Toolbar on its own wrapped row so longer translations still fit.
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                if !msgs.is_empty() && theme::button(ui, &p, tr("ui.drop.copy_last"), false, false).clicked() {
+                    copy_last = true;
+                }
+                if !msgs.is_empty() && theme::button(ui, &p, tr("ui.drop.copy_all"), false, false).clicked() {
+                    copy_all_chat = true;
+                }
+                if msgs.iter().any(|m| m.outgoing) && theme::button(ui, &p, tr("ui.drop.copy_mine"), false, false).clicked() {
+                    copy_mine = true;
+                }
+                if msgs.iter().any(|m| !m.outgoing) && theme::button(ui, &p, tr("ui.drop.copy_received"), false, false).clicked() {
+                    copy_received = true;
+                }
+                if !msgs.is_empty() && theme::button(ui, &p, tr("ui.drop.copy_summary"), false, false).clicked() {
+                    copy_summary = true;
+                }
+                if msgs.iter().any(|m| !m.outgoing) && theme::button(ui, &p, tr("ui.drop.copy_peer"), false, false).clicked() {
+                    copy_peer = true;
+                }
+                if !msgs.is_empty() && theme::button(ui, &p, tr("ui.drop.export"), false, false).clicked() {
+                    export_chat = true;
+                }
+                if !msgs.is_empty() && theme::button(ui, &p, tr("ui.drop.clear_chat"), false, true).clicked() {
+                    clear_chat = true;
+                }
             });
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                ui.add(egui::TextEdit::singleline(&mut self.drop_query).hint_text("Search this conversation…").desired_width(300.0).margin(Margin::symmetric(10, 6)));
+                ui.add(egui::TextEdit::singleline(&mut self.drop_query).hint_text(tr("ui.drop.search")).desired_width(300.0).margin(Margin::symmetric(10, 6)));
                 if !self.drop_query.trim().is_empty() {
                     let q = self.drop_query.trim().to_lowercase();
                     let n = msgs.iter().filter(|m| m.text.to_lowercase().contains(&q)).count();
                     ui.label(RichText::new(format!("{n} of {} match", msgs.len())).size(11.5).color(p.muted));
-                    if theme::small_button(ui, &p, "Clear").clicked() { self.drop_query.clear(); }
+                    if theme::small_button(ui, &p, tr("ui.drop.clear")).clicked() { self.drop_query.clear(); }
                 }
             });
             ui.add_space(4.0);
@@ -77,9 +83,9 @@ impl TwinDeskApp {
                         ui.add_space(40.0);
                         ui.vertical_centered(|ui| {
                             ui.label(RichText::new("✉").size(26.0).color(p.faint));
-                            ui.label(RichText::new(if active.is_some() { "No messages yet. Say hello or paste a link." } else { "Connect a computer to start a Drop conversation." }).size(13.0).color(p.muted));
+                            ui.label(RichText::new(if active.is_some() { tr("ui.drop.empty_connected") } else { tr("ui.drop.empty_disconnected") }).size(13.0).color(p.muted));
                             ui.add_space(8.0);
-                            if active.is_none() && theme::button(ui, &p, "Go to Connection", false, false).clicked() {
+                            if active.is_none() && theme::button(ui, &p, tr("ui.drop.go_connect"), false, false).clicked() {
                                 self.page = Page::Connection;
                             }
                         });
@@ -103,23 +109,23 @@ impl TwinDeskApp {
                                 ui.add(egui::Label::new(RichText::new(m.text.clone()).size(13.5).color(tcol)).wrap());
                             });
                             ui.horizontal(|ui| {
-                                ui.label(RichText::new(format!("{} · {}", if m.outgoing { "You" } else { m.peer.as_str() }, fmt_time(m.ts))).size(10.5).color(p.faint));
-                                if theme::small_button(ui, &p, "Copy").clicked() { copy_msg = Some(m.text.clone()); }
+                                ui.label(RichText::new(format!("{} · {}", if m.outgoing { tr("ui.drop.you") } else { m.peer.as_str() }, fmt_time(m.ts))).size(10.5).color(p.faint));
+                                if theme::small_button(ui, &p, tr("ui.drop.copy")).clicked() { copy_msg = Some(m.text.clone()); }
                             });
                         });
                         ui.add_space(4.0);
                     }
                     if shown == 0 && !msgs.is_empty() {
-                        ui.label(RichText::new("No messages match that search.").size(12.5).color(p.muted));
+                        ui.label(RichText::new(tr("ui.drop.no_match")).size(12.5).color(p.muted));
                     }
                 });
             });
             ui.add_space(8.0);
             let enabled = active.is_some();
             ui.horizontal(|ui| {
-                let resp = ui.add_enabled(enabled, egui::TextEdit::singleline(&mut self.drop_input).hint_text(if enabled { "Message or link…" } else { "Connect a device first" }).desired_width(ui.available_width() - 96.0).margin(Margin::symmetric(10, 8)));
+                let resp = ui.add_enabled(enabled, egui::TextEdit::singleline(&mut self.drop_input).hint_text(if enabled { tr("ui.drop.input_hint") } else { tr("ui.drop.input_disabled") }).desired_width(ui.available_width() - 96.0).margin(Margin::symmetric(10, 8)));
                 let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                let btn = ui.add_enabled(enabled && !self.drop_input.trim().is_empty(), egui::Button::new(RichText::new("Send").size(13.0).color(p.on_accent).strong()).fill(p.accent).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(76.0, 32.0)));
+                let btn = ui.add_enabled(enabled && !self.drop_input.trim().is_empty(), egui::Button::new(RichText::new(tr("ui.drop.send")).size(13.0).color(p.on_accent).strong()).fill(p.accent).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(76.0, 32.0)));
                 if (btn.clicked() || enter) && enabled && !self.drop_input.trim().is_empty() {
                     send = true;
                 }

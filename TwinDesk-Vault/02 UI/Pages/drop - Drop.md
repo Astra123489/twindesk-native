@@ -31,7 +31,7 @@ One conversation with all your devices: messages, links, pictures and files.
 
 ## Native TwinDesk status
 
-**Partial** — Text chat with connected native peers, persisted history. Phone/web Drop targets are not yet ported.
+**Partial** — Text chat with connected native peers, persisted history, search, copy last/all/mine/received/summary/peer, export and clear; page labels (buttons, search, empty states, composer) translated into all 18 languages. Phone/web Drop targets are not yet ported.
 
 See [[04 Migration/Parity Matrix]] and [[04 Migration/Migration Roadmap]].
 
