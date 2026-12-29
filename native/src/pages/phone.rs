@@ -23,6 +23,7 @@ impl TwinDeskApp {
         let mut type_text = false;
         let mut swipe: Option<(u32, u32, u32, u32)> = None;
         let mut quick_wake = false;
+        let mut quick_unlock = false;
         let mut quick_settings = false;
         let mut copy_info = false;
         let mut select: Option<String> = None;
@@ -225,6 +226,7 @@ impl TwinDeskApp {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new("Quick actions:").size(12.0).color(p.muted));
                         if theme::button(ui, &p, "Wake", false, false).clicked() { quick_wake = true; }
+                        if theme::button(ui, &p, "Unlock", false, false).on_hover_text("Wake, swipe up and press menu (works without a PIN/pattern; type your PIN with Type text if needed)").clicked() { quick_unlock = true; }
                         if theme::button(ui, &p, "Screenshot", false, false).clicked() { want_shot = true; }
                         if theme::button(ui, &p, "Open Settings", false, false).clicked() { quick_settings = true; }
                     });
@@ -390,6 +392,14 @@ impl TwinDeskApp {
             if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
                 match adb::keyevent(pb, serial, 224) {
                     Ok(_) => self.adb_msg = Some((true, "Wake key sent".into())),
+                    Err(e) => self.adb_msg = Some((false, e)),
+                }
+            }
+        }
+        if quick_unlock {
+            if let (Some(pb), Some(serial)) = (&path, &self.adb_selected) {
+                match adb::unlock_phone(pb, serial) {
+                    Ok(msg) => self.adb_msg = Some((true, format!("Unlock gesture sent ({msg})"))),
                     Err(e) => self.adb_msg = Some((false, e)),
                 }
             }

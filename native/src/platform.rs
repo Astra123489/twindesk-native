@@ -260,6 +260,28 @@ pub fn inject_remote_input(kind: &str, nx: f32, ny: f32, value: &str) {
 #[cfg(not(windows))]
 pub fn inject_remote_input(_kind: &str, _nx: f32, _ny: f32, _value: &str) {}
 
+/// Relaunch this executable elevated through a UAC prompt (Windows). The current process keeps running
+/// until the user closes it; the elevated copy starts separately.
+#[cfg(windows)]
+pub fn relaunch_elevated() -> Result<(), String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let exe_s = exe.display().to_string();
+    let status = std::process::Command::new("powershell")
+        .args(["-NoProfile", "-Command", &format!("Start-Process -Verb RunAs -FilePath '{}'", exe_s.replace('\'', "''"))])
+        .status()
+        .map_err(|e| format!("Could not start the elevation helper: {e}"))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err("Elevation was cancelled or failed (UAC prompt declined?)".into())
+    }
+}
+
+#[cfg(not(windows))]
+pub fn relaunch_elevated() -> Result<(), String> {
+    Err("Elevation is only supported on Windows".into())
+}
+
 /// Normalised cursor position (0..1) over the primary screen, or None when unavailable.
 #[cfg(windows)]
 pub fn cursor_pos_norm() -> Option<(f32, f32)> {

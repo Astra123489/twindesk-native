@@ -1,7 +1,7 @@
 ---
 type: dashboard
-last_refreshed: "2026-12-29T09:37:20+06:00"
-overall_percent: 96
+last_refreshed: "2026-12-29T09:40:34+06:00"
+overall_percent: 97
 current_phase: "Phase 2 — Desktop polish & background service"
 tags: ["twindesk", "migration", "progress", "dashboard"]
 ---
@@ -9,19 +9,19 @@ tags: ["twindesk", "migration", "progress", "dashboard"]
 # Migration Progress
 
 > [!abstract] Migration Progress Card
-> **Overall progress: 96%**
+> **Overall progress: 97%**
 >
-> `███████████████████████░` **96%**
+> `███████████████████████░` **97%**
 >
 > **Current stage:** Phase 2 — Desktop polish & background service · **Status:** In progress
 >
-> **Last refreshed:** 2026-12-29 09:37 (UTC+06:00)
+> **Last refreshed:** 2026-12-29 09:40 (UTC+06:00)
 >
 > **Next milestone:** Phase 2/6: complete 18-language UI strings; plugin execution sandbox + shared pointer map; silent auto-update + signed manifests
 >
 > **Page parity:** 2 working · 17 partial · 27 planned of 46 catalogued pages
 
-<progress value="96" max="100">96%</progress>
+<progress value="97" max="100">97%</progress>
 
 > [!tip] Refresh this card
 > Run `python tools/update_progress.py` from the project root after any milestone. It recomputes the bars, timestamps and page counts and rewrites this note. Obsidian does not execute scripts for security, so this is a refresh-on-command card, not live telemetry.
@@ -31,12 +31,12 @@ tags: ["twindesk", "migration", "progress", "dashboard"]
 | Stage | Weight | Progress | Bar | Status | What is done / what remains |
 |---|---:|---:|---|---|---|
 | Phase 0 — Inventory & baseline | 10% | **100%** | `████████████████████` | ✅ Done | Repo cloned, 46 pages / 3,319 UI strings extracted, Electron baseline measured (895.6 MB WS / 452.3 MB private / 8 processes). |
-| Phase 1 — Vault & native core | 25% | **100%** | `████████████████████` | ✅ Done | Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.37.0) built, tested (81 tests), zero warnings, benchmarked at 73.0 MB WS / 83.6 MB private / 1 process. |
+| Phase 1 — Vault & native core | 25% | **100%** | `████████████████████` | ✅ Done | Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.38.0) built, tested (83 tests), zero warnings, benchmarked at 73.0 MB WS / 83.6 MB private / 1 process. |
 | Phase 2 — Desktop polish & background service | 10% | **93%** | `███████████████████░` | 🟡 In progress | Theme, accent, tray, close-to-tray, autostart, clipboard filters/limits, Home deck customization, OS toast toggle, settings persistence, Settings → Maintenance (clear logs/history, reset Home/routing, copy profile summary, backup & restore profile), language picker with all 18 upstream languages for navigation, page titles and page subtitles, update-check + download with SHA-256 verification, Ed25519-signed manifests, auto-install, release packager and per-user installer script work. Translating the remaining in-page labels remains. |
 | Phase 3 — Desktop feature parity | 20% | **97%** | `███████████████████░` | 🟡 In progress | Clipboard text + live images with replayable history, filters, DPAPI encryption at rest, chunked files, Send folder, Shared folders, two-way Drive sync with auto-sync + conflict copies + .trash tombstones, Flick quick-send + animation, Windows toasts, notification quiet hours + OTP code copy, experimental phone notification mirroring over ADB, Drop, Home deck, expanded Device Overview and Diagnostics work. OS edge-throw Flick remains. |
 | Phase 4 — Screen, input & ReZume | 15% | **95%** | `███████████████████░` | 🟡 In progress | TLS, remote screen preview (~1 fps PNG over TLS), remote mouse/text control with hover pointer moves and key combos, ReZume handoff + auto-offer for copied links and copied files, peer remote commands and SSH via OpenSSH with an SSH setup helper (status detection, ed25519 key + authorized_keys, admin sshd commands, --ssh-setup) work. H.264/H.265, tdv2 UDP lane, virtual display, UI Automation tab detection and phone mirroring remain. |
 | Phase 5 — Phones, web, audio & camera | 12% | **99%** | `████████████████████` | ⬜ Planned | Basic TwinDesk Web (HTTPS, primary + named browser tokens with full/read-only permissions, status/Drop/clipboard/files/upload/screen snapshot with live ~1 fps refresh/JSON APIs, remote control via /api/input: click snapshot, touchpad drag/tap/right-click, keys, typed text), ADB discovery/info/snapshots + live ~1 fps preview/files/APK/input/pairing/experimental notification mirroring, Mesh with simultaneous sessions + per-channel routing, an iPhone QR/join page and a Quick Deck page (big touch tiles) work. Android app bridge/scrcpy, ANCS, iOS app/signing, H.264 Web streaming, audio/camera, gamepad and upstream Deck tiles remain. |
-| Phase 6 — Advanced & ecosystem | 8% | **80%** | `████████████████░░░░` | ⬜ Planned | Simultaneous multi-peer TLS sessions with broadcast clipboard/images/Drop/screen/ReZume and a per-channel routing table; one shared notification pool; shared pointer map with experimental edge handoff; loopback Local automation API (status, peers, files, activity, plugins, routes, drop, clipboard, notify); --api CLI client; MCP stdio server with 9 tools; plugin manifests with enable/disable/delete, declarative sandboxed actions and a plugin store index (load + install manifests); lite/full edition packaging + CHANGELOG generator. Script plugins, AirPlay, SMB, Login & UAC and Phone unlock remain. |
+| Phase 6 — Advanced & ecosystem | 8% | **86%** | `█████████████████░░░` | ⬜ Planned | Simultaneous multi-peer TLS sessions with broadcast clipboard/images/Drop/screen/ReZume and a per-channel routing table; one shared notification pool; shared pointer map with experimental edge handoff; loopback Local automation API (status, peers, files, activity, plugins, routes, drop, clipboard, notify); --api CLI client; MCP stdio server with 9 tools; plugin manifests with enable/disable/delete, declarative sandboxed actions and a plugin store index; lite/full edition packaging + CHANGELOG generator; ADB swipe-unlock helper; restart-as-administrator (UAC); SMB share command helper. Script plugins, AirPlay, built-in SMB UI and real Login & UAC remain. |
 
 ## Page parity snapshot
 
@@ -48,7 +48,7 @@ tags: ["twindesk", "migration", "progress", "dashboard"]
 ## Recently completed
 
 - Inventory & baseline: Repo cloned, 46 pages / 3,319 UI strings extracted, Electron baseline measured (895.6 MB WS / 452.3 MB private / 8 processes).
-- Vault & native core: Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.37.0) built, tested (81 tests), zero warnings, benchmarked at 73.0 MB WS / 83.6 MB private / 1 process.
+- Vault & native core: Obsidian vault complete (85 notes + canvas + Progress dashboard). Native Rust/egui core (v0.38.0) built, tested (83 tests), zero warnings, benchmarked at 73.0 MB WS / 83.6 MB private / 1 process.
 - Desktop polish & background service: Theme, accent, tray, close-to-tray, autostart, clipboard filters/limits, Home deck customization, OS toast toggle, settings persistence, Settings → Maintenance (clear logs/history, reset Home/routing, copy profile summary, backup & restore profile), language picker with all 18 upstream languages for navigation, page titles and page subtitles, update-check + download with SHA-256 verification, Ed25519-signed manifests, auto-install, release packager and per-user installer script work. Translating the remaining in-page labels remains.
 - Desktop feature parity: Clipboard text + live images with replayable history, filters, DPAPI encryption at rest, chunked files, Send folder, Shared folders, two-way Drive sync with auto-sync + conflict copies + .trash tombstones, Flick quick-send + animation, Windows toasts, notification quiet hours + OTP code copy, experimental phone notification mirroring over ADB, Drop, Home deck, expanded Device Overview and Diagnostics work. OS edge-throw Flick remains.
 - Screen, input & ReZume: TLS, remote screen preview (~1 fps PNG over TLS), remote mouse/text control with hover pointer moves and key combos, ReZume handoff + auto-offer for copied links and copied files, peer remote commands and SSH via OpenSSH with an SSH setup helper (status detection, ed25519 key + authorized_keys, admin sshd commands, --ssh-setup) work. H.264/H.265, tdv2 UDP lane, virtual display, UI Automation tab detection and phone mirroring remain.

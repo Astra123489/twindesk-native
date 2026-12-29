@@ -400,6 +400,24 @@ pub fn keyevent(adb: &Path, serial: &str, key: i32) -> Result<String, String> {
     shell(adb, serial, &format!("input keyevent {key}"))
 }
 
+/// Shell steps used by "Unlock": wake, swipe up from the bottom, then the menu key (dismisses the swipe lock).
+pub fn unlock_steps() -> Vec<String> {
+    vec![
+        "input keyevent 224".to_string(),
+        "input swipe 540 1900 540 700 220".to_string(),
+        "input keyevent 82".to_string(),
+    ]
+}
+
+/// Try to wake and swipe-unlock the phone (works when no PIN/pattern is set; PIN entry still needs Type text).
+pub fn unlock_phone(adb: &Path, serial: &str) -> Result<String, String> {
+    let mut last = String::new();
+    for step in unlock_steps() {
+        last = shell(adb, serial, &step)?;
+    }
+    Ok(if last.trim().is_empty() { "Unlock gesture sent".to_string() } else { last })
+}
+
 
 /// Escape text for `adb shell input text` (spaces become %s, shell-quoted).
 pub fn escape_input_text(text: &str) -> String {
@@ -490,6 +508,15 @@ mod tests {
         assert_eq!(l2[0].title, "app");
         assert_eq!(l2[0].text, "Hello");
         assert!(parse_dumpsys_notifications("").is_empty());
+    }
+
+    #[test]
+    fn unlock_steps_cover_wake_swipe_menu() {
+        let steps = unlock_steps();
+        assert_eq!(steps.len(), 3);
+        assert_eq!(steps[0], "input keyevent 224");
+        assert!(steps[1].starts_with("input swipe "));
+        assert_eq!(steps[2], "input keyevent 82");
     }
 
     #[test]

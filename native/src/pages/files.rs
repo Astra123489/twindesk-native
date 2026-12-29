@@ -342,6 +342,30 @@ impl TwinDeskApp {
         if let Some(id) = cancel_id {
             self.net.cancel_file(&id);
         }
+        // SMB share helper
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::section_title(ui, &p, "Share Received over SMB (copy commands)", Some("Windows can expose the Received folder as a read-only network share. Creating or removing a share needs Administrator rights, so TwinDesk Native does not run these commands — copy them into an elevated command prompt."));
+            let (create, remove) = crate::services::smb::share_commands(&received_dir);
+            ui.horizontal_wrapped(|ui| {
+                ui.add(egui::Label::new(RichText::new(create.clone()).size(11.0).color(p.muted).monospace()).wrap());
+                if theme::small_button(ui, &p, "Copy share command").clicked() {
+                    self.copy_text(&create, false);
+                    self.toast("SMB share command copied");
+                }
+            });
+            ui.add_space(2.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.add(egui::Label::new(RichText::new(remove.clone()).size(11.0).color(p.muted).monospace()).wrap());
+                if theme::small_button(ui, &p, "Copy remove command").clicked() {
+                    self.copy_text(&remove, false);
+                    self.toast("SMB remove command copied");
+                }
+            });
+            ui.label(RichText::new("After sharing, open \\\\<this computer>\\TwinDeskReceived from another PC. Upstream's built-in SMB share UI is not ported.").size(11.0).color(p.faint));
+        });
+        ui.add_space(12.0);
+
         if let Some(i) = flick_idx {
             if i < self.pending_files.len() {
                 let path = self.pending_files.remove(i);

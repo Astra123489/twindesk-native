@@ -41,6 +41,7 @@ impl TwinDeskApp {
                 if theme::button(ui, &p, "Copy profile summary", false, false).clicked() { maint = Some("summary"); }
                 if theme::button(ui, &p, "Backup profile…", false, false).on_hover_text("Save a copy of this profile's data.json (encrypted entries stay encrypted)").clicked() { maint = Some("backup"); }
                 if theme::button(ui, &p, "Restore profile…", false, true).on_hover_text("Replace this profile's data with a backup file; the app should be restarted afterwards").clicked() { maint = Some("restore"); }
+                if theme::button(ui, &p, "Restart as administrator…", false, false).on_hover_text("Launch another copy of TwinDesk Native with a UAC prompt (needed for firewall or SSH server changes)").clicked() { maint = Some("elevate"); }
             });
             ui.add_space(4.0);
             ui.label(RichText::new(format!("Profile '{}' · {} clipboard · {} notifications · {} activity · {} transfers · {} Drop · {} plugins", self.paths.profile, self.data.clipboard.len(), self.data.notifications.len(), self.data.activity.len(), self.data.transfers.len(), self.data.drop_messages.len(), self.plugins.len())).size(11.5).color(p.faint));
@@ -504,6 +505,12 @@ impl TwinDeskApp {
                             }
                             Err(e) => { self.toast(format!("Restore failed: {e}")); }
                         }
+                    }
+                }
+                "elevate" => {
+                    match crate::platform::relaunch_elevated() {
+                        Ok(_) => { self.toast("Approve the UAC prompt — an elevated copy is starting"); }
+                        Err(e) => { self.toast(e); }
                     }
                 }
                 "summary" => {

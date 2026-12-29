@@ -12,7 +12,7 @@ TwinDesk Native uses `0.MINOR.PATCH` while it is pre-1.0 (parity incomplete). Ve
 
 ## Current line
 
-- **0.37.0** — current minor release (Batch AT: Quick Deck page — touch-friendly big-button control deck for Drop, clipboard, screen sharing, remote-control consent, Web access, capture and Flick).
+- **0.38.0** — current minor release (Batch AU: phone unlock gesture over ADB, Restart as administrator (UAC), SMB share command helper).
 - **Next expected minor:** `0.8.0` for the first substantive Batch D/E item (e.g., simultaneous multi-peer Mesh or real Android scrcpy/ANCS bridge). Small fixes ship as patch releases (e.g. `0.7.3`) only when batched.
 - **1.0.0** — reserved for complete parity: no `planned` rows in `TwinDesk-Vault/04 Migration/Parity Matrix.md`, plus end-to-end verification against real devices.
 
