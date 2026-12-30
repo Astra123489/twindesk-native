@@ -12,3 +12,6 @@ Thumbs.db
 dist/
 companion/android/build/
 companion/android/debug.keystore
+
+# Installer build output
+installer/target/
