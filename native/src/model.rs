@@ -198,10 +198,10 @@ pub struct Settings {
     pub route_input: String,
     #[serde(default)]
     pub route_drive: String,
-    #[serde(default)]
+    #[serde(default = "d_update_url")]
     pub update_url: String,
     /// Hex Ed25519 public key; when set, update manifests must carry a valid signature.
-    #[serde(default)]
+    #[serde(default = "d_update_pubkey")]
     pub update_pubkey: String,
     /// URL / path of a plugin store index ({"plugins":[...]}) loaded from the Local API page.
     #[serde(default)]
@@ -209,7 +209,7 @@ pub struct Settings {
     /// Optional Ed25519 public key (hex) for verifying plugin store index signatures.
     #[serde(default)]
     pub plugin_store_pubkey: String,
-    #[serde(default)]
+    #[serde(default = "d_true")]
     pub update_auto_check: bool,
     /// App lock PIN hash ("sha256:<salt>:<hash>"); empty = no lock.
     #[serde(default)]
@@ -255,6 +255,13 @@ fn d_home_cards() -> Vec<String> { default_home_cards() }
 fn d_theme() -> String { "dark".into() }
 fn d_ui_scale() -> f32 { 1.0 }
 fn d_accent() -> String { "purple".into() }
+/// Default update feed: the latest GitHub release's signed manifest (full edition zip).
+pub const DEFAULT_UPDATE_URL: &str = "https://github.com/Astra123489/twindesk-native/releases/latest/download/latest.json";
+/// Ed25519 public key for the project's update manifest signature (seed kept offline).
+pub const DEFAULT_UPDATE_PUBKEY: &str = "9259e150170bef63bb451a409665dabbf4c3fc57c6c62f01573ace0c0476bb6b";
+fn d_update_url() -> String { DEFAULT_UPDATE_URL.into() }
+fn d_update_pubkey() -> String { DEFAULT_UPDATE_PUBKEY.into() }
+
 fn d_true() -> bool { true }
 fn d_100() -> u8 { 100 }
 fn d_ssh_port() -> u16 { 22 }
@@ -329,11 +336,11 @@ impl Default for Settings {
             route_terminal: String::new(),
             route_input: String::new(),
             route_drive: String::new(),
-            update_url: String::new(),
-            update_pubkey: String::new(),
+            update_url: d_update_url(),
+            update_pubkey: d_update_pubkey(),
             plugin_store_url: String::new(),
             plugin_store_pubkey: String::new(),
-            update_auto_check: false,
+            update_auto_check: true,
             lock_pin_hash: String::new(),
             lock_on_start: true,
             lock_auto_minutes: 0,

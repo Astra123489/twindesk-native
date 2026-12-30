@@ -281,8 +281,8 @@ impl TwinDeskApp {
                             ui.horizontal_wrapped(|ui| {
                                 if theme::button(ui, &p, tr("ui.settings.open_dl_page"), true, false).clicked() { open_update_url = Some(c.url.clone()); }
                                 if c.newer {
-                                    let can_dl = !self.update_downloading && !c.url.trim().starts_with("https://");
-                                    if theme::primary_enabled(ui, &p, if self.update_downloading { tr("ui.settings.downloading") } else { tr("ui.settings.download_update") }, can_dl, 0.0, 28.0).on_disabled_hover_text("HTTPS downloads are not fetched in-app — use Open download page").clicked() {
+                                    let can_dl = !self.update_downloading;
+                                    if theme::primary_enabled(ui, &p, if self.update_downloading { tr("ui.settings.downloading") } else { tr("ui.settings.download_update") }, can_dl, 0.0, 28.0).clicked() {
                                         download_update = Some((c.url.clone(), c.sha256.clone(), c.latest.clone()));
                                     }
                                     ui.label(RichText::new(if c.sha256.is_empty() { tr("ui.settings.no_sha_warn") } else { tr("ui.settings.sha_will_check") }).size(11.0).color(if c.sha256.is_empty() { p.warn } else { p.good }));
@@ -624,8 +624,8 @@ impl TwinDeskApp {
         if changed_theme {
             self.refresh_theme();
         }
-        if check_update { self.start_update_check(); }
-        if let Some((url, sha, ver)) = download_update { self.start_update_download(url, sha, ver); }
+        if check_update { self.auto_install_update = false; self.start_update_check(); }
+        if let Some((url, sha, ver)) = download_update { self.auto_install_update = false; self.start_update_download(url, sha, ver); }
         if ask_install { self.confirm_install_update = true; }
         if cancel_install { self.confirm_install_update = false; }
         if do_install {

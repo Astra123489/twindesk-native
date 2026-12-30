@@ -43,6 +43,15 @@ pub fn load(paths: &Paths) -> StoreData {
     if data.settings.device_name.trim().is_empty() {
         data.settings.device_name = hostname();
     }
+    // v0.105.0 migration: profiles that never configured an update feed get the GitHub release
+    // feed, the project's signing key and automatic updates switched on.
+    if data.settings.update_url.trim().is_empty() {
+        data.settings.update_url = crate::model::DEFAULT_UPDATE_URL.to_string();
+        data.settings.update_pubkey = crate::model::DEFAULT_UPDATE_PUBKEY.to_string();
+        data.settings.update_auto_check = true;
+    } else if data.settings.update_pubkey.trim().is_empty() {
+        data.settings.update_pubkey = crate::model::DEFAULT_UPDATE_PUBKEY.to_string();
+    }
     // Decrypt DPAPI-protected fields (entries stay as-is if decryption fails).
     for c in data.clipboard.iter_mut() {
         c.text = dec_field(&c.text);

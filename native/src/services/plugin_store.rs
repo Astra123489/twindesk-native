@@ -251,7 +251,7 @@ mod tests {
         let list = fetch_index(&idx.to_string_lossy()).unwrap();
         assert_eq!(list.len(), 1);
         assert_eq!(list[0].name, "Demo");
-        assert!(fetch_index("https://example.invalid/index.json").unwrap_err().contains("HTTPS"));
+        assert!(fetch_index("https://example.invalid/index.json").is_err());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

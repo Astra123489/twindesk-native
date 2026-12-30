@@ -227,6 +227,8 @@ pub struct TwinDeskApp {
     pub(crate) update_check: Option<Result<UpdateCheck, String>>,
     pub(crate) update_running: bool,
     pub(crate) update_auto_done: bool,
+    /// True while the startup check is allowed to download and install an update by itself.
+    pub(crate) auto_install_update: bool,
     pub(crate) update_download: Option<Result<DownloadReport, String>>,
     pub(crate) update_downloading: bool,
     pub(crate) confirm_install_update: bool,
@@ -678,7 +680,7 @@ impl TwinDeskApp {
             home_edit: false, term_remote: false, term_ssh: false, term_pending_remote: None, flick_anim: None,
             remote_control: false, remote_text: String::new(), remote_move_at: None, remote_drag: None, ssh_status: None, ssh_msg: None, peer_pointers: std::collections::HashMap::new(), pointer_handoff, handoff_target,
             adb_devices: Vec::new(), adb_msg: None, adb_path, phone_addr: String::new(), phone_notif_seen: std::collections::HashSet::new(), deck_drop: String::new(), deck_clip: String::new(), plugin_store: Vec::new(), plugin_store_msg: None, phone_apps: Vec::new(), phone_apps_msg: None, phone_url: String::new(), phone_reboot_confirm: false, phone_uninstall_confirm: None, phone_png: None, rezume_browser_url: None, kb_mods: 0, kb_text: String::new(),
-            phone_pair_addr: String::new(), phone_pair_code: String::new(), phone_type_text: String::new(), clip_query: String::new(), notif_unread_only: false, drop_query: String::new(), drive_trash_confirm: false, notif_query: String::new(), notif_source: String::new(), web_client_name: String::new(), smb_share_name: crate::services::smb::DEFAULT_SHARE.to_string(), target_peer: None, update_check: None, update_running: false, update_auto_done: false, update_download: None, update_downloading: false, confirm_install_update: false,
+            phone_pair_addr: String::new(), phone_pair_code: String::new(), phone_type_text: String::new(), clip_query: String::new(), notif_unread_only: false, drop_query: String::new(), drive_trash_confirm: false, notif_query: String::new(), notif_source: String::new(), web_client_name: String::new(), smb_share_name: crate::services::smb::DEFAULT_SHARE.to_string(), target_peer: None, update_check: None, update_running: false, update_auto_done: false, auto_install_update: false, update_download: None, update_downloading: false, confirm_install_update: false,
             adb_selected: None, adb_info: Vec::new(), phone_tex: None, phone_tex_info: None,
             activity_filter: "all".into(), activity_query: String::new(), activity_clear_confirm: false,
             mesh_power_msg: None, mesh_power_pending: None, mesh_power_arm: None,
@@ -861,10 +863,6 @@ impl TwinDeskApp {
     pub(crate) fn start_update_download(&mut self, url: String, sha256: String, version: String) {
         if self.update_downloading { return; }
         if url.trim().is_empty() { self.toast("The manifest has no download URL"); return; }
-        if url.trim().starts_with("https://") {
-            self.toast("HTTPS downloads are not fetched in-app — use Open download page");
-            return;
-        }
         let name = url.split('?').next().unwrap_or("").rsplit('/').next().unwrap_or("").trim().to_string();
         let name = if name.is_empty() || name == "http:" || name == "file:" { "update.bin".to_string() } else { name };
         let dest = self.paths.dir.join("updates").join(if version.trim().is_empty() { "latest".to_string() } else { version.trim().to_string() }).join(name);
@@ -1313,6 +1311,7 @@ impl TwinDeskApp {
                 }
                 AppEvent::UpdateChecked(res) => {
                     self.update_running = false;
+                    let mut auto_download: Option<(String, String, String)> = None;
                     match &res {
                         Ok(c) => {
                             self.data.push_activity("updates", updater::summary(c));
@@ -1320,11 +1319,22 @@ impl TwinDeskApp {
                                 self.data.notify("info", "Update available", format!("TwinDesk Native {} is available (current {})", c.latest, c.current));
                                 self.notify_os("Update available", &format!("TwinDesk Native {} is available", c.latest));
                             }
+                            if c.newer && self.auto_install_update && self.data.settings.update_auto_check && c.signature_ok != Some(false) && !c.url.trim().is_empty() {
+                                auto_download = Some((c.url.clone(), c.sha256.clone(), c.latest.clone()));
+                            } else if !c.newer {
+                                self.auto_install_update = false;
+                            }
                             self.save();
                         }
-                        Err(e) => self.data.push_activity_key("updates", "ui.act.update_check_failed", &[&e.to_string()]),
+                        Err(e) => {
+                            self.auto_install_update = false;
+                            self.data.push_activity_key("updates", "ui.act.update_check_failed", &[&e.to_string()]);
+                        }
                     }
                     self.update_check = Some(res);
+                    if let Some((url, sha, ver)) = auto_download {
+                        self.start_update_download(url, sha, ver);
+                    }
                 }
                 AppEvent::UpdateDownloaded(res) => {
                     self.update_downloading = false;
@@ -1338,8 +1348,17 @@ impl TwinDeskApp {
                             self.toast(format!("Update download failed: {e}"));
                         }
                     }
+                    let auto_install = self.auto_install_update
+                        && self.data.settings.update_auto_check
+                        && matches!(&self.update_download, Some(Ok(r)) if r.verified);
                     self.update_download = Some(res);
                     self.save();
+                    if auto_install {
+                        // Automatic update: swap the executable and restart without user action.
+                        if let Some(ctx) = CTX.with(|c| c.borrow().clone()) {
+                            self.install_update(&ctx);
+                        }
+                    }
                 }
                 AppEvent::WebDrop(text) => {
                     let peer = self.net.active().map(|a| a.name);
@@ -2634,6 +2653,7 @@ impl eframe::App for TwinDeskApp {
             *self.handoff_target.lock().unwrap() = if self.connected() { self.route_peer("input").map(|a| a.id) } else { None };
             if !self.update_auto_done && self.data.settings.update_auto_check && !self.data.settings.update_url.trim().is_empty() {
                 self.update_auto_done = true;
+                self.auto_install_update = true;
                 self.start_update_check();
             }
         }
@@ -2694,6 +2714,7 @@ impl eframe::App for TwinDeskApp {
             }
             if !self.update_auto_done && self.data.settings.update_auto_check && !self.data.settings.update_url.trim().is_empty() {
                 self.update_auto_done = true;
+                self.auto_install_update = true;
                 self.start_update_check();
             }
         }

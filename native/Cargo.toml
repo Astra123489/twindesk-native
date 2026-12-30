@@ -1,6 +1,6 @@
 [package]
 name = "twindesk-native"
-version = "0.104.0"
+version = "0.105.0"
 edition = "2021"
 license = "GPL-3.0-only"
 description = "TwinDesk Native: a low-RAM Rust/egui reimplementation of TwinDesk's desktop core"
@@ -22,6 +22,7 @@ chrono = { version = "0.4.46", default-features = false, features = ["clock", "s
 tray-icon = "0.24.2"
 notify-rust = "4.11"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "1.0.12"
 rcgen = "0.13"
 ring = "0.17"
 qrcode = { version = "0.14", default-features = false }

@@ -21,6 +21,23 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 4. **Tests:** `cd native && cargo test` → 187 passed + 13 live-device tests
 5. **Refresh the Obsidian progress card:** `python tools\update_progress.py`
 
+## Download — v0.105.0
+
+All assets are attached to the [v0.105.0 GitHub release](https://github.com/Astra123489/twindesk-native/releases/tag/v0.105.0):
+
+| Asset | For | Notes |
+|---|---|---|
+| `TwinDeskNative-Setup-0.105.0.exe` | Windows 10/11 x64 | Per-user installer (no admin). Installs to `%LOCALAPPDATA%\Programs\TwinDesk Native`, creates Desktop/Start Menu shortcuts and an uninstall entry. |
+| `twindesk-native-0.105.0-full-windows-x64.zip` | Windows 10/11 x64 | Portable full edition: exe, LICENSE, THIRD_PARTY_NOTICES, README, installer folder. |
+| `twindesk-native-0.105.0-lite-windows-x64.zip` | Windows 10/11 x64 | Portable lite edition: single exe + VERSION.txt. |
+| `TwinDeskCompanion-0.105.0.apk` | Android 8.0+ phone or tablet | TwinDesk Companion: pairs with the computer's TLS phone hub for notifications and SMS. Install with `adb install -r` or copy to the device and allow install from this source. |
+| `latest.json` / `SHA256SUMS.txt` | Update manifests / verification | Signed update manifest (when a signing seed is configured) and SHA-256 checksums. |
+
+**Automatic updates:** after the first install, TwinDesk Native checks the GitHub release feed on every launch (`https://github.com/Astra123489/twindesk-native/releases/latest/download/latest.json`). When a newer release is published, it downloads the full-edition zip, verifies the manifest's Ed25519 signature and the zip's SHA-256, swaps `twindesk-native.exe` and restarts itself — no manual download or reinstall. The update feed, signing key and automatic updates are on by default (Settings → Updates lets you turn them off or point at a custom feed).
+
+**Using the Android APK:** turn on **Phone hub** on the computer (Android overview page), create a 6-digit pairing code, then enter the computer address (`ip:47830`) and the code in TwinDesk Companion. On Xiaomi/MIUI tablets also allow autostart for notification forwarding. The APK is signed with the project's debug keystore (`CN=TwinDesk Companion`), so future builds from this workspace update over it.
+
+
 ## RAM result (measured on this PC)
 
 | | Electron 3.5.1 (installed) | Native 0.2 | Change |
@@ -32,7 +49,7 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 
 PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `reports/native_benchmark.md` and `TwinDesk-Vault/05 Benchmarks/RAM Reduction Estimate.md`.
 
-## What the native app does today (v0.104.0)
+## What the native app does today (v0.105.0)
 
 **Working / partial (44 feature areas of 46 catalogued pages — every catalogued page now has a native page):**
 - **Home** — dashboard with a customizable card deck (reorder / hide / show, Ctrl+E), quick actions, paired/nearby peers, live memory comparison

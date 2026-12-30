@@ -1,6 +1,6 @@
 // TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
-// Update check + download groundwork: reads an update manifest (latest.json) from an
-// http:// URL, a file:// URL or a local path, compares versions, and can download the
+// Update check + download: reads an update manifest (latest.json) from an https:// URL (GitHub
+// releases), an http:// URL, a file:// URL or a local path, compares versions, and can download the
 // new binary into <profile>/updates/<version>/ verifying its SHA-256 against the manifest.
 // Manifests can be signed with Ed25519: the signature covers "version\nurl\nsha256" and is
 // checked when a public key is configured (Settings → Updates or update_pubkey in settings.json).
@@ -148,13 +148,135 @@ fn hex_decode(s: &str) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
-/// Fetch raw bytes from an http:// URL, a file:// URL or a local path.
-/// HTTPS is not fetched in-app (release URLs are opened in the browser instead).
+/// Fetch raw bytes from an https:// URL (GitHub releases), an http:// URL, a file:// URL or a
+/// local path. HTTPS uses rustls with the bundled webpki roots and follows up to 8 redirects
+/// (GitHub release assets redirect to objects.githubusercontent.com).
 pub fn fetch_raw(target: &str) -> Result<Vec<u8>, String> {
-    let target = target.trim();
-    if target.is_empty() {
+    let mut current = target.trim().to_string();
+    if current.is_empty() {
         return Err("No URL configured".into());
     }
+    for _ in 0..8 {
+        if current.starts_with("https://") {
+            let (status, location, body) = https_get(&current)?;
+            if (300..400).contains(&status) {
+                if let Some(loc) = location {
+                    current = resolve_redirect(&current, &loc);
+                    continue;
+                }
+                return Err(format!("Update server returned {status} without a Location"));
+            }
+            if status / 100 != 2 {
+                return Err(format!("Update server returned {status}"));
+            }
+            return Ok(body);
+        }
+        return fetch_plain(&current);
+    }
+    Err("Too many redirects while fetching the update".into())
+}
+
+/// One HTTPS GET with rustls + webpki roots. Returns (status, Location header, decoded body).
+fn https_get(url: &str) -> Result<(u16, Option<String>, Vec<u8>), String> {
+    let rest = url.strip_prefix("https://").ok_or_else(|| "Not an https URL".to_string())?;
+    let (hostport, path) = match rest.find('/') {
+        Some(i) => (&rest[..i], &rest[i..]),
+        None => (rest, "/"),
+    };
+    let host = hostport.split(':').next().unwrap_or(hostport).to_string();
+    let port = hostport.rsplit_once(':').and_then(|(_, p)| p.parse::<u16>().ok()).unwrap_or(443);
+    let addr = format!("{host}:{port}");
+    let tcp = std::net::TcpStream::connect(&addr).map_err(|e| format!("Could not connect to {addr}: {e}"))?;
+    let _ = tcp.set_read_timeout(Some(Duration::from_secs(30)));
+    let _ = tcp.set_write_timeout(Some(Duration::from_secs(15)));
+    let mut roots = rustls::RootCertStore::empty();
+    roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+    let provider = std::sync::Arc::new(rustls::crypto::ring::default_provider());
+    let cfg = rustls::ClientConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .map_err(|e| format!("TLS setup failed: {e}"))?
+        .with_root_certificates(roots)
+        .with_no_client_auth();
+    let server_name = rustls::pki_types::ServerName::try_from(host.clone()).map_err(|e| format!("Bad TLS server name {host}: {e}"))?;
+    let conn = rustls::ClientConnection::new(std::sync::Arc::new(cfg), server_name).map_err(|e| format!("TLS connection failed: {e}"))?;
+    let mut tls = rustls::StreamOwned::new(conn, tcp);
+    let req = format!("GET {path} HTTP/1.1\r\nHost: {hostport}\r\nUser-Agent: TwinDeskNative/{}\r\nAccept: */*\r\nConnection: close\r\n\r\n", crate::app::VERSION);
+    tls.write_all(req.as_bytes()).map_err(|e| format!("Could not send request: {e}"))?;
+    let _ = tls.flush();
+    let mut resp: Vec<u8> = Vec::new();
+    let mut buf = [0u8; 16 * 1024];
+    loop {
+        match tls.read(&mut buf) {
+            Ok(0) => break,
+            Ok(n) => resp.extend_from_slice(&buf[..n]),
+            Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof => break,
+            Err(e) => return Err(format!("Could not read response: {e}")),
+        }
+    }
+    parse_http_response(&resp)
+}
+
+fn parse_http_response(resp: &[u8]) -> Result<(u16, Option<String>, Vec<u8>), String> {
+    let split = resp.windows(4).position(|w| w == b"\r\n\r\n").ok_or_else(|| "Malformed HTTPS response".to_string())?;
+    let head = String::from_utf8_lossy(&resp[..split]).to_string();
+    let status: u16 = head.lines().next().and_then(|l| l.split_whitespace().nth(1)).and_then(|s| s.parse().ok()).unwrap_or(0);
+    let mut location = None;
+    let mut chunked = false;
+    for line in head.lines().skip(1) {
+        if let Some((k, v)) = line.split_once(':') {
+            if k.eq_ignore_ascii_case("location") {
+                location = Some(v.trim().to_string());
+            } else if k.eq_ignore_ascii_case("transfer-encoding") && v.to_ascii_lowercase().contains("chunked") {
+                chunked = true;
+            }
+        }
+    }
+    let raw = &resp[split + 4..];
+    let body = if chunked { decode_chunked(raw)? } else { raw.to_vec() };
+    Ok((status, location, body))
+}
+
+fn decode_chunked(mut data: &[u8]) -> Result<Vec<u8>, String> {
+    let mut out = Vec::new();
+    loop {
+        let line_end = data.windows(2).position(|w| w == b"\r\n").ok_or_else(|| "Malformed chunked response".to_string())?;
+        let size_txt = String::from_utf8_lossy(&data[..line_end]);
+        let size = usize::from_str_radix(size_txt.split(';').next().unwrap_or("").trim(), 16).map_err(|_| "Bad chunk size".to_string())?;
+        data = &data[line_end + 2..];
+        if size == 0 {
+            break;
+        }
+        if data.len() < size {
+            return Err("Truncated chunked response".into());
+        }
+        out.extend_from_slice(&data[..size]);
+        data = &data[size..];
+        if data.starts_with(b"\r\n") {
+            data = &data[2..];
+        }
+    }
+    Ok(out)
+}
+
+fn resolve_redirect(base: &str, location: &str) -> String {
+    if location.starts_with("http://") || location.starts_with("https://") {
+        return location.to_string();
+    }
+    let rest = base.strip_prefix("https://").or_else(|| base.strip_prefix("http://")).unwrap_or(base);
+    let scheme = if base.starts_with("http://") { "http" } else { "https" };
+    let (hostport, _) = match rest.find('/') {
+        Some(i) => (&rest[..i], &rest[i..]),
+        None => (rest, "/"),
+    };
+    if location.starts_with('/') {
+        format!("{scheme}://{hostport}{location}")
+    } else {
+        format!("{scheme}://{hostport}/{location}")
+    }
+}
+
+/// file:// URLs, plain http:// URLs and local paths.
+fn fetch_plain(target: &str) -> Result<Vec<u8>, String> {
     if let Some(path) = target.strip_prefix("file://") {
         return std::fs::read(path).map_err(|e| format!("Could not read {path}: {e}"));
     }
@@ -177,9 +299,6 @@ pub fn fetch_raw(target: &str) -> Result<Vec<u8>, String> {
             return Err(format!("Update server returned {status}"));
         }
         return Ok(resp[split + 4..].to_vec());
-    }
-    if target.starts_with("https://") {
-        return Err("HTTPS URLs are not fetched by the app in this build — use http:// on your LAN or a local file path, or open the URL in a browser.".into());
     }
     std::fs::read(target).map_err(|e| format!("Could not read {target}: {e}"))
 }
@@ -373,7 +492,7 @@ mod tests {
         std::fs::write(&empty, "{\"version\":\"\"}").unwrap();
         assert!(check("0.14.0", &empty.to_string_lossy()).is_err());
         assert!(check("0.14.0", "").is_err());
-        assert!(check("0.14.0", "https://example.invalid/latest.json").unwrap_err().contains("HTTPS"));
+        assert!(check("0.14.0", "https://example.invalid/latest.json").is_err());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

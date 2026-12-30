@@ -73,7 +73,9 @@ def main() -> int:
                 shutil.copy2(src, os.path.join(folder, name))
         inst_src = os.path.join(ROOT, "installer")
         if os.path.isdir(inst_src):
-            shutil.copytree(inst_src, os.path.join(folder, "installer"))
+            # Skip installer/target (hundreds of MB of build output) — the full zip is also the
+            # payload that automatic updates download, so keep it lean.
+            shutil.copytree(inst_src, os.path.join(folder, "installer"), ignore=shutil.ignore_patterns("target"))
     zip_path = os.path.join(DIST, f"{folder_name}-windows-x64.zip")
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
         for dirpath, _dirs, files in os.walk(folder):
