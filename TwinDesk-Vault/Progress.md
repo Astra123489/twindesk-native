@@ -1,6 +1,6 @@
 ---
 type: dashboard
-last_refreshed: "2026-12-30T08:09:08+06:00"
+last_refreshed: "2026-12-30T08:13:41+06:00"
 overall_percent: 90
 current_phase: "Phase 2 — Desktop polish & background service"
 tags: ["twindesk", "migration", "progress", "dashboard"]
@@ -17,7 +17,7 @@ tags: ["twindesk", "migration", "progress", "dashboard"]
 >
 > **Current stage:** Phase 2 — Desktop polish & background service · **Status:** In progress
 >
-> **Last refreshed:** 2026-12-30 08:09 (UTC+06:00)
+> **Last refreshed:** 2026-12-30 08:13 (UTC+06:00)
 >
 > **Next milestone:** No unblocked items remain on the punch list: the 9 open items need a driver (2), a system service (1), a SIM phone for real SMS delivery (1), Bluetooth HFP (1) or Apple/iPhone hardware and tooling (4). 1.0.0 only when the list is empty and real-device verification is done.
 >
