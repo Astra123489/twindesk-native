@@ -323,6 +323,10 @@ pub struct TwinDeskApp {
     pub(crate) phone_frames: u32,
     pub(crate) last_ip: String,
     tray: Option<tray_icon::TrayIcon>,
+    /// Last tray menu key (menu is rebuilt only when this changes, like Electron's trayKey).
+    tray_key: String,
+    /// Whether the tray icon currently shows the connected variant.
+    tray_connected: bool,
     pub(crate) icon_tex: Option<egui::TextureHandle>,
     /// Electron Aether glass-tile icons for the sidebar (26×26, shared per icon key).
     pub(crate) nav_icons: std::collections::HashMap<Page, egui::TextureHandle>,
@@ -682,7 +686,7 @@ impl TwinDeskApp {
             pf_phone_path: "/sdcard/".into(), pf_phone_files: Vec::new(), pf_phone_msg: None, pf_phone_confirm: None, pf_phone_rename: None, pf_phone_new: String::new(), pf_local_path: String::new(), pf_local_entries: Vec::new(), pf_local_msg: None, pf_local_confirm: None, pf_local_rename: None, pf_local_new: String::new(),
             phone_path: "/sdcard/".into(), phone_files: Vec::new(), phone_files_msg: None, phone_confirm_delete: None, phone_new_folder: String::new(), phone_rename: None,
             phone_live, phone_live_serial, phone_frames: 0, phone_stream: None, phone_stream_tex: None, phone_stream_info: None, phone_stream_frames: 0, phone_stream_msg: None, scrcpy: None, scrcpy_tex: None, scrcpy_info: None, scrcpy_frames: 0, scrcpy_msg: None, scrcpy_app: String::new(),
-            last_ip: platform::local_ip(), tray, icon_tex, nav_icons, opts: Options { hidden: opts.hidden, ..opts },
+            last_ip: platform::local_ip(), tray, tray_key: String::new(), tray_connected: false, icon_tex, nav_icons, opts: Options { hidden: opts.hidden, ..opts },
             frames: 0, screenshot_taken: false, quitting: false,
         };
         app.data.settings.device_name = app.data.settings.device_name.trim().to_string();
@@ -1670,18 +1674,282 @@ impl TwinDeskApp {
         }
     }
 
-    fn handle_tray_events(&mut self, ctx: &egui::Context) {
-        while let Ok(ev) = tray_icon::menu::MenuEvent::receiver().try_recv() {
-            if ev.id.0 == "show" {
-                ctx.send_viewport_cmd(ViewportCommand::Visible(true));
-                ctx.send_viewport_cmd(ViewportCommand::Minimized(false));
-                ctx.send_viewport_cmd(ViewportCommand::Focus);
-            } else if ev.id.0 == "quit" {
+    fn show_main(ctx: &egui::Context) {
+        ctx.send_viewport_cmd(ViewportCommand::Visible(true));
+        ctx.send_viewport_cmd(ViewportCommand::Minimized(false));
+        ctx.send_viewport_cmd(ViewportCommand::Focus);
+    }
+
+    /// Build the tray menu with Electron's `shared/traymenu.js` structure: a disabled status line,
+    /// Connect To (nearby devices, Connect by Address…, Look Again), and — when connected — Cursor
+    /// Sharing plus Mouse and Keyboard / Screen / Clipboard and Sound / Files / Connection submenus,
+    /// then File Shelf, Open TwinDesk… and Quit TwinDesk.
+    fn tray_menu(&self) -> tray_icon::menu::Menu {
+        use tray_icon::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
+        let menu = Menu::new();
+        let s = &self.data.settings;
+        let active = self.net.active();
+        let connected = active.is_some();
+        let sep = || PredefinedMenuItem::separator();
+        let status = match &active {
+            Some(a) => format!("Connected to {}", a.name),
+            None => "Not connected".to_string(),
+        };
+        let _ = menu.append(&MenuItem::with_id("status", status.as_str(), false, None));
+        if !connected {
+            if self.allow_pairing {
+                let label = match self.net.pairing_code() {
+                    Some(c) => format!("Pairing mode is on · code {c}"),
+                    None => "Pairing mode is on".to_string(),
+                };
+                let _ = menu.append(&MenuItem::with_id("pairing_status", label.as_str(), false, None));
+            }
+        }
+        let connect_sub = || {
+            let sub = Submenu::with_id("connect_to", "Connect To", true);
+            let paired = self.net.paired();
+            let nearby: Vec<_> = self.net.discovered().into_iter().filter(|d| !paired.iter().any(|p| p.id == d.id)).collect();
+            if nearby.is_empty() {
+                let _ = sub.append(&MenuItem::with_id("nearby_none", "Nobody nearby", false, None));
+            }
+            for d in &nearby {
+                let id = format!("nearby|{}:{}", d.address, d.tcp_port);
+                let label = format!("{} ({}{})", d.name, d.address, if d.pairing { " · pairing" } else { "" });
+                let _ = sub.append(&MenuItem::with_id(id, label, true, None));
+            }
+            let _ = sub.append(&sep());
+            let _ = sub.append(&MenuItem::with_id("connect_addr", "Connect by Address…", true, None));
+            let _ = sub.append(&MenuItem::with_id("look_again", "Look Again", true, None));
+            sub
+        };
+        if !connected {
+            let _ = menu.append(&connect_sub());
+            let _ = menu.append(&sep());
+        } else {
+            // Cursor Sharing (Electron's checkbox above the submenus)
+            let _ = menu.append(&CheckMenuItem::with_id("t_cursor", "Cursor Sharing", true, s.pointer_handoff, None));
+            let _ = menu.append(&sep());
+
+            // Mouse and Keyboard
+            let mk = Submenu::with_id("m_mouse", "Mouse and Keyboard", true);
+            let _ = mk.append(&CheckMenuItem::with_id("t_remote_control", "Allow Remote Control", true, s.allow_remote_control, None));
+            let _ = mk.append(&CheckMenuItem::with_id("t_remote_term", "Allow Remote Terminal", true, s.allow_remote_terminal, None));
+            let _ = mk.append(&sep());
+            let _ = mk.append(&CheckMenuItem::with_id("t_flick", "Flick Dropped Files Immediately", true, s.flick_auto_send, None));
+            let _ = mk.append(&sep());
+            let _ = mk.append(&MenuItem::with_id("go_cursor", "Open Cursor & Input", true, None));
+            let _ = mk.append(&MenuItem::with_id("go_keyboard", "Open Keyboard", true, None));
+            let _ = menu.append(&mk);
+
+            // Screen
+            let scr = Submenu::with_id("m_screen", "Screen", true);
+            let _ = scr.append(&CheckMenuItem::with_id("t_screen", "Share Screen", true, s.screen_share, None));
+            let _ = scr.append(&CheckMenuItem::with_id("t_h264", "H.264 Stream", true, s.screen_h264, None));
+            let _ = scr.append(&sep());
+            let _ = scr.append(&MenuItem::with_id("go_screen", "Open Screen", true, None));
+            let _ = menu.append(&scr);
+
+            // Clipboard and Sound
+            let cs = Submenu::with_id("m_clip_sound", "Clipboard and Sound", true);
+            let _ = cs.append(&CheckMenuItem::with_id("t_clip", "Share Clipboard", true, s.clipboard_sync, None));
+            let _ = cs.append(&CheckMenuItem::with_id("t_sound", "Send Sound", true, s.audio_share, None));
+            let _ = cs.append(&CheckMenuItem::with_id("t_recv_sound", "Receive Sound", true, s.audio_receive, None));
+            let _ = cs.append(&sep());
+            let _ = cs.append(&MenuItem::with_id("go_audio", "Open Audio", true, None));
+            let _ = menu.append(&cs);
+
+            // Files
+            let files = Submenu::with_id("m_files", "Files", true);
+            let _ = files.append(&MenuItem::with_id("go_files", "Open File Sharing", true, None));
+            let _ = files.append(&MenuItem::with_id("open_received", "Open Received Folder", true, None));
+            let _ = menu.append(&files);
+
+            // Connection
+            let conn = Submenu::with_id("m_connection", "Connection", true);
+            let _ = conn.append(&MenuItem::with_id("t_disconnect", "Disconnect", true, None));
+            let _ = conn.append(&sep());
+            let _ = conn.append(&connect_sub());
+            let _ = conn.append(&sep());
+            let _ = conn.append(&CheckMenuItem::with_id("t_pairing", "Pairing Mode", true, self.allow_pairing, None));
+            let _ = menu.append(&conn);
+            let _ = menu.append(&sep());
+        }
+        let _ = menu.append(&MenuItem::with_id("file_shelf", "File Shelf", true, None));
+        let _ = menu.append(&MenuItem::with_id("open", "Open TwinDesk…", true, None));
+        let _ = menu.append(&MenuItem::with_id("quit", "Quit TwinDesk", true, None));
+        menu
+    }
+
+    /// Keep the tray icon, tooltip and context menu in step with the app state; the menu is only
+    /// rebuilt when something it shows changed (Electron's `trayKey`).
+    fn sync_tray(&mut self) {
+        let active = self.net.active();
+        let connected = active.is_some();
+        if connected != self.tray_connected {
+            if let Some((rgba, w, h)) = tray_icon_rgba(connected) {
+                if let Ok(icon) = tray_icon::Icon::from_rgba(rgba, w, h) {
+                    if let Some(tray) = &self.tray {
+                        let _ = tray.set_icon(Some(icon));
+                    }
+                    self.tray_connected = connected;
+                }
+            }
+        }
+        let name = active.as_ref().map(|a| a.name.clone()).unwrap_or_default();
+        let tooltip = if connected { format!("TwinDesk: Connected to {name}") } else { "TwinDesk: Not connected".to_string() };
+        if let Some(tray) = &self.tray {
+            let _ = tray.set_tooltip(Some(tooltip.as_str()));
+        }
+        let s = &self.data.settings;
+        let paired = self.net.paired();
+        let disc_key: Vec<String> = self.net.discovered().iter().filter(|d| !paired.iter().any(|p| p.id == d.id)).map(|d| format!("{}@{}:{}:{}", d.name, d.address, d.tcp_port, d.pairing)).collect();
+        let key = format!(
+            "{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}|{}",
+            connected, name, self.allow_pairing, self.net.pairing_code().unwrap_or_default(), paired.len(), disc_key.join(","),
+            s.pointer_handoff, s.allow_remote_control, s.allow_remote_terminal, s.flick_auto_send, s.screen_share, s.screen_h264, s.clipboard_sync, s.audio_share, s.audio_receive, s.flick_auto_send, s.screen_h264
+        );
+        if key != self.tray_key {
+            self.tray_key = key;
+            let menu = self.tray_menu();
+            if let Some(tray) = &self.tray {
+                tray.set_menu(Some(Box::new(menu)));
+            }
+        }
+    }
+
+    fn on_tray_menu(&mut self, id: &str, ctx: &egui::Context) {
+        use std::sync::atomic::Ordering;
+        match id {
+            "open" | "show" => Self::show_main(ctx),
+            "quit" => {
                 self.quitting = true;
                 self.save();
                 std::process::exit(0);
             }
+            "look_again" => {
+                self.toast("Listening for nearby devices…");
+            }
+            "connect_addr" => {
+                self.connect_addr.clear();
+                self.connect_code.clear();
+                self.connect_msg = None;
+                self.page = Page::Connection;
+                Self::show_main(ctx);
+                self.toast("Enter the address and code to connect");
+            }
+            "go_files" | "file_shelf" => {
+                self.page = Page::Files;
+                Self::show_main(ctx);
+            }
+            "go_cursor" => {
+                self.page = Page::Cursor;
+                Self::show_main(ctx);
+            }
+            "go_keyboard" => {
+                self.page = Page::Keyboard;
+                Self::show_main(ctx);
+            }
+            "go_screen" => {
+                self.page = Page::Screen;
+                Self::show_main(ctx);
+            }
+            "go_audio" => {
+                self.page = Page::Audio;
+                Self::show_main(ctx);
+            }
+            "open_received" => {
+                let d = self.paths.received_dir(&self.data);
+                crate::store::open_folder(&d);
+            }
+            "t_disconnect" => {
+                self.net.disconnect();
+                self.toast("Disconnected");
+            }
+            "t_pairing" => {
+                if self.allow_pairing { self.allow_pairing_off() } else { self.allow_pairing_on() }
+            }
+            "t_cursor" => {
+                let v = !self.data.settings.pointer_handoff;
+                self.data.settings.pointer_handoff = v;
+                self.pointer_handoff.store(v, Ordering::Relaxed);
+                self.data.push_activity_key("general", if v { "ui.act.pointer_on" } else { "ui.act.pointer_off" }, &[]);
+                self.save();
+            }
+            "t_remote_control" => {
+                let v = !self.data.settings.allow_remote_control;
+                self.data.settings.allow_remote_control = v;
+                self.net.set_allow_remote_control(v);
+                self.save();
+            }
+            "t_remote_term" => {
+                let v = !self.data.settings.allow_remote_terminal;
+                self.data.settings.allow_remote_terminal = v;
+                self.net.set_allow_remote_terminal(v);
+                self.save();
+            }
+            "t_flick" => {
+                self.data.settings.flick_auto_send = !self.data.settings.flick_auto_send;
+                self.save();
+            }
+            "t_screen" => {
+                let v = !self.data.settings.screen_share;
+                self.data.settings.screen_share = v;
+                self.screen_share.store(v, Ordering::Relaxed);
+                self.data.push_activity_key("screen", if v { "ui.act.screen_on" } else { "ui.act.screen_off" }, &[]);
+                self.save();
+            }
+            "t_h264" => {
+                let v = !self.data.settings.screen_h264;
+                self.data.settings.screen_h264 = v;
+                self.screen_h264.store(v, Ordering::Relaxed);
+                self.data.push_activity_key("screen", if v { "ui.act.screen_h264_on" } else { "ui.act.screen_h264_off" }, &[]);
+                self.save();
+            }
+            "t_clip" => {
+                let v = !self.data.settings.clipboard_sync;
+                self.data.settings.clipboard_sync = v;
+                self.data.push_activity_key("clipboard", if v { "ui.act.clip_sync_on" } else { "ui.act.clip_sync_off" }, &[]);
+                self.save();
+            }
+            "t_sound" => {
+                let v = !self.data.settings.audio_share;
+                self.data.settings.audio_share = v;
+                self.audio_share.store(v, Ordering::Relaxed);
+                if !v { self.audio_share_err = None; }
+                self.save();
+            }
+            "t_recv_sound" => {
+                let v = !self.data.settings.audio_receive;
+                self.data.settings.audio_receive = v;
+                if !v { self.audio_player = None; }
+                self.save();
+            }
+            _ => {
+                if let Some(addr) = id.strip_prefix("nearby|") {
+                    self.connect_addr = addr.to_string();
+                    self.connect_code.clear();
+                    self.connect_msg = Some((true, format!("Connecting to {addr}…")));
+                    self.net.connect(addr, None);
+                    self.page = Page::Connection;
+                    Self::show_main(ctx);
+                }
+            }
         }
+    }
+
+    fn handle_tray_events(&mut self, ctx: &egui::Context) {
+        // Electron: left-clicking the tray icon shows the window.
+        while let Ok(ev) = tray_icon::TrayIconEvent::receiver().try_recv() {
+            if let tray_icon::TrayIconEvent::Click { button: tray_icon::MouseButton::Left, button_state: tray_icon::MouseButtonState::Up, .. } = ev {
+                Self::show_main(ctx);
+            }
+        }
+        while let Ok(ev) = tray_icon::menu::MenuEvent::receiver().try_recv() {
+            self.tray_key.clear();
+            let id = ev.id.0.clone();
+            self.on_tray_menu(&id, ctx);
+        }
+        self.sync_tray();
     }
 
     fn handle_dropped_files(&mut self, ctx: &egui::Context) {
@@ -2617,18 +2885,24 @@ pub fn load_icon_rgba() -> Option<(Vec<u8>, u32, u32)> {
     Some((img.into_raw(), w, h))
 }
 
+/// Electron's tray icon (colour `tray.ico`, `tray-connected.ico` when connected), 32 px PNGs
+/// extracted from `upstream/windows/assets`.
+fn tray_icon_rgba(connected: bool) -> Option<(Vec<u8>, u32, u32)> {
+    let bytes: &[u8] = if connected { include_bytes!("../assets/tray/tray-connected.png") } else { include_bytes!("../assets/tray/tray.png") };
+    let img = image::load_from_memory(bytes).ok()?.to_rgba8();
+    let (w, h) = img.dimensions();
+    Some((img.into_raw(), w, h))
+}
+
 fn make_tray() -> Result<tray_icon::TrayIcon, String> {
-    use tray_icon::menu::{Menu, MenuItem, PredefinedMenuItem};
-    let (rgba, w, h) = load_icon_rgba().ok_or("no icon")?;
+    use tray_icon::menu::Menu;
+    let (rgba, w, h) = tray_icon_rgba(false).ok_or("no tray icon")?;
     let icon = tray_icon::Icon::from_rgba(rgba, w, h).map_err(|e| e.to_string())?;
-    let menu = Menu::new();
-    menu.append(&MenuItem::with_id("show", "Show TwinDesk", true, None)).map_err(|e| e.to_string())?;
-    menu.append(&PredefinedMenuItem::separator()).map_err(|e| e.to_string())?;
-    menu.append(&MenuItem::with_id("quit", "Quit TwinDesk Native", true, None)).map_err(|e| e.to_string())?;
+    // The menu is filled in by `sync_tray` on the first frame (it depends on app state).
     tray_icon::TrayIconBuilder::new()
-        .with_tooltip("TwinDesk Native")
+        .with_tooltip("TwinDesk: Not connected")
         .with_icon(icon)
-        .with_menu(Box::new(menu))
+        .with_menu(Box::new(Menu::new()))
         .with_menu_on_left_click(false)
         .build()
         .map_err(|e| e.to_string())

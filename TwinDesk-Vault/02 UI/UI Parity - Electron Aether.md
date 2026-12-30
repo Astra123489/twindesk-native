@@ -10,6 +10,19 @@ tags: ["twindesk", "ui", "parity", "aether", "shipped"]
 > [!success] Direction picked: Variation A — Aether Dark, Electron-faithful
 > The owner picked A on 2026-12-30 and asked for components to be copied bit by bit: look, behaviour and state changes. **Batch 1** (tokens, shell, core controls), **batch 2** (Home device card + quick-action tiles, sectioned Settings) **batch 3** (core pages), **batch 4** (device pages) and **batch 5** (remaining pages + verification) are applied. **All 7 UI items (26 effort points) are closed.** Candidate board: `reports/ui_candidates/ui_board.html`.
 
+
+## Tray follow-up — Electron icon and dynamic context menu (2026-12-30, later the same day)
+
+The owner noticed the tray only had a Show/Quit menu. It now copies Electron's tray model (`upstream/shared/traymenu.js`, `windows/main.js`):
+
+- **Icons**: Electron's own `tray.ico` / `tray-connected.ico` (32 px PNGs extracted into `native/assets/tray/`), switched automatically when a peer connects.
+- **Tooltip**: `TwinDesk: Not connected` or `TwinDesk: Connected to <name>`.
+- **Left click** on the icon shows/restores the window (polled `TrayIconEvent`, like Electron's `tray.on('click', showMain)`).
+- **Menu when not connected**: disabled `Not connected` (plus `Pairing mode is on · code NNNNNN` while pairing), `Connect To ▸` (nearby devices with `· pairing` marker, `Nobody nearby`, separator, `Connect by Address…`, `Look Again`), separator, `File Shelf`, `Open TwinDesk…`, `Quit TwinDesk`.
+- **Menu when connected**: disabled `Connected to <name>`, checkbox `Cursor Sharing`, then submenus `Mouse and Keyboard` (Allow Remote Control, Allow Remote Terminal, Flick Dropped Files Immediately, Open Cursor & Input, Open Keyboard), `Screen` (Share Screen, H.264 Stream, Open Screen), `Clipboard and Sound` (Share Clipboard, Send Sound, Receive Sound, Open Audio), `Files` (Open File Sharing, Open Received Folder), `Connection` (Disconnect, Connect To ▸, Pairing Mode), then `File Shelf`, `Open TwinDesk…`, `Quit TwinDesk`.
+- **Dynamic**: menu is rebuilt only when its key changes (connection, peer name, pairing/code, nearby list, check states); every item performs the real native action and saves settings/activity where the page toggle does.
+- **Verified**: right-click on the installed app's tray icon shows the not-connected menu (`Not connected`, `Connect To ▸`, `File Shelf`, `Open TwinDesk…`, `Quit TwinDesk`); captures `reports/ui_candidates/final/tray_crop.png` and `tray_menu_crop.png`. 187 tests pass, zero warnings; release rebuilt and installed.
+
 ## Batch 5 — what shipped (2026-12-30)
 
 - **About** (`native/src/pages/about.rs`): Electron-style centred hero — 96 px app icon, 20 px "TwinDesk Native", muted version and tagline — above the badge/copy card, RAM comparison card and parity card.
