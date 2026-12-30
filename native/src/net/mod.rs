@@ -5,6 +5,7 @@ pub mod api;
 pub mod phone_hub;
 pub mod tls;
 pub mod udp_lane;
+pub mod upstream;
 pub mod web;
 
 use crate::events::{AppEvent, NetEvent};

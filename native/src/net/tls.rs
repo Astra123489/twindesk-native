@@ -50,7 +50,7 @@ fn provider() -> Arc<rustls::crypto::CryptoProvider> {
     Arc::new(rustls::crypto::ring::default_provider())
 }
 
-fn server_config(id: &Identity) -> Result<Arc<ServerConfig>, String> {
+pub fn server_config(id: &Identity) -> Result<Arc<ServerConfig>, String> {
     let cert = CertificateDer::from(id.cert_der.clone());
     let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(id.key_der.clone()));
     let cfg = ServerConfig::builder_with_provider(provider())

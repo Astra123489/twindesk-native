@@ -84,4 +84,15 @@ pub enum AppEvent {
     /// The scrcpy session ended (error is set when it stopped because of a problem).
     ScrcpyEnded { error: Option<String> },
     TerminalDone { command: String, output: String, code: i32, remote: bool, ssh: bool },
+    /// Real TwinDesk for Android SAS pairing code (empty while waiting for the phone's nonce).
+    UpstreamPairCode { code: String, device: String },
+    /// An Android device paired over the upstream WSS protocol and started a session.
+    UpstreamConnected { device: String, os: String },
+    UpstreamDisconnected { device: String },
+    /// The Android device asked for the PC's current clipboard text.
+    UpstreamClipRequest,
+    /// The Android device sent its `drop.hi` message id list; reply with `drop.msgs`.
+    UpstreamDropHi,
+    /// Phone info reported by an Android device on connect.
+    UpstreamPhoneInfo { model: String, maker: String, battery: u64 },
 }

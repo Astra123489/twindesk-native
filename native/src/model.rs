@@ -180,6 +180,11 @@ pub struct Settings {
     pub phone_hub_port: u16,
     #[serde(default)]
     pub phone_hub_token: String,
+    /// Upstream TwinDesk Android protocol bridge (UDP 47801 discovery + WSS SAS pairing).
+    #[serde(default = "d_true")]
+    pub upstream_android_enabled: bool,
+    #[serde(default = "d_upstream_port")]
+    pub upstream_android_port: u16,
     #[serde(default = "d_true")]
     pub web_https: bool,
     #[serde(default)]
@@ -267,6 +272,7 @@ fn d_100() -> u8 { 100 }
 fn d_ssh_port() -> u16 { 22 }
 fn d_web_port() -> u16 { 47810 }
 fn d_hub_port() -> u16 { 47830 }
+fn d_upstream_port() -> u16 { 47840 }
 fn d_api_port() -> u16 { 47811 }
 fn d_lane_port() -> u16 { 47802 }
 fn d_lang() -> String { "en".into() }
@@ -327,6 +333,8 @@ impl Default for Settings {
             phone_hub_enabled: false,
             phone_hub_port: d_hub_port(),
             phone_hub_token: String::new(),
+            upstream_android_enabled: true,
+            upstream_android_port: d_upstream_port(),
             web_https: true,
             web_token: String::new(),
             web_clients: Vec::new(),

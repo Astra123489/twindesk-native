@@ -1,6 +1,6 @@
 [package]
 name = "twindesk-native"
-version = "0.105.0"
+version = "0.106.0"
 edition = "2021"
 license = "GPL-3.0-only"
 description = "TwinDesk Native: a low-RAM Rust/egui reimplementation of TwinDesk's desktop core"
@@ -47,6 +47,7 @@ windows-sys = { version = "0.60.2", features = [
   "Win32_UI_HiDpi",
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_UI_Input_XboxController",
+  "Win32_Networking_WinSock",
   "Win32_Storage_Xps",
 ] }
 windows = { version = "0.62", default-features = false, features = [

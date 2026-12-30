@@ -21,15 +21,15 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 4. **Tests:** `cd native && cargo test` → 187 passed + 13 live-device tests
 5. **Refresh the Obsidian progress card:** `python tools\update_progress.py`
 
-## Download — v0.105.0
+## Download — v0.106.0
 
-All assets are attached to the [v0.105.0 GitHub release](https://github.com/Astra123489/twindesk-native/releases/tag/v0.105.0):
+All assets are attached to the [v0.106.0 GitHub release](https://github.com/Astra123489/twindesk-native/releases/tag/v0.106.0):
 
 | Asset | For | Notes |
 |---|---|---|
-| `TwinDeskNative-Setup-0.105.0.exe` | Windows 10/11 x64 | Per-user installer (no admin). Installs to `%LOCALAPPDATA%\Programs\TwinDesk Native`, creates Desktop/Start Menu shortcuts and an uninstall entry. |
-| `twindesk-native-0.105.0-full-windows-x64.zip` | Windows 10/11 x64 | Portable full edition: exe, LICENSE, THIRD_PARTY_NOTICES, README, installer folder. |
-| `twindesk-native-0.105.0-lite-windows-x64.zip` | Windows 10/11 x64 | Portable lite edition: single exe + VERSION.txt. |
+| `TwinDeskNative-Setup-0.106.0.exe` | Windows 10/11 x64 | Per-user installer (no admin). Installs to `%LOCALAPPDATA%\Programs\TwinDesk Native`, creates Desktop/Start Menu shortcuts and an uninstall entry. |
+| `twindesk-native-0.106.0-full-windows-x64.zip` | Windows 10/11 x64 | Portable full edition: exe, LICENSE, THIRD_PARTY_NOTICES, README, installer folder. |
+| `twindesk-native-0.106.0-lite-windows-x64.zip` | Windows 10/11 x64 | Portable lite edition: single exe + VERSION.txt. |
 | `TwinDesk-Android-3.6.3.apk` | **Android 10+ phone or tablet** | **TwinDesk for Android (standard)** — the full Kotlin/Compose Android app: device discovery, pairing, clipboard, Drop, files, remote screen/control, notifications, mirroring, Deck, Media, Mesh and more. Sideload-safe (no notification access, SMS or Accessibility permissions). |
 | `TwinDesk-Android-3.6.3-full.apk` | Android 10+ phone or tablet | **TwinDesk for Android (full)** — same app plus notification mirroring, Messages/SMS, and mouse/keyboard control without ADB. Install over the standard build after pairing through wireless debugging. |
 | `TwinDeskCompanion-0.105.0.apk` | Android 8.0+ phone or tablet | Optional 17 KB companion for the Rust app's TLS phone hub (notifications + SMS only). |
@@ -37,7 +37,7 @@ All assets are attached to the [v0.105.0 GitHub release](https://github.com/Astr
 
 **Automatic updates:** after the first install, TwinDesk Native checks the GitHub release feed on every launch (`https://github.com/Astra123489/twindesk-native/releases/latest/download/latest.json`). When a newer release is published, it downloads the full-edition zip, verifies the manifest's Ed25519 signature and the zip's SHA-256, swaps `twindesk-native.exe` and restarts itself — no manual download or reinstall. The update feed, signing key and automatic updates are on by default (Settings → Updates lets you turn them off or point at a custom feed).
 
-**Using TwinDesk for Android:** install `TwinDesk-Android-3.6.3.apk` on the phone or tablet (`adb install -r` or copy the file and allow install from this source), then pair it with the computer on the same LAN from the app's setup flow. It is the real TwinDesk Android app built from the vendored `upstream/android` Gradle/Kotlin sources (app version 3.6.3, `com.twindesk.android`, minSdk 29), signed with the Android debug key; rebuild with `python tools/build_android.py`. **Protocol note:** this Android app speaks TwinDesk's upstream LAN protocol (UDP 47801 beacons + TLS 47800), so it pairs with the installed Electron TwinDesk desktop today; the Rust desktop's own phone hub (port 47830) currently uses a different protocol and pairs with the small `TwinDeskCompanion-0.105.0.apk` instead.
+**Using TwinDesk for Android:** install `TwinDesk-Android-3.6.3.apk` on the phone or tablet (`adb install -r` or copy the file and allow install from this source), then pair it with the computer on the same LAN from the app's setup flow. It is the real TwinDesk Android app built from the vendored `upstream/android` Gradle/Kotlin sources (app version 3.6.3, `com.twindesk.android`, minSdk 29), signed with the Android debug key; rebuild with `python tools/build_android.py`. **Pairing with TwinDesk Native:** v0.106.0 speaks the upstream LAN protocol directly — UDP 47801 discovery beacons/probes, TLS WebSocket on port 47840 (advertised in the beacon) and SAS numeric pairing. Open **Connection → TwinDesk for Android**, keep the Android bridge on, then pair from the app's setup flow: both screens show the same 6-digit code, click **Allow** on the PC, and clipboard, notifications, Drop messages and phone info sync over the session. Electron TwinDesk can still run alongside it; the different WSS port avoids a conflict. The optional `TwinDeskCompanion-0.105.0.apk` remains for the Rust phone hub on port 47830.
 
 **Using the optional companion APK:** turn on **Phone hub** on the computer (Android overview page), create a 6-digit pairing code, then enter the computer address (`ip:47830`) and the code in TwinDesk Companion. On Xiaomi/MIUI tablets also allow autostart for notification forwarding.
 
@@ -53,7 +53,7 @@ All assets are attached to the [v0.105.0 GitHub release](https://github.com/Astr
 
 PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `reports/native_benchmark.md` and `TwinDesk-Vault/05 Benchmarks/RAM Reduction Estimate.md`.
 
-## What the native app does today (v0.105.0)
+## What the native app does today (v0.106.0)
 
 **Working / partial (44 feature areas of 46 catalogued pages — every catalogued page now has a native page):**
 - **Home** — dashboard with a customizable card deck (reorder / hide / show, Ctrl+E), quick actions, paired/nearby peers, live memory comparison

@@ -99,6 +99,8 @@ pub struct TwinDeskApp {
     pub(crate) web: Option<WebHandle>,
     /// TLS phone hub for the Android companion app (notifications in, SMS out).
     pub(crate) hub: Option<crate::net::phone_hub::PhoneHubHandle>,
+    /// Real TwinDesk for Android bridge (UDP 47801 discovery + WSS SAS pairing).
+    pub(crate) upstream: Option<crate::net::upstream::UpstreamHandle>,
     pub(crate) api: Option<ApiHandle>,
     pub(crate) udp_lane: Option<crate::net::udp_lane::UdpLane>,
     pub(crate) plugins: Vec<crate::services::plugins::PluginManifest>,
@@ -388,8 +390,15 @@ impl TwinDeskApp {
             data.settings.web_token = format!("{}{}", crate::net::random_pairing_code(), crate::net::random_pairing_code());
         }
         let web_identity = crate::net::tls::Identity::load_or_create(&paths.dir).ok().map(Arc::new);
-        let web = web::start(data.settings.web_port, data.settings.web_enabled, paths.received_dir(&data), data.settings.web_https, data.settings.web_token.clone(), web_identity, tx.clone(), ctx.clone()).ok();
+        let web = web::start(data.settings.web_port, data.settings.web_enabled, paths.received_dir(&data), data.settings.web_https, data.settings.web_token.clone(), web_identity.clone(), tx.clone(), ctx.clone()).ok();
         let hub = crate::net::tls::Identity::load_or_create(&paths.dir).ok().map(Arc::new).and_then(|id| crate::net::phone_hub::start(data.settings.phone_hub_port, data.settings.phone_hub_enabled, data.settings.phone_hub_token.clone(), id, tx.clone(), ctx.clone()).ok());
+        let upstream = web_identity.clone().and_then(|id| {
+            crate::net::upstream::start(
+                data.settings.upstream_android_port, data.settings.upstream_android_enabled,
+                id, data.device_id.clone(), data.settings.device_name.clone(),
+                paths.dir.clone(), tx.clone(), ctx.clone(),
+            ).ok()
+        });
         // Shared audio tap: sound sharing pushes its Opus packets here so browsers can listen on /audio.opus.
         let audio_tap = std::sync::Arc::new(std::sync::Mutex::new(crate::net::web::AudioTap::default()));
         let web_audio_listeners = match &web {
@@ -668,7 +677,7 @@ impl TwinDeskApp {
         let initial_pending: Vec<PathBuf> = data.pending_files.iter().filter(|p| std::path::Path::new(p).is_file()).map(PathBuf::from).collect();
         let locked = crate::services::applock::has_pin(&data.settings.lock_pin_hash) && data.settings.lock_on_start;
         let mut app = Self {
-            paths, data, net, web, hub, api, udp_lane, plugins, clip, events_tx: tx, events_rx: rx,
+            paths, data, net, web, hub, upstream, api, udp_lane, plugins, clip, events_tx: tx, events_rx: rx,
             page: Page::Home, p, started: Instant::now(), mem: platform::mem_info(), last_mem: Instant::now(),
             allow_pairing: false, connect_addr: String::new(), connect_code: String::new(), connect_msg: None,
             pending_files: initial_pending, screen_tex: None, screen_info: None, screen_error: None,
@@ -1032,6 +1041,9 @@ impl TwinDeskApp {
                         if self.data.settings.clipboard_sync && self.connected() {
                             self.net.send_clip(&text);
                         }
+                        if self.data.settings.clipboard_sync {
+                            if let Some(u) = &self.upstream { u.send_clip(&text); }
+                        }
                         // ReZume auto-offer: copied http(s) links and existing files are offered automatically when enabled.
                         if self.data.settings.rezume_enabled && self.data.settings.rezume_auto && self.connected() {
                             if let Some((kind, value, title)) = crate::services::rezume::auto_offer_target(&text) {
@@ -1390,6 +1402,39 @@ impl TwinDeskApp {
                     if self.term_log.len() > 30 {
                         self.term_log.remove(0);
                     }
+                }
+                AppEvent::UpstreamPairCode { code, device } => {
+                    if !code.is_empty() {
+                        self.toast(format!("TwinDesk for Android pairing code ({device}): {code}"));
+                        self.data.push_activity("phone", format!("Android pairing code for {device}: {code}"));
+                        self.save();
+                    }
+                }
+                AppEvent::UpstreamConnected { device, os } => {
+                    self.connect_msg = Some((true, format!("TwinDesk for Android ({os}) connected: {device}")));
+                    self.data.push_activity("phone", format!("TwinDesk for Android connected: {device}"));
+                    self.data.notify("good", "Android connected", format!("{device} is now connected"));
+                    self.notify_os("Android connected", &format!("{device} is now connected"));
+                    self.save();
+                }
+                AppEvent::UpstreamDisconnected { device } => {
+                    self.data.push_activity("phone", format!("TwinDesk for Android disconnected: {device}"));
+                    self.save();
+                }
+                AppEvent::UpstreamClipRequest => {
+                    if let Some(item) = self.data.clipboard.iter().find(|c| c.kind == "text") {
+                        if let Some(u) = &self.upstream { u.send_clip(&item.text); }
+                    }
+                }
+                AppEvent::UpstreamDropHi => {
+                    if let Some(u) = &self.upstream {
+                        u.send_drop_items(&u.drop_items(&self.data.drop_messages));
+                    }
+                }
+                AppEvent::UpstreamPhoneInfo { model, maker, battery } => {
+                    let label = if maker.is_empty() { model.clone() } else { format!("{maker} {model}") };
+                    self.data.push_activity("phone", format!("Android device: {label} (battery {battery}%)"));
+                    self.save();
                 }
                 AppEvent::Net(ev) => self.handle_net_event(ev),
             }

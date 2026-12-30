@@ -189,8 +189,22 @@ impl TwinDeskApp {
         }
         if send {
             let text = self.drop_input.trim().to_string();
-            if !text.is_empty() && self.net.send_drop(&text) {
-                let peer = self.net.active().map(|a| a.name).unwrap_or_default();
+            let mut sent = false;
+            let mut peer = String::new();
+            if !text.is_empty() {
+                if self.net.send_drop(&text) {
+                    sent = true;
+                    peer = self.net.active().map(|a| a.name).unwrap_or_default();
+                } else if let Some(u) = &self.upstream {
+                    let st = u.status();
+                    if !st.connected_device.is_empty() {
+                        u.send_drop(&text);
+                        sent = true;
+                        peer = st.connected_device;
+                    }
+                }
+            }
+            if sent {
                 self.data.drop_messages.push(DropMessage { id: new_id("d"), text, ts: now_ms(), outgoing: true, peer });
                 self.data.drop_messages.truncate(200);
                 self.drop_input.clear();

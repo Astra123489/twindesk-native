@@ -8,6 +8,8 @@ enum Act {
     Connect(String, Option<String>),
     Forget(String),
     Fill(String),
+    UpstreamPair(bool, String),
+    UpstreamForget(String),
 }
 
 impl TwinDeskApp {
@@ -28,6 +30,7 @@ impl TwinDeskApp {
             (1, tr("ui.conn.paired_title")),
             (2, tr("ui.conn.pairing_title")),
             (3, tr("ui.conn.this_pc_title")),
+            (4, tr("ui.conn.android_title")),
         ];
         ui.horizontal_top(|ui| {
             ui.spacing_mut().item_spacing.x = 24.0;
@@ -275,6 +278,72 @@ impl TwinDeskApp {
         });
         ui.add_space(12.0);
         }
+
+        if self.conn_section == 4 {
+            theme::card_frame(&p).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                theme::section_title(ui, &p, tr("ui.conn.android_title"), Some(tr("ui.conn.android_sub")));
+                ui.add_space(8.0);
+                let mut enabled = self.data.settings.upstream_android_enabled;
+                if theme::toggle(ui, &p, &mut enabled, true) {
+                    self.data.settings.upstream_android_enabled = enabled;
+                    if let Some(u) = &self.upstream { u.set_enabled(enabled); }
+                    self.save();
+                }
+                ui.label(RichText::new(tr("ui.conn.android_enable")).size(12.5).color(p.muted));
+                ui.add_space(8.0);
+                theme::note(ui, &p, p.accent, tr("ui.conn.android_title"), tr("ui.conn.android_hint"));
+                ui.add_space(10.0);
+                if let Some(u) = &self.upstream {
+                    let st = u.status();
+                    theme::kv(ui, &p, tr("ui.conn.android_port"), &format!("{} / {}", crate::net::upstream::DISCOVERY_PORT, st.port));
+                    if !st.last_error.is_empty() {
+                        ui.label(RichText::new(format!("⚠ {}", st.last_error)).size(12.5).color(p.warn));
+                    }
+                    if !st.pending_code.is_empty() {
+                        ui.add_space(8.0);
+                        ui.horizontal(|ui| {
+                            ui.label(theme::strong(format!("{}: {}", tr("ui.conn.android_code"), st.pending_code), 18.0, p.accent_ink));
+                            if theme::primary_enabled(ui, &p, tr("ui.conn.android_allow"), true, 72.0, 28.0).clicked() {
+                                acts.push(Act::UpstreamPair(true, st.pending_device.clone()));
+                            }
+                            if theme::button(ui, &p, tr("ui.conn.android_deny"), false, false).clicked() {
+                                acts.push(Act::UpstreamPair(false, st.pending_device.clone()));
+                            }
+                        });
+                    } else if !st.pending_device.is_empty() {
+                        ui.label(RichText::new(format!("{}: {}", st.pending_device, tr("ui.conn.android_waiting"))).size(12.5).color(p.muted));
+                    }
+                    if !st.connected_device.is_empty() {
+                        ui.add_space(8.0);
+                        ui.horizontal(|ui| {
+                            ui.label(theme::strong(st.connected_device.clone(), 14.0, p.text));
+                            theme::badge(ui, &p, tr("ui.conn.android_connected"), p.good);
+                        });
+                    }
+                    ui.add_space(10.0);
+                    let paired = u.paired_list();
+                    if paired.is_empty() {
+                        ui.label(RichText::new(tr("ui.conn.android_none")).size(13.0).color(p.muted));
+                    } else {
+                        for dev in paired {
+                            ui.horizontal(|ui| {
+                                ui.vertical(|ui| {
+                                    ui.spacing_mut().item_spacing.y = 0.0;
+                                    ui.label(theme::strong(dev.name.clone(), 13.5, p.text));
+                                    ui.label(RichText::new(dev.os.clone()).size(11.5).color(p.muted));
+                                });
+                                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                    if theme::button(ui, &p, tr("ui.conn.android_forget"), false, true).clicked() {
+                                        acts.push(Act::UpstreamForget(dev.id.clone()));
+                                    }
+                                });
+                            });
+                        }
+                    }
+                }
+            });
+        }
             });
         });
 
@@ -305,6 +374,16 @@ impl TwinDeskApp {
                 Act::Fill(addr) => {
                     self.connect_addr = addr;
                     self.connect_msg = None;
+                }
+                Act::UpstreamPair(allow, device) => {
+                    if let Some(u) = &self.upstream {
+                        u.allow_pair(allow);
+                        self.toast(if allow { format!("Android pairing allowed: {device}") } else { format!("Android pairing denied: {device}") });
+                    }
+                }
+                Act::UpstreamForget(id) => {
+                    if let Some(u) = &self.upstream { u.forget(&id); }
+                    self.toast(tr("ui.toast.paired_forgotten").to_string());
                 }
             }
         }
