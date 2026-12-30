@@ -2,9 +2,25 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.105.0 — 2026-12-30
+
+Aether UI parity, tray menu, taskbar icon, auto-update from GitHub releases
+
 ## v0.104.0 — 2026-12-30
 
 Android companion app + TLS phone hub (net/phone_hub.rs pairing/notif/SMS, Android overview hub card, Messages page SMS via hub, companion/android Java app + build.py → TwinDeskCompanion.apk); closes android-companion-app; 187 tests + 13 live-device tests; 90% (27/36)
+
+- `f7461ec` icon: embed dark TwinDesk app mark as the executable icon (taskbar)
+- `f509ba7` tray: Electron icon, tooltip, left-click and dynamic context menu
+- `fc06471` ui: Aether parity batch 5 — remaining pages + EN/DE verification sweep
+- `1970e34` ui: Aether parity batch 4 — device pages
+- `5cd4e88` ui: Aether parity batch 3 — core pages
+- `90b9228` ui: Aether parity batch 2 — Home device card + tiles, sectioned Settings
+- `4fbbe34` docs: add live capture of installed Aether batch 1
+- `48dc7e6` ui: Aether parity batch 1 — tokens, shell, controls (Variation A picked)
+- `0a0c012` installer: per-user TwinDesk Native setup (installer/ Rust crate: embeds the release exe, Desktop + Start Menu shortcuts, HKCU uninstall entry, --silent/--no-launch/--uninstall); docs: record UI parity plan
+- `241eb82` docs: record owner decision to skip Bluetooth/Apple/iPhone/macOS punch-list items; note remaining blockers
+- `40d5d5f` docs: refresh CHANGELOG.md (through v0.104.0)
 
 ## v0.103.0 — 2026-12-30
 
