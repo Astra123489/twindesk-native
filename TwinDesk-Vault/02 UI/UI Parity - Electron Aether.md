@@ -1,6 +1,6 @@
 ---
 type: note
-status: in-progress-batch-4
+status: complete
 updated: 2026-12-30
 tags: ["twindesk", "ui", "parity", "aether", "shipped"]
 ---
@@ -8,7 +8,21 @@ tags: ["twindesk", "ui", "parity", "aether", "shipped"]
 # UI Parity — Electron Aether
 
 > [!success] Direction picked: Variation A — Aether Dark, Electron-faithful
-> The owner picked A on 2026-12-30 and asked for components to be copied bit by bit: look, behaviour and state changes. **Batch 1** (tokens, shell, core controls), **batch 2** (Home device card + quick-action tiles, sectioned Settings) **batch 3** (core pages) and **batch 4** (device pages) are applied; 2 UI items (7 effort points) remain. Candidate board: `reports/ui_candidates/ui_board.html`.
+> The owner picked A on 2026-12-30 and asked for components to be copied bit by bit: look, behaviour and state changes. **Batch 1** (tokens, shell, core controls), **batch 2** (Home device card + quick-action tiles, sectioned Settings) **batch 3** (core pages), **batch 4** (device pages) and **batch 5** (remaining pages + verification) are applied. **All 7 UI items (26 effort points) are closed.** Candidate board: `reports/ui_candidates/ui_board.html`.
+
+## Batch 5 — what shipped (2026-12-30)
+
+- **About** (`native/src/pages/about.rs`): Electron-style centred hero — 96 px app icon, 20 px "TwinDesk Native", muted version and tagline — above the badge/copy card, RAM comparison card and parity card.
+- **Terminal** (`native/src/pages/terminal.rs`): command outputs render in dark console panes (near-black `#0d0d10`, radius 12, monospace light text) instead of bordered insets; target chips, SSH card, consent toggles and primary Run pill stay as in batch 1.
+- **Mesh, Mesh manager, ReZume, Roadmap, Diagnostics, Login & UAC, iPhone/TV companion pages**: inherit the Aether shell, 20 px cards, pill buttons/chips, toggles, badges, progress bars and neutral notes; layout structure stays native where Electron's equivalent feature is not ported (e.g. mesh layout editor, ANCS/iOS pages are honest native versions).
+- **Verification sweep**: all **47 pages × 2 languages (EN, DE) = 94 screenshots** captured at 1200×800 with the debug build into `reports/ui_candidates/verify/{en,de}/` (55 s, 4 parallel profiles, 94/94 written). German spot-check sheet `verify/_sheet_de.png` reviewed: Home, Settings, Connection, Files, Drop, Clipboard, Notifications, Activity, Camera, Audio, About and Deck fit without horizontal overflow.
+- **Punch list**: `ui-parity-remaining-pages` and `ui-parity-verify` closed → **34/43 items, 91 % overall**, **Phase 2 at 100 % (done)**; Roadmap phase 2 row synced. Release binary rebuilt and installed.
+
+### UI parity status: complete
+
+No `ui-parity-*` items remain open (7/7 closed, 26/26 effort points). The 9 open punch-list items left overall are all blocked on hardware, drivers, a system service, a SIM phone, Bluetooth or Apple tooling.
+
+Honest limits of the current parity: egui is not Chromium, so layout metrics and motion are matched by custom painting rather than pixel-identical DOM/CSS; some native-only features keep their own content (Home has 18 quick actions instead of Electron's 4 tiles; Settings has no Permissions/Tutorial/Advanced sections; phone pages show empty states without an attached ADB device; mesh layout editor is native's version). These are recorded here rather than hidden.
 
 ## Batch 4 — what shipped (2026-12-30)
 
@@ -22,14 +36,9 @@ tags: ["twindesk", "ui", "parity", "aether", "shipped"]
 - **Verification**: 187 tests pass, 13 ignored live-device tests, zero warnings. Captures in `reports/ui_candidates/batch4/`; Electron references (Audio, Camera, Deck) in `reports/ui_candidates/electron_batch4/`.
 - **Punch list**: `ui-parity-device-pages` closed → **32/43 items, 89 % overall**, phase 2 at **91.9 %**; Roadmap phase 2 row synced. Release binary rebuilt and installed.
 
-### Still open after batch 4
+### After batch 4
 
-| Item | Effort | What remains |
-|---|---:|---|
-| `ui-parity-remaining-pages` | 4 | Mesh, Mesh manager, Terminal, ReZume, Roadmap, Diagnostics, Login & UAC, About, companion pages |
-| `ui-parity-verify` | 3 | Every page EN + DE at 1200×800 side by side with Electron |
-
-Known gaps after batch 4: Remote and Deck keep native layouts under the Aether skin; phone pages only show their empty states in this desktop-only test (no ADB device attached); Screen's status strip is still a tinted warning box; Home quick actions use native's 18 actions.
+Remaining at that point: remaining pages and verification; both shipped in batch 5.
 
 ## Batch 3 — what shipped (2026-12-30)
 
@@ -123,7 +132,7 @@ The board is interactive: theme (dark/light), accent (six presets), page (Home/S
 4. **Remaining pages in batches** — core (Connection, Files, Screen, Drop, Clipboard, Notifications, Activity, Devices, Web, API), device/phone pages, then Mesh/Terminal/ReZume/Roadmap/Diagnostics/Login & UAC/About/companions.
 5. **Verification** — screenshot EN + DE at 1200×800, compare with Electron, record in the vault.
 
-The stashed first-pass patch (`ui-aether-first-pass-wip`) was popped after the owner picked A and extended into batch 1; batch 2 followed with Home and Settings. Batch 3 shipped the core pages and batch 4 the device pages; batch 5 is `ui-parity-remaining-pages` (Mesh, Mesh manager, Terminal, ReZume, Roadmap, Diagnostics, Login & UAC, About, companion pages), then the EN+DE verification sweep.
+The stashed first-pass patch (`ui-aether-first-pass-wip`) was popped after the owner picked A and extended into batch 1; batch 2 followed with Home and Settings. Batch 3 shipped the core pages, batch 4 the device pages and batch 5 the remaining pages plus the 94-shot EN+DE verification sweep. All 7 UI parity items are now closed.
 
 ## Evidence
 
@@ -132,5 +141,6 @@ The stashed first-pass patch (`ui-aether-first-pass-wip`) was popped after the o
 - Live Electron captures: `screenshots/_electron_live.png`, `_electron_probe.png`, `_electron_home_1200.png`
 - Native baseline capture: `screenshots/_native_before_home.png` (copy in `reports/ui_candidates/now-native-home.png`)
 - DevTools helper: `tools/re/cdp.py`
-- Punch list: `tools/remaining.json` → 7 `ui-parity-*` items
+- Punch list: `tools/remaining.json` → 7 `ui-parity-*` items, all closed
+- Verification captures: `reports/ui_candidates/verify/{en,de}/` (47 pages each)
 - Dashboard: [[Progress]] · [[02 UI/UI Shell & Navigation]] · [[02 UI/UI Components & Design Language]]

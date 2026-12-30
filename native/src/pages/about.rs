@@ -17,12 +17,27 @@ impl TwinDeskApp {
         let partial = PAGES.iter().filter(|x| x.status == "partial").count();
         let planned = PAGES.iter().filter(|x| x.status == "planned").count();
 
+        // Electron About hero: 96 px app icon, 20 px name, muted version and tagline, centred.
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.vertical_centered(|ui| {
+                let (r, _) = ui.allocate_exact_size(egui::vec2(96.0, 96.0), egui::Sense::hover());
+                if let Some(tex) = &self.icon_tex {
+                    ui.painter().image(tex.id(), r, egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), egui::Color32::WHITE);
+                } else {
+                    ui.painter().rect_filled(r, CornerRadius::same(22), p.accent);
+                }
+                ui.add_space(10.0);
+                ui.label(theme::strong("TwinDesk Native", 20.0, p.text));
+                ui.label(RichText::new(tr("ui.about.version").replace("{}", VERSION)).size(13.0).color(p.muted));
+                ui.label(RichText::new(tr("ui.about.subtitle")).size(12.0).color(p.muted));
+            });
+        });
+        ui.add_space(16.0);
+
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.vertical(|ui| {
-                    ui.label(RichText::new("TWINDESK NATIVE").size(10.5).color(p.faint).strong());
-                    ui.label(theme::strong(tr("ui.about.version").replace("{}", VERSION), 26.0, p.text));
-                    ui.label(RichText::new(tr("ui.about.subtitle")).size(13.0).color(p.muted));
                     ui.add_space(6.0);
                     ui.horizontal_wrapped(|ui| {
                         theme::badge(ui, &p, tr("ui.about.badge_rust"), p.accent);

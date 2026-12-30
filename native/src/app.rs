@@ -323,7 +323,7 @@ pub struct TwinDeskApp {
     pub(crate) phone_frames: u32,
     pub(crate) last_ip: String,
     tray: Option<tray_icon::TrayIcon>,
-    icon_tex: Option<egui::TextureHandle>,
+    pub(crate) icon_tex: Option<egui::TextureHandle>,
     /// Electron Aether glass-tile icons for the sidebar (26×26, shared per icon key).
     pub(crate) nav_icons: std::collections::HashMap<Page, egui::TextureHandle>,
     // automation flags

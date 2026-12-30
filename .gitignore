@@ -15,3 +15,7 @@ companion/android/debug.keystore
 
 # Installer build output
 installer/target/
+
+# Bulk verification captures (94 PNGs, ~24 MB); regenerate with the verify sweep, sheet kept
+reports/ui_candidates/verify/en/
+reports/ui_candidates/verify/de/

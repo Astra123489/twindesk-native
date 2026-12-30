@@ -3,7 +3,7 @@ use crate::app::TwinDeskApp;
 use crate::model::*;
 use crate::services::terminal;
 use crate::theme;
-use eframe::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Stroke, Ui};
+use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText, Stroke, Ui};
 
 impl TwinDeskApp {
     pub(crate) fn page_terminal(&mut self, ui: &mut Ui) {
@@ -199,12 +199,12 @@ impl TwinDeskApp {
                             if theme::small_button(ui, &p, tr("ui.term.copy")).clicked() { copy_out = Some(entry.output.clone()); }
                         });
                     });
-                    egui::Frame::new().fill(p.inset).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(8)).inner_margin(Margin::same(10)).show(ui, |ui| {
+                    egui::Frame::new().fill(Color32::from_rgb(0x0d, 0x0d, 0x10)).stroke(Stroke::NONE).corner_radius(CornerRadius::same(12)).inner_margin(Margin::symmetric(12, 10)).show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         if entry.output.trim().is_empty() {
-                            ui.label(RichText::new(tr("ui.term.no_output")).size(12.0).color(p.faint).monospace());
+                            ui.label(RichText::new(tr("ui.term.no_output")).size(12.0).color(Color32::from_rgba_unmultiplied(255, 255, 255, 90)).monospace());
                         } else {
-                            ui.add(egui::Label::new(RichText::new(entry.output.trim_end()).size(12.5).color(p.text).monospace()).wrap());
+                            ui.add(egui::Label::new(RichText::new(entry.output.trim_end()).size(12.5).color(Color32::from_rgb(0xe8, 0xe8, 0xee)).monospace()).wrap());
                         }
                     });
                     ui.add_space(8.0);
