@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.102.1 — 2026-12-30
+
+tablet live verification on Xiaomi Pad 6 (Android 14) — URL open, tap + typed text, swipe, unlock gesture, APK install, scrcpy start-app on the virtual display (Settings resumed on Display #12), mount auto-sync via subst; unlock swipe now scales with the reported screen size (unlock_steps_for); closes phone-verify-adb, phone-verify-scrcpy-startapp, phone-verify-mount-autosync; 180 tests + 10 live-device tests; 87% (24/36)
+
 ## v0.102.0 — 2026-12-30
 
 DXGI Desktop Duplication GPU screen capture (shared D3D11 + IDXGIOutputDuplication session, pointer-only frames skipped, cached frame when unchanged, GDI BitBlt fallback, capture-backend badge + subtitle); closes screen-dxgi, hardware encode split out as encoder-blocked screen-hw-encode; 179 tests; 86% (21/36)
+
+- `2848759` docs: refresh CHANGELOG.md (through v0.102.0)
 
 ## v0.101.0 — 2026-12-30
 
