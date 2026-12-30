@@ -1,0 +1,29 @@
+General
+Ctrl
+K
+Permissions
+Startup
+Security
+Privacy
+Appearance
+Language
+Tutorial
+Network and Bluetooth
+Right-click menu
+Tailscale
+This computer
+Connections
+Plugins & Modules
+Advanced
+Debug
+Permissions
+Firewall
+OK
+Check again
+Bluetooth
+For devices on another network
+Not supported
+Open
+Location
+To join a phone’s or computer’s Wi-Fi Direct (Windows shows Wi-Fi networks only with it)
+Open

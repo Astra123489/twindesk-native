@@ -2,7 +2,7 @@
 use crate::app::TwinDeskApp;
 use crate::model::*;
 use crate::theme;
-use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText, Stroke, Ui};
+use eframe::egui::{self, Align, Color32, CornerRadius, FontId, Layout, Margin, RichText, Stroke, Ui, Vec2};
 
 impl TwinDeskApp {
     pub(crate) fn page_clipboard(&mut self, ui: &mut Ui) {
@@ -113,9 +113,15 @@ impl TwinDeskApp {
             });
             ui.add_space(4.0);
             if items.is_empty() {
-                ui.add_space(10.0);
-                ui.add(egui::Label::new(RichText::new(tr("ui.clip.empty")).size(13.0).color(p.muted)).wrap());
-                ui.add_space(10.0);
+                ui.add_space(44.0);
+                ui.vertical_centered(|ui| {
+                    let (r, _) = ui.allocate_exact_size(Vec2::splat(44.0), egui::Sense::hover());
+                    ui.painter().circle_filled(r.center(), 22.0, p.accent_soft);
+                    ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, "❐", FontId::new(18.0, egui::FontFamily::Proportional), p.accent);
+                    ui.add_space(8.0);
+                    ui.add(egui::Label::new(RichText::new(tr("ui.clip.empty")).size(13.0).color(p.muted)).wrap());
+                });
+                ui.add_space(44.0);
             }
             let query = self.clip_query.trim().to_lowercase();
             egui::ScrollArea::vertical().id_salt("clip-scroll").max_height(440.0).show(ui, |ui| {
@@ -125,7 +131,7 @@ impl TwinDeskApp {
                         continue;
                     }
                     shown += 1;
-                    egui::Frame::new().fill(if item.pinned { p.accent_soft } else { p.inset }).stroke(Stroke::new(1.0, if item.pinned { p.accent.linear_multiply(0.5) } else { p.border })).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(10)).show(ui, |ui| {
+                    egui::Frame::new().fill(if item.pinned { p.accent_soft } else { p.card_hi }).stroke(Stroke::NONE).corner_radius(CornerRadius::same(14)).inner_margin(Margin::symmetric(12, 9)).show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         ui.horizontal(|ui| {
                             if ui.add(egui::Button::new(RichText::new(if item.pinned { "★" } else { "☆" }).size(15.0).color(if item.pinned { p.warn } else { p.faint })).fill(Color32::TRANSPARENT).stroke(Stroke::NONE)).on_hover_text(if item.pinned { tr("ui.clip.unpin") } else { tr("ui.clip.pin") }).clicked() {

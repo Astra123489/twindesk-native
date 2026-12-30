@@ -22,6 +22,26 @@ impl TwinDeskApp {
         let active = self.net.active();
         let mut acts: Vec<Act> = Vec::new();
 
+        // Electron Connection layout: in-page section nav (170 px) + the open section on the right.
+        let csecs = [
+            (0usize, tr("ui.conn.nearby_title")),
+            (1, tr("ui.conn.paired_title")),
+            (2, tr("ui.conn.pairing_title")),
+            (3, tr("ui.conn.this_pc_title")),
+        ];
+        ui.horizontal_top(|ui| {
+            ui.spacing_mut().item_spacing.x = 24.0;
+            ui.allocate_ui_with_layout(Vec2::new(170.0, 560.0), Layout::top_down(Align::LEFT), |ui| {
+                ui.spacing_mut().item_spacing.y = 2.0;
+                for (id, label) in csecs {
+                    if theme::section_link(ui, &p, label, self.conn_section == id).clicked() {
+                        self.conn_section = id;
+                    }
+                }
+            });
+            ui.vertical(|ui| {
+                ui.set_width(ui.available_width());
+
         // Compatibility warning
         theme::note(ui, &p, p.warn, tr("ui.conn.proto_title"), tr("ui.conn.proto_body"));
         ui.add_space(16.0);
@@ -43,6 +63,7 @@ impl TwinDeskApp {
         });
         ui.add_space(4.0);
 
+        if self.conn_section == 3 {
         // This computer
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -96,7 +117,9 @@ impl TwinDeskApp {
             });
         });
         ui.add_space(12.0);
+        }
 
+        if self.conn_section == 2 {
         // Pairing mode
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -140,7 +163,9 @@ impl TwinDeskApp {
             }
         });
         ui.add_space(12.0);
+        }
 
+        if self.conn_section == 0 {
         // Connect by address
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -165,7 +190,9 @@ impl TwinDeskApp {
             }
         });
         ui.add_space(12.0);
+        }
 
+        if self.conn_section == 0 {
         // Nearby
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -196,7 +223,9 @@ impl TwinDeskApp {
             }
         });
         ui.add_space(12.0);
+        }
 
+        if self.conn_section == 1 {
         // Paired
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -245,6 +274,9 @@ impl TwinDeskApp {
             }
         });
         ui.add_space(12.0);
+        }
+            });
+        });
 
         ui.horizontal(|ui| {
             if theme::button(ui, &p, tr("ui.conn.back_home"), false, false).clicked() {

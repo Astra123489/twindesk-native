@@ -3,7 +3,7 @@
 use crate::app::TwinDeskApp;
 use crate::model::*;
 use crate::theme;
-use eframe::egui::{self, Align, Color32, Layout, Margin, RichText, Ui};
+use eframe::egui::{self, Color32, FontId, Margin, RichText, Ui, Vec2};
 
 /// Filter id -> activity kinds it includes (empty = everything).
 pub(crate) const FILTERS: &[(&str, &[&str])] = &[
@@ -77,13 +77,8 @@ impl TwinDeskApp {
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
-                ui.vertical(|ui| {
-                    theme::section_title(ui, &p, tr("ui.activity.title"), Some(tr("ui.activity.subtitle")));
-                });
-                ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                    theme::badge(ui, &p, &tr("ui.activity.badge_count").replace("{}", &all.len().to_string()), p.accent);
-                    theme::badge(ui, &p, &tr("ui.activity.badge_shown").replace("{}", &shown.len().to_string()), p.faint);
-                });
+                theme::badge(ui, &p, &tr("ui.activity.badge_count").replace("{}", &all.len().to_string()), p.accent);
+                theme::badge(ui, &p, &tr("ui.activity.badge_shown").replace("{}", &shown.len().to_string()), p.faint);
             });
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
@@ -119,9 +114,19 @@ impl TwinDeskApp {
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
             if all.is_empty() {
-                ui.label(RichText::new(tr("ui.activity.empty")).size(13.0).color(p.muted));
+                ui.add_space(40.0);
+                ui.vertical_centered(|ui| {
+                    let (r, _) = ui.allocate_exact_size(Vec2::splat(44.0), egui::Sense::hover());
+                    ui.painter().circle_filled(r.center(), 22.0, p.accent_soft);
+                    ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, "◷", FontId::new(19.0, egui::FontFamily::Proportional), p.accent);
+                    ui.add_space(8.0);
+                    ui.label(RichText::new(tr("ui.activity.empty")).size(13.0).color(p.muted));
+                });
+                ui.add_space(40.0);
             } else if shown.is_empty() {
-                ui.label(RichText::new(tr("ui.activity.empty_filtered")).size(13.0).color(p.muted));
+                ui.add_space(24.0);
+                ui.vertical_centered(|ui| { ui.label(RichText::new(tr("ui.activity.empty_filtered")).size(13.0).color(p.muted)); });
+                ui.add_space(24.0);
             }
             for a in &shown {
                 let col = kind_color(&a.kind, &p);

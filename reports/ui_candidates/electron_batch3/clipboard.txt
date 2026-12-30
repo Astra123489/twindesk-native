@@ -1,0 +1,14 @@
+Clipboard
+
+Copy on one computer, paste on the other.
+
+Ctrl
+K
+Share this device’s clipboard
+All devices
+Edit
+Receive the other devices’ clipboard
+All devices
+Edit
+Recent
+Nothing copied yet. What you copy here and on the other devices shows up here.

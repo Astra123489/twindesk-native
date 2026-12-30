@@ -1,0 +1,11 @@
+Notifications
+
+Show one computer’s notifications on the other.
+
+Ctrl
+K
+Notification sync
+
+Show notifications across your devices.
+
+Dismiss

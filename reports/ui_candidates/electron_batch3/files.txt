@@ -1,0 +1,41 @@
+File Sharing
+
+Send files between devices and share folders.
+
+Ctrl
+K
+Send & receive
+File Shelf
+TwinDesk Drive
+Shared folders
+Settings
+Send
+Send to
+1 device
+Edit
+Send files
+To DESKTOP-EP3DP4M
+Choose…
+Drop files or folders here
+Saved to the Downloads folder on DESKTOP-EP3DP4M, or the folder chosen there for received files
+Receive
+Receive files from
+All devices
+Edit
+Share by QR code
+With a phone or computer that doesn’t have TwinDesk, on this network. Also in the right-click Send menu.
+Share…
+Transfers
+Nothing is being sent or received
+Keep files to send
+Sent while the other device isn’t connected, or cut off: they go when it’s back
+Off
+1 hour
+1 day
+1 week
+Recent
+File Shelf
+New
+Clear
+Nothing sent
+Nothing received

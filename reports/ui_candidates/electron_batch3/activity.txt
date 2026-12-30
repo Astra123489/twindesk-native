@@ -1,0 +1,12 @@
+Activity
+
+Clipboard, notifications, files and calls, newest first.
+
+Ctrl
+K
+All 0
+Clipboard 0
+Notifications 0
+Files 0
+Calls 0
+No activity yet

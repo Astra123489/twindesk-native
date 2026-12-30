@@ -1,0 +1,21 @@
+twindesk.local (TwinDesk Web)
+
+Use an iPhone, iPad or any device with a web browser with this computer: no app to install. Pair it once with the QR code.
+
+Ctrl
+K
+Visit twindesk.local
+twinde
+Turn on TwinDesk Web, then type it in the browser on an iPhone, iPad or any device on this network.
+New devices can
+View this screen and play its audio
+One device at a time. Extend adds a separate display for it.
+Control this computer
+Mouse and keyboard from the screen viewer, and the Remote page’s touchpad, keyboard and gamepad.
+Use their cameras on this computer
+The video appears on the device’s Camera page and in TwinDesk Camera.
+Use their microphones on this computer
+Plays into a virtual audio cable when one is installed (BlackHole, VB-Cable), else the speakers.
+Paired devices
+No devices yet
+Paired devices appear here and in the sidebar.

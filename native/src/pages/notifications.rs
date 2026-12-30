@@ -2,7 +2,7 @@
 use crate::app::TwinDeskApp;
 use crate::model::*;
 use crate::theme;
-use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText, Stroke, Ui};
+use eframe::egui::{self, Align, Color32, CornerRadius, FontId, Layout, Margin, RichText, Stroke, Ui, Vec2};
 
 impl TwinDeskApp {
     pub(crate) fn page_notifications(&mut self, ui: &mut Ui) {
@@ -120,9 +120,35 @@ impl TwinDeskApp {
             }
             ui.add_space(4.0);
             if items.is_empty() {
-                ui.add_space(8.0);
-                ui.add(egui::Label::new(RichText::new(tr("ui.notif.empty")).size(13.0).color(p.muted)).wrap());
-                ui.add_space(8.0);
+                ui.add_space(30.0);
+                ui.vertical_centered(|ui| {
+                    let (r, _) = ui.allocate_exact_size(Vec2::new(180.0, 112.0), egui::Sense::hover());
+                    let screen = egui::Rect::from_min_size(egui::pos2(r.center().x - 64.0, r.top() + 8.0), Vec2::new(128.0, 82.0));
+                    ui.painter().rect_filled(screen, CornerRadius::same(12), p.card_hi);
+                    ui.painter().rect_stroke(screen, CornerRadius::same(12), Stroke::new(1.0, p.border), egui::StrokeKind::Inside);
+                    for i in 0..3 {
+                        let y = screen.top() + 24.0 + i as f32 * 16.0;
+                        let w = if i == 0 { 62.0 } else { 84.0 };
+                        ui.painter().rect_filled(egui::Rect::from_min_size(egui::pos2(screen.left() + 18.0, y), Vec2::new(w, 7.0)), CornerRadius::same(4), p.border_hi);
+                    }
+                    // Bell badge
+                    let bc = egui::pos2(screen.right() - 6.0, screen.top() + 6.0);
+                    ui.painter().circle_filled(bc, 15.0, p.bad);
+                    ui.painter().text(bc, egui::Align2::CENTER_CENTER, "!", FontId::new(15.0, egui::FontFamily::Proportional), Color32::WHITE);
+                    // Stand
+                    ui.painter().rect_filled(egui::Rect::from_center_size(egui::pos2(screen.center().x, screen.bottom() + 9.0), Vec2::new(34.0, 4.0)), CornerRadius::same(2), p.border_hi);
+                    ui.add_space(10.0);
+                    ui.label(theme::strong(tr("ui.notif.title"), 16.0, p.text));
+                    ui.add(egui::Label::new(RichText::new(tr("ui.notif.empty")).size(13.0).color(p.muted)).wrap());
+                    ui.add_space(8.0);
+                    let mut on = self.data.settings.notifications_enabled;
+                    if theme::button(ui, &p, if on { "On" } else { "Enable" }, !on, false).clicked() {
+                        self.data.settings.notifications_enabled = !on;
+                        on = !on;
+                        self.save();
+                    }
+                });
+                ui.add_space(30.0);
             }
             let mut shown = 0usize;
             let nq = self.notif_query.trim().to_lowercase();
@@ -132,7 +158,7 @@ impl TwinDeskApp {
                 if !nq.is_empty() && !n.title.to_lowercase().contains(&nq) && !n.body.to_lowercase().contains(&nq) { continue; }
                 shown += 1;
                 let col = match n.kind.as_str() { "good" => p.good, "warn" => p.warn, "bad" => p.bad, _ => p.accent };
-                egui::Frame::new().fill(if n.read { p.inset } else { p.accent_soft }).stroke(Stroke::new(1.0, if n.read { p.border } else { p.accent.linear_multiply(0.5) })).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(10)).show(ui, |ui| {
+                egui::Frame::new().fill(if n.read { p.card_hi } else { p.accent_soft }).stroke(Stroke::NONE).corner_radius(CornerRadius::same(14)).inner_margin(Margin::symmetric(12, 9)).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.horizontal(|ui| {
                         let (r, _) = ui.allocate_exact_size(egui::vec2(10.0, 10.0), egui::Sense::hover());

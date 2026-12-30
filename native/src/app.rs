@@ -155,6 +155,10 @@ pub struct TwinDeskApp {
     pub(crate) palette_open: bool,
     /// Active section on the Settings page (Electron-style in-page sections: 0 Appearance …).
     pub(crate) settings_section: usize,
+    /// Active tab on the File Sharing page (0 Send & receive, 1 Drive, 2 Shared folders, 3 QR, 4 SMB).
+    pub(crate) files_tab: usize,
+    /// Active section on the Connection page (0 Nearby, 1 Paired, 2 Pairing, 3 This computer).
+    pub(crate) conn_section: usize,
     pub(crate) palette_query: String,
     palette_focus: bool,
     // app lock (PIN)
@@ -662,7 +666,7 @@ impl TwinDeskApp {
             pending_files: initial_pending, screen_tex: None, screen_info: None, screen_error: None,
             remote_tex: None, remote_info: None, remote_frames: 0, screen_share, screen_h264, screen_hw, screen_h265, screen_enc, audio_share, audio_share_mic, mount_auto, audio_gain, audio_sent, audio_recv_packets: 0, audio_player: None, audio_peers_heard: Vec::new(), audio_share_err: None, video_dec: None, video_dec_h265: None, remote_codec: "",
             term_input: String::new(), term_log: Vec::new(), term_running: false, drop_input: String::new(),
-            palette_open: false, settings_section: 0, palette_query: String::new(), palette_focus: false,
+            palette_open: false, settings_section: 0, files_tab: 0, conn_section: 0, palette_query: String::new(), palette_focus: false,
             locked, lock_input: String::new(), lock_error: None, lock_focus: locked, lock_fails: 0, lock_wait_until: None, last_activity: Instant::now(), lock_cur: String::new(), lock_new: String::new(), lock_new2: String::new(), lock_msg: None,
             explore_query: String::new(), explore_status: "all".into(), toast: None, show_licenses: false,
             home_edit: false, term_remote: false, term_ssh: false, term_pending_remote: None, flick_anim: None,

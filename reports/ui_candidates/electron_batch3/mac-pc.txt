@@ -1,0 +1,35 @@
+DESKTOP-EP3DP4M on Arham
+
+View the other computer’s screen in a window.
+
+Ctrl
+K
+Screen window
+Starts sharing on DESKTOP-EP3DP4M
+Open
+Other devices shares
+Choose Mirror or Extend, or select Open
+Off
+Mirror
+Extend
+Playback
+Shows each frame on arrival. Same on DESKTOP-EP3DP4M
+Fastest
+Smooth
+Steady
+Frame generation
+Fills in late or dropped frames, and adds frames when this display refreshes faster than the stream
+Toolbar
+The side of the screen window it comes in from when the pointer gets there
+Top
+Bottom
+Left
+Right
+None
+Sound
+100%
+Full screen
+F11
+Details
+Status
+Off

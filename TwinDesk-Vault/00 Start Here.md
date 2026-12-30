@@ -41,8 +41,8 @@ This vault is the complete working brief for moving **TwinDesk** off Electron wi
 | Web client JS | 4,846 lines |
 | Installed Electron build (idle, window open) | **895.6 MB** working set · 452.3 MB private · 8 processes |
 | Native Rust build (idle, window open) | **74.4 MB** working set · 84.2 MB private · 1 process (**−91.7%** WS, **12.0×** smaller) |
-| Migration progress | **87%** — 30 of 43 punch-list items closed (56 of 127 effort points open) · see [[Progress]] (last refreshed in the card) |
-| UI parity (Electron Aether) | **In progress — Variation A, batch 2 shipped**; tokens, shell, controls, Home and Settings done; 4 of 7 UI items open (16 pts) · see [[02 UI/UI Parity - Electron Aether]] |
+| Migration progress | **88%** — 31 of 43 punch-list items closed (51 of 127 effort points open) · see [[Progress]] (last refreshed in the card) |
+| UI parity (Electron Aether) | **In progress — Variation A, batch 3 shipped**; tokens, shell, controls, Home, Settings and core pages done; 3 of 7 UI items open (11 pts) · see [[02 UI/UI Parity - Electron Aether]] |
 
 ## Map
 

@@ -1,6 +1,6 @@
 ---
 type: note
-status: in-progress-batch-2
+status: in-progress-batch-3
 updated: 2026-12-30
 tags: ["twindesk", "ui", "parity", "aether", "shipped"]
 ---
@@ -8,7 +8,29 @@ tags: ["twindesk", "ui", "parity", "aether", "shipped"]
 # UI Parity — Electron Aether
 
 > [!success] Direction picked: Variation A — Aether Dark, Electron-faithful
-> The owner picked A on 2026-12-30 and asked for components to be copied bit by bit: look, behaviour and state changes. **Batch 1** (tokens, shell, core controls) and **batch 2** (Home device card + quick-action tiles, sectioned Settings) are applied; 4 UI items (16 effort points) remain. Candidate board: `reports/ui_candidates/ui_board.html`.
+> The owner picked A on 2026-12-30 and asked for components to be copied bit by bit: look, behaviour and state changes. **Batch 1** (tokens, shell, core controls), **batch 2** (Home device card + quick-action tiles, sectioned Settings) and **batch 3** (core pages) are applied; 3 UI items (11 effort points) remain. Candidate board: `reports/ui_candidates/ui_board.html`.
+
+## Batch 3 — what shipped (2026-12-30)
+
+- **Connection** (`native/src/pages/connection.rs`): Electron-style in-page section nav (170 px) + one open section — **Found nearby** (default: compatibility note, firewall helper, Connect by address, Found nearby), **Paired computers**, **Pairing mode**, **This computer**. Action handling stays shared after the sections. `conn_section` in `app.rs`.
+- **File Sharing** (`native/src/pages/files.rs`): Aether pill **tab bar** at the top — **Send & receive** (default: Send, Transfers, Received folder), **TwinDesk Drive**, **Shared folders**, **QR share**, **SMB** (helper + share manager). Cards are wrapped per tab; QR/active-name locals are hoisted so handlers still work on every tab. `files_tab` in `app.rs`. Send card no longer repeats the page title.
+- **Drop** (`native/src/pages/drop.rs`): Electron chat layout — narrow left conversation picker (`To Everyone` / `To <peer>` selected pill + search) and the chat card on the right: header + peer badge, compact copy/export tools as small pills, a fixed-height 420 px open message area (no boxed inset), pastel-accent outgoing bubbles with dark ink, centred empty state with envelope round and Go to Connection, composer pinned at the bottom.
+- **Clipboard** (`native/src/pages/clipboard.rs`): Aether empty state (round glyph + message), item rows are 14 px rounded `card_hi` / `accent_soft` surfaces without borders.
+- **Notifications** (`native/src/pages/notifications.rs`): Electron-style empty illustration (painted monitor with lines, red bell badge, stand) + title + Enable button when notifications are off; rows use borderless 14 px Aether surfaces.
+- **Activity** (`native/src/pages/activity.rs`): removed the duplicated card title (the page header already shows it); empty states are centred with a round glyph.
+- **Devices, Screen, TwinDesk Web, Local API**: inherit the Aether shell, cards, pills, chips, fields and toast; no layout rewrite in this batch (their content-specific layouts stay for the remaining-pages pass).
+- **Verification**: 187 tests pass, 13 ignored live-device tests, zero warnings. Captures in `reports/ui_candidates/batch3/` (connection, files, drop, clipboard, notifications, activity, screen, web, api, devices) plus Electron reference captures in `reports/ui_candidates/electron_batch3/`.
+- **Punch list**: `ui-parity-core-pages` closed → **31/43 items, 88 % overall**, phase 2 at **87.2 %**; Roadmap phase 2 row synced. Release binary rebuilt and installed.
+
+### Still open after batch 3
+
+| Item | Effort | What remains |
+|---|---:|---|
+| `ui-parity-device-pages` | 4 | Phone, Android overview, Mirroring, Photos, Messages, Calls, Camera & Controller, Audio, Remote, Deck |
+| `ui-parity-remaining-pages` | 4 | Mesh, Mesh manager, Terminal, ReZume, Roadmap, Diagnostics, Login & UAC, About, companion pages |
+| `ui-parity-verify` | 3 | Every page EN + DE at 1200×800 side by side with Electron |
+
+Known gaps after batch 3: Devices, Screen, TwinDesk Web and Local API still use native page layouts under the Aether skin; Screen's status strip is still a tinted warning box; Home quick actions use native's 18 actions; a few page-local square buttons remain in less-used pages.
 
 ## Batch 2 — what shipped (2026-12-30)
 
@@ -23,16 +45,9 @@ tags: ["twindesk", "ui", "parity", "aether", "shipped"]
 - **Verification**: 187 tests pass, 13 ignored live-device tests, zero warnings. Screenshots: `reports/ui_candidates/final/home_batch2.png`, `general_batch2.png`, `home_batch2_light.png`, `general_batch2_light.png`, live installed `live_installed_batch2.png`.
 - **Punch list**: `ui-parity-home-settings` closed → **30/43 items, 87 % overall**, phase 2 at **81.4 %**; Roadmap phase 2 row synced. Release binary rebuilt and installed (18.0 MB).
 
-### Still open after batch 2
+### After batch 2
 
-| Item | Effort | What remains |
-|---|---:|---|
-| `ui-parity-core-pages` | 5 | Connection, Files, Screen, Drop, Clipboard, Notifications, Activity, Devices, TwinDesk Web, Local API |
-| `ui-parity-device-pages` | 4 | Phone, Android overview, Mirroring, Photos, Messages, Calls, Camera & Controller, Audio, Remote, Deck |
-| `ui-parity-remaining-pages` | 4 | Mesh, Mesh manager, Terminal, ReZume, Roadmap, Diagnostics, Login & UAC, About, companion pages |
-| `ui-parity-verify` | 3 | Every page EN + DE at 1200×800 side by side with Electron |
-
-Known gaps after batch 2: page-specific layouts (Drop composer, Files shelf, Screen stage, Deck tiles, Connection flow) still use native structure under the Aether skin; a few page-local square buttons remain; Home quick actions use native's 18 actions rather than Electron's 4 tiles; Settings has no Permissions/Tutorial/Advanced sections because those features are not in the native build.
+Remaining items at that point were core pages, device pages, remaining pages and verification; core pages shipped in batch 3.
 
 ## Batch 1 — what shipped (2026-12-30)
 
@@ -47,7 +62,6 @@ Known gaps after batch 2: page-specific layouts (Drop composer, Files shelf, Scr
 
 | Item | Effort | What remains |
 |---|---:|---|
-| `ui-parity-core-pages` | 5 | Connection, Files, Screen, Drop, Clipboard, Notifications, Activity, Devices, TwinDesk Web, Local API |
 | `ui-parity-device-pages` | 4 | Phone, Android overview, Mirroring, Photos, Messages, Calls, Camera & Controller, Audio, Remote, Deck |
 | `ui-parity-remaining-pages` | 4 | Mesh, Mesh manager, Terminal, ReZume, Roadmap, Diagnostics, Login & UAC, About, companion pages |
 | `ui-parity-verify` | 3 | Every page EN + DE at 1200×800 side by side with Electron |
@@ -94,7 +108,7 @@ The board is interactive: theme (dark/light), accent (six presets), page (Home/S
 4. **Remaining pages in batches** — core (Connection, Files, Screen, Drop, Clipboard, Notifications, Activity, Devices, Web, API), device/phone pages, then Mesh/Terminal/ReZume/Roadmap/Diagnostics/Login & UAC/About/companions.
 5. **Verification** — screenshot EN + DE at 1200×800, compare with Electron, record in the vault.
 
-The stashed first-pass patch (`ui-aether-first-pass-wip`) was popped after the owner picked A and extended into batch 1; batch 2 followed with Home and Settings. Batch 3 is `ui-parity-core-pages` (Connection, Files, Screen, Drop, Clipboard, Notifications, Activity, Devices, Web, API).
+The stashed first-pass patch (`ui-aether-first-pass-wip`) was popped after the owner picked A and extended into batch 1; batch 2 followed with Home and Settings. Batch 3 shipped the core pages; batch 4 is `ui-parity-device-pages` (Phone, Android overview, Mirroring, Photos, Messages, Calls, Camera & Controller, Audio, Remote, Deck).
 
 ## Evidence
 

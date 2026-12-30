@@ -49,13 +49,18 @@ impl TwinDeskApp {
         let mut shelf_move: Option<(usize, usize)> = None;
         let mut copy_qr_url = false;
 
+        let ftabs = [("send", "Send & receive"), ("drive", "TwinDesk Drive"), ("shared", "Shared folders"), ("qr", "QR share"), ("smb", "SMB")];
+        let fcur = ftabs[self.files_tab.min(4)].0;
+        if let Some(v) = theme::segmented(ui, &p, &ftabs, fcur) {
+            self.files_tab = ftabs.iter().position(|(k, _)| *k == v).unwrap_or(0);
+        }
+        ui.add_space(16.0);
+        if self.files_tab == 0 {
         // Send card
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
-                ui.vertical(|ui| {
-                    theme::section_title(ui, &p, tr("ui.files.title"), Some(tr("ui.files.subtitle")));
-                });
+                ui.label(theme::strong(tr("ui.files.send_title"), 14.0, p.text));
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                     if let Some(a) = &active {
                         theme::badge(ui, &p, &tr("ui.files.ready").replace("{}", &a.name.to_uppercase()), p.good);
@@ -227,7 +232,9 @@ impl TwinDeskApp {
             }
         });
         ui.add_space(12.0);
+        }
 
+        if self.files_tab == 1 {
         // TwinDesk Drive (basic, one-way push)
         let drive_dir = self.data.settings.drive_dir.clone();
         theme::card_frame(&p).show(ui, |ui| {
@@ -270,9 +277,11 @@ impl TwinDeskApp {
             ui.label(RichText::new(tr("ui.files.drive_howto")).size(11.5).color(p.faint));
         });
         ui.add_space(12.0);
+        }
 
-        // Shared folders: global ones ("Any computer") plus per-computer ones added while connected to that computer
         let active_name = active.as_ref().map(|a| a.name.clone());
+        if self.files_tab == 2 {
+        // Shared folders: global ones ("Any computer") plus per-computer ones added while connected to that computer
         let mut rows: Vec<(Option<String>, usize, String)> = self.data.settings.shared_folders.iter().enumerate().map(|(i, d)| (None, i, d.clone())).collect();
         for (dev, list) in &self.data.settings.device_shared_folders {
             for (i, d) in list.iter().enumerate() {
@@ -308,12 +317,15 @@ impl TwinDeskApp {
             }
         });
         ui.add_space(12.0);
+        }
 
-        // QR share: a phone on the same Wi-Fi scans the TwinDesk Web URL to browse Received files, upload and Drop
+        // QR share values are needed by the handlers below even when another tab is open.
         let qr_port = self.web.as_ref().map(|w| w.port).unwrap_or(self.data.settings.web_port);
         let qr_scheme = if self.data.settings.web_https { "https" } else { "http" };
         let qr_url = format!("{qr_scheme}://{}:{}?k={}", self.last_ip, qr_port, self.data.settings.web_token);
         let qr_web_on = self.data.settings.web_enabled;
+        if self.files_tab == 3 {
+        // QR share: a phone on the same Wi-Fi scans the TwinDesk Web URL to browse Received files, upload and Drop
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
             theme::section_title(ui, &p, tr("ui.files.qr_title"), Some(tr("ui.files.qr_hint")));
@@ -332,7 +344,9 @@ impl TwinDeskApp {
             }
         });
         ui.add_space(12.0);
+        }
 
+        if self.files_tab == 0 {
         // Received folder
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -353,6 +367,7 @@ impl TwinDeskApp {
             ui.add_space(4.0);
             ui.label(RichText::new(tr("ui.files.more_note")).size(11.5).color(p.faint));
         });
+        }
 
         // Apply actions
         if pick_files {
@@ -401,6 +416,7 @@ impl TwinDeskApp {
         if let Some(id) = cancel_id {
             self.net.cancel_file(&id);
         }
+        if self.files_tab == 4 {
         // SMB share helper
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -464,6 +480,7 @@ impl TwinDeskApp {
             ui.label(RichText::new(tr("ui.files.smb_note").replace("{}", &unc)).size(11.0).color(p.faint));
         });
         ui.add_space(12.0);
+        }
         // SMB share manager: list, create and remove folder shares directly (changes need elevation)
         let mut smb_refresh = false;
         let mut smb_create = false;
@@ -481,6 +498,7 @@ impl TwinDeskApp {
             let typed = self.smb_share_name.trim();
             if crate::services::smb::valid_share_name(typed) { typed.to_string() } else { crate::services::smb::DEFAULT_SHARE.to_string() }
         };
+        if self.files_tab == 4 {
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
@@ -518,6 +536,7 @@ impl TwinDeskApp {
                 ui.add(egui::Label::new(RichText::new(msg).size(11.5).color(if *ok { p.good } else { p.bad })).wrap());
             }
         });
+        }
         if let Some(n) = smb_arm { self.smb_remove_confirm = Some(n); }
         if smb_cancel { self.smb_remove_confirm = None; }
         if smb_refresh {

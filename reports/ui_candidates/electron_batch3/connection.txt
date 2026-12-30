@@ -1,0 +1,53 @@
+Connection
+Ctrl
+K
+Nearby
+Paired
+Wireless debugging
+Settings
+Nearby
+Arham
+192.168.137.182
+Copy
+Connect by address
+Connect
+Found nearby
+Refresh
+DESKTOP-EP3DP4M
+192.168.137.1
+Connected
+Xiaomi Pad 6
+10.166.122.190
+Connected
+Arham
+71 ms, Ethernet
+DESKTOP-EP3DP4M
+Connected
+Disconnect
+Paired
+DESKTOP-EP3DP4M
+Connected
+Online
+Forget
+Xiaomi Pad 6
+Connected
+Online
+Forget
+Wireless debugging
+Wireless debugging
+Show steps
+—
+Try Again
+Settings
+Bluetooth
+Bluetooth with phones
+Bluetooth with computers
+Connection troubleshooter
+Checks what the connection needs, and fixes it where it can.
+Open
+Internet over USB
+Internet over USB
+The phone uses this computer’s internet through the USB cable, as a VPN there. Needs USB debugging. It comes back by itself when the phone is plugged in again.
+Phone’s internet
+Use the phone’s internet
+Web browsers and most apps here go through the phone’s mobile data, Wi-Fi or VPN, on the same Wi-Fi or its hotspot. Your proxy setting comes back when it stops.

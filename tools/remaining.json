@@ -383,7 +383,7 @@
       "area": "UI parity",
       "title": "Redesign the daily-use pages to Electron layout and states: Connection, Files, Screen, Drop, Clipboard, Notifications, Activity, Devices, TwinDesk Web, Local API",
       "effort": 5,
-      "state": "open",
+      "state": "closed",
       "blocker": null
     },
     {
