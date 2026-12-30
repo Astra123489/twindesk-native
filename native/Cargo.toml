@@ -6,6 +6,10 @@ license = "GPL-3.0-only"
 description = "TwinDesk Native: a low-RAM Rust/egui reimplementation of TwinDesk's desktop core"
 authors = ["TwinDesk Native contributors", "inukaasith (upstream TwinDesk)"]
 
+[build-dependencies]
+# Embeds assets/icon.ico as the executable's icon resource (Windows taskbar / Alt-Tab / Explorer).
+embed-resource = "3.0.11"
+
 [dependencies]
 eframe = { version = "=0.38.1", default-features = false, features = ["glow", "default_fonts"] }
 egui = "=0.38.1"

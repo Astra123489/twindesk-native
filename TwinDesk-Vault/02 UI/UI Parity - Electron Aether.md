@@ -11,6 +11,16 @@ tags: ["twindesk", "ui", "parity", "aether", "shipped"]
 > The owner picked A on 2026-12-30 and asked for components to be copied bit by bit: look, behaviour and state changes. **Batch 1** (tokens, shell, core controls), **batch 2** (Home device card + quick-action tiles, sectioned Settings) **batch 3** (core pages), **batch 4** (device pages) and **batch 5** (remaining pages + verification) are applied. **All 7 UI items (26 effort points) are closed.** Candidate board: `reports/ui_candidates/ui_board.html`.
 
 
+
+## Taskbar icon follow-up — candidate B (Dark app mark) applied (2026-12-30)
+
+The owner saw the generic Windows executable icon on the taskbar. Root cause: `twindesk-native.exe` had no embedded icon resource (the runtime `with_icon` call only covers the window). Candidate board `reports/ui_candidates/taskbar_icon_board.html` showed three options; the owner picked **B — Dark app mark**.
+
+- Generated `native/assets/icon.ico` from `native/assets/icon.png` with 16, 20, 24, 32, 40, 48, 64, 128 and 256 px frames.
+- Added `native/icon.rc` (`1 ICON "assets/icon.ico"`) and `native/build.rs` using `embed-resource` 3.0 (new `[build-dependencies]`), so every build embeds the icon resource into the exe.
+- Window icon continues to use the same `icon.png` (already loaded via `load_icon_rgba`), so window, taskbar, Alt-Tab and tray-side branding agree (the tray keeps its own connected/not-connected status icons).
+- Verified: PE has `RT_ICON` + `RT_GROUP_ICON`; after release install the taskbar button shows the dark TwinDesk app mark (`reports/ui_candidates/final/taskbar_strip.png`). Release rebuilt (18.11 MB) and installed.
+
 ## Tray follow-up — Electron icon and dynamic context menu (2026-12-30, later the same day)
 
 The owner noticed the tray only had a Show/Quit menu. It now copies Electron's tray model (`upstream/shared/traymenu.js`, `windows/main.js`):
