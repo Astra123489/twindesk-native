@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.104.0 — 2026-12-30
+
+Android companion app + TLS phone hub (net/phone_hub.rs pairing/notif/SMS, Android overview hub card, Messages page SMS via hub, companion/android Java app + build.py → TwinDeskCompanion.apk); closes android-companion-app; 187 tests + 13 live-device tests; 90% (27/36)
+
 ## v0.103.0 — 2026-12-30
 
 hardware H.264/HEVC encoding via Media Foundation encoder MFTs + H.265 PC-to-PC screen stream (codec tag on VideoFrame, rusty_h265 receiver, Screen page toggles + encoder badge); closes screen-hw-encode and screen-h265-pc; 183 tests + 11 live-device tests; 89% (26/36)
+
+- `d331640` docs: refresh CHANGELOG.md (through v0.103.0)
 
 ## v0.102.1 — 2026-12-30
 
