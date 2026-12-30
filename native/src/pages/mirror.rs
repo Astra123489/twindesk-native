@@ -4,7 +4,7 @@ use crate::app::TwinDeskApp;
 use crate::pages::Page;
 use crate::services::adb;
 use crate::theme;
-use eframe::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Stroke, Ui};
+use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText, Stroke, Ui, Vec2};
 use std::sync::atomic::Ordering;
 
 impl TwinDeskApp {
@@ -202,12 +202,15 @@ impl TwinDeskApp {
                 });
             });
         } else {
-            theme::card_frame(&p).show(ui, |ui| {
+            // Electron-style dark stage placeholder while nothing is streaming yet.
+            egui::Frame::new().fill(Color32::from_rgb(0x0d, 0x0d, 0x10)).corner_radius(CornerRadius::same(20)).inner_margin(Margin::same(16)).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(RichText::new(tr("ui.mirror.empty")).size(13.0).color(p.muted));
+                let (r, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 340.0), egui::Sense::hover());
+                ui.painter().text(egui::pos2(r.center().x, r.center().y - 16.0), egui::Align2::CENTER_CENTER, "▯", egui::FontId::new(34.0, egui::FontFamily::Proportional), Color32::from_rgba_unmultiplied(255, 255, 255, 60));
+                ui.painter().text(egui::pos2(r.center().x, r.center().y + 24.0), egui::Align2::CENTER_CENTER, tr("ui.mirror.empty"), egui::FontId::new(13.0, egui::FontFamily::Proportional), Color32::from_rgba_unmultiplied(255, 255, 255, 150));
             });
         }
-        ui.add_space(12.0);
+        ui.add_space(16.0);
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());

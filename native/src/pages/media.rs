@@ -24,7 +24,7 @@ impl TwinDeskApp {
         let tr = |key: &str| crate::services::i18n_ui::tr(&ui_lang, key);
         let path = self.adb_path.clone();
         let selected = self.adb_selected.clone();
-        let ready = selected.as_ref().map(|s| self.adb_devices.iter().any(|d| &d.serial == s && d.state == "device")).unwrap_or(false);
+        let _ready = selected.as_ref().map(|s| self.adb_devices.iter().any(|d| &d.serial == s && d.state == "device")).unwrap_or(false);
         let received_dir = self.paths.received_dir(&self.data);
         let mut browse = false;
         let mut up = false;
@@ -35,24 +35,10 @@ impl TwinDeskApp {
         let mut open_folder = false;
         let mut goto_phone = false;
 
-        theme::card_frame(&p).show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.horizontal(|ui| {
-                ui.vertical(|ui| {
-                    theme::section_title(ui, &p, tr("ui.media.title"), Some(tr("ui.media.subtitle")));
-                });
-                ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                    theme::badge(ui, &p, tr("ui.media.badge"), if ready { p.good } else { p.faint });
-                });
-            });
-        });
-        ui.add_space(12.0);
-
         if selected.is_none() {
             theme::card_frame(&p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(RichText::new(tr("ui.pfiles.no_device")).size(13.0).color(p.muted));
-                if theme::button(ui, &p, tr("ui.pfiles.go_phone"), true, false).clicked() { goto_phone = true; }
+                if theme::empty_state(ui, &p, "▨", tr("ui.media.title"), tr("ui.pfiles.no_device"), Some(tr("ui.pfiles.go_phone"))) { goto_phone = true; }
             });
         } else {
             theme::card_frame(&p).show(ui, |ui| {

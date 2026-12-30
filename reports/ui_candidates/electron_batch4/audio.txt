@@ -1,0 +1,30 @@
+Audio
+
+Play one computer’s audio on the other.
+
+Ctrl
+K
+Play this device’s sound on
+From this device
+To this device
+This device
+Arham
+System default
+Choose devices
+CABLE Input (VB-Audio Virtual Cable)
+System default
+DESKTOP-EP3DP4M
+Windows
+DESKTOP-EP3DP4M
+Windows
+System default
+Choose devices
+Xiaomi Pad 6
+Android
+Xiaomi Pad 6
+Android
+Playing
+Keep speakers in sync
+Every computer plays 0.2 s late, so speakers in one room play together.
+Sound buffer
+For Wi-Fi where the sound stutters: other devices’ sound plays here, and Arham’s sound on a phone, up to a quarter of a second later. Keep speakers in

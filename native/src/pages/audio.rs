@@ -28,37 +28,20 @@ impl TwinDeskApp {
         let ui_lang = self.data.settings.language.clone();
         let tr = |key: &str| crate::services::i18n_ui::tr(&ui_lang, key);
         let mut play = false;
+        let mut share_changed = false;
+        let mut recv_changed = false;
 
+        // Electron Audio layout: two cards — this computer's sound on the other, and the other's here.
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    theme::section_title(ui, &p, tr("ui.audio.title"), Some(tr("ui.audio.subtitle")));
+                    theme::section_title(ui, &p, tr("ui.audio.share_title"), Some(tr("ui.audio.share_sub")));
                 });
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                     theme::badge(ui, &p, tr("ui.audio.badge"), p.accent);
                 });
             });
-        });
-        ui.add_space(12.0);
-
-        theme::card_frame(&p).show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, tr("ui.audio.test_title"), Some(tr("ui.audio.test_hint")));
-            ui.add_space(6.0);
-            if theme::button(ui, &p, tr("ui.audio.test_btn"), true, false).clicked() { play = true; }
-            if let Some((ok, msg)) = &self.audio_msg {
-                ui.add_space(4.0);
-                ui.add(egui::Label::new(RichText::new(msg).size(11.5).color(if *ok { p.good } else { p.bad })).wrap());
-            }
-        });
-        ui.add_space(12.0);
-
-        let mut share_changed = false;
-        let mut recv_changed = false;
-        theme::card_frame(&p).show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, tr("ui.audio.share_title"), Some(tr("ui.audio.share_sub")));
             ui.add_space(6.0);
             ui.horizontal_wrapped(|ui| {
                 let mut share = self.data.settings.audio_share;
@@ -68,17 +51,7 @@ impl TwinDeskApp {
                     if !share { self.audio_share_err = None; }
                     share_changed = true;
                 }
-                ui.label(RichText::new(tr("ui.audio.share_toggle")).size(12.5).color(p.text)).on_hover_text(tr("ui.audio.share_hint"));
-            });
-            ui.add_space(4.0);
-            ui.horizontal_wrapped(|ui| {
-                let mut recv = self.data.settings.audio_receive;
-                if theme::toggle(ui, &p, &mut recv, true) {
-                    self.data.settings.audio_receive = recv;
-                    if !recv { self.audio_player = None; }
-                    recv_changed = true;
-                }
-                ui.label(RichText::new(tr("ui.audio.recv_toggle")).size(12.5).color(p.text)).on_hover_text(tr("ui.audio.recv_hint"));
+                ui.label(RichText::new(tr("ui.audio.share_toggle")).size(13.0).color(p.text)).on_hover_text(tr("ui.audio.share_hint"));
             });
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
@@ -88,7 +61,44 @@ impl TwinDeskApp {
                     self.audio_share_mic.store(mic, std::sync::atomic::Ordering::Relaxed);
                     share_changed = true;
                 }
-                ui.label(RichText::new(tr("ui.audio.mic_toggle")).size(12.5).color(p.text)).on_hover_text(tr("ui.audio.mic_hint"));
+                ui.label(RichText::new(tr("ui.audio.mic_toggle")).size(13.0).color(p.text)).on_hover_text(tr("ui.audio.mic_hint"));
+            });
+            ui.add_space(8.0);
+            ui.horizontal_wrapped(|ui| {
+                if theme::button(ui, &p, tr("ui.audio.test_btn"), false, false).clicked() { play = true; }
+                ui.label(RichText::new(tr("ui.audio.test_hint")).size(12.0).color(p.muted));
+            });
+            if let Some((ok, msg)) = &self.audio_msg {
+                ui.add_space(4.0);
+                ui.add(egui::Label::new(RichText::new(msg).size(11.5).color(if *ok { p.good } else { p.bad })).wrap());
+            }
+            ui.add_space(6.0);
+            let sent = self.audio_sent.load(std::sync::atomic::Ordering::Relaxed);
+            let line = if self.data.settings.audio_share {
+                tr("ui.audio.share_status").replacen("{}", &sent.to_string(), 1).replacen("{}", &self.audio_recv_packets.to_string(), 1)
+            } else {
+                tr("ui.audio.share_off").to_string()
+            };
+            ui.label(RichText::new(line).size(12.0).color(p.muted));
+            let err = self.audio_share_err.clone();
+            if let Some(e) = err {
+                ui.add(egui::Label::new(RichText::new(tr("ui.audio.share_err").replacen("{}", &e, 1)).size(11.5).color(p.bad)).wrap());
+            }
+        });
+        ui.add_space(16.0);
+
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::section_title(ui, &p, tr("ui.audio.recv_toggle"), Some(tr("ui.audio.recv_hint")));
+            ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| {
+                let mut recv = self.data.settings.audio_receive;
+                if theme::toggle(ui, &p, &mut recv, true) {
+                    self.data.settings.audio_receive = recv;
+                    if !recv { self.audio_player = None; }
+                    recv_changed = true;
+                }
+                ui.label(RichText::new(tr("ui.audio.recv_toggle")).size(13.0).color(p.text));
             });
             ui.add_space(6.0);
             ui.horizontal_wrapped(|ui| {
@@ -98,7 +108,7 @@ impl TwinDeskApp {
                     self.sync_audio_gain();
                     recv_changed = true;
                 }
-                ui.label(RichText::new(tr("ui.audio.mute_toggle")).size(12.5).color(p.text));
+                ui.label(RichText::new(tr("ui.audio.mute_toggle")).size(13.0).color(p.text));
                 ui.add_space(8.0);
                 let mut vol = self.data.settings.audio_volume.min(100);
                 ui.spacing_mut().slider_width = 160.0;
@@ -108,7 +118,7 @@ impl TwinDeskApp {
                     self.sync_audio_gain();
                     recv_changed = true;
                 }
-                ui.label(RichText::new(tr("ui.audio.volume_label")).size(12.5).color(p.text));
+                ui.label(RichText::new(tr("ui.audio.volume_label")).size(12.5).color(p.muted));
             });
             {
                 let mut peers: Vec<String> = self.audio_peers_heard.clone();
@@ -135,15 +145,14 @@ impl TwinDeskApp {
                 }
             }
             ui.add_space(6.0);
-            let sent = self.audio_sent.load(std::sync::atomic::Ordering::Relaxed);
             let recv = self.audio_recv_packets;
-            let line = if self.data.settings.audio_share || self.data.settings.audio_receive {
-                tr("ui.audio.share_status").replacen("{}", &sent.to_string(), 1).replacen("{}", &recv.to_string(), 1)
+            let line = if self.data.settings.audio_receive {
+                tr("ui.audio.share_status").replacen("{}", &self.audio_sent.load(std::sync::atomic::Ordering::Relaxed).to_string(), 1).replacen("{}", &recv.to_string(), 1)
             } else {
                 tr("ui.audio.share_off").to_string()
             };
             ui.label(RichText::new(line).size(12.0).color(p.muted));
-            let err = self.audio_share_err.clone().or_else(|| self.audio_player.as_ref().and_then(|pl| pl.last_error()));
+            let err = self.audio_player.as_ref().and_then(|pl| pl.last_error());
             if let Some(e) = err {
                 ui.add(egui::Label::new(RichText::new(tr("ui.audio.share_err").replacen("{}", &e, 1)).size(11.5).color(p.bad)).wrap());
             }
@@ -152,7 +161,7 @@ impl TwinDeskApp {
             self.data.push_activity_key("general", if share_changed { if self.data.settings.audio_share { "ui.act.sound_share_on" } else { "ui.act.sound_share_off" } } else if self.data.settings.audio_receive { "ui.act.sound_recv_on" } else { "ui.act.sound_recv_off" }, &[]);
             self.save();
         }
-        ui.add_space(12.0);
+        ui.add_space(16.0);
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());

@@ -1,0 +1,23 @@
+Camera & Controller
+
+The other device’s camera here, and as a camera other apps can pick. A controller shared between computers.
+
+Ctrl
+K
+Camera
+Controller
+Camera
+Take a photo with the phone
+Its camera opens. The photo comes here, copied and ready to paste, and is kept with received files
+Take a photo
+Scan a document with the phone
+The phone’s camera scans pages into a PDF. It arrives with received files
+Scan document
+Receive a camera from
+The devices sharing their camera with this one
+Xiaomi Pad 6 (phone)
+Press Start to run the camera on Xiaomi Pad 6 here
+Camera on Xiaomi Pad 6
+Start
+Back
+Fron

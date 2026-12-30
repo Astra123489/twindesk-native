@@ -79,28 +79,14 @@ impl TwinDeskApp {
         let tr = |key: &str| crate::services::i18n_ui::tr(&ui_lang, key);
         let path = self.adb_path.clone();
         let selected = self.adb_selected.clone();
-        let ready = selected.as_ref().map(|s| self.adb_devices.iter().any(|d| &d.serial == s && d.state == "device")).unwrap_or(false);
+        let _ready = selected.as_ref().map(|s| self.adb_devices.iter().any(|d| &d.serial == s && d.state == "device")).unwrap_or(false);
         let mut load = false;
         let mut dial = false;
-
-        theme::card_frame(&p).show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.horizontal(|ui| {
-                ui.vertical(|ui| {
-                    theme::section_title(ui, &p, tr("ui.calls.title"), Some(tr("ui.calls.subtitle")));
-                });
-                ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                    theme::badge(ui, &p, tr("ui.calls.badge"), if ready { p.good } else { p.faint });
-                });
-            });
-        });
-        ui.add_space(12.0);
 
         if selected.is_none() {
             theme::card_frame(&p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(RichText::new(tr("ui.pfiles.no_device")).size(13.0).color(p.muted));
-                if theme::button(ui, &p, tr("ui.pfiles.go_phone"), true, false).clicked() { self.page = crate::pages::Page::Phone; }
+                if theme::empty_state(ui, &p, "◐", tr("ui.calls.title"), tr("ui.pfiles.no_device"), Some(tr("ui.pfiles.go_phone"))) { self.page = crate::pages::Page::Phone; }
             });
         } else {
             theme::card_frame(&p).show(ui, |ui| {

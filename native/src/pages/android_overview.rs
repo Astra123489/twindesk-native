@@ -43,24 +43,10 @@ impl TwinDeskApp {
         let mut hub_new_code = false;
         let mut hub_clear_code = false;
 
-        theme::card_frame(&p).show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.horizontal(|ui| {
-                ui.vertical(|ui| {
-                    theme::section_title(ui, &p, tr("ui.aov.title"), Some(tr("ui.aov.subtitle")));
-                });
-                ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                    theme::badge(ui, &p, tr("ui.aov.badge"), if ready { p.good } else { p.faint });
-                });
-            });
-        });
-        ui.add_space(12.0);
-
         if selected.is_none() {
             theme::card_frame(&p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(RichText::new(tr("ui.pfiles.no_device")).size(13.0).color(p.muted));
-                if theme::button(ui, &p, tr("ui.pfiles.go_phone"), true, false).clicked() { goto_phone = true; }
+                if theme::empty_state(ui, &p, "▯", tr("ui.aov.title"), tr("ui.pfiles.no_device"), Some(tr("ui.pfiles.go_phone"))) { goto_phone = true; }
             });
         } else {
             theme::card_frame(&p).show(ui, |ui| {

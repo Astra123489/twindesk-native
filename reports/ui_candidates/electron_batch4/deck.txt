@@ -1,0 +1,44 @@
+Deck
+
+Tiles on your phone that run shortcuts, media, sound, windows and more on this computer.
+
+Ctrl
+K
+
+On Xiaomi Pad 6. Changes show there at once.
+
+Deck
+Windows
++
+Add space
+Main
+Shortcuts
++
+Play or pause
+Volume
+Brightness
+
+Click an empty place to add a tile. Drag a tile to move it, or onto a page’s name; drag its corner to resize it.
+
+Page
+Name
+Rows
+2
+3
+4
+
+A smaller grid cuts tiles past its edge, and removes those that start past it.
+
+Move left
+Move right
+Delete page
+Space
+Name
+Delete space
+Look
+Start from
+Then adjust it below. The phone shows changes at once.
+Classic
+Glass
+Minimal
+Big text

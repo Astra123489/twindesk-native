@@ -125,9 +125,7 @@ impl TwinDeskApp {
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
-                ui.vertical(|ui| {
-                    theme::section_title(ui, &p, tr("ui.msg.title"), None);
-                });
+                ui.label(theme::strong(tr("ui.msg.title"), 14.0, p.text));
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                     theme::badge(ui, &p, tr("ui.msg.badge"), if ready { p.good } else { p.faint });
                 });
@@ -200,7 +198,7 @@ impl TwinDeskApp {
                 // Conversation list: one row per number with the newest message as preview.
                 let list = threads(&self.msg_msgs);
                 if list.is_empty() {
-                    ui.label(RichText::new(tr("ui.msg.empty")).size(13.0).color(p.muted));
+                    theme::empty_state(ui, &p, "◪", tr("ui.msg.inbox_title"), tr("ui.msg.empty"), None);
                 }
                 for (addr, count, last, _) in &list {
                     ui.horizontal(|ui| {

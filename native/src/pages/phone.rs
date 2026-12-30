@@ -55,13 +55,23 @@ impl TwinDeskApp {
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 14.0;
+                let (r, _) = ui.allocate_exact_size(Vec2::new(46.0, 80.0), egui::Sense::hover());
+                let body = egui::Rect::from_min_size(r.min + egui::vec2(4.0, 2.0), Vec2::new(38.0, 72.0));
+                let glass = theme::lerp_color(p.card, p.accent_raw, 0.25);
+                ui.painter().rect_filled(body, CornerRadius::same(9), glass);
+                ui.painter().rect_stroke(body, CornerRadius::same(9), Stroke::new(2.0, p.text.gamma_multiply(0.85)), egui::StrokeKind::Inside);
+                ui.painter().rect_filled(egui::Rect::from_center_size(egui::pos2(body.center().x, body.bottom() - 8.0), Vec2::new(12.0, 3.0)), CornerRadius::same(2), p.text.gamma_multiply(0.6));
                 ui.vertical(|ui| {
-                    theme::section_title(ui, &p, tr("ui.phone.title"), Some(tr("ui.phone.subtitle")));
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    ui.label(theme::strong(tr("ui.phone.title"), 20.0, p.text));
+                    ui.add(egui::Label::new(RichText::new(tr("ui.phone.subtitle")).size(12.5).color(p.muted)).wrap());
                 });
                 ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
                     if path.is_some() { theme::badge(ui, &p, tr("ui.phone.badge_found"), p.good); } else { theme::badge(ui, &p, tr("ui.phone.badge_missing"), p.bad); }
                 });
             });
+            ui.add_space(4.0);
             ui.add_space(4.0);
             match &path {
                 Some(pb) => {

@@ -392,7 +392,7 @@
       "area": "UI parity",
       "title": "Redesign the phone/device pages to Electron layout and states: Phone, Android overview, Mirroring, Photos, Messages, Calls, Camera & Controller, Audio, Remote, Deck",
       "effort": 4,
-      "state": "open",
+      "state": "closed",
       "blocker": null
     },
     {

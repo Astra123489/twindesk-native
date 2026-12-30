@@ -1,6 +1,6 @@
 ---
 type: note
-status: in-progress-batch-3
+status: in-progress-batch-4
 updated: 2026-12-30
 tags: ["twindesk", "ui", "parity", "aether", "shipped"]
 ---
@@ -8,7 +8,28 @@ tags: ["twindesk", "ui", "parity", "aether", "shipped"]
 # UI Parity — Electron Aether
 
 > [!success] Direction picked: Variation A — Aether Dark, Electron-faithful
-> The owner picked A on 2026-12-30 and asked for components to be copied bit by bit: look, behaviour and state changes. **Batch 1** (tokens, shell, core controls), **batch 2** (Home device card + quick-action tiles, sectioned Settings) and **batch 3** (core pages) are applied; 3 UI items (11 effort points) remain. Candidate board: `reports/ui_candidates/ui_board.html`.
+> The owner picked A on 2026-12-30 and asked for components to be copied bit by bit: look, behaviour and state changes. **Batch 1** (tokens, shell, core controls), **batch 2** (Home device card + quick-action tiles, sectioned Settings) **batch 3** (core pages) and **batch 4** (device pages) are applied; 2 UI items (7 effort points) remain. Candidate board: `reports/ui_candidates/ui_board.html`.
+
+## Batch 4 — what shipped (2026-12-30)
+
+- **Audio** (`native/src/pages/audio.rs`): Electron two-card layout — *Share this computer's sound* (share toggle, microphone toggle, test tone + hint, live packet status/error) and *Play the other computer's sound here* (receive toggle, mute + volume slider, per-computer volumes, status); the duplicate title card is gone; "Still to port" card stays at the bottom.
+- **Camera & Controller** (`native/src/pages/camera.rs`): Aether **pill tab bar** — **Camera** (camera list, Refresh, count badge, Open Windows Camera, still-to-port list) and **Controller** (explains gamepad forwarding over tdv2 with an Open Cursor & Input button). `camera_tab` in `app.rs`; title card removed.
+- **Phone** (`native/src/pages/phone.rs`): Electron-style device hero — painted phone illustration (accent-tinted glass, 2 px outline, speaker bar) beside a 20 px title and wrapped subtitle, badge on the right.
+- **Mirroring** (`native/src/pages/mirror.rs`): when a device is ready but nothing is streaming, a 340 px **dark stage placeholder** (rounded 20, dark glyph + hint) stands in like Electron's black preview; 16 px card rhythm.
+- **Photos, Calls, Android overview** (`media.rs`, `calls.rs`, `android_overview.rs`): title-only cards removed; no-device state is a centred **`theme::empty_state`** (60 px accent-tinted round, glyph, 16 px title, muted body, primary Go to Phone pill).
+- **Messages** (`native/src/pages/messages.rs`): compact 14 px header instead of a section title; empty inbox uses the centred empty state.
+- **Remote, Deck**: inherit the Aether shell, cards, pills, toggles and primary buttons; no structural rewrite this batch.
+- **Verification**: 187 tests pass, 13 ignored live-device tests, zero warnings. Captures in `reports/ui_candidates/batch4/`; Electron references (Audio, Camera, Deck) in `reports/ui_candidates/electron_batch4/`.
+- **Punch list**: `ui-parity-device-pages` closed → **32/43 items, 89 % overall**, phase 2 at **91.9 %**; Roadmap phase 2 row synced. Release binary rebuilt and installed.
+
+### Still open after batch 4
+
+| Item | Effort | What remains |
+|---|---:|---|
+| `ui-parity-remaining-pages` | 4 | Mesh, Mesh manager, Terminal, ReZume, Roadmap, Diagnostics, Login & UAC, About, companion pages |
+| `ui-parity-verify` | 3 | Every page EN + DE at 1200×800 side by side with Electron |
+
+Known gaps after batch 4: Remote and Deck keep native layouts under the Aether skin; phone pages only show their empty states in this desktop-only test (no ADB device attached); Screen's status strip is still a tinted warning box; Home quick actions use native's 18 actions.
 
 ## Batch 3 — what shipped (2026-12-30)
 
@@ -22,15 +43,9 @@ tags: ["twindesk", "ui", "parity", "aether", "shipped"]
 - **Verification**: 187 tests pass, 13 ignored live-device tests, zero warnings. Captures in `reports/ui_candidates/batch3/` (connection, files, drop, clipboard, notifications, activity, screen, web, api, devices) plus Electron reference captures in `reports/ui_candidates/electron_batch3/`.
 - **Punch list**: `ui-parity-core-pages` closed → **31/43 items, 88 % overall**, phase 2 at **87.2 %**; Roadmap phase 2 row synced. Release binary rebuilt and installed.
 
-### Still open after batch 3
+### After batch 3
 
-| Item | Effort | What remains |
-|---|---:|---|
-| `ui-parity-device-pages` | 4 | Phone, Android overview, Mirroring, Photos, Messages, Calls, Camera & Controller, Audio, Remote, Deck |
-| `ui-parity-remaining-pages` | 4 | Mesh, Mesh manager, Terminal, ReZume, Roadmap, Diagnostics, Login & UAC, About, companion pages |
-| `ui-parity-verify` | 3 | Every page EN + DE at 1200×800 side by side with Electron |
-
-Known gaps after batch 3: Devices, Screen, TwinDesk Web and Local API still use native page layouts under the Aether skin; Screen's status strip is still a tinted warning box; Home quick actions use native's 18 actions; a few page-local square buttons remain in less-used pages.
+Remaining at that point: device pages, remaining pages and verification; device pages shipped in batch 4.
 
 ## Batch 2 — what shipped (2026-12-30)
 
@@ -108,7 +123,7 @@ The board is interactive: theme (dark/light), accent (six presets), page (Home/S
 4. **Remaining pages in batches** — core (Connection, Files, Screen, Drop, Clipboard, Notifications, Activity, Devices, Web, API), device/phone pages, then Mesh/Terminal/ReZume/Roadmap/Diagnostics/Login & UAC/About/companions.
 5. **Verification** — screenshot EN + DE at 1200×800, compare with Electron, record in the vault.
 
-The stashed first-pass patch (`ui-aether-first-pass-wip`) was popped after the owner picked A and extended into batch 1; batch 2 followed with Home and Settings. Batch 3 shipped the core pages; batch 4 is `ui-parity-device-pages` (Phone, Android overview, Mirroring, Photos, Messages, Calls, Camera & Controller, Audio, Remote, Deck).
+The stashed first-pass patch (`ui-aether-first-pass-wip`) was popped after the owner picked A and extended into batch 1; batch 2 followed with Home and Settings. Batch 3 shipped the core pages and batch 4 the device pages; batch 5 is `ui-parity-remaining-pages` (Mesh, Mesh manager, Terminal, ReZume, Roadmap, Diagnostics, Login & UAC, About, companion pages), then the EN+DE verification sweep.
 
 ## Evidence
 

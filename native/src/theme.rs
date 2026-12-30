@@ -535,6 +535,31 @@ pub fn section_link(ui: &mut Ui, p: &Palette, label: &str, selected: bool) -> Re
     resp
 }
 
+/// Electron-style centred empty state: 60 px accent-tinted round with a glyph, 16 px title,
+/// 13 px muted body and an optional primary pill. Returns true when the action was clicked.
+pub fn empty_state(ui: &mut Ui, p: &Palette, glyph: &str, title: &str, body: &str, action: Option<&str>) -> bool {
+    let mut clicked = false;
+    ui.add_space(34.0);
+    ui.vertical_centered(|ui| {
+        let (r, _) = ui.allocate_exact_size(egui::vec2(60.0, 60.0), egui::Sense::hover());
+        ui.painter().circle_filled(r.center(), 30.0, Color32::from_rgba_unmultiplied(p.accent_raw.r(), p.accent_raw.g(), p.accent_raw.b(), 34));
+        ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, glyph, FontId::new(25.0, FontFamily::Proportional), p.accent);
+        ui.add_space(10.0);
+        ui.label(strong(title, 16.0, p.text));
+        if !body.is_empty() {
+            ui.add(egui::Label::new(RichText::new(body).size(13.0).color(p.muted)).wrap());
+        }
+        if let Some(label) = action {
+            ui.add_space(10.0);
+            if button(ui, p, label, true, false).clicked() {
+                clicked = true;
+            }
+        }
+    });
+    ui.add_space(34.0);
+    clicked
+}
+
 /// Aether note: a neutral card with a coloured round sign and the text beside it (not a tinted strip).
 pub fn note(ui: &mut Ui, p: &Palette, color: Color32, title: &str, body: &str) {
     Frame::new()

@@ -1,0 +1,36 @@
+Ctrl
+K
+Microphone
+In use
+Open
+DESKTOP-EP3DP4M
+Connected, Ethernet, 3 ms
+100%, Charging
+Ring
+Lock
+Sleep
+Disconnect
+Address
+192.168.137.1
+Link
+Ethernet
+TwinDesk
+3.5.1
+Quick actions
+Customize
+Receive screen
+DESKTOP-EP3DP4M
+Send files
+To DESKTOP-EP3DP4M
+Lock
+DESKTOP-EP3DP4M
+Clipboard
+Controls
+Do not disturb
+Volume
+46%
+Clipboard
+See all
+None yet
+What’s copied on either side shows here
+Customize
