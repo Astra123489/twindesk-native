@@ -2,9 +2,15 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.103.0 — 2026-12-30
+
+hardware H.264/HEVC encoding via Media Foundation encoder MFTs + H.265 PC-to-PC screen stream (codec tag on VideoFrame, rusty_h265 receiver, Screen page toggles + encoder badge); closes screen-hw-encode and screen-h265-pc; 183 tests + 11 live-device tests; 89% (26/36)
+
 ## v0.102.1 — 2026-12-30
 
 tablet live verification on Xiaomi Pad 6 (Android 14) — URL open, tap + typed text, swipe, unlock gesture, APK install, scrcpy start-app on the virtual display (Settings resumed on Display #12), mount auto-sync via subst; unlock swipe now scales with the reported screen size (unlock_steps_for); closes phone-verify-adb, phone-verify-scrcpy-startapp, phone-verify-mount-autosync; 180 tests + 10 live-device tests; 87% (24/36)
+
+- `28afc63` docs: refresh CHANGELOG.md (through v0.102.1)
 
 ## v0.102.0 — 2026-12-30
 
