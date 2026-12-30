@@ -1,11 +1,11 @@
 // TwinDesk Native — Copyright (C) 2026 TwinDesk Native contributors. GPL-3.0.
 // Home card deck: cards can be reordered and shown/hidden (Customize Home, Ctrl+E), persisted in settings.
-use crate::app::{TwinDeskApp, ELECTRON_BASELINE_WS_MB, ELECTRON_PROCESSES};
+use crate::app::{TwinDeskApp, ELECTRON_BASELINE_WS_MB};
 use crate::catalog::PAGES;
 use crate::model::*;
 use crate::pages::Page;
 use crate::theme;
-use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText, Stroke, Ui, Vec2};
+use eframe::egui::{self, Align, Color32, CornerRadius, FontId, Layout, Margin, RichText, Stroke, Ui, Vec2};
 
 enum HomeAct {
     Up(String),
@@ -35,22 +35,23 @@ impl TwinDeskApp {
         let hidden = self.data.settings.home_hidden.clone();
         let mut act: Option<HomeAct> = None;
 
-        // Deck toolbar: quiet hint on the left, pill buttons on the right (no shortcut badge).
-        ui.horizontal(|ui| {
-            let hint = if self.home_edit { "Use ↑ ↓ to move a card, Hide/Show to toggle it. Saved automatically." } else { "Your cards, your order. Add or remove cards in Customize Home." };
-            ui.label(RichText::new(hint).size(12.0).color(p.muted));
-            let rest = ui.available_width();
-            ui.allocate_ui_with_layout(Vec2::new(rest.max(0.0), 28.0), Layout::right_to_left(Align::Center), |ui| {
-                let label = if self.home_edit { "Done" } else { "Customize Home" };
-                if theme::small_button(ui, &p, label).clicked() {
-                    self.home_edit = !self.home_edit;
-                }
-                if self.home_edit && theme::small_button(ui, &p, "Reset layout").clicked() {
-                    act = Some(HomeAct::Reset);
-                }
+        // Edit mode only: reorder/hide toolbar. Outside edit mode Home stays as quiet as Electron's
+        // (the Quick actions card carries the "Customize Home" link).
+        if self.home_edit {
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("Use ↑ ↓ to move a card, Hide/Show to toggle it. Saved automatically.").size(12.0).color(p.muted));
+                let rest = ui.available_width();
+                ui.allocate_ui_with_layout(Vec2::new(rest.max(0.0), 28.0), Layout::right_to_left(Align::Center), |ui| {
+                    if theme::small_button(ui, &p, "Done").clicked() {
+                        self.home_edit = false;
+                    }
+                    if theme::small_button(ui, &p, "Reset layout").clicked() {
+                        act = Some(HomeAct::Reset);
+                    }
+                });
             });
-        });
-        ui.add_space(12.0);
+            ui.add_space(12.0);
+        }
 
         let total = cards.len();
         for (idx, id) in cards.iter().enumerate() {
@@ -144,7 +145,6 @@ impl TwinDeskApp {
 
     fn home_card_hero(&mut self, ui: &mut Ui) {
         let p = self.p;
-        let lang = self.data.settings.language.clone();
         let ws_mb = self.mem.working_set as f64 / 1_048_576.0;
         let priv_mb = self.mem.private_bytes as f64 / 1_048_576.0;
         let active = self.net.active();
@@ -154,40 +154,77 @@ impl TwinDeskApp {
             let total_w = ui.available_width();
             let top = ui.cursor().top();
             let right = ui.max_rect().right();
-            let mem_w = 250.0;
-            // Left column: fixed width so the right memory column has a clean 250 px lane.
-            ui.allocate_ui_with_layout(Vec2::new((total_w - mem_w - 16.0).max(220.0), 112.0), Layout::top_down(Align::LEFT), |ui| {
-                ui.spacing_mut().item_spacing.y = 2.0;
-                ui.label(RichText::new(crate::services::i18n_ui::tr(&lang, "ui.home.this_pc").to_uppercase()).size(10.5).color(p.muted).strong());
-                ui.label(theme::strong(self.data.settings.device_name.clone(), 22.0, p.text));
-                ui.label(RichText::new(format!("Windows PC · {}:{} · {}", self.last_ip, own_port, self.paths.profile)).size(12.5).color(p.muted));
-                ui.add_space(10.0);
+            let facts_w = 186.0;
+            // Left: monitor drawing + device name, status and Electron-style actions.
+            ui.allocate_ui_with_layout(Vec2::new((total_w - facts_w - 20.0).max(240.0), 118.0), Layout::top_down(Align::LEFT), |ui| {
                 ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 7.0;
-                    let (dot, label) = if let Some(a) = &active {
-                        (p.good, format!("Connected to {} · {}", a.name, a.address))
-                    } else if self.allow_pairing {
-                        (p.warn, "Pairing mode is on — enter the code on the other computer".to_string())
-                    } else {
-                        (p.faint, "Not paired — go to Connection to pair a computer".to_string())
-                    };
-                    let (r, _) = ui.allocate_exact_size(Vec2::splat(8.0), egui::Sense::hover());
-                    ui.painter().circle_filled(r.center(), 3.5, dot);
-                    ui.label(RichText::new(label).size(13.0).color(p.text));
+                    ui.spacing_mut().item_spacing.x = 14.0;
+                    let (r, _) = ui.allocate_exact_size(Vec2::new(92.0, 82.0), egui::Sense::hover());
+                    let screen = egui::Rect::from_min_size(r.min + egui::vec2(0.0, 2.0), Vec2::new(92.0, 60.0));
+                    let glass = theme::lerp_color(p.card, p.accent_raw, 0.22);
+                    ui.painter().rect_filled(screen, CornerRadius::same(7), glass);
+                    ui.painter().rect_stroke(screen, CornerRadius::same(7), Stroke::new(2.0, p.text.gamma_multiply(0.85)), egui::StrokeKind::Inside);
+                    let cx = screen.center().x;
+                    ui.painter().rect_filled(egui::Rect::from_center_size(egui::pos2(cx, screen.bottom() + 3.0), Vec2::new(8.0, 7.0)), CornerRadius::same(2), p.text.gamma_multiply(0.85));
+                    ui.painter().rect_filled(egui::Rect::from_center_size(egui::pos2(cx, screen.bottom() + 9.0), Vec2::new(24.0, 4.0)), CornerRadius::same(2), p.text.gamma_multiply(0.85));
+                    ui.vertical(|ui| {
+                        ui.spacing_mut().item_spacing.y = 2.0;
+                        ui.label(theme::strong(self.data.settings.device_name.clone(), 21.0, p.text));
+                        let (dot, status) = if let Some(a) = &active {
+                            (p.good, format!("Connected · {} · {}:{}", a.name, a.address, own_port))
+                        } else if self.allow_pairing {
+                            (p.warn, "Pairing mode is on — enter the code on the other computer".to_string())
+                        } else {
+                            (p.faint, "Not paired · Windows PC".to_string())
+                        };
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 6.0;
+                            let (d, _) = ui.allocate_exact_size(Vec2::splat(7.0), egui::Sense::hover());
+                            ui.painter().circle_filled(d.center(), 3.5, dot);
+                            ui.label(RichText::new(status).size(12.5).color(p.muted));
+                        });
+                        ui.add_space(2.0);
+                        ui.label(RichText::new(format!("Windows PC · {}:{} · {}", self.last_ip, own_port, self.paths.profile)).size(11.5).color(p.faint));
+                    });
+                });
+                ui.add_space(8.0);
+                ui.horizontal_wrapped(|ui| {
+                    let pair_label = if self.allow_pairing { "Stop pairing" } else { "Allow pairing" };
+                    if theme::button(ui, &p, pair_label, true, false).clicked() {
+                        if self.allow_pairing { self.allow_pairing_off() } else { self.allow_pairing_on(); }
+                    }
+                    if theme::button(ui, &p, "Copy address", false, false).clicked() {
+                        self.copy_address();
+                    }
+                    if theme::button(ui, &p, "Open Received", false, false).clicked() {
+                        let d = self.paths.received_dir(&self.data);
+                        crate::store::open_folder(&d);
+                    }
+                    if theme::button(ui, &p, "Details", false, false).clicked() {
+                        self.page = Page::Connection;
+                    }
                 });
             });
-            // Right column: absolutely placed at the card's inner right edge, right-aligned.
-            let mem_rect = egui::Rect::from_min_size(egui::pos2(right - mem_w, top), Vec2::new(mem_w, 112.0));
-            ui.scope_builder(egui::UiBuilder::new().max_rect(mem_rect).layout(Layout::top_down(Align::Max)), |ui| {
-                ui.spacing_mut().item_spacing.y = 2.0;
-                ui.label(RichText::new(crate::services::i18n_ui::tr(&lang, "ui.home.live_memory").to_uppercase()).size(10.5).color(p.muted).strong());
-                ui.label(theme::strong(format!("{ws_mb:.0} MB"), 28.0, p.text));
-                let pct = (1.0 - ws_mb / ELECTRON_BASELINE_WS_MB).clamp(0.0, 1.0) * 100.0;
-                ui.label(RichText::new(format!("{pct:.0}% less than Electron")).size(12.0).color(p.good).strong());
-                ui.add_space(5.0);
-                theme::progress_bar(ui, &p, (ws_mb / ELECTRON_BASELINE_WS_MB) as f32, mem_w, p.good);
-                ui.label(RichText::new(format!("{:.1} MB private · {ELECTRON_PROCESSES} → 1 process", priv_mb)).size(11.0).color(p.faint));
-                ui.label(RichText::new(format!("Electron baseline: {:.0} MB", ELECTRON_BASELINE_WS_MB)).size(11.0).color(p.faint));
+            // Right: the facts column (Address / Link / TwinDesk / Memory), like Electron's device card.
+            let facts_rect = egui::Rect::from_min_size(egui::pos2(right - facts_w, top), Vec2::new(facts_w, 118.0));
+            ui.scope_builder(egui::UiBuilder::new().max_rect(facts_rect).layout(Layout::top_down(Align::LEFT)), |ui| {
+                ui.spacing_mut().item_spacing.y = 1.0;
+                let fact = |ui: &mut Ui, label: &str, value: String| {
+                    ui.label(RichText::new(label).size(10.5).color(p.faint).strong());
+                    ui.add(egui::Label::new(RichText::new(value).size(12.5).color(p.text)).wrap());
+                    ui.add_space(5.0);
+                };
+                fact(ui, "ADDRESS", format!("{}:{}", self.last_ip, own_port));
+                fact(ui, "LINK", if active.is_some() { "Connected".to_string() } else if self.allow_pairing { "Pairing".to_string() } else { "LAN · not connected".to_string() });
+                fact(ui, "TWINDESK", format!("v{} · Native · {} private", crate::app::VERSION, format!("{priv_mb:.1} MB")));
+                ui.label(RichText::new("MEMORY").size(10.5).color(p.faint).strong());
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    ui.label(RichText::new(format!("{ws_mb:.0} MB")).size(12.5).color(p.text).strong());
+                    let pct = (1.0 - ws_mb / ELECTRON_BASELINE_WS_MB).clamp(0.0, 1.0) * 100.0;
+                    ui.label(RichText::new(format!("{pct:.0}% under Electron")).size(11.0).color(p.good));
+                });
+                theme::progress_bar(ui, &p, (ws_mb / ELECTRON_BASELINE_WS_MB) as f32, facts_w, p.good);
             });
         });
     }
@@ -244,68 +281,85 @@ impl TwinDeskApp {
 
     fn home_card_actions(&mut self, ui: &mut Ui) {
         let p = self.p;
+        enum A { Pair, Copy, Received, Palette, Go(Page) }
+        let actions: Vec<(&str, &str, A)> = vec![
+            (if self.allow_pairing { "Stop pairing" } else { "Allow pairing" }, "connection", A::Pair),
+            ("Copy address", "connection", A::Copy),
+            ("Open Received folder", "files", A::Received),
+            ("Command palette", "plugins", A::Palette),
+            ("Explore features", "activity", A::Go(Page::Explore)),
+            ("Open Web page", "web", A::Go(Page::Web)),
+            ("Open Drop", "drop", A::Go(Page::Drop)),
+            ("Open Terminal", "terminal", A::Go(Page::Terminal)),
+            ("Open Mesh", "multi", A::Go(Page::Mesh)),
+            ("Open ReZume", "rezume", A::Go(Page::Rezume)),
+            ("Open Files", "files", A::Go(Page::Files)),
+            ("Open Diagnostics", "plugins", A::Go(Page::Debug)),
+            ("Open Devices", "display", A::Go(Page::Devices)),
+            ("Open Settings", "settings", A::Go(Page::Settings)),
+            ("Open Local API", "terminal", A::Go(Page::Api)),
+            ("Open Keyboard", "keyboard", A::Go(Page::Keyboard)),
+            ("Open Cursor & Input", "mouse", A::Go(Page::Cursor)),
+            ("Open Deck", "deck", A::Go(Page::Deck)),
+        ];
+        let mut clicked: Option<A> = None;
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            theme::section_title(ui, &p, crate::services::i18n_ui::tr(&self.data.settings.language, "ui.home.quick_actions"), None);
-            ui.horizontal_wrapped(|ui| {
-                let pair_label = if self.allow_pairing { "Stop pairing" } else { "Allow pairing" };
-                if theme::button(ui, &p, pair_label, !self.allow_pairing, false).clicked() {
+            ui.horizontal(|ui| {
+                ui.label(theme::strong(crate::services::i18n_ui::tr(&self.data.settings.language, "ui.home.quick_actions"), 14.0, p.text));
+                let rest = ui.available_width();
+                ui.allocate_ui_with_layout(Vec2::new(rest.max(0.0), 24.0), Layout::right_to_left(Align::Center), |ui| {
+                    if theme::link_button(ui, &p, "Customize Home").clicked() {
+                        self.home_edit = !self.home_edit;
+                    }
+                });
+            });
+            ui.add_space(8.0);
+            let gap = 10.0;
+            let tile_w = ((ui.available_width() - gap * 3.0) / 4.0).max(96.0);
+            for row in actions.chunks(4) {
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = gap;
+                    for (label, icon, action) in row {
+                        let (rect, resp) = ui.allocate_exact_size(Vec2::new(tile_w, 92.0), egui::Sense::click());
+                        let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+                        let fill = if resp.hovered() { theme::lerp_color(p.card_hi, p.text, 0.04) } else { p.card_hi };
+                        ui.painter().rect_filled(rect, CornerRadius::same(16), fill);
+                        let icon_rect = egui::Rect::from_center_size(egui::pos2(rect.center().x, rect.top() + 34.0), Vec2::splat(32.0));
+                        let tex = Page::all().into_iter().find(|pg| pg.nav_icon() == *icon).and_then(|pg| self.nav_icons.get(&pg));
+                        if let Some(t) = tex {
+                            ui.painter().image(t.id(), icon_rect, egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
+                        } else {
+                            ui.painter().text(icon_rect.center(), egui::Align2::CENTER_CENTER, "•", FontId::new(22.0, egui::FontFamily::Proportional), p.accent);
+                        }
+                        ui.painter().text(egui::pos2(rect.center().x, rect.top() + 66.0), egui::Align2::CENTER_CENTER, *label, FontId::new(12.5, egui::FontFamily::Proportional), p.text);
+                        if resp.has_focus() {
+                            ui.painter().rect_stroke(rect, CornerRadius::same(16), Stroke::new(2.0, p.accent), egui::StrokeKind::Inside);
+                        }
+                        if resp.clicked() {
+                            clicked = Some(match action {
+                                A::Pair => A::Pair, A::Copy => A::Copy, A::Received => A::Received, A::Palette => A::Palette, A::Go(pg) => A::Go(*pg),
+                            });
+                        }
+                    }
+                });
+                ui.add_space(gap);
+            }
+        });
+        if let Some(a) = clicked {
+            match a {
+                A::Pair => {
                     if self.allow_pairing { self.allow_pairing_off() } else { self.allow_pairing_on(); self.page = Page::Connection; }
                 }
-                if theme::button(ui, &p, "Copy address", false, false).clicked() {
-                    self.copy_address();
-                }
-                if theme::button(ui, &p, "Open Received folder", false, false).clicked() {
+                A::Copy => self.copy_address(),
+                A::Received => {
                     let d = self.paths.received_dir(&self.data);
                     crate::store::open_folder(&d);
                 }
-                if theme::button(ui, &p, "Command palette", false, false).clicked() {
-                    self.open_palette();
-                }
-                if theme::button(ui, &p, "Explore features", false, false).clicked() {
-                    self.page = Page::Explore;
-                }
-                if theme::button(ui, &p, "Open Web page", false, false).clicked() {
-                    self.page = Page::Web;
-                }
-                if theme::button(ui, &p, "Open Drop", false, false).clicked() {
-                    self.page = Page::Drop;
-                }
-                if theme::button(ui, &p, "Open Terminal", false, false).clicked() {
-                    self.page = Page::Terminal;
-                }
-                if theme::button(ui, &p, "Open Mesh", false, false).clicked() {
-                    self.page = Page::Mesh;
-                }
-                if theme::button(ui, &p, "Open ReZume", false, false).clicked() {
-                    self.page = Page::Rezume;
-                }
-                if theme::button(ui, &p, "Open Files", false, false).clicked() {
-                    self.page = Page::Files;
-                }
-                if theme::button(ui, &p, "Open Diagnostics", false, false).clicked() {
-                    self.page = Page::Debug;
-                }
-                if theme::button(ui, &p, "Open Devices", false, false).clicked() {
-                    self.page = Page::Devices;
-                }
-                if theme::button(ui, &p, "Open Settings", false, false).clicked() {
-                    self.page = Page::Settings;
-                }
-                if theme::button(ui, &p, "Open Local API", false, false).clicked() {
-                    self.page = Page::Api;
-                }
-                if theme::button(ui, &p, "Open Keyboard", false, false).clicked() {
-                    self.page = Page::Keyboard;
-                }
-                if theme::button(ui, &p, "Open Cursor & Input", false, false).clicked() {
-                    self.page = Page::Cursor;
-                }
-                if theme::button(ui, &p, "Open Deck", false, false).clicked() {
-                    self.page = Page::Deck;
-                }
-            });
-        });
+                A::Palette => self.open_palette(),
+                A::Go(pg) => self.page = pg,
+            }
+        }
     }
 
     fn home_card_peers(&mut self, ui: &mut Ui) {

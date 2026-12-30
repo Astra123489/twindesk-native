@@ -1,6 +1,6 @@
 ---
 type: note
-status: in-progress-batch-1
+status: in-progress-batch-2
 updated: 2026-12-30
 tags: ["twindesk", "ui", "parity", "aether", "shipped"]
 ---
@@ -8,7 +8,31 @@ tags: ["twindesk", "ui", "parity", "aether", "shipped"]
 # UI Parity — Electron Aether
 
 > [!success] Direction picked: Variation A — Aether Dark, Electron-faithful
-> The owner picked A on 2026-12-30 and asked for components to be copied bit by bit: look, behaviour and state changes. Batch 1 (tokens, shell, core controls) is applied; the remaining 5 UI items (20 effort points) are listed below. Candidate board: `reports/ui_candidates/ui_board.html`.
+> The owner picked A on 2026-12-30 and asked for components to be copied bit by bit: look, behaviour and state changes. **Batch 1** (tokens, shell, core controls) and **batch 2** (Home device card + quick-action tiles, sectioned Settings) are applied; 4 UI items (16 effort points) remain. Candidate board: `reports/ui_candidates/ui_board.html`.
+
+## Batch 2 — what shipped (2026-12-30)
+
+- **Home** (`native/src/pages/home.rs`):
+  - Hero card is now an Electron-style device card: painted monitor illustration (rounded screen, neck, foot), 21 px device name, status dot + line, `Windows PC · ip:port · profile`, and a row of Aether pill actions (primary **Allow pairing/Stop pairing**, **Copy address**, **Open Received**, **Details**). Right-hand facts column (Address / Link / TwinDesk / Memory) is absolutely anchored, left-aligned, 186 px wide, with the 5 px RAM bar.
+  - **Quick actions** are a 4-column grid of 92 px Aether tiles (radius 16, 32 px glass icon, centred 12.5 px label, hover fill, focus ring), using the 29 nav icon textures; the 18 native actions are kept. The card header carries the **Customize Home** link; the old top hint/toolbar only appears while editing (Done / Reset layout).
+  - Stats cards and the other deck cards keep their data under the Aether skin (16 px rhythm).
+- **Settings** (`native/src/pages/settings.rs`):
+  - Electron General-page layout: **in-page section nav** on the left (206 px, 32 px pill rows, 24 % accent active tint with accent words, hover 9 % fill) and the open section on the right (max 640 px), one card at a time.
+  - Sections in Electron-like order: **Appearance** (default) → Behaviour → Network → Language → Folders & data → Updates → Maintenance → App lock (PIN). Action handling stays shared after the cards, so switching sections never drops a pending action.
+  - Appearance now uses the Aether segmented controls, 38×22 toggle, wrapped focus hint and visible accent swatches; UI-scale hint moved under its row so the card no longer overflows.
+- **Verification**: 187 tests pass, 13 ignored live-device tests, zero warnings. Screenshots: `reports/ui_candidates/final/home_batch2.png`, `general_batch2.png`, `home_batch2_light.png`, `general_batch2_light.png`, live installed `live_installed_batch2.png`.
+- **Punch list**: `ui-parity-home-settings` closed → **30/43 items, 87 % overall**, phase 2 at **81.4 %**; Roadmap phase 2 row synced. Release binary rebuilt and installed (18.0 MB).
+
+### Still open after batch 2
+
+| Item | Effort | What remains |
+|---|---:|---|
+| `ui-parity-core-pages` | 5 | Connection, Files, Screen, Drop, Clipboard, Notifications, Activity, Devices, TwinDesk Web, Local API |
+| `ui-parity-device-pages` | 4 | Phone, Android overview, Mirroring, Photos, Messages, Calls, Camera & Controller, Audio, Remote, Deck |
+| `ui-parity-remaining-pages` | 4 | Mesh, Mesh manager, Terminal, ReZume, Roadmap, Diagnostics, Login & UAC, About, companion pages |
+| `ui-parity-verify` | 3 | Every page EN + DE at 1200×800 side by side with Electron |
+
+Known gaps after batch 2: page-specific layouts (Drop composer, Files shelf, Screen stage, Deck tiles, Connection flow) still use native structure under the Aether skin; a few page-local square buttons remain; Home quick actions use native's 18 actions rather than Electron's 4 tiles; Settings has no Permissions/Tutorial/Advanced sections because those features are not in the native build.
 
 ## Batch 1 — what shipped (2026-12-30)
 
@@ -19,11 +43,10 @@ tags: ["twindesk", "ui", "parity", "aether", "shipped"]
 - **Verification**: `cargo test` → 187 passed, 0 failed, 13 ignored live-device tests; zero warnings. Screenshots in `reports/ui_candidates/final/` (Home + Settings dark/light, Connection, Drop, Deck, Files, comparison `compare_home.png`).
 - **Punch list**: `ui-parity-tokens-shell` and `ui-parity-controls` closed → 29/43 items, 86 % overall, phase 2 at 76.7 %. `native/src/pages/roadmap.rs` phase 2 row synced.
 
-### Still open after batch 1
+### Remaining after batch 1 (home-settings was closed in batch 2)
 
 | Item | Effort | What remains |
 |---|---:|---|
-| `ui-parity-home-settings` | 4 | Home content to Electron's device card + quick-action tiles + clipboard card; Settings reordered into Electron sections (Appearance first) with row layout (label left, control right) |
 | `ui-parity-core-pages` | 5 | Connection, Files, Screen, Drop, Clipboard, Notifications, Activity, Devices, TwinDesk Web, Local API |
 | `ui-parity-device-pages` | 4 | Phone, Android overview, Mirroring, Photos, Messages, Calls, Camera & Controller, Audio, Remote, Deck |
 | `ui-parity-remaining-pages` | 4 | Mesh, Mesh manager, Terminal, ReZume, Roadmap, Diagnostics, Login & UAC, About, companion pages |
@@ -71,7 +94,7 @@ The board is interactive: theme (dark/light), accent (six presets), page (Home/S
 4. **Remaining pages in batches** — core (Connection, Files, Screen, Drop, Clipboard, Notifications, Activity, Devices, Web, API), device/phone pages, then Mesh/Terminal/ReZume/Roadmap/Diagnostics/Login & UAC/About/companions.
 5. **Verification** — screenshot EN + DE at 1200×800, compare with Electron, record in the vault.
 
-The stashed first-pass patch (`ui-aether-first-pass-wip`) was popped after the owner picked A and extended into batch 1 (see above). Batch 2 starts with `ui-parity-home-settings` (Home device card + quick-action tiles, Settings reordered into Electron sections), then the page batches.
+The stashed first-pass patch (`ui-aether-first-pass-wip`) was popped after the owner picked A and extended into batch 1; batch 2 followed with Home and Settings. Batch 3 is `ui-parity-core-pages` (Connection, Files, Screen, Drop, Clipboard, Notifications, Activity, Devices, Web, API).
 
 ## Evidence
 

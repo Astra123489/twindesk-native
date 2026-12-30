@@ -3,7 +3,7 @@ use crate::app::TwinDeskApp;
 use crate::model::Settings;
 use crate::store;
 use crate::theme;
-use eframe::egui::{self, Align, Color32, Layout, Margin, RichText, Stroke, Ui};
+use eframe::egui::{self, Align, Color32, Layout, Margin, RichText, Stroke, Ui, Vec2};
 
 impl TwinDeskApp {
     pub(crate) fn page_settings(&mut self, ui: &mut Ui) {
@@ -32,6 +32,32 @@ impl TwinDeskApp {
         let mut remove_pin = false;
         let mut lock_now = false;
 
+        // Electron-style General page: in-page section nav on the left (206 px) and the open section
+        // on the right (max 640 px). Only the chosen card is drawn; action handling below stays shared.
+        let sec_items = [
+            (0, tr("ui.settings.appearance")),
+            (1, tr("ui.settings.behaviour")),
+            (2, tr("ui.settings.network")),
+            (3, tr("ui.settings.language")),
+            (4, tr("ui.settings.folders")),
+            (5, tr("ui.settings.updates")),
+            (6, tr("ui.settings.maintenance")),
+            (7, tr("ui.settings.lock_title")),
+        ];
+        ui.horizontal_top(|ui| {
+            ui.spacing_mut().item_spacing.x = 24.0;
+            ui.allocate_ui_with_layout(Vec2::new(206.0, 620.0), Layout::top_down(Align::LEFT), |ui| {
+                ui.spacing_mut().item_spacing.y = 2.0;
+                for (id, label) in &sec_items {
+                    if theme::section_link(ui, &p, label, self.settings_section == *id).clicked() {
+                        self.settings_section = *id;
+                    }
+                }
+            });
+            ui.vertical(|ui| {
+                ui.set_width(ui.available_width().min(640.0));
+
+        if self.settings_section == 6 {
         // Maintenance
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -56,7 +82,9 @@ impl TwinDeskApp {
             ui.label(RichText::new(format!("Profile '{}' · {} clipboard · {} notifications · {} activity · {} transfers · {} Drop · {} plugins", self.paths.profile, self.data.clipboard.len(), self.data.notifications.len(), self.data.activity.len(), self.data.transfers.len(), self.data.drop_messages.len(), self.plugins.len())).size(11.5).color(p.faint));
         });
         ui.add_space(16.0);
+        }
 
+        if self.settings_section == 7 {
         // App lock (PIN)
         let has_pin = crate::services::applock::has_pin(&self.data.settings.lock_pin_hash);
         theme::card_frame(&p).show(ui, |ui| {
@@ -165,7 +193,9 @@ impl TwinDeskApp {
             self.lock_now(&c);
         }
         ui.add_space(16.0);
+        }
 
+        if self.settings_section == 3 {
         // Language
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -190,7 +220,9 @@ impl TwinDeskApp {
             ui.label(RichText::new(format!("Translated in-page strings: {} keys × 18 languages ({})", crate::services::i18n_ui::key_count(), crate::services::i18n_ui::coverage())).size(11.5).color(p.faint));
         });
         ui.add_space(16.0);
+        }
 
+        if self.settings_section == 5 {
         // Updates
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -294,7 +326,9 @@ impl TwinDeskApp {
             ui.label(RichText::new(tr("ui.settings.version_manifest").replacen("{}", crate::app::VERSION, 1)).size(11.5).color(p.faint));
         });
         ui.add_space(16.0);
+        }
 
+        if self.settings_section == 0 {
         // Appearance
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -309,7 +343,7 @@ impl TwinDeskApp {
                 }
             });
             ui.add_space(6.0);
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(tr("ui.settings.ui_scale")).size(13.0).color(p.muted));
                 ui.add_space(8.0);
                 let cur_scale = format!("{}", (self.data.settings.ui_scale * 100.0).round() as u32);
@@ -321,8 +355,8 @@ impl TwinDeskApp {
                         save = true;
                     }
                 }
-                ui.label(RichText::new(tr("ui.settings.applies_immediately")).size(11.5).color(p.faint));
             });
+            ui.add(egui::Label::new(RichText::new(tr("ui.settings.applies_immediately")).size(11.5).color(p.faint)).wrap());
             ui.add_space(6.0);
             ui.horizontal(|ui| {
                 let mut large = self.data.settings.large_targets;
@@ -332,8 +366,8 @@ impl TwinDeskApp {
                     save = true;
                 }
                 ui.label(RichText::new(tr("ui.settings.larger_controls")).size(12.5).color(p.text));
-                ui.label(RichText::new(tr("ui.settings.focus_hint")).size(11.5).color(p.faint));
             });
+            ui.add(egui::Label::new(RichText::new(tr("ui.settings.focus_hint")).size(11.5).color(p.faint)).wrap());
             ui.add_space(6.0);
             ui.horizontal(|ui| {
                 ui.label(RichText::new(tr("ui.settings.accent")).size(13.0).color(p.muted));
@@ -358,7 +392,9 @@ impl TwinDeskApp {
             });
         });
         ui.add_space(16.0);
+        }
 
+        if self.settings_section == 1 {
         // General behaviour
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -434,7 +470,9 @@ impl TwinDeskApp {
             });
         });
         ui.add_space(16.0);
+        }
 
+        if self.settings_section == 2 {
         // Network
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -466,7 +504,9 @@ impl TwinDeskApp {
             });
         });
         ui.add_space(16.0);
+        }
 
+        if self.settings_section == 4 {
         // Folders & data
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -521,6 +561,9 @@ impl TwinDeskApp {
             ui.set_width(ui.available_width());
             theme::section_title(ui, &p, crate::services::i18n_ui::tr(&ui_lang, "ui.settings.todo"), Some(tr("ui.settings.todo_sub")));
             ui.label(RichText::new(tr("ui.settings.todo_list")).size(12.5).color(p.muted));
+        });
+        }
+            });
         });
 
         // Apply

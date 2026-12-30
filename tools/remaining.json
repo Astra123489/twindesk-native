@@ -374,7 +374,7 @@
       "area": "UI parity",
       "title": "Redesign Home (Electron device card, quick-action tiles, clipboard card) and Settings (section cards, rows with switches, two-column layout) to match Electron",
       "effort": 4,
-      "state": "open",
+      "state": "closed",
       "blocker": null
     },
     {

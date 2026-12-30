@@ -517,6 +517,24 @@ pub fn badge(ui: &mut Ui, p: &Palette, label: &str, color: Color32) {
     ui.painter().galley(egui::pos2(rect.left() + 8.0, rect.center().y - galley.size().y / 2.0), galley, color);
 }
 
+/// In-page section link (Aether `.sec-link`): 32 px pill, 12 px inset; the active section is a
+/// 24 % accent tint with accent words, hover is a 9 % text fill.
+pub fn section_link(ui: &mut Ui, p: &Palette, label: &str, selected: bool) -> Response {
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 32.0), egui::Sense::click());
+    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+    if selected {
+        let a = Color32::from_rgba_unmultiplied(p.accent_raw.r(), p.accent_raw.g(), p.accent_raw.b(), 61);
+        ui.painter().rect_filled(rect, CornerRadius::same(255), a);
+    } else if resp.hovered() {
+        ui.painter().rect_filled(rect, CornerRadius::same(255), lerp_color(p.bg, p.text, 0.09));
+    }
+    ui.painter().text(egui::pos2(rect.left() + 12.0, rect.center().y), egui::Align2::LEFT_CENTER, label, FontId::new(13.0, FontFamily::Proportional), if selected { p.accent } else { p.text });
+    if resp.has_focus() {
+        ui.painter().rect_stroke(rect, CornerRadius::same(255), Stroke::new(2.0, p.accent), egui::StrokeKind::Inside);
+    }
+    resp
+}
+
 /// Aether note: a neutral card with a coloured round sign and the text beside it (not a tinted strip).
 pub fn note(ui: &mut Ui, p: &Palette, color: Color32, title: &str, body: &str) {
     Frame::new()
