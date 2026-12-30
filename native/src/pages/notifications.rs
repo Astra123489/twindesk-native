@@ -107,12 +107,12 @@ impl TwinDeskApp {
                 ui.horizontal_wrapped(|ui| {
                     ui.label(RichText::new(tr("ui.notif.source")).size(11.5).color(p.muted));
                     let all_sel = self.notif_source.is_empty();
-                    if ui.add(egui::Button::new(RichText::new(tr("ui.notif.all")).size(11.5).color(if all_sel { p.on_accent } else { p.text }).strong()).fill(if all_sel { p.accent } else { p.card_hi }).stroke(if all_sel { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 24.0))).clicked() && !all_sel {
+                    if theme::chip_enabled(ui, &p, tr("ui.notif.all"), all_sel, true).clicked() && !all_sel {
                         self.notif_source.clear();
                     }
                     for src in &sources {
                         let sel = &self.notif_source == src;
-                        if ui.add(egui::Button::new(RichText::new(src.clone()).size(11.5).color(if sel { p.on_accent } else { p.text }).strong()).fill(if sel { p.accent } else { p.card_hi }).stroke(if sel { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 24.0))).clicked() && !sel {
+                        if theme::chip_enabled(ui, &p, src, sel, true).clicked() && !sel {
                             self.notif_source = src.clone();
                         }
                     }

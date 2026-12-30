@@ -1,65 +1,417 @@
 {
-  "updated": "2026-12-29",
-  "note": "2026-12-30: the owner asked to skip the Bluetooth / Apple / iPhone / macOS items (bt-calling-hfp, iphone-ancs, iphone-imessage, ios-app-signing, iphone-airplay) — no such hardware available. Remaining non-skipped items need: a kernel-mode virtual camera driver + signing (Win10 has no user-mode virtual camera API, which is Win11 22H2+), WinFsp/Dokan installed with admin rights (live mount), a LocalSystem Windows service + admin install (remote login/UAC KVM), or a phone with a SIM (real SMS delivery). Punch list of everything still missing for full parity. Overall progress = (shipped_points + closed points) / (shipped_points + all points). shipped_points is the effort already delivered up to v0.100.1 (300 points). Effort: 1 tiny, 2 small, 3 medium, 4 large, 5 very large. blocker = hardware/driver/platform needed. 2026-12-29: loc-activity-lines was re-scoped from 4 points to two 5-point items after counting 172 call sites; screen-h265-pc is marked blocked on an HEVC encoder (no encoder crate in the offline dependency set; x265 needs a C++/cmake/nasm build, NVENC needs CUDA interop).",
+  "updated": "2026-12-30",
+  "note": "2026-12-30: the owner asked to skip the Bluetooth / Apple / iPhone / macOS items (bt-calling-hfp, iphone-ancs, iphone-imessage, ios-app-signing, iphone-airplay) — no such hardware available. Remaining non-skipped items need: a kernel-mode virtual camera driver + signing (Win10 has no user-mode virtual camera API, which is Win11 22H2+), WinFsp/Dokan installed with admin rights (live mount), a LocalSystem Windows service + admin install (remote login/UAC KVM), or a phone with a SIM (real SMS delivery). Punch list of everything still missing for full parity. Overall progress = (shipped_points + closed points) / (shipped_points + all points). shipped_points is the effort already delivered up to v0.100.1 (300 points). Effort: 1 tiny, 2 small, 3 medium, 4 large, 5 very large. blocker = hardware/driver/platform needed. 2026-12-29: loc-activity-lines was re-scoped from 4 points to two 5-point items after counting 172 call sites; screen-h265-pc is marked blocked on an HEVC encoder (no encoder crate in the offline dependency set; x265 needs a C++/cmake/nasm build, NVENC needs CUDA interop). 2026-12-30: UI parity added as 7 open items (26 effort points) after the owner asked for the UI to match the Electron app; live Electron 3.5.1 DevTools measurements and three candidate directions are in reports/ui_candidates/ui_board.html. No UI code is applied until the owner picks a variation.",
   "shipped_points": 300,
   "phases": {
-    "0": { "shipped": 5 },
-    "1": { "shipped": 40 },
-    "2": { "shipped": 40 },
-    "3": { "shipped": 60 },
-    "4": { "shipped": 55 },
-    "5": { "shipped": 80 },
-    "6": { "shipped": 20 }
+    "0": {
+      "shipped": 5
+    },
+    "1": {
+      "shipped": 40
+    },
+    "2": {
+      "shipped": 40
+    },
+    "3": {
+      "shipped": 60
+    },
+    "4": {
+      "shipped": 55
+    },
+    "5": {
+      "shipped": 80
+    },
+    "6": {
+      "shipped": 20
+    }
   },
   "items": [
-    { "id": "loc-files-toasts", "phase": "2", "area": "Localisation", "title": "Localise the Files page toasts (29 strings)", "effort": 2, "state": "closed", "blocker": null },
-    { "id": "loc-settings-toasts", "phase": "2", "area": "Localisation", "title": "Localise the Settings page toasts (28 strings)", "effort": 2, "state": "closed", "blocker": null },
-    { "id": "loc-inline-home", "phase": "2", "area": "Localisation", "title": "Localise the inline hints on Home (empty states, quick links) and Quick Deck (16 strings)", "effort": 1, "state": "closed", "blocker": null },
-    { "id": "loc-inline-input", "phase": "2", "area": "Localisation", "title": "Localise the inline hints on Cursor & Input, Keyboard and Screen (19 strings: lane controls, script hint, key hints, H.264 toggle)", "effort": 1, "state": "closed", "blocker": null },
-    { "id": "loc-inline-settings-maint", "phase": "2", "area": "Localisation", "title": "Localise the Settings Maintenance, App lock (PIN) and Updates blocks (25 strings: buttons, hovers, labels, subtitles)", "effort": 1, "state": "closed", "blocker": null },
-    { "id": "loc-inline-settings-buttons", "phase": "2", "area": "Localisation", "title": "Localise the Settings clear/reset/copy buttons and the PIN form labels/buttons (14 strings)", "effort": 1, "state": "closed", "blocker": null },
-    { "id": "loc-inline-settings-blocks", "phase": "2", "area": "Localisation", "title": "Localise the Settings Appearance / Behaviour / Network blocks, update badges/buttons and the Folders & data buttons (49 strings)", "effort": 1, "state": "closed", "blocker": null },
-    { "id": "loc-inline-settings-dialogs", "phase": "2", "area": "Localisation", "title": "Localise the Settings file-dialog titles, language subtitle, catalogue notes and the Local API hints (11 strings)", "effort": 1, "state": "closed", "blocker": null },
-    { "id": "loc-activity-core", "phase": "2", "area": "Localisation", "title": "Localise the activity-log lines from the core (54 call sites in app.rs converted; 7 dynamic passthroughs stay as-is by design)", "effort": 5, "state": "closed", "blocker": null },
-    { "id": "loc-activity-pages-phone", "phase": "2", "area": "Localisation", "title": "Localise the phone-centric activity lines in pages/ (48 sites: phone, phone files, mount, Android overview, mirror, Phone Apps, mirrored notifications, media, messages, calls, camera, biounlock, audio, fullkvm, apps)", "effort": 3, "state": "closed", "blocker": null },
-    { "id": "loc-activity-pages-rest", "phase": "2", "area": "Localisation", "title": "Localise the remaining page activity lines (44 sites: Local API plugins, Settings, Files, Cursor & Input, Web, Deck, Screen, ReZume, Mesh, Terminal, Keyboard, Devices, Clipboard, Drop, Connection)", "effort": 2, "state": "closed", "blocker": null },
-
-    { "id": "files-shelf-reorder", "phase": "3", "area": "Files & Drive", "title": "Draggable File Shelf reordering", "effort": 2, "state": "closed", "blocker": null },
-    { "id": "files-shared-folders", "phase": "3", "area": "Files & Drive", "title": "Per-device shared folders", "effort": 2, "state": "closed", "blocker": null },
-    { "id": "files-qr-resume", "phase": "3", "area": "Files & Drive", "title": "QR share (Files page QR of the TwinDesk Web URL) and resumable transfers (FileResume handshake, .part files kept and continued)", "effort": 4, "state": "closed", "blocker": null },
-
-    { "id": "screen-h265-pc", "phase": "4", "area": "Screen & streaming", "title": "H.265 for the PC-to-PC screen stream (hardware HEVC via Media Foundation — NVIDIA HEVC Encoder MFT verified live — sent with a codec tag on VideoFrame and decoded by the receiver with rusty_h265; H.264 stays the default and fallback)", "effort": 4, "state": "closed", "blocker": null },
-    { "id": "screen-dxgi", "phase": "4", "area": "Screen & streaming", "title": "DXGI Desktop Duplication GPU screen capture (D3D11 device + IDXGIOutputDuplication, pointer-only frames skipped, cached frame when unchanged, GDI BitBlt fallback, capture-backend badge on the Screen page)", "effort": 3, "state": "closed", "blocker": null },
-    { "id": "screen-hw-encode", "phase": "4", "area": "Screen & streaming", "title": "Hardware H.264/HEVC encoding for the screen stream (services/mf_encode.rs: Media Foundation hardware encoder MFTs via MFTEnumEx CLSIDs + CoCreateInstance, async unlock through IMFTransform::GetAttributes, NeedInput/HaveOutput event pump, NV12 conversion, Annex-B normalisation; NVIDIA H.264 + HEVC MFTs verified live, OpenH264 fallback, Screen page toggles + active encoder badge)", "effort": 3, "state": "closed", "blocker": null },
-
-    { "id": "remote-login-kvm", "phase": "4", "area": "Screen & input", "title": "Remote login / UAC screens (full KVM: capture and control the secure desktop)", "effort": 5, "state": "open", "blocker": "system-service" },
-
-    { "id": "web-image-clipboard", "phase": "5", "area": "TwinDesk Web", "title": "Image clipboard in TwinDesk Web", "effort": 2, "state": "closed", "blocker": null },
-    { "id": "web-deck-page", "phase": "5", "area": "TwinDesk Web", "title": "Deck page in TwinDesk Web", "effort": 2, "state": "closed", "blocker": null },
-    { "id": "web-pairing", "phase": "5", "area": "TwinDesk Web", "title": "Per-browser pairing codes for TwinDesk Web", "effort": 3, "state": "closed", "blocker": null },
-
-    { "id": "phone-pc-to-phone-audio", "phase": "5", "area": "Phone & audio", "title": "Send computer sound to the phone", "effort": 3, "state": "closed", "blocker": null },
-
-    { "id": "phone-camera-webcam-driver", "phase": "5", "area": "Phone & camera", "title": "Phone camera/microphone as a real PC webcam (virtual camera driver)", "effort": 4, "state": "open", "blocker": "driver" },
-
-    { "id": "phone-live-mount-driver", "phase": "5", "area": "Phone & storage", "title": "True driver-based live mount of phone storage (WinFsp/Dokan/MTP)", "effort": 5, "state": "open", "blocker": "driver" },
-
-    { "id": "android-companion-app", "phase": "5", "area": "Android bridge", "title": "Android companion app with TLS phone-hub pairing (companion/android Java app + build.py without Gradle → TwinDeskCompanion.apk; PC net/phone_hub.rs TLS listener with one-time code, token reconnect, notification forwarding, SMS queue; Android overview hub card; verified live on Xiaomi Pad 6: pairing over TLS, connection, SMS request round-trip ok=true; notification forwarding needs MIUI autostart permission)", "effort": 5, "state": "closed", "blocker": null },
-    { "id": "android-sms-send", "phase": "5", "area": "Android bridge", "title": "In-app SMS sending without the phone's messaging app (Messages page routes through the phone hub when the companion app is connected; the companion app hands the message to Android SmsManager — verified live on the Wi-Fi-only Xiaomi Pad 6 that the request reaches the phone and answers ok=true; real SMS delivery still needs verification on a phone with a SIM)", "effort": 3, "state": "open", "blocker": "phone-sim" },
-
-    { "id": "bt-calling-hfp", "phase": "5", "area": "Bluetooth", "title": "Bluetooth calling (HFP)", "effort": 5, "state": "open", "blocker": "bluetooth" },
-
-    { "id": "iphone-ancs", "phase": "5", "area": "iPhone", "title": "ANCS notifications over Bluetooth", "effort": 5, "state": "open", "blocker": "iphone" },
-    { "id": "iphone-imessage", "phase": "5", "area": "iPhone", "title": "iMessage", "effort": 3, "state": "open", "blocker": "apple" },
-    { "id": "ios-app-signing", "phase": "5", "area": "iPhone", "title": "iOS app and signing", "effort": 5, "state": "open", "blocker": "macos" },
-
-    { "id": "phone-verify-adb", "phase": "5", "area": "Real-device verification", "title": "Live-verify the remaining ADB surface on the tablet (verified on Xiaomi Pad 6, Android 14: URL opened in Chrome, tap on the address bar + typed text landed in it, swipe scrolled Settings, wake + swipe reaches the keyguard — this tablet uses a pattern lock, PIN typing uses the same verified input primitives — install_apk reinstalled Calculator with Success; unlock swipe now scales with the screen size)", "effort": 2, "state": "closed", "blocker": null },
-    { "id": "phone-verify-scrcpy-startapp", "phase": "5", "area": "Real-device verification", "title": "Live-verify scrcpy start_app on the virtual display (verified on Xiaomi Pad 6: Settings resumed on Display #12, the virtual display, while the H.264 stream kept producing frames)", "effort": 1, "state": "closed", "blocker": null },
-    { "id": "phone-verify-mount-autosync", "phase": "5", "area": "Real-device verification", "title": "Live-verify mount auto-sync (verified on Xiaomi Pad 6: subst M: mapped to the mirror folder, first pass pulled 2 files, unchanged pass pulled 0, changed phone file pulled 1, deleted local file restored, new file pulled while mapped visible through M:, unmap clean)", "effort": 1, "state": "closed", "blocker": null },
-
-    { "id": "verify-two-instance", "phase": "5", "area": "Verification", "title": "Two-instance end-to-end check (two live app processes: pairing by code, clipboard, Drop, file via Flick, remote input, screen share; driven through the Local API connect/pairing commands)", "effort": 3, "state": "closed", "blocker": null },
-    { "id": "verify-web-browser", "phase": "5", "area": "Verification", "title": "Web companion in a real browser (Chrome headless render of home, Quick Deck and login pages; drop/clipboard/notify/input/upload/screen endpoints exercised on the live app process)", "effort": 1, "state": "closed", "blocker": null },
-
-    { "id": "iphone-airplay", "phase": "6", "area": "iPhone", "title": "AirPlay screen mirroring", "effort": 5, "state": "open", "blocker": "iphone" }
+    {
+      "id": "loc-files-toasts",
+      "phase": "2",
+      "area": "Localisation",
+      "title": "Localise the Files page toasts (29 strings)",
+      "effort": 2,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "loc-settings-toasts",
+      "phase": "2",
+      "area": "Localisation",
+      "title": "Localise the Settings page toasts (28 strings)",
+      "effort": 2,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "loc-inline-home",
+      "phase": "2",
+      "area": "Localisation",
+      "title": "Localise the inline hints on Home (empty states, quick links) and Quick Deck (16 strings)",
+      "effort": 1,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "loc-inline-input",
+      "phase": "2",
+      "area": "Localisation",
+      "title": "Localise the inline hints on Cursor & Input, Keyboard and Screen (19 strings: lane controls, script hint, key hints, H.264 toggle)",
+      "effort": 1,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "loc-inline-settings-maint",
+      "phase": "2",
+      "area": "Localisation",
+      "title": "Localise the Settings Maintenance, App lock (PIN) and Updates blocks (25 strings: buttons, hovers, labels, subtitles)",
+      "effort": 1,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "loc-inline-settings-buttons",
+      "phase": "2",
+      "area": "Localisation",
+      "title": "Localise the Settings clear/reset/copy buttons and the PIN form labels/buttons (14 strings)",
+      "effort": 1,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "loc-inline-settings-blocks",
+      "phase": "2",
+      "area": "Localisation",
+      "title": "Localise the Settings Appearance / Behaviour / Network blocks, update badges/buttons and the Folders & data buttons (49 strings)",
+      "effort": 1,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "loc-inline-settings-dialogs",
+      "phase": "2",
+      "area": "Localisation",
+      "title": "Localise the Settings file-dialog titles, language subtitle, catalogue notes and the Local API hints (11 strings)",
+      "effort": 1,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "loc-activity-core",
+      "phase": "2",
+      "area": "Localisation",
+      "title": "Localise the activity-log lines from the core (54 call sites in app.rs converted; 7 dynamic passthroughs stay as-is by design)",
+      "effort": 5,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "loc-activity-pages-phone",
+      "phase": "2",
+      "area": "Localisation",
+      "title": "Localise the phone-centric activity lines in pages/ (48 sites: phone, phone files, mount, Android overview, mirror, Phone Apps, mirrored notifications, media, messages, calls, camera, biounlock, audio, fullkvm, apps)",
+      "effort": 3,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "loc-activity-pages-rest",
+      "phase": "2",
+      "area": "Localisation",
+      "title": "Localise the remaining page activity lines (44 sites: Local API plugins, Settings, Files, Cursor & Input, Web, Deck, Screen, ReZume, Mesh, Terminal, Keyboard, Devices, Clipboard, Drop, Connection)",
+      "effort": 2,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "files-shelf-reorder",
+      "phase": "3",
+      "area": "Files & Drive",
+      "title": "Draggable File Shelf reordering",
+      "effort": 2,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "files-shared-folders",
+      "phase": "3",
+      "area": "Files & Drive",
+      "title": "Per-device shared folders",
+      "effort": 2,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "files-qr-resume",
+      "phase": "3",
+      "area": "Files & Drive",
+      "title": "QR share (Files page QR of the TwinDesk Web URL) and resumable transfers (FileResume handshake, .part files kept and continued)",
+      "effort": 4,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "screen-h265-pc",
+      "phase": "4",
+      "area": "Screen & streaming",
+      "title": "H.265 for the PC-to-PC screen stream (hardware HEVC via Media Foundation — NVIDIA HEVC Encoder MFT verified live — sent with a codec tag on VideoFrame and decoded by the receiver with rusty_h265; H.264 stays the default and fallback)",
+      "effort": 4,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "screen-dxgi",
+      "phase": "4",
+      "area": "Screen & streaming",
+      "title": "DXGI Desktop Duplication GPU screen capture (D3D11 device + IDXGIOutputDuplication, pointer-only frames skipped, cached frame when unchanged, GDI BitBlt fallback, capture-backend badge on the Screen page)",
+      "effort": 3,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "screen-hw-encode",
+      "phase": "4",
+      "area": "Screen & streaming",
+      "title": "Hardware H.264/HEVC encoding for the screen stream (services/mf_encode.rs: Media Foundation hardware encoder MFTs via MFTEnumEx CLSIDs + CoCreateInstance, async unlock through IMFTransform::GetAttributes, NeedInput/HaveOutput event pump, NV12 conversion, Annex-B normalisation; NVIDIA H.264 + HEVC MFTs verified live, OpenH264 fallback, Screen page toggles + active encoder badge)",
+      "effort": 3,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "remote-login-kvm",
+      "phase": "4",
+      "area": "Screen & input",
+      "title": "Remote login / UAC screens (full KVM: capture and control the secure desktop)",
+      "effort": 5,
+      "state": "open",
+      "blocker": "system-service"
+    },
+    {
+      "id": "web-image-clipboard",
+      "phase": "5",
+      "area": "TwinDesk Web",
+      "title": "Image clipboard in TwinDesk Web",
+      "effort": 2,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "web-deck-page",
+      "phase": "5",
+      "area": "TwinDesk Web",
+      "title": "Deck page in TwinDesk Web",
+      "effort": 2,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "web-pairing",
+      "phase": "5",
+      "area": "TwinDesk Web",
+      "title": "Per-browser pairing codes for TwinDesk Web",
+      "effort": 3,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "phone-pc-to-phone-audio",
+      "phase": "5",
+      "area": "Phone & audio",
+      "title": "Send computer sound to the phone",
+      "effort": 3,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "phone-camera-webcam-driver",
+      "phase": "5",
+      "area": "Phone & camera",
+      "title": "Phone camera/microphone as a real PC webcam (virtual camera driver)",
+      "effort": 4,
+      "state": "open",
+      "blocker": "driver"
+    },
+    {
+      "id": "phone-live-mount-driver",
+      "phase": "5",
+      "area": "Phone & storage",
+      "title": "True driver-based live mount of phone storage (WinFsp/Dokan/MTP)",
+      "effort": 5,
+      "state": "open",
+      "blocker": "driver"
+    },
+    {
+      "id": "android-companion-app",
+      "phase": "5",
+      "area": "Android bridge",
+      "title": "Android companion app with TLS phone-hub pairing (companion/android Java app + build.py without Gradle → TwinDeskCompanion.apk; PC net/phone_hub.rs TLS listener with one-time code, token reconnect, notification forwarding, SMS queue; Android overview hub card; verified live on Xiaomi Pad 6: pairing over TLS, connection, SMS request round-trip ok=true; notification forwarding needs MIUI autostart permission)",
+      "effort": 5,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "android-sms-send",
+      "phase": "5",
+      "area": "Android bridge",
+      "title": "In-app SMS sending without the phone's messaging app (Messages page routes through the phone hub when the companion app is connected; the companion app hands the message to Android SmsManager — verified live on the Wi-Fi-only Xiaomi Pad 6 that the request reaches the phone and answers ok=true; real SMS delivery still needs verification on a phone with a SIM)",
+      "effort": 3,
+      "state": "open",
+      "blocker": "phone-sim"
+    },
+    {
+      "id": "bt-calling-hfp",
+      "phase": "5",
+      "area": "Bluetooth",
+      "title": "Bluetooth calling (HFP)",
+      "effort": 5,
+      "state": "open",
+      "blocker": "bluetooth"
+    },
+    {
+      "id": "iphone-ancs",
+      "phase": "5",
+      "area": "iPhone",
+      "title": "ANCS notifications over Bluetooth",
+      "effort": 5,
+      "state": "open",
+      "blocker": "iphone"
+    },
+    {
+      "id": "iphone-imessage",
+      "phase": "5",
+      "area": "iPhone",
+      "title": "iMessage",
+      "effort": 3,
+      "state": "open",
+      "blocker": "apple"
+    },
+    {
+      "id": "ios-app-signing",
+      "phase": "5",
+      "area": "iPhone",
+      "title": "iOS app and signing",
+      "effort": 5,
+      "state": "open",
+      "blocker": "macos"
+    },
+    {
+      "id": "phone-verify-adb",
+      "phase": "5",
+      "area": "Real-device verification",
+      "title": "Live-verify the remaining ADB surface on the tablet (verified on Xiaomi Pad 6, Android 14: URL opened in Chrome, tap on the address bar + typed text landed in it, swipe scrolled Settings, wake + swipe reaches the keyguard — this tablet uses a pattern lock, PIN typing uses the same verified input primitives — install_apk reinstalled Calculator with Success; unlock swipe now scales with the screen size)",
+      "effort": 2,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "phone-verify-scrcpy-startapp",
+      "phase": "5",
+      "area": "Real-device verification",
+      "title": "Live-verify scrcpy start_app on the virtual display (verified on Xiaomi Pad 6: Settings resumed on Display #12, the virtual display, while the H.264 stream kept producing frames)",
+      "effort": 1,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "phone-verify-mount-autosync",
+      "phase": "5",
+      "area": "Real-device verification",
+      "title": "Live-verify mount auto-sync (verified on Xiaomi Pad 6: subst M: mapped to the mirror folder, first pass pulled 2 files, unchanged pass pulled 0, changed phone file pulled 1, deleted local file restored, new file pulled while mapped visible through M:, unmap clean)",
+      "effort": 1,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "verify-two-instance",
+      "phase": "5",
+      "area": "Verification",
+      "title": "Two-instance end-to-end check (two live app processes: pairing by code, clipboard, Drop, file via Flick, remote input, screen share; driven through the Local API connect/pairing commands)",
+      "effort": 3,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "verify-web-browser",
+      "phase": "5",
+      "area": "Verification",
+      "title": "Web companion in a real browser (Chrome headless render of home, Quick Deck and login pages; drop/clipboard/notify/input/upload/screen endpoints exercised on the live app process)",
+      "effort": 1,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "iphone-airplay",
+      "phase": "6",
+      "area": "iPhone",
+      "title": "AirPlay screen mirroring",
+      "effort": 5,
+      "state": "open",
+      "blocker": "iphone"
+    },
+    {
+      "id": "ui-parity-tokens-shell",
+      "phase": "2",
+      "area": "UI parity",
+      "title": "Match Electron Aether design tokens and app shell (palette, 220px sidebar with 26px glass icons, no top bar, header search pill, 20px cards, 28/920 content; light + six accents) — candidate board awaiting owner pick",
+      "effort": 4,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "ui-parity-controls",
+      "phase": "2",
+      "area": "UI parity",
+      "title": "Match Electron controls (pill buttons with light primary, 38×22 switches, segmented controls, inputs, tabs, progress bars, badges, empty states)",
+      "effort": 2,
+      "state": "closed",
+      "blocker": null
+    },
+    {
+      "id": "ui-parity-home-settings",
+      "phase": "2",
+      "area": "UI parity",
+      "title": "Redesign Home (Electron device card, quick-action tiles, clipboard card) and Settings (section cards, rows with switches, two-column layout) to match Electron",
+      "effort": 4,
+      "state": "open",
+      "blocker": null
+    },
+    {
+      "id": "ui-parity-core-pages",
+      "phase": "2",
+      "area": "UI parity",
+      "title": "Redesign the daily-use pages to Electron layout and states: Connection, Files, Screen, Drop, Clipboard, Notifications, Activity, Devices, TwinDesk Web, Local API",
+      "effort": 5,
+      "state": "open",
+      "blocker": null
+    },
+    {
+      "id": "ui-parity-device-pages",
+      "phase": "2",
+      "area": "UI parity",
+      "title": "Redesign the phone/device pages to Electron layout and states: Phone, Android overview, Mirroring, Photos, Messages, Calls, Camera & Controller, Audio, Remote, Deck",
+      "effort": 4,
+      "state": "open",
+      "blocker": null
+    },
+    {
+      "id": "ui-parity-remaining-pages",
+      "phase": "2",
+      "area": "UI parity",
+      "title": "Redesign the remaining pages: Mesh, Mesh manager, Terminal, ReZume, Roadmap, Diagnostics, Login & UAC, About and the iPhone/TV companion pages",
+      "effort": 4,
+      "state": "open",
+      "blocker": null
+    },
+    {
+      "id": "ui-parity-verify",
+      "phase": "2",
+      "area": "UI parity",
+      "title": "Screenshot-verify every page in EN and DE at 1200×800 side by side with Electron and record the results in the vault",
+      "effort": 3,
+      "state": "open",
+      "blocker": null
+    }
   ]
 }

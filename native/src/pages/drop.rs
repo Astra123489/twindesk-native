@@ -125,7 +125,7 @@ impl TwinDeskApp {
             ui.horizontal(|ui| {
                 let resp = ui.add_enabled(enabled, egui::TextEdit::singleline(&mut self.drop_input).hint_text(if enabled { tr("ui.drop.input_hint") } else { tr("ui.drop.input_disabled") }).desired_width(ui.available_width() - 96.0).margin(Margin::symmetric(10, 8)));
                 let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                let btn = ui.add_enabled(enabled && !self.drop_input.trim().is_empty(), egui::Button::new(RichText::new(tr("ui.drop.send")).size(13.0).color(p.on_accent).strong()).fill(p.accent).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(76.0, 32.0)));
+                let btn = theme::primary_enabled(ui, &p, tr("ui.drop.send"), enabled && !self.drop_input.trim().is_empty(), 76.0, 30.0);
                 if (btn.clicked() || enter) && enabled && !self.drop_input.trim().is_empty() {
                     send = true;
                 }

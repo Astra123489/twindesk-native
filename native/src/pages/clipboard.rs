@@ -203,7 +203,7 @@ impl TwinDeskApp {
                 ui.label(RichText::new(tr("ui.clip.max_label")).size(13.0).color(p.muted));
                 for kb in [16u32, 64, 256] {
                     let sel = self.data.settings.clipboard_max_kb == kb;
-                    if ui.add(egui::Button::new(RichText::new(format!("{kb} KB")).size(12.0).color(if sel { p.on_accent } else { p.text }).strong()).fill(if sel { p.accent } else { p.card_hi }).stroke(if sel { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 26.0))).clicked() && !sel {
+                    if theme::chip_enabled(ui, &p, &format!("{kb} KB"), sel, true).clicked() && !sel {
                         self.data.settings.clipboard_max_kb = kb;
                         self.save();
                     }

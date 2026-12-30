@@ -35,22 +35,22 @@ impl TwinDeskApp {
         let hidden = self.data.settings.home_hidden.clone();
         let mut act: Option<HomeAct> = None;
 
-        // Deck toolbar
+        // Deck toolbar: quiet hint on the left, pill buttons on the right (no shortcut badge).
         ui.horizontal(|ui| {
             let hint = if self.home_edit { "Use ↑ ↓ to move a card, Hide/Show to toggle it. Saved automatically." } else { "Your cards, your order. Add or remove cards in Customize Home." };
             ui.label(RichText::new(hint).size(12.0).color(p.muted));
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            let rest = ui.available_width();
+            ui.allocate_ui_with_layout(Vec2::new(rest.max(0.0), 28.0), Layout::right_to_left(Align::Center), |ui| {
                 let label = if self.home_edit { "Done" } else { "Customize Home" };
-                if theme::button(ui, &p, label, self.home_edit, false).clicked() {
+                if theme::small_button(ui, &p, label).clicked() {
                     self.home_edit = !self.home_edit;
                 }
-                if self.home_edit && theme::button(ui, &p, "Reset layout", false, false).clicked() {
+                if self.home_edit && theme::small_button(ui, &p, "Reset layout").clicked() {
                     act = Some(HomeAct::Reset);
                 }
-                theme::badge(ui, &p, "CTRL+E", p.faint);
             });
         });
-        ui.add_space(10.0);
+        ui.add_space(12.0);
 
         let total = cards.len();
         for (idx, id) in cards.iter().enumerate() {
@@ -85,7 +85,7 @@ impl TwinDeskApp {
                 continue;
             }
             self.home_render_card(ui, id);
-            ui.add_space(12.0);
+            ui.add_space(16.0);
         }
 
         if self.home_edit && hidden.len() >= total {
@@ -144,55 +144,50 @@ impl TwinDeskApp {
 
     fn home_card_hero(&mut self, ui: &mut Ui) {
         let p = self.p;
+        let lang = self.data.settings.language.clone();
         let ws_mb = self.mem.working_set as f64 / 1_048_576.0;
         let priv_mb = self.mem.private_bytes as f64 / 1_048_576.0;
         let active = self.net.active();
         let own_port = self.net.own_port();
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.horizontal(|ui| {
-                ui.vertical(|ui| {
-                    ui.label(RichText::new(crate::services::i18n_ui::tr(&self.data.settings.language, "ui.home.this_pc").to_uppercase()).size(10.5).color(p.faint).strong());
-                    ui.add_space(2.0);
-                    ui.label(theme::strong(self.data.settings.device_name.clone(), 26.0, p.text));
-                    ui.label(RichText::new(format!("Windows PC · {}:{} · {}", self.last_ip, own_port, self.paths.profile)).size(13.0).color(p.muted));
-                    ui.add_space(8.0);
-                    ui.horizontal(|ui| {
-                        let (dot, label) = if let Some(a) = &active {
-                            (p.good, format!("Connected to {} · {}", a.name, a.address))
-                        } else if self.allow_pairing {
-                            (p.warn, "Pairing mode is on — enter the code on the other computer".to_string())
-                        } else {
-                            (p.faint, "Not paired — go to Connection to pair a computer".to_string())
-                        };
-                        let (r, _) = ui.allocate_exact_size(Vec2::splat(10.0), egui::Sense::hover());
-                        ui.painter().circle_filled(r.center(), 4.0, dot);
-                        ui.label(RichText::new(label).size(13.0).color(p.text));
-                    });
+            let total_w = ui.available_width();
+            let top = ui.cursor().top();
+            let right = ui.max_rect().right();
+            let mem_w = 250.0;
+            // Left column: fixed width so the right memory column has a clean 250 px lane.
+            ui.allocate_ui_with_layout(Vec2::new((total_w - mem_w - 16.0).max(220.0), 112.0), Layout::top_down(Align::LEFT), |ui| {
+                ui.spacing_mut().item_spacing.y = 2.0;
+                ui.label(RichText::new(crate::services::i18n_ui::tr(&lang, "ui.home.this_pc").to_uppercase()).size(10.5).color(p.muted).strong());
+                ui.label(theme::strong(self.data.settings.device_name.clone(), 22.0, p.text));
+                ui.label(RichText::new(format!("Windows PC · {}:{} · {}", self.last_ip, own_port, self.paths.profile)).size(12.5).color(p.muted));
+                ui.add_space(10.0);
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 7.0;
+                    let (dot, label) = if let Some(a) = &active {
+                        (p.good, format!("Connected to {} · {}", a.name, a.address))
+                    } else if self.allow_pairing {
+                        (p.warn, "Pairing mode is on — enter the code on the other computer".to_string())
+                    } else {
+                        (p.faint, "Not paired — go to Connection to pair a computer".to_string())
+                    };
+                    let (r, _) = ui.allocate_exact_size(Vec2::splat(8.0), egui::Sense::hover());
+                    ui.painter().circle_filled(r.center(), 3.5, dot);
+                    ui.label(RichText::new(label).size(13.0).color(p.text));
                 });
-                ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
-                    ui.vertical(|ui| {
-                        ui.set_width(280.0);
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            ui.label(RichText::new(crate::services::i18n_ui::tr(&self.data.settings.language, "ui.home.live_memory").to_uppercase()).size(10.5).color(p.faint).strong());
-                        });
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            ui.label(RichText::new(format!("{ws_mb:.0} MB")).size(30.0).color(p.text).strong());
-                        });
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            let pct = (1.0 - ws_mb / ELECTRON_BASELINE_WS_MB).clamp(0.0, 1.0) * 100.0;
-                            ui.label(RichText::new(format!("{pct:.0}% less than Electron")).size(12.0).color(p.good).strong());
-                        });
-                        ui.add_space(4.0);
-                        theme::progress_bar(ui, &p, (ws_mb / ELECTRON_BASELINE_WS_MB) as f32, 280.0, p.good);
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            ui.label(RichText::new(format!("{:.1} MB private · {ELECTRON_PROCESSES} → 1 process", priv_mb)).size(11.0).color(p.faint));
-                        });
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            ui.label(RichText::new(format!("Electron baseline: {:.0} MB", ELECTRON_BASELINE_WS_MB)).size(11.0).color(p.faint));
-                        });
-                    });
-                });
+            });
+            // Right column: absolutely placed at the card's inner right edge, right-aligned.
+            let mem_rect = egui::Rect::from_min_size(egui::pos2(right - mem_w, top), Vec2::new(mem_w, 112.0));
+            ui.scope_builder(egui::UiBuilder::new().max_rect(mem_rect).layout(Layout::top_down(Align::Max)), |ui| {
+                ui.spacing_mut().item_spacing.y = 2.0;
+                ui.label(RichText::new(crate::services::i18n_ui::tr(&lang, "ui.home.live_memory").to_uppercase()).size(10.5).color(p.muted).strong());
+                ui.label(theme::strong(format!("{ws_mb:.0} MB"), 28.0, p.text));
+                let pct = (1.0 - ws_mb / ELECTRON_BASELINE_WS_MB).clamp(0.0, 1.0) * 100.0;
+                ui.label(RichText::new(format!("{pct:.0}% less than Electron")).size(12.0).color(p.good).strong());
+                ui.add_space(5.0);
+                theme::progress_bar(ui, &p, (ws_mb / ELECTRON_BASELINE_WS_MB) as f32, mem_w, p.good);
+                ui.label(RichText::new(format!("{:.1} MB private · {ELECTRON_PROCESSES} → 1 process", priv_mb)).size(11.0).color(p.faint));
+                ui.label(RichText::new(format!("Electron baseline: {:.0} MB", ELECTRON_BASELINE_WS_MB)).size(11.0).color(p.faint));
             });
         });
     }
@@ -218,7 +213,7 @@ impl TwinDeskApp {
                 ui.label(theme::strong(active.as_ref().map(|a| a.name.clone()).unwrap_or_else(|| "No device".into()), 20.0, p.text));
                 ui.label(RichText::new(if active_count > 1 { format!("{active_count} connected · {} paired · native v1", paired.len()) } else if active.is_some() { format!("{} paired · native v1", paired.len()) } else if paired.is_empty() { "Pair a computer in Connection".into() } else { format!("{} paired, none connected", paired.len()) }).size(12.0).color(p.muted));
                 ui.add_space(6.0);
-                if ui.add(egui::Button::new(RichText::new(tr("ui.home.open_conn")).size(12.5).color(p.accent)).fill(Color32::TRANSPARENT).stroke(Stroke::NONE)).clicked() {
+                if theme::link_button(ui, &p, tr("ui.home.open_conn")).clicked() {
                     self.page = Page::Connection;
                 }
             });
@@ -229,7 +224,7 @@ impl TwinDeskApp {
                 ui.label(theme::strong(format!("{clip_count} items"), 20.0, p.text));
                 ui.label(RichText::new(format!("{pinned} pinned · {images} images · text sync {}", if self.data.settings.clipboard_sync { "on" } else { "off" })).size(12.0).color(p.muted));
                 ui.add_space(6.0);
-                if ui.add(egui::Button::new(RichText::new(tr("ui.home.open_clip")).size(12.5).color(p.accent)).fill(Color32::TRANSPARENT).stroke(Stroke::NONE)).clicked() {
+                if theme::link_button(ui, &p, tr("ui.home.open_clip")).clicked() {
                     self.page = Page::Clipboard;
                 }
             });
@@ -240,7 +235,7 @@ impl TwinDeskApp {
                 ui.label(theme::strong(format!("{transfers_done} transfers"), 20.0, p.text));
                 ui.label(RichText::new(format!("{transfers_active} active · {unread} unread notifications")).size(12.0).color(p.muted));
                 ui.add_space(6.0);
-                if ui.add(egui::Button::new(RichText::new(tr("ui.home.open_files")).size(12.5).color(p.accent)).fill(Color32::TRANSPARENT).stroke(Stroke::NONE)).clicked() {
+                if theme::link_button(ui, &p, tr("ui.home.open_files")).clicked() {
                     self.page = Page::Files;
                 }
             });
@@ -417,7 +412,7 @@ impl TwinDeskApp {
             ui.horizontal(|ui| {
                 theme::section_title(ui, &p, crate::services::i18n_ui::tr(&self.data.settings.language, "ui.home.recent_activity"), None);
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui.add(egui::Button::new(RichText::new(tr("ui.home.view_all")).size(12.0).color(p.accent)).fill(Color32::TRANSPARENT).stroke(Stroke::NONE)).clicked() {
+                    if theme::link_button(ui, &p, tr("ui.home.view_all")).clicked() {
                         self.page = Page::Notifications;
                     }
                 });

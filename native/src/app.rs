@@ -316,6 +316,8 @@ pub struct TwinDeskApp {
     pub(crate) last_ip: String,
     tray: Option<tray_icon::TrayIcon>,
     icon_tex: Option<egui::TextureHandle>,
+    /// Electron Aether glass-tile icons for the sidebar (26×26, shared per icon key).
+    nav_icons: std::collections::HashMap<Page, egui::TextureHandle>,
     // automation flags
     opts: Options,
     frames: u64,
@@ -646,6 +648,7 @@ impl TwinDeskApp {
             let img = egui::ColorImage::from_rgba_unmultiplied([w as usize, h as usize], &rgba);
             Some(ctx.load_texture("td-icon", img, egui::TextureOptions::LINEAR))
         });
+        let nav_icons = load_nav_icons(&ctx);
         let tray = make_tray().ok();
 
         let initial_pending: Vec<PathBuf> = data.pending_files.iter().filter(|p| std::path::Path::new(p).is_file()).map(PathBuf::from).collect();
@@ -671,7 +674,7 @@ impl TwinDeskApp {
             pf_phone_path: "/sdcard/".into(), pf_phone_files: Vec::new(), pf_phone_msg: None, pf_phone_confirm: None, pf_phone_rename: None, pf_phone_new: String::new(), pf_local_path: String::new(), pf_local_entries: Vec::new(), pf_local_msg: None, pf_local_confirm: None, pf_local_rename: None, pf_local_new: String::new(),
             phone_path: "/sdcard/".into(), phone_files: Vec::new(), phone_files_msg: None, phone_confirm_delete: None, phone_new_folder: String::new(), phone_rename: None,
             phone_live, phone_live_serial, phone_frames: 0, phone_stream: None, phone_stream_tex: None, phone_stream_info: None, phone_stream_frames: 0, phone_stream_msg: None, scrcpy: None, scrcpy_tex: None, scrcpy_info: None, scrcpy_frames: 0, scrcpy_msg: None, scrcpy_app: String::new(),
-            last_ip: platform::local_ip(), tray, icon_tex, opts: Options { hidden: opts.hidden, ..opts },
+            last_ip: platform::local_ip(), tray, icon_tex, nav_icons, opts: Options { hidden: opts.hidden, ..opts },
             frames: 0, screenshot_taken: false, quitting: false,
         };
         app.data.settings.device_name = app.data.settings.device_name.trim().to_string();
@@ -1801,22 +1804,28 @@ impl TwinDeskApp {
 
     fn sidebar(&mut self, ui: &mut Ui) {
         let p = self.p;
-        // Brand
-        ui.add_space(4.0);
+        // Brand — 60 px app mark, 18 px name, gradient mode pill, status dot (Electron Aether sidebar).
+        ui.add_space(2.0);
         ui.horizontal(|ui| {
-            let (rect, _) = ui.allocate_exact_size(Vec2::splat(34.0), egui::Sense::hover());
+            ui.spacing_mut().item_spacing.x = 10.0;
+            ui.add_space(2.0);
+            let (rect, _) = ui.allocate_exact_size(Vec2::splat(58.0), egui::Sense::hover());
             if let Some(tex) = &self.icon_tex {
                 ui.painter().image(tex.id(), rect, Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
             } else {
-                ui.painter().rect_filled(rect, CornerRadius::same(9), p.accent);
-                ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, "TD", FontId::new(13.0, egui::FontFamily::Proportional), Color32::WHITE);
+                ui.painter().rect_filled(rect, CornerRadius::same(14), p.accent);
+                ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, "TD", FontId::new(20.0, egui::FontFamily::Proportional), Color32::WHITE);
             }
-            ui.add_space(2.0);
             ui.vertical(|ui| {
-                ui.spacing_mut().item_spacing.y = 1.0;
+                ui.spacing_mut().item_spacing.y = 3.0;
                 ui.horizontal(|ui| {
-                    ui.label(theme::strong("TwinDesk", 16.0, p.text));
-                    theme::badge(ui, &p, "NATIVE", p.accent);
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    ui.label(theme::strong("TwinDesk", 18.0, p.text));
+                    // Mode pill: Electron's purple gradient MESH pill (flat mid-tone here).
+                    let pill_w = 40.0;
+                    let (pr, _) = ui.allocate_exact_size(Vec2::new(pill_w, 15.0), egui::Sense::hover());
+                    ui.painter().rect_filled(pr, CornerRadius::same(255), Color32::from_rgb(0x4b, 0x49, 0xd6));
+                    ui.painter().text(pr.center(), egui::Align2::CENTER_CENTER, "MESH", FontId::new(8.5, egui::FontFamily::Proportional), Color32::WHITE);
                 });
                 let (dot, line) = if let Some(a) = self.net.active() {
                     (p.good, format!("Connected · {}", a.name))
@@ -1826,13 +1835,15 @@ impl TwinDeskApp {
                     (p.faint, "Not paired".to_string())
                 };
                 ui.horizontal(|ui| {
-                    let (r, _) = ui.allocate_exact_size(Vec2::splat(8.0), egui::Sense::hover());
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    let (r, _) = ui.allocate_exact_size(Vec2::splat(7.0), egui::Sense::hover());
                     ui.painter().circle_filled(r.center(), 3.5, dot);
-                    ui.label(RichText::new(line).size(11.5).color(p.muted));
+                    let short: String = line.chars().take(19).collect();
+                    ui.label(RichText::new(short).size(12.0).color(p.muted));
                 });
             });
         });
-        ui.add_space(12.0);
+        ui.add_space(10.0);
 
         let unread = self.data.unread_notifications();
         let active = self.net.active();
@@ -1840,51 +1851,45 @@ impl TwinDeskApp {
         let ui_lang = self.data.settings.language.clone();
         let nav_h = (ui.available_height() - 86.0).max(200.0);
         egui::ScrollArea::vertical().id_salt("nav-scroll").max_height(nav_h).auto_shrink([false, false]).show(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 1.0;
+            ui.spacing_mut().item_spacing.y = 0.0;
             for (gi, (group, pages)) in crate::pages::NAV_GROUPS.iter().enumerate() {
                 if gi > 0 {
-                    ui.add_space(5.0);
+                    // Electron separates groups with breathing room; System gets a hairline.
+                    if *group == "System" {
+                        let (r, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 9.0), egui::Sense::hover());
+                        let y = r.center().y;
+                        ui.painter().rect_filled(Rect::from_min_max(egui::pos2(r.left() + 6.0, y), egui::pos2(r.right() - 6.0, y + 1.0)), 0.0, p.border);
+                    } else {
+                        ui.add_space(10.0);
+                    }
                 }
-                ui.label(RichText::new(crate::services::i18n::nav_group(group, &ui_lang).to_uppercase()).size(10.0).color(p.faint).strong());
-                ui.add_space(1.0);
                 for &page in pages.iter() {
                     let selected = self.page == page;
-                    let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 31.0), egui::Sense::click());
+                    let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 35.0), egui::Sense::click());
                     let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
                     if selected {
-                        ui.painter().rect_filled(rect, CornerRadius::same(9), p.accent_soft);
-                        let bar = Rect::from_min_size(rect.min + egui::vec2(0.0, 6.0), Vec2::new(3.0, rect.height() - 12.0));
-                        ui.painter().rect_filled(bar, CornerRadius::same(2), p.accent);
+                        ui.painter().rect_filled(rect, CornerRadius::same(14), p.accent_soft);
                     } else if resp.hovered() {
-                        ui.painter().rect_filled(rect, CornerRadius::same(9), p.card_hi);
+                        ui.painter().rect_filled(rect, CornerRadius::same(14), p.card_hi);
                     }
-                    // icon tile
-                    let tile = Rect::from_min_size(rect.min + egui::vec2(12.0, 5.5), Vec2::splat(20.0));
-                    let col = if selected { p.accent } else { page.color() };
-                    let bg = Color32::from_rgba_unmultiplied(col.r(), col.g(), col.b(), if p.dark { 38 } else { 30 });
-                    ui.painter().rect_filled(tile, CornerRadius::same(6), bg);
-                    ui.painter().text(tile.center() + egui::vec2(0.0, -0.5), egui::Align2::CENTER_CENTER, page.glyph(), FontId::new(11.0, egui::FontFamily::Proportional), col);
-                    let tcol = if selected { p.text } else { p.muted };
-                    ui.painter().text(egui::pos2(tile.right() + 10.0, rect.center().y), egui::Align2::LEFT_CENTER, crate::services::i18n::page_title(page, &ui_lang), FontId::new(13.0, egui::FontFamily::Proportional), tcol);
-                    // right-side badge
-                    let mut badge_txt: Option<(String, Color32)> = None;
+                    // 26 px glass-tile icon from Electron's icon set, 8 px inset, 11 px gap.
+                    let icon_rect = Rect::from_min_size(egui::pos2(rect.left() + 8.0, rect.center().y - 13.0), Vec2::splat(26.0));
+                    if let Some(tex) = self.nav_icons.get(&page) {
+                        ui.painter().image(tex.id(), icon_rect, Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
+                    } else {
+                        ui.painter().text(icon_rect.center(), egui::Align2::CENTER_CENTER, page.glyph(), FontId::new(15.0, egui::FontFamily::Proportional), p.text);
+                    }
+                    ui.painter().text(egui::pos2(icon_rect.right() + 11.0, rect.center().y), egui::Align2::LEFT_CENTER, crate::services::i18n::page_title(page, &ui_lang), FontId::new(13.0, egui::FontFamily::Proportional), p.text);
+                    // Right-side state: unread count, connected dot, queued files.
                     if page == Page::Notifications && unread > 0 {
-                        badge_txt = Some((unread.to_string(), p.bad));
-                    } else if page == Page::Connection {
-                        if let Some(a) = &active {
-                            let _ = a;
-                            badge_txt = Some(("●".into(), p.good));
-                        }
-                    } else if page == Page::Devices && active.is_some() {
-                        badge_txt = Some(("●".into(), p.good));
+                        ui.painter().text(egui::pos2(rect.right() - 10.0, rect.center().y), egui::Align2::RIGHT_CENTER, unread.to_string(), FontId::new(11.0, egui::FontFamily::Proportional), p.muted);
+                    } else if (page == Page::Connection && active.is_some()) || (page == Page::Devices && active.is_some()) {
+                        ui.painter().circle_filled(egui::pos2(rect.right() - 14.0, rect.center().y), 3.0, p.good);
                     } else if page == Page::Files {
                         let n = self.pending_files.len();
                         if n > 0 {
-                            badge_txt = Some((n.to_string(), p.warn));
+                            ui.painter().text(egui::pos2(rect.right() - 10.0, rect.center().y), egui::Align2::RIGHT_CENTER, n.to_string(), FontId::new(11.0, egui::FontFamily::Proportional), p.warn);
                         }
-                    }
-                    if let Some((txt, col)) = badge_txt {
-                        ui.painter().text(egui::pos2(rect.right() - 12.0, rect.center().y), egui::Align2::RIGHT_CENTER, txt, FontId::new(11.0, egui::FontFamily::Proportional), col);
                     }
                     if resp.clicked() {
                         go = Some(page);
@@ -1896,29 +1901,20 @@ impl TwinDeskApp {
             self.page = page;
         }
 
-        // Footer: live RAM meter
-        ui.add_space(4.0);
-        let frame = egui::Frame::new().fill(p.card).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(9));
-        frame.show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.horizontal(|ui| {
-                ui.label(RichText::new("RAM").size(11.0).color(p.muted).strong());
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.label(RichText::new(format!("{:.0} MB", self.mem.working_set as f64 / 1_048_576.0)).size(11.5).color(p.text).strong());
-                });
-            });
-            theme::progress_bar(ui, &p, (self.mem.working_set as f64 / 1_048_576.0 / ELECTRON_BASELINE_WS_MB) as f32, ui.available_width(), p.good);
-            ui.label(RichText::new(format!("vs {:.0} MB Electron baseline", ELECTRON_BASELINE_WS_MB)).size(10.5).color(p.faint));
-        });
-        ui.add_space(4.0);
+        // Footer: quiet one-line RAM meter (native keeps Electron's memory baseline visible).
+        let ws_mb = self.mem.working_set as f64 / 1_048_576.0;
+        ui.add_space(2.0);
         ui.horizontal(|ui| {
-            ui.label(RichText::new(format!("v{VERSION} · GPL-3.0")).size(10.5).color(p.faint));
+            ui.label(RichText::new("RAM").size(10.0).color(p.muted).strong());
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.label(RichText::new(platform::uptime_text(self.started)).size(10.5).color(p.faint));
+                ui.label(RichText::new(format!("{ws_mb:.0} MB")).size(11.0).color(p.text).strong());
             });
         });
+        theme::progress_bar(ui, &p, (ws_mb / ELECTRON_BASELINE_WS_MB) as f32, ui.available_width(), p.good);
+        ui.label(RichText::new(format!("{:.0}% under Electron · v{VERSION}", (1.0 - ws_mb / ELECTRON_BASELINE_WS_MB).clamp(0.0, 1.0) * 100.0)).size(10.0).color(p.faint));
     }
 
+    #[allow(dead_code)]
     fn top_bar(&mut self, ui: &mut Ui) {
         let p = self.p;
         let h = 54.0;
@@ -2447,34 +2443,57 @@ impl eframe::App for TwinDeskApp {
         }
 
         let p = self.p;
+        // Aether shell: 220 px sidebar (16/10 padding), content 28 px padding and a 920 px page column
+        // (864 px inner width), no top bar — search is a small pill at the right of the page header.
         egui::Panel::left("sidebar")
             .resizable(false)
-            .exact_size(246.0)
-            .frame(egui::Frame::new().fill(p.sidebar).inner_margin(Margin { left: 12, right: 12, top: 10, bottom: 10 }))
+            .exact_size(220.0)
+            .frame(egui::Frame::new().fill(p.sidebar).inner_margin(Margin { left: 10, right: 10, top: 16, bottom: 10 }))
             .show(ui, |ui| self.sidebar(ui));
 
         egui::CentralPanel::default()
             .frame(egui::Frame::new().fill(p.bg).inner_margin(Margin::same(0)))
             .show(ui, |ui| {
-                self.top_bar(ui);
                 egui::ScrollArea::vertical().id_salt("page-scroll").auto_shrink([false, false]).show(ui, |ui| {
-                    ui.add_space(22.0);
                     ui.horizontal(|ui| {
-                        ui.add_space(26.0);
+                        ui.add_space(28.0);
                         ui.vertical(|ui| {
-                            let w = (ui.available_width() - 26.0).clamp(320.0, 1040.0);
+                            let w = (ui.available_width() - 28.0).clamp(320.0, 864.0);
                             ui.set_width(w);
-                            // Page header
+                            // Page header: 24 px title + 13 px muted subtitle; search pill on the right.
+                            ui.add_space(18.0);
                             ui.horizontal(|ui| {
-                                ui.label(theme::strong(crate::services::i18n::page_title(self.page, &self.data.settings.language), 24.0, p.text));
-                                if self.page == Page::Home {
-                                    theme::badge(ui, &p, "NATIVE CORE", p.accent);
-                                }
+                                ui.vertical(|ui| {
+                                    ui.spacing_mut().item_spacing.y = 1.0;
+                                    ui.label(theme::strong(crate::services::i18n::page_title(self.page, &self.data.settings.language), 24.0, p.text));
+                                    ui.label(RichText::new(crate::services::i18n_subtitles::page_subtitle(self.page, &self.data.settings.language)).size(13.0).color(p.muted));
+                                });
+                                let rest_w = ui.available_width();
+                                ui.allocate_ui_with_layout(Vec2::new(rest_w.max(0.0), 30.0), Layout::right_to_left(Align::Min), |ui| {
+                                    let (rect, resp) = ui.allocate_exact_size(Vec2::new(84.0, 30.0), egui::Sense::click());
+                                    let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
+                                    let fill = if resp.hovered() { theme::lerp_color(p.card_hi, p.text, if p.dark { 0.05 } else { 0.02 }) } else { p.card_hi };
+                                    ui.painter().rect_filled(rect, CornerRadius::same(255), fill);
+                                    // magnifier glyph
+                                    let c = egui::pos2(rect.left() + 15.0, rect.center().y - 0.5);
+                                    ui.painter().circle_stroke(c, 4.0, Stroke::new(1.4, p.muted));
+                                    ui.painter().line_segment([egui::pos2(c.x + 3.0, c.y + 3.0), egui::pos2(c.x + 6.0, c.y + 6.0)], Stroke::new(1.4, p.muted));
+                                    // key caps Ctrl / K
+                                    let kc = |ui: &Ui, x: f32, w: f32, label: &str| {
+                                        let r = Rect::from_min_size(egui::pos2(x, rect.center().y - 9.0), Vec2::new(w, 18.0));
+                                        ui.painter().rect_filled(r, CornerRadius::same(5), p.inset);
+                                        ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, label, FontId::new(10.0, egui::FontFamily::Proportional), p.muted);
+                                    };
+                                    kc(ui, rect.left() + 31.0, 26.0, "Ctrl");
+                                    kc(ui, rect.left() + 60.0, 16.0, "K");
+                                    if resp.clicked() {
+                                        self.open_palette();
+                                    }
+                                });
                             });
-                            ui.label(RichText::new(crate::services::i18n_subtitles::page_subtitle(self.page, &self.data.settings.language)).size(13.0).color(p.muted));
-                            ui.add_space(12.0);
+                            ui.add_space(16.0);
                             self.page_body(ui);
-                            ui.add_space(36.0);
+                            ui.add_space(28.0);
                         });
                     });
                 });
@@ -2515,8 +2534,8 @@ impl eframe::App for TwinDeskApp {
         if let Some((msg, at)) = self.toast.clone() {
             if at.elapsed() < Duration::from_secs(4) {
                 egui::Area::new(egui::Id::new("toast")).order(egui::Order::Tooltip).anchor(egui::Align2::CENTER_BOTTOM, [0.0, -24.0]).show(&ctx, |ui| {
-                    egui::Frame::new().fill(if p.dark { Color32::from_rgb(0x22, 0x2c, 0x3c) } else { Color32::from_rgb(0x1f, 0x29, 0x37) }).stroke(Stroke::new(1.0, p.border_hi)).corner_radius(CornerRadius::same(10)).inner_margin(Margin::symmetric(16, 10)).show(ui, |ui| {
-                        ui.label(RichText::new(msg).size(13.0).color(Color32::WHITE));
+                    egui::Frame::new().fill(if p.dark { Color32::from_rgb(0x2a, 0x2a, 0x2e) } else { Color32::from_rgb(0x1d, 0x1d, 0x1f) }).stroke(Stroke::new(1.0, if p.dark { p.border_hi } else { p.border })).corner_radius(CornerRadius::same(14)).inner_margin(Margin::symmetric(16, 10)).show(ui, |ui| {
+                        ui.label(RichText::new(msg).size(13.0).color(if p.dark { p.text } else { Color32::WHITE }));
                     });
                 });
             } else {
@@ -2532,6 +2551,55 @@ impl eframe::App for TwinDeskApp {
 // The egui context is needed by `refresh_theme` outside of a frame; keep a thread-local clone.
 thread_local! {
     static CTX: std::cell::RefCell<Option<egui::Context>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Sidebar icons copied from Electron's shared/gi glass-tile set (GPL-3.0, same project).
+fn load_nav_icons(ctx: &egui::Context) -> std::collections::HashMap<Page, egui::TextureHandle> {
+    fn bytes(key: &str) -> &'static [u8] {
+        match key {
+            "home" => include_bytes!("../assets/nav/home.png"),
+            "connection" => include_bytes!("../assets/nav/connection.png"),
+            "receive" => include_bytes!("../assets/nav/receive.png"),
+            "share" => include_bytes!("../assets/nav/share.png"),
+            "apps" => include_bytes!("../assets/nav/apps.png"),
+            "mouse" => include_bytes!("../assets/nav/mouse.png"),
+            "keyboard" => include_bytes!("../assets/nav/keyboard.png"),
+            "activity" => include_bytes!("../assets/nav/activity.png"),
+            "clipboard" => include_bytes!("../assets/nav/clipboard.png"),
+            "notifications" => include_bytes!("../assets/nav/notifications.png"),
+            "files" => include_bytes!("../assets/nav/files.png"),
+            "deck" => include_bytes!("../assets/nav/deck.png"),
+            "drop" => include_bytes!("../assets/nav/drop.png"),
+            "audio" => include_bytes!("../assets/nav/audio.png"),
+            "camera" => include_bytes!("../assets/nav/camera.png"),
+            "rezume" => include_bytes!("../assets/nav/rezume.png"),
+            "terminal" => include_bytes!("../assets/nav/terminal.png"),
+            "web" => include_bytes!("../assets/nav/web.png"),
+            "iphone" => include_bytes!("../assets/nav/iphone.png"),
+            "multi" => include_bytes!("../assets/nav/multi.png"),
+            "lock" => include_bytes!("../assets/nav/lock.png"),
+            "plugins" => include_bytes!("../assets/nav/plugins.png"),
+            "settings" => include_bytes!("../assets/nav/settings.png"),
+            "about" => include_bytes!("../assets/nav/about.png"),
+            "display" => include_bytes!("../assets/nav/display.png"),
+            "remote" => include_bytes!("../assets/nav/remote.png"),
+            "bell" => include_bytes!("../assets/nav/bell.png"),
+            _ => include_bytes!("../assets/nav/home.png"),
+        }
+    }
+    let mut shared: std::collections::HashMap<&'static str, egui::TextureHandle> = std::collections::HashMap::new();
+    let mut out = std::collections::HashMap::new();
+    for page in Page::all() {
+        let key = page.nav_icon();
+        let tex = shared.entry(key).or_insert_with(|| {
+            let img = image::load_from_memory(bytes(key)).expect("embedded nav icon").to_rgba8();
+            let (w, h) = img.dimensions();
+            let ci = egui::ColorImage::from_rgba_unmultiplied([w as usize, h as usize], &img.into_raw());
+            ctx.load_texture(format!("nav-{key}"), ci, egui::TextureOptions::LINEAR)
+        });
+        out.insert(page, tex.clone());
+    }
+    out
 }
 
 pub fn load_icon_rgba() -> Option<(Vec<u8>, u32, u32)> {

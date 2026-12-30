@@ -122,7 +122,7 @@ impl TwinDeskApp {
             ui.horizontal_wrapped(|ui| {
                 let can_send = !pending.is_empty() && active.is_some();
                 let label = if let Some(a) = &active { tr("ui.files.send_to").replace("{}", &a.name) } else { tr("ui.files.connect_to_send").to_string() };
-                let resp = ui.add_enabled(can_send, egui::Button::new(RichText::new(label).size(13.0).color(if can_send { p.on_accent } else { p.faint }).strong()).fill(if can_send { p.accent } else { p.card_hi }).stroke(if can_send { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 30.0)));
+                let resp = theme::primary_enabled(ui, &p, &label, can_send, 0.0, 30.0);
                 if resp.clicked() {
                     send_peer = true;
                 }
@@ -248,8 +248,8 @@ impl TwinDeskApp {
             ui.horizontal_wrapped(|ui| {
                 if theme::button(ui, &p, tr("ui.files.choose_folder"), false, false).clicked() { choose_drive = true; }
                 let can_sync = !drive_dir.is_empty() && active.is_some();
-                let btn = egui::Button::new(RichText::new(if active.is_some() { tr("ui.files.sync_now") } else { tr("ui.files.connect_to_sync") }).size(13.0).color(if can_sync { p.on_accent } else { p.faint }).strong()).fill(if can_sync { p.accent } else { p.card_hi }).stroke(if can_sync { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 30.0));
-                if ui.add_enabled(can_sync, btn).clicked() { sync_drive = true; }
+                let btn_label = if active.is_some() { tr("ui.files.sync_now") } else { tr("ui.files.connect_to_sync") };
+                if theme::primary_enabled(ui, &p, btn_label, can_sync, 0.0, 30.0).clicked() { sync_drive = true; }
                 if !drive_dir.is_empty() && theme::button(ui, &p, tr("ui.api.open_folder"), false, false).clicked() { open_drive = true; }
                 if !drive_dir.is_empty() && theme::button(ui, &p, tr("ui.files.open_trash"), false, false).clicked() { open_trash = true; }
                 if !drive_dir.is_empty() {

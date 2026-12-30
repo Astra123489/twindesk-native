@@ -106,12 +106,7 @@ impl TwinDeskApp {
             ui.horizontal_wrapped(|ui| {
                 let enabled = active.is_some() && kind != "none" && self.data.settings.rezume_enabled;
                 let label = if let Some(a) = &active { tr("ui.rezume.share_with").replace("{}", a.name.as_str()) } else { tr("ui.rezume.connect_to_share").to_string() };
-                let btn = egui::Button::new(RichText::new(label).size(13.0).color(if enabled { p.on_accent } else { p.faint }).strong())
-                    .fill(if enabled { p.accent } else { p.card_hi })
-                    .stroke(if enabled { Stroke::NONE } else { Stroke::new(1.0, p.border) })
-                    .corner_radius(CornerRadius::same(8))
-                    .min_size(egui::vec2(0.0, 30.0));
-                if ui.add_enabled(enabled, btn).clicked() {
+                if theme::primary_enabled(ui, &p, &label, enabled, 0.0, 30.0).clicked() {
                     share = true;
                 }
                 if kind != "none" && theme::button(ui, &p, tr("ui.rezume.copy_detected"), false, false).clicked() {

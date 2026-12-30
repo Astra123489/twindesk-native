@@ -47,7 +47,7 @@ impl TwinDeskApp {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(tr("ui.term.run_on")).size(12.5).color(p.muted));
                 let local_sel = !self.term_remote && !self.term_ssh;
-                if ui.add(egui::Button::new(RichText::new(tr("ui.term.this_pc")).size(12.5).color(if local_sel { p.on_accent } else { p.text }).strong()).fill(if local_sel { p.accent } else { p.card_hi }).stroke(if local_sel { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 28.0))).clicked() {
+                if theme::chip_enabled(ui, &p, tr("ui.term.this_pc"), local_sel, true).clicked() {
                     self.term_remote = false;
                     self.term_ssh = false;
                 }
@@ -55,13 +55,13 @@ impl TwinDeskApp {
                     Some(a) => tr("ui.term.remote_with").replace("{}", a.name.as_str()),
                     None => tr("ui.term.remote_disabled").to_string(),
                 };
-                let resp = ui.add_enabled(active.is_some(), egui::Button::new(RichText::new(remote_label).size(12.5).color(if self.term_remote { p.on_accent } else if active.is_some() { p.text } else { p.faint }).strong()).fill(if self.term_remote { p.accent } else { p.card_hi }).stroke(if self.term_remote { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 28.0)));
+                let resp = theme::chip_enabled(ui, &p, &remote_label, self.term_remote, active.is_some());
                 if resp.clicked() {
                     self.term_remote = true;
                     self.term_ssh = false;
                 }
                 let ssh_sel = self.term_ssh;
-                if ui.add(egui::Button::new(RichText::new(tr("ui.term.ssh")).size(12.5).color(if ssh_sel { p.on_accent } else { p.text }).strong()).fill(if ssh_sel { p.accent } else { p.card_hi }).stroke(if ssh_sel { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 28.0))).on_hover_text(tr("ui.term.ssh_hover")).clicked() {
+                if theme::chip_enabled(ui, &p, tr("ui.term.ssh"), ssh_sel, true).on_hover_text(tr("ui.term.ssh_hover")).clicked() {
                     self.term_ssh = true;
                     self.term_remote = false;
                 }
@@ -155,7 +155,7 @@ impl TwinDeskApp {
                 let resp = ui.add(egui::TextEdit::singleline(&mut self.term_input).hint_text(if self.term_ssh { tr("ui.term.hint_ssh") } else if self.term_remote { tr("ui.term.hint_remote") } else { tr("ui.term.hint_local") }).font(egui::FontId::new(13.0, egui::FontFamily::Monospace)).desired_width(ui.available_width() - 104.0).margin(Margin::symmetric(10, 8)));
                 let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
                 let can_run = !self.term_running && !self.term_input.trim().is_empty() && (!self.term_ssh || !self.data.settings.ssh_host.trim().is_empty());
-                let btn = ui.add_enabled(can_run, egui::Button::new(RichText::new(if self.term_running { tr("ui.term.running") } else { tr("ui.term.run") }).size(13.0).color(p.on_accent).strong()).fill(p.accent).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(84.0, 32.0)));
+                let btn = theme::primary_enabled(ui, &p, if self.term_running { tr("ui.term.running") } else { tr("ui.term.run") }, can_run, 84.0, 30.0);
                 if (btn.clicked() || enter) && can_run {
                     run = true;
                 }

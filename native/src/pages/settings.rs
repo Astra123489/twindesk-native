@@ -3,7 +3,7 @@ use crate::app::TwinDeskApp;
 use crate::model::Settings;
 use crate::store;
 use crate::theme;
-use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText, Stroke, Ui};
+use eframe::egui::{self, Align, Color32, Layout, Margin, RichText, Stroke, Ui};
 
 impl TwinDeskApp {
     pub(crate) fn page_settings(&mut self, ui: &mut Ui) {
@@ -55,7 +55,7 @@ impl TwinDeskApp {
             ui.add_space(4.0);
             ui.label(RichText::new(format!("Profile '{}' · {} clipboard · {} notifications · {} activity · {} transfers · {} Drop · {} plugins", self.paths.profile, self.data.clipboard.len(), self.data.notifications.len(), self.data.activity.len(), self.data.transfers.len(), self.data.drop_messages.len(), self.plugins.len())).size(11.5).color(p.faint));
         });
-        ui.add_space(12.0);
+        ui.add_space(16.0);
 
         // App lock (PIN)
         let has_pin = crate::services::applock::has_pin(&self.data.settings.lock_pin_hash);
@@ -164,7 +164,7 @@ impl TwinDeskApp {
             let c = ui.ctx().clone();
             self.lock_now(&c);
         }
-        ui.add_space(12.0);
+        ui.add_space(16.0);
 
         // Language
         theme::card_frame(&p).show(ui, |ui| {
@@ -177,12 +177,7 @@ impl TwinDeskApp {
                     // Native names whose script font is not loaded yet fall back to the English name.
                     let latin_ok = matches!(*code, "en" | "de" | "es" | "fr" | "it" | "pt" | "nl" | "ru" | "tr" | "id" | "pl" | "sv" | "uk" | "vi") || selected;
                     let label = if latin_ok { *name } else { crate::services::i18n::english_name(code) };
-                    let btn = egui::Button::new(RichText::new(label).size(12.5).color(if selected { p.on_accent } else { p.text }).strong())
-                        .fill(if selected { p.accent } else { p.card_hi })
-                        .stroke(if selected { Stroke::NONE } else { Stroke::new(1.0, p.border) })
-                        .corner_radius(CornerRadius::same(8))
-                        .min_size(egui::vec2(0.0, 28.0));
-                    if ui.add(btn).clicked() && !selected {
+                    if theme::pill_chip(ui, &p, label, selected).clicked() && !selected {
                         self.data.settings.language = (*code).to_string();
                         theme::install_fonts(ui.ctx(), code);
                         save = true;
@@ -194,7 +189,7 @@ impl TwinDeskApp {
             ui.label(RichText::new(format!("Current: {} ({}) · {} of 18 upstream languages started", crate::services::i18n::lang_name(&self.data.settings.language), self.data.settings.language, crate::services::i18n::LANGS.len())).size(11.5).color(p.faint));
             ui.label(RichText::new(format!("Translated in-page strings: {} keys × 18 languages ({})", crate::services::i18n_ui::key_count(), crate::services::i18n_ui::coverage())).size(11.5).color(p.faint));
         });
-        ui.add_space(12.0);
+        ui.add_space(16.0);
 
         // Updates
         theme::card_frame(&p).show(ui, |ui| {
@@ -223,7 +218,7 @@ impl TwinDeskApp {
             ui.add_space(6.0);
             ui.horizontal(|ui| {
                 let can = !self.update_running && !self.data.settings.update_url.trim().is_empty();
-                if ui.add_enabled(can, egui::Button::new(RichText::new(if self.update_running { "Checking…" } else { "Check now" }).size(12.5).color(p.on_accent).strong()).fill(p.accent).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(96.0, 30.0))).clicked() {
+                if theme::primary_enabled(ui, &p, if self.update_running { "Checking…" } else { "Check now" }, can, 96.0, 28.0).clicked() {
                     check_update = true;
                 }
                 match &self.update_check {
@@ -255,7 +250,7 @@ impl TwinDeskApp {
                                 if theme::button(ui, &p, tr("ui.settings.open_dl_page"), true, false).clicked() { open_update_url = Some(c.url.clone()); }
                                 if c.newer {
                                     let can_dl = !self.update_downloading && !c.url.trim().starts_with("https://");
-                                    if ui.add_enabled(can_dl, egui::Button::new(RichText::new(if self.update_downloading { tr("ui.settings.downloading") } else { tr("ui.settings.download_update") }).size(12.5).color(p.on_accent).strong()).fill(p.accent).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 28.0))).on_disabled_hover_text("HTTPS downloads are not fetched in-app — use Open download page").clicked() {
+                                    if theme::primary_enabled(ui, &p, if self.update_downloading { tr("ui.settings.downloading") } else { tr("ui.settings.download_update") }, can_dl, 0.0, 28.0).on_disabled_hover_text("HTTPS downloads are not fetched in-app — use Open download page").clicked() {
                                         download_update = Some((c.url.clone(), c.sha256.clone(), c.latest.clone()));
                                     }
                                     ui.label(RichText::new(if c.sha256.is_empty() { tr("ui.settings.no_sha_warn") } else { tr("ui.settings.sha_will_check") }).size(11.0).color(if c.sha256.is_empty() { p.warn } else { p.good }));
@@ -298,7 +293,7 @@ impl TwinDeskApp {
             }
             ui.label(RichText::new(tr("ui.settings.version_manifest").replacen("{}", crate::app::VERSION, 1)).size(11.5).color(p.faint));
         });
-        ui.add_space(12.0);
+        ui.add_space(16.0);
 
         // Appearance
         theme::card_frame(&p).show(ui, |ui| {
@@ -307,33 +302,20 @@ impl TwinDeskApp {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(tr("ui.settings.theme")).size(13.0).color(p.muted));
                 ui.add_space(8.0);
-                for (value, label) in [("dark", "Dark"), ("light", "Light")] {
-                    let selected = self.data.settings.theme == value;
-                    let btn = egui::Button::new(RichText::new(label).size(13.0).color(if selected { p.on_accent } else { p.text }).strong())
-                        .fill(if selected { p.accent } else { p.card_hi })
-                        .stroke(if selected { Stroke::NONE } else { Stroke::new(1.0, p.border) })
-                        .corner_radius(CornerRadius::same(8))
-                        .min_size(egui::vec2(86.0, 30.0));
-                    if ui.add(btn).clicked() && !selected {
-                        self.data.settings.theme = value.into();
-                        changed_theme = true;
-                        save = true;
-                    }
+                if let Some(value) = theme::segmented(ui, &p, &[("dark", "Dark"), ("light", "Light")], &self.data.settings.theme) {
+                    self.data.settings.theme = value;
+                    changed_theme = true;
+                    save = true;
                 }
             });
             ui.add_space(6.0);
             ui.horizontal(|ui| {
                 ui.label(RichText::new(tr("ui.settings.ui_scale")).size(13.0).color(p.muted));
                 ui.add_space(8.0);
-                for pct in [90u32, 100, 110, 125, 150] {
-                    let scale = pct as f32 / 100.0;
-                    let selected = (self.data.settings.ui_scale - scale).abs() < 0.01;
-                    let btn = egui::Button::new(RichText::new(format!("{pct}%")).size(12.5).color(if selected { p.on_accent } else { p.text }).strong())
-                        .fill(if selected { p.accent } else { p.card_hi })
-                        .stroke(if selected { Stroke::NONE } else { Stroke::new(1.0, p.border) })
-                        .corner_radius(CornerRadius::same(8))
-                        .min_size(egui::vec2(60.0, 30.0));
-                    if ui.add(btn).clicked() && !selected {
+                let cur_scale = format!("{}", (self.data.settings.ui_scale * 100.0).round() as u32);
+                if let Some(value) = theme::segmented(ui, &p, &[("90", "90%"), ("100", "100%"), ("110", "110%"), ("125", "125%"), ("150", "150%")], &cur_scale) {
+                    if let Ok(pct) = value.parse::<u32>() {
+                        let scale = pct as f32 / 100.0;
                         self.data.settings.ui_scale = scale;
                         ui.ctx().set_zoom_factor(scale);
                         save = true;
@@ -357,13 +339,15 @@ impl TwinDeskApp {
                 ui.label(RichText::new(tr("ui.settings.accent")).size(13.0).color(p.muted));
                 ui.add_space(8.0);
                 for (value, label) in theme::accent_names() {
-                    let col = theme::accent_color(value);
+                    let col = theme::accent_tone(theme::accent_color(value), 0.72, 0.16, 1.0);
                     let selected = self.data.settings.accent == *value;
                     let (rect, resp) = ui.allocate_exact_size(egui::vec2(26.0, 26.0), egui::Sense::click());
                     let resp = resp.on_hover_text(*label).on_hover_cursor(egui::CursorIcon::PointingHand);
-                    ui.painter().circle_filled(rect.center(), 11.0, col);
+                    ui.painter().circle_filled(rect.center(), 10.0, col);
                     if selected {
-                        ui.painter().circle_stroke(rect.center(), 13.0, Stroke::new(2.0, p.text));
+                        ui.painter().circle_stroke(rect.center(), 12.0, Stroke::new(2.0, p.text));
+                    } else if resp.hovered() {
+                        ui.painter().circle_stroke(rect.center(), 12.0, Stroke::new(1.5, p.muted));
                     }
                     if resp.clicked() && !selected {
                         self.data.settings.accent = (*value).into();
@@ -373,7 +357,7 @@ impl TwinDeskApp {
                 }
             });
         });
-        ui.add_space(12.0);
+        ui.add_space(16.0);
 
         // General behaviour
         theme::card_frame(&p).show(ui, |ui| {
@@ -449,7 +433,7 @@ impl TwinDeskApp {
                 });
             });
         });
-        ui.add_space(12.0);
+        ui.add_space(16.0);
 
         // Network
         theme::card_frame(&p).show(ui, |ui| {
@@ -463,7 +447,7 @@ impl TwinDeskApp {
                     save = true;
                 }
                 ui.label(RichText::new(tr("ui.settings.listening_on").replacen("{}", &self.net.own_port().to_string(), 1)).size(11.5).color(p.faint));
-                ui.add_space(12.0);
+                ui.add_space(16.0);
                 ui.label(RichText::new(tr("ui.settings.udp_port")).size(13.0).color(p.muted));
                 let mut udp = self.data.settings.udp_port as u32;
                 if ui.add(egui::DragValue::new(&mut udp).range(1024..=65535).speed(1)).changed() {
@@ -481,7 +465,7 @@ impl TwinDeskApp {
                 ui.label(RichText::new(tr("ui.settings.computer_name_hint")).size(11.5).color(p.faint));
             });
         });
-        ui.add_space(12.0);
+        ui.add_space(16.0);
 
         // Folders & data
         theme::card_frame(&p).show(ui, |ui| {
@@ -530,7 +514,7 @@ impl TwinDeskApp {
             ui.add_space(4.0);
             ui.label(RichText::new(tr("ui.settings.reset_note")).size(11.5).color(p.faint));
         });
-        ui.add_space(12.0);
+        ui.add_space(16.0);
 
         // Upstream settings not yet ported
         theme::card_frame(&p).show(ui, |ui| {

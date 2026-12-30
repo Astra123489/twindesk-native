@@ -22,7 +22,7 @@ This vault is the complete working brief for moving **TwinDesk** off Electron wi
 
 1. **What TwinDesk is** → [[01 Product/What is TwinDesk]]
 2. **Every feature, page by page** → [[01 Product/Feature Map]] · [[01 Product/Feature Inventory]]
-3. **How the UI works** → [[02 UI/UI Shell & Navigation]] · [[02 UI/UI Components & Design Language]] · [[02 UI/Pages Index]]
+3. **How the UI works** → [[02 UI/UI Shell & Navigation]] · [[02 UI/UI Components & Design Language]] · [[02 UI/Pages Index]] · [[02 UI/UI Parity - Electron Aether]]
 4. **Deep feature behaviour** → [[03 Features/Screen Mirroring & Control]] · [[03 Features/Clipboard]] · [[03 Features/Files Flick & Drive]] · [[03 Features/Android Bridge]] · [[03 Features/iPhone & iPad]]
 5. **The migration** → [[04 Migration/Electron Architecture (As-Is)]] · [[04 Migration/Native Architecture (To-Be)]] · [[04 Migration/Migration Roadmap]] · [[04 Migration/Risks & Open Questions]]
 6. **The RAM story** → [[05 Benchmarks/Electron Baseline]] · [[05 Benchmarks/Native Benchmark]] · [[05 Benchmarks/RAM Reduction Estimate]]
@@ -41,7 +41,8 @@ This vault is the complete working brief for moving **TwinDesk** off Electron wi
 | Web client JS | 4,846 lines |
 | Installed Electron build (idle, window open) | **895.6 MB** working set · 452.3 MB private · 8 processes |
 | Native Rust build (idle, window open) | **74.4 MB** working set · 84.2 MB private · 1 process (**−91.7%** WS, **12.0×** smaller) |
-| Migration progress | **78%** — 0 of 28 punch-list items closed · see [[Progress]] (last refreshed in the card) |
+| Migration progress | **86%** — 29 of 43 punch-list items closed (60 of 127 effort points open) · see [[Progress]] (last refreshed in the card) |
+| UI parity (Electron Aether) | **In progress — Variation A picked**; tokens, shell and controls shipped; 5 of 7 UI items open (20 pts) · see [[02 UI/UI Parity - Electron Aether]] |
 
 ## Map
 

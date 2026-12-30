@@ -1,0 +1,84 @@
+---
+type: note
+status: in-progress-batch-1
+updated: 2026-12-30
+tags: ["twindesk", "ui", "parity", "aether", "shipped"]
+---
+
+# UI Parity — Electron Aether
+
+> [!success] Direction picked: Variation A — Aether Dark, Electron-faithful
+> The owner picked A on 2026-12-30 and asked for components to be copied bit by bit: look, behaviour and state changes. Batch 1 (tokens, shell, core controls) is applied; the remaining 5 UI items (20 effort points) are listed below. Candidate board: `reports/ui_candidates/ui_board.html`.
+
+## Batch 1 — what shipped (2026-12-30)
+
+- **OKLCH accent system** (`native/src/theme.rs`): raw accent presets → readable accent text (`oklch(L .84, C≤.12)` dark / `.45, C≤.16` light), pastel primary fill (`.80, C≤.09` dark / 30 % accent + white light) with `#101114` / deep-accent ink, switch fill (`.68, C≤.14` dark / `.79, C≤.095` light), and the 20 % raw-accent selection tint. Default accent is now **purple** (`#2e11a6`, the deep indigo the installed Electron uses; it renders as `#8b7ff0`). Cards are the Aether tinted surface (`80 % white + 20 % accent` at 6.2 % over the backdrop), 20 px radius, no border. Light theme: `#f2f2f5` content, `#e9e9ee` sidebar, white cards.
+- **Shell** (`native/src/app.rs`): 220 px sidebar with 16/10 padding, 58 px app mark, 18 px name + gradient-style MESH pill, 26 px Electron glass-tile icons (29 PNGs copied from `upstream/shared/gi` into `native/assets/nav`, 71 KB), 35 px nav rows with 14 px radius, 11 px icon gap, 20 % accent selection with no left bar, group gaps + System hairline, quiet one-line RAM meter. No top bar: 28 px page padding, 864 px inner column (920 px page box), 24 px/700 title + 13 px subtitle, header search pill (magnifier + Ctrl/K key caps) that opens the command palette.
+- **Controls** (`native/src/theme.rs`): 28 px pill buttons (secondary = 9 % text fill, hover 16 %, primary = pastel accent + dark ink, primary hover 12 % dim), `small_button` pills, `link_button` (accent words + pill hover), `primary_enabled` (disabled state), `chip_enabled` (selected pastel / unselected 9 % / disabled), `segmented` (round 9 % track, 3 px padding, selected 16 % pill), `pill_chip`, 38×22 switch with white/dark knob and accent fill, 5 px progress bar, 18 px neutral note with coloured round sign, Aether field styling (flat 9 % fill, 10 px radius, hover 14 %, active 18 %, accent selection), focus rings, hover overlays.
+- **Pages touched**: Home (hero memory column right-anchored, quiet toolbar, Aether links, 16 px card rhythm), Settings (segmented theme/scale, pill language chips, visible accent swatches, 16 px card rhythm, update buttons), filter chips in Activity, Explore, Clipboard, Keyboard, Notifications, Mesh, Terminal; primary buttons in Drop, Deck, Files, Phone, Phone Files, ReZume, Settings, Terminal; neutral note on Connection. Every page is reshelled automatically because they share the theme helpers.
+- **Verification**: `cargo test` → 187 passed, 0 failed, 13 ignored live-device tests; zero warnings. Screenshots in `reports/ui_candidates/final/` (Home + Settings dark/light, Connection, Drop, Deck, Files, comparison `compare_home.png`).
+- **Punch list**: `ui-parity-tokens-shell` and `ui-parity-controls` closed → 29/43 items, 86 % overall, phase 2 at 76.7 %. `native/src/pages/roadmap.rs` phase 2 row synced.
+
+### Still open after batch 1
+
+| Item | Effort | What remains |
+|---|---:|---|
+| `ui-parity-home-settings` | 4 | Home content to Electron's device card + quick-action tiles + clipboard card; Settings reordered into Electron sections (Appearance first) with row layout (label left, control right) |
+| `ui-parity-core-pages` | 5 | Connection, Files, Screen, Drop, Clipboard, Notifications, Activity, Devices, TwinDesk Web, Local API |
+| `ui-parity-device-pages` | 4 | Phone, Android overview, Mirroring, Photos, Messages, Calls, Camera & Controller, Audio, Remote, Deck |
+| `ui-parity-remaining-pages` | 4 | Mesh, Mesh manager, Terminal, ReZume, Roadmap, Diagnostics, Login & UAC, About, companion pages |
+| `ui-parity-verify` | 3 | Every page EN + DE at 1200×800 side by side with Electron |
+
+Known gaps in batch 1: Settings order is still native's (Maintenance first); Home quick actions are still pills rather than Electron's 4-up tile grid; page-specific layouts (Drop composer, Files shelf, Screen stage, Deck tiles) still use native structure under the Aether skin; several old page-local buttons remain raw `egui::Button` with square corners.
+
+## Why this note exists
+
+On 2026-12-30 the owner said the native UI “looks so cheap” and has to match the Electron app (look, states, behaviour, UX). The backend is feature-complete for the unblocked punch list; this is a front-end redesign tracked as **7 items / 26 effort points** in `tools/remaining.json` (area **UI parity**, phase 2). 2 items (6 pts) are now closed.
+
+## How the reference was measured
+
+Installed Electron **TwinDesk 3.5.1** was relaunched with `--remote-debugging-port=9411` and inspected over the Chrome DevTools Protocol (`tools/re/cdp.py`). The live app runs the **Aether** look (`html.glass`, dark, purple accent) in multi-device mode (`windows/mesh/app.html`). Values below are computed styles, not guesses from screenshots.
+
+| Element | Electron 3.5.1 (Aether, dark) | Native v0.104.0 today |
+|---|---|---|
+| Sidebar | `220px`, `#1c1c1f`, 16px top / 10px side padding, 60px app mark, 18px/700 name, gradient MESH pill | `246px`, `#090d13`, 34px mark, NATIVE badge, uppercase group labels |
+| Nav row | `35px` high, `14px` radius, `26px` glass-tile icon, `11px` gap, 13px text; active = `accent @ 20%`, **no** left bar | `31px`, 9px radius, 20px letter glyph tile, active tinted pill + 3px left bar |
+| Content | `#18181a`, 28px side padding, max `920px`, **no top bar**; search is a pill in the page header | `#0c1118`, 26px padding, max 1040px, 54px top bar with 330px search field |
+| Page title | `24px / 700` + 13px `#a3a3a8` subtitle; 18px top / 16px bottom | 24px + “NATIVE CORE” badge on Home; 13px subtitle |
+| Card | radius `20px`, `rgba(255,255,255,.022)` over the tinted backdrop (≈ `#232327`), hairline `rgba(255,255,255,.075)` | radius 14px, `#141b26`, 1px `#232d3d` |
+| Buttons | pill `999px`, 28px high; secondary `rgba(255,255,255,.09)`; primary is **light with dark ink**, not accent-filled | radius 8px, 30px high, bordered dark; primary filled saturated blue |
+| Switch / segmented | `38×22` switch; segmented is a pill track, 3px padding, active 16% fill | 42×24 switch, radius 12; egui default selects/radios |
+| Type | 13px body, 12px small; Segoe UI Variable Text / Segoe UI | 14px body, 12.5px small |
+| Accent on screen | purple `#8b7ff0` (Aether lifts the deep `#2e11a6` accent); blue is the app default | blue `#0a84ff` |
+
+Source files behind the values: `upstream/windows/mesh/app.css`, `upstream/shared/ui-glass.css`, `upstream/shared/ui-look.css` (Aether pill overrides), `upstream/windows/app.css` (Simple look).
+
+## Candidate directions
+
+| # | Name | What it is | Default accent | Relative effort |
+|---|---|---|---|---|
+| **A** | **Aether Dark — Electron-faithful** | 220px sidebar, 26px glass icons, 35px/14px rows, no group headers, 20px cards, pill controls with light primary, 28/920 content, compact one-line RAM meter kept at the bottom | purple | 1:1 visual match; labels rely on gaps + search |
+| **B** | **Aether + Native identity** | Same Aether surfaces/controls, but 236px sidebar, small uppercase group labels, 3px accent bar on active row, NATIVE pill and compact RAM card kept, 18px cards, 34px rows | blue | middle ground for 47 pages |
+| **C** | **Simple Graphite — Electron “Simple” look** | Electron's other real look (`app.css`): flat `#1e1e1f` / `#2b2b2e`, 10px cards, 30px/7px rows, 22px icons, 6px bordered buttons, accent-filled blue primary, no glass | blue | lowest effort; does not match Aether on screen |
+
+The board is interactive: theme (dark/light), accent (six presets), page (Home/Settings) and switches work in every variation. Icons and app mark are the project's own GPL-3.0 assets.
+
+## Implementation map once a direction is picked
+
+1. **`native/src/theme.rs`** — palette, radii, type scale, `button` / `small_button` / `toggle` / `badge` / `progress_bar`, `apply_style` spacing.
+2. **`native/src/app.rs` shell** — sidebar width/padding, brand mark (60px), icon textures (`native/assets/nav/*.png`, 29 files, 71 KB), nav rows, remove the top bar, header search pill, content 28/920.
+3. **`native/src/pages/home.rs` + `settings.rs`** — Home device card / quick-action tiles / clipboard card; Settings section cards + rows.
+4. **Remaining pages in batches** — core (Connection, Files, Screen, Drop, Clipboard, Notifications, Activity, Devices, Web, API), device/phone pages, then Mesh/Terminal/ReZume/Roadmap/Diagnostics/Login & UAC/About/companions.
+5. **Verification** — screenshot EN + DE at 1200×800, compare with Electron, record in the vault.
+
+The stashed first-pass patch (`ui-aether-first-pass-wip`) was popped after the owner picked A and extended into batch 1 (see above). Batch 2 starts with `ui-parity-home-settings` (Home device card + quick-action tiles, Settings reordered into Electron sections), then the page batches.
+
+## Evidence
+
+- Board: `reports/ui_candidates/ui_board.html`
+- Plan: `reports/ui_parity_plan.md`
+- Live Electron captures: `screenshots/_electron_live.png`, `_electron_probe.png`, `_electron_home_1200.png`
+- Native baseline capture: `screenshots/_native_before_home.png` (copy in `reports/ui_candidates/now-native-home.png`)
+- DevTools helper: `tools/re/cdp.py`
+- Punch list: `tools/remaining.json` → 7 `ui-parity-*` items
+- Dashboard: [[Progress]] · [[02 UI/UI Shell & Navigation]] · [[02 UI/UI Components & Design Language]]

@@ -2,7 +2,7 @@
 use crate::app::TwinDeskApp;
 use crate::pages::Page;
 use crate::theme;
-use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText, Stroke, Ui, Vec2};
+use eframe::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Stroke, Ui, Vec2};
 
 enum Act {
     Connect(String, Option<String>),
@@ -23,12 +23,8 @@ impl TwinDeskApp {
         let mut acts: Vec<Act> = Vec::new();
 
         // Compatibility warning
-        egui::Frame::new().fill(Color32::from_rgba_unmultiplied(p.warn.r(), p.warn.g(), p.warn.b(), 22)).stroke(Stroke::new(1.0, Color32::from_rgba_unmultiplied(p.warn.r(), p.warn.g(), p.warn.b(), 90))).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(12)).show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.add(egui::Label::new(RichText::new(tr("ui.conn.proto_title")).size(13.0).color(p.warn).strong()).wrap());
-            ui.add(egui::Label::new(RichText::new(tr("ui.conn.proto_body")).size(12.5).color(p.text)).wrap());
-        });
-        ui.add_space(12.0);
+        theme::note(ui, &p, p.warn, tr("ui.conn.proto_title"), tr("ui.conn.proto_body"));
+        ui.add_space(16.0);
 
         if let Some(err) = self.net.bind_error() {
             ui.label(RichText::new(format!("⚠ {err}")).size(12.5).color(p.warn));

@@ -58,11 +58,7 @@ impl TwinDeskApp {
                 ui.label(RichText::new(tr("ui.keyboard.modifiers")).size(12.0).color(p.muted));
                 for (bit, label) in [(MOD_CTRL, "Ctrl"), (MOD_SHIFT, "Shift"), (MOD_ALT, "Alt")] {
                     let on = self.kb_mods & bit != 0;
-                    let btn = egui::Button::new(RichText::new(label).size(12.5).color(if on { p.on_accent } else { p.text }).strong())
-                        .fill(if on { p.accent } else { p.card_hi })
-                        .stroke(if on { Stroke::NONE } else { Stroke::new(1.0, p.border) })
-                        .corner_radius(CornerRadius::same(8)).min_size(egui::vec2(64.0, 32.0));
-                    if ui.add(btn).clicked() {
+                    if theme::chip_enabled(ui, &p, label, on, true).clicked() {
                         self.kb_mods ^= bit;
                     }
                 }

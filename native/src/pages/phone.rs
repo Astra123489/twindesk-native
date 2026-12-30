@@ -74,11 +74,11 @@ impl TwinDeskApp {
             }
             ui.add_space(8.0);
             ui.horizontal_wrapped(|ui| {
-                if ui.add_enabled(path.is_some(), egui::Button::new(RichText::new(tr("ui.phone.scan")).size(13.0).color(if path.is_some() { p.on_accent } else { p.faint }).strong()).fill(if path.is_some() { p.accent } else { p.card_hi }).stroke(if path.is_some() { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 30.0))).clicked() {
+                if theme::primary_enabled(ui, &p, tr("ui.phone.scan"), path.is_some(), 0.0, 30.0).clicked() {
                     scan = true;
                 }
                 ui.add(egui::TextEdit::singleline(&mut self.phone_addr).hint_text(tr("ui.phone.addr_hint")).desired_width(230.0).margin(Margin::symmetric(10, 6)));
-                if ui.add_enabled(path.is_some() && !self.phone_addr.trim().is_empty(), egui::Button::new(RichText::new(tr("ui.mesh.connect")).size(13.0).color(if path.is_some() && !self.phone_addr.trim().is_empty() { p.on_accent } else { p.faint }).strong()).fill(if path.is_some() && !self.phone_addr.trim().is_empty() { p.accent } else { p.card_hi }).stroke(Stroke::new(1.0, p.border)).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 30.0))).clicked() {
+                if theme::primary_enabled(ui, &p, tr("ui.mesh.connect"), path.is_some() && !self.phone_addr.trim().is_empty(), 0.0, 30.0).clicked() {
                     connect = true;
                 }
                 if theme::button(ui, &p, tr("ui.phone.refresh"), false, false).clicked() {
@@ -95,7 +95,7 @@ impl TwinDeskApp {
                 let a = ui.add(egui::TextEdit::singleline(&mut self.phone_pair_addr).hint_text(tr("ui.phone.pair_addr_hint")).desired_width(200.0).margin(Margin::symmetric(10, 6)));
                 let c = ui.add(egui::TextEdit::singleline(&mut self.phone_pair_code).hint_text(tr("ui.phone.pair_code_hint")).desired_width(130.0).margin(Margin::symmetric(10, 6)));
                 let can = path.is_some() && !self.phone_pair_addr.trim().is_empty() && !self.phone_pair_code.trim().is_empty();
-                let resp = ui.add_enabled(can, egui::Button::new(RichText::new(tr("ui.phone.pair_btn")).size(13.0).color(if can { p.on_accent } else { p.faint }).strong()).fill(if can { p.accent } else { p.card_hi }).stroke(if can { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 30.0)));
+                let resp = theme::primary_enabled(ui, &p, tr("ui.phone.pair_btn"), can, 0.0, 30.0);
                 let _ = (a, c);
                 if resp.clicked() { pair_now = true; }
             });
@@ -335,7 +335,7 @@ impl TwinDeskApp {
                     let resp = ui.add(egui::TextEdit::singleline(&mut self.phone_new_folder).hint_text(tr("ui.phone.new_folder_hint")).desired_width(190.0).margin(Margin::symmetric(8, 6)));
                     let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
                     let can_create = ready && adb::valid_entry_name(&self.phone_new_folder);
-                    if ui.add_enabled(can_create, egui::Button::new(RichText::new(tr("ui.phone.create")).size(12.0).color(if can_create { p.on_accent } else { p.faint }).strong()).fill(if can_create { p.accent } else { p.card_hi }).stroke(if can_create { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 26.0))).clicked() || (enter && can_create) {
+                    if theme::primary_enabled(ui, &p, tr("ui.phone.create"), can_create, 0.0, 28.0).clicked() || (enter && can_create) {
                         new_folder = true;
                     }
                     if ready && theme::button(ui, &p, tr("ui.phone.push_folder"), false, false).on_hover_text(tr("ui.phone.push_folder_hint")).clicked() {

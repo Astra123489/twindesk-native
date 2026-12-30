@@ -5,7 +5,7 @@ use crate::pages::Page;
 use crate::services::adb;
 use crate::theme;
 use crate::model::*;
-use eframe::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Stroke, Ui};
+use eframe::egui::{self, Align, Layout, Margin, RichText, Ui};
 
 /// List one local folder: (name, is_dir, size), directories first, case-insensitive name order.
 pub(crate) fn list_local(dir: &str) -> Result<Vec<(String, bool, u64)>, String> {
@@ -100,7 +100,7 @@ impl TwinDeskApp {
                     ui.horizontal_wrapped(|ui| {
                         ui.add(egui::TextEdit::singleline(&mut self.pf_phone_new).hint_text(tr("ui.phone.new_folder_hint")).desired_width(170.0).margin(Margin::symmetric(8, 6)));
                         let can = ready && adb::valid_entry_name(&self.pf_phone_new);
-                        if ui.add_enabled(can, egui::Button::new(RichText::new(tr("ui.phone.create")).size(12.0).color(if can { p.on_accent } else { p.faint }).strong()).fill(if can { p.accent } else { p.card_hi }).stroke(if can { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 26.0))).clicked() {
+                        if theme::primary_enabled(ui, &p, tr("ui.phone.create"), can, 0.0, 28.0).clicked() {
                             mkdir_phone = true;
                         }
                     });
@@ -159,7 +159,7 @@ impl TwinDeskApp {
                     ui.horizontal_wrapped(|ui| {
                         ui.add(egui::TextEdit::singleline(&mut self.pf_local_new).hint_text(tr("ui.phone.new_folder_hint")).desired_width(170.0).margin(Margin::symmetric(8, 6)));
                         let can = adb::valid_entry_name(&self.pf_local_new);
-                        if ui.add_enabled(can, egui::Button::new(RichText::new(tr("ui.phone.create")).size(12.0).color(if can { p.on_accent } else { p.faint }).strong()).fill(if can { p.accent } else { p.card_hi }).stroke(if can { Stroke::NONE } else { Stroke::new(1.0, p.border) }).corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 26.0))).clicked() {
+                        if theme::primary_enabled(ui, &p, tr("ui.phone.create"), can, 0.0, 28.0).clicked() {
                             mkdir_local = true;
                         }
                     });

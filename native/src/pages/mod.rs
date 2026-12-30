@@ -183,6 +183,22 @@ impl Page {
             Page::Debug => "✚", Page::Settings => "⚙", Page::About => "ⓘ",
         }
     }
+    /// Electron Aether navigation icon (native/assets/nav/<key>.png, 26×26 glass tiles).
+    pub fn nav_icon(self) -> &'static str {
+        match self {
+            Page::Home => "home", Page::Deck => "deck", Page::Connection => "connection", Page::Explore => "activity",
+            Page::Devices | Page::Overview | Page::Screen | Page::AndroidOverview | Page::TvOverview => "display",
+            Page::Phone => "remote", Page::PhoneFiles => "files", Page::Papps => "apps", Page::Mirror | Page::IosMirror => "receive",
+            Page::Media => "camera", Page::Mount => "files", Page::Messages | Page::IosMessages => "drop",
+            Page::Calls | Page::IosCalls => "bell", Page::Camera => "camera", Page::Biounlock => "lock", Page::Remote => "remote",
+            Page::Drop => "drop", Page::AncsHome | Page::IosPapps | Page::IosOverview | Page::Iphone => "iphone",
+            Page::Cursor => "mouse", Page::Keyboard => "keyboard", Page::Apps => "apps", Page::Audio => "audio",
+            Page::Fullkvm => "lock", Page::Clipboard => "clipboard", Page::Files => "files", Page::Notifications => "notifications",
+            Page::Activity | Page::Roadmap => "activity", Page::Rezume => "rezume", Page::Web => "web",
+            Page::Api | Page::Terminal => "terminal", Page::Mesh | Page::MeshManager => "multi",
+            Page::Debug => "plugins", Page::Settings => "settings", Page::About => "about",
+        }
+    }
     pub fn color(self) -> Color32 {
         match self {
             Page::Home => Color32::from_rgb(0x8e, 0x8e, 0x93),

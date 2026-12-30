@@ -120,21 +120,13 @@ impl TwinDeskApp {
                         ui.add_space(6.0);
                         let current = self.route_setting(channel).to_string();
                         let auto_sel = current.is_empty();
-                        let auto_btn = egui::Button::new(RichText::new(tr("ui.mesh.auto")).size(12.0).color(if auto_sel { p.on_accent } else { p.text }).strong())
-                            .fill(if auto_sel { p.accent } else { p.card_hi })
-                            .stroke(if auto_sel { Stroke::NONE } else { Stroke::new(1.0, p.border) })
-                            .corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 26.0));
-                        if ui.add(auto_btn).clicked() && !auto_sel {
+                        if theme::chip_enabled(ui, &p, tr("ui.mesh.auto"), auto_sel, true).clicked() && !auto_sel {
                             self.set_route_setting(channel, "");
                             route_changed = true;
                         }
                         for a in &actives {
                             let sel = current == a.id;
-                            let btn = egui::Button::new(RichText::new(a.name.clone()).size(12.0).color(if sel { p.on_accent } else { p.text }).strong())
-                                .fill(if sel { p.accent } else { p.card_hi })
-                                .stroke(if sel { Stroke::NONE } else { Stroke::new(1.0, p.border) })
-                                .corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 26.0));
-                            if ui.add(btn).clicked() && !sel {
+                            if theme::chip_enabled(ui, &p, &a.name, sel, true).clicked() && !sel {
                                 self.set_route_setting(channel, &a.id);
                                 route_changed = true;
                             }

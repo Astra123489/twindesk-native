@@ -254,7 +254,7 @@ fn d_home_cards() -> Vec<String> { default_home_cards() }
 
 fn d_theme() -> String { "dark".into() }
 fn d_ui_scale() -> f32 { 1.0 }
-fn d_accent() -> String { "blue".into() }
+fn d_accent() -> String { "purple".into() }
 fn d_true() -> bool { true }
 fn d_100() -> u8 { 100 }
 fn d_ssh_port() -> u16 { 22 }

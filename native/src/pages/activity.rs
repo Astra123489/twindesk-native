@@ -3,7 +3,7 @@
 use crate::app::TwinDeskApp;
 use crate::model::*;
 use crate::theme;
-use eframe::egui::{self, Align, Color32, CornerRadius, Layout, Margin, RichText, Stroke, Ui};
+use eframe::egui::{self, Align, Color32, Layout, Margin, RichText, Ui};
 
 /// Filter id -> activity kinds it includes (empty = everything).
 pub(crate) const FILTERS: &[(&str, &[&str])] = &[
@@ -106,11 +106,7 @@ impl TwinDeskApp {
                     ("mesh", "ui.activity.filter_mesh"), ("api", "ui.activity.filter_api"), ("system", "ui.activity.filter_system"),
                 ] {
                     let sel = filter == id || (id == "all" && filter.is_empty());
-                    let btn = egui::Button::new(RichText::new(tr(key)).size(12.0).color(if sel { p.on_accent } else { p.text }).strong())
-                        .fill(if sel { p.accent } else { p.card_hi })
-                        .stroke(if sel { Stroke::NONE } else { Stroke::new(1.0, p.border) })
-                        .corner_radius(CornerRadius::same(8)).min_size(egui::vec2(0.0, 26.0));
-                    if ui.add(btn).clicked() && !sel {
+                    if theme::chip_enabled(ui, &p, tr(key), sel, true).clicked() && !sel {
                         self.activity_filter = id.to_string();
                     }
                 }

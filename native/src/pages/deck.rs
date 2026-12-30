@@ -6,7 +6,7 @@ use crate::app::TwinDeskApp;
 use crate::model::*;
 use crate::platform;
 use crate::theme;
-use eframe::egui::{self, Align, CornerRadius, Layout, Margin, RichText, Ui};
+use eframe::egui::{self, Align, Layout, Margin, RichText, Ui};
 
 impl TwinDeskApp {
     pub(crate) fn page_deck(&mut self, ui: &mut Ui) {
@@ -48,7 +48,8 @@ impl TwinDeskApp {
                 ui.add(egui::TextEdit::multiline(&mut self.deck_drop).desired_rows(2).hint_text(tr("ui.deck.type_here")).desired_width(ui.available_width()).margin(Margin::symmetric(10, 8)));
                 ui.add_space(4.0);
                 let can = !self.deck_drop.trim().is_empty() && active.is_some();
-                if ui.add_enabled(can, egui::Button::new(RichText::new(tr("ui.deck.send_drop")).size(14.0).color(p.on_accent).strong()).fill(p.accent).corner_radius(CornerRadius::same(10)).min_size(egui::vec2(ui.available_width(), 40.0))).clicked() {
+                let bw = ui.available_width();
+                if theme::primary_enabled(ui, &p, tr("ui.deck.send_drop"), can, bw, 40.0).clicked() {
                     send_drop = true;
                 }
             });
@@ -61,7 +62,8 @@ impl TwinDeskApp {
                 ui.add(egui::TextEdit::multiline(&mut self.deck_clip).desired_rows(2).hint_text(tr("ui.deck.clip_ph")).desired_width(ui.available_width()).margin(Margin::symmetric(10, 8)));
                 ui.add_space(4.0);
                 let can = !self.deck_clip.trim().is_empty();
-                if ui.add_enabled(can, egui::Button::new(RichText::new(tr("ui.deck.copy_sync")).size(14.0).color(p.on_accent).strong()).fill(p.accent).corner_radius(CornerRadius::same(10)).min_size(egui::vec2(ui.available_width(), 40.0))).clicked() {
+                let bw = ui.available_width();
+                if theme::primary_enabled(ui, &p, tr("ui.deck.copy_sync"), can, bw, 40.0).clicked() {
                     send_clip = true;
                 }
             });
@@ -131,7 +133,7 @@ impl TwinDeskApp {
                 });
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     let can = active.is_some();
-                    if ui.add_enabled(can, egui::Button::new(RichText::new(tr("ui.deck.flick_btn")).size(13.5).color(p.on_accent).strong()).fill(p.accent).corner_radius(CornerRadius::same(10)).min_size(egui::vec2(150.0, 40.0))).clicked() {
+                    if theme::primary_enabled(ui, &p, tr("ui.deck.flick_btn"), can, 150.0, 40.0).clicked() {
                         flick = true;
                     }
                 });
