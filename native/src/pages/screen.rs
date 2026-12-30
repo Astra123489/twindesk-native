@@ -45,10 +45,33 @@ impl TwinDeskApp {
                 }
                 ui.label(RichText::new(tr("ui.screen.h264_hint")).size(12.5).color(p.text));
             });
+            ui.horizontal_wrapped(|ui| {
+                let mut hw = self.data.settings.screen_hw_encode;
+                if theme::toggle(ui, &p, &mut hw, true) {
+                    self.data.settings.screen_hw_encode = hw;
+                    self.screen_hw.store(hw, Ordering::Relaxed);
+                    self.save();
+                }
+                ui.label(RichText::new(tr("ui.screen.hw_toggle")).size(12.5).color(p.text)).on_hover_text(tr("ui.screen.hw_hint"));
+                ui.add_space(8.0);
+                let mut h265 = self.data.settings.screen_h265;
+                if theme::toggle(ui, &p, &mut h265, true) {
+                    self.data.settings.screen_h265 = h265;
+                    self.screen_h265.store(h265, Ordering::Relaxed);
+                    self.save();
+                }
+                ui.label(RichText::new(tr("ui.screen.h265_toggle")).size(12.5).color(p.text)).on_hover_text(tr("ui.screen.h265_hint"));
+            });
             ui.add_space(4.0);
             egui::Frame::new().fill(p.warn.linear_multiply(0.10)).stroke(Stroke::new(1.0, p.warn.linear_multiply(0.45))).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(12)).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.add(egui::Label::new(RichText::new(if self.data.settings.screen_share { tr("ui.screen.sharing") } else { tr("ui.screen.not_h264") }).size(13.0).color(if self.data.settings.screen_share { p.good } else { p.warn }).strong()).wrap());
+                if self.data.settings.screen_share {
+                    let enc = self.screen_enc.lock().map(|g| g.clone()).unwrap_or_default();
+                    if !enc.is_empty() {
+                        ui.label(RichText::new(format!("{} · {}", tr("ui.screen.encoder"), enc)).size(11.5).color(p.faint));
+                    }
+                }
                 ui.add(egui::Label::new(RichText::new(tr("ui.screen.share_note")).size(12.5).color(p.text)).wrap());
             });
             ui.add_space(8.0);

@@ -63,7 +63,7 @@ pub enum Wire {
     ClipImage { width: u32, height: u32, png: String },
     ScreenFrame { width: u32, height: u32, png: String },
     /// One H.264 access unit (Annex-B, hex) of the shared screen stream.
-    VideoFrame { width: u32, height: u32, key: bool, pts_ms: u64, data: String },
+    VideoFrame { width: u32, height: u32, key: bool, pts_ms: u64, data: String, #[serde(default)] codec: String },
     /// One Opus packet (48 kHz stereo, 20 ms, hex) of the shared computer sound.
     AudioFrame { data: String },
     RemoteInput { kind: String, x: f32, y: f32, value: String },
@@ -491,9 +491,9 @@ impl NetHandle {
         self.ctx.send_wire_all(&Wire::ScreenFrame { width: width as u32, height: height as u32, png: hex_encode(png) }).is_ok()
     }
 
-    /// Send one H.264 access unit of the shared screen stream. Returns false when not connected.
-    pub fn send_video_frame(&self, width: usize, height: usize, key: bool, pts_ms: u64, data: &[u8]) -> bool {
-        self.ctx.send_wire_all(&Wire::VideoFrame { width: width as u32, height: height as u32, key, pts_ms, data: hex_encode(data) }).is_ok()
+    /// Send one access unit of the shared screen stream ("h264" or "h265"). Returns false when not connected.
+    pub fn send_video_frame(&self, width: usize, height: usize, key: bool, pts_ms: u64, data: &[u8], codec: &str) -> bool {
+        self.ctx.send_wire_all(&Wire::VideoFrame { width: width as u32, height: height as u32, key, pts_ms, data: hex_encode(data), codec: codec.to_string() }).is_ok()
     }
 
     /// Send one Opus packet of this computer's shared sound. Returns false when not connected.
@@ -914,9 +914,9 @@ fn read_loop(c: Arc<Ctx>, stream: Arc<Mutex<tls::ConnStream>>, peer_id: String) 
                     Err(e) => c.emit(NetEvent::Error(format!("Bad screen frame: {e}"))),
                 }
             }
-            Wire::VideoFrame { width, height, key, pts_ms, data } => {
+            Wire::VideoFrame { width, height, key, pts_ms, data, codec } => {
                 match hex_decode(&data) {
-                    Ok(bytes) => c.emit(NetEvent::VideoFrameReceived { width: width as usize, height: height as usize, key, pts_ms, data: bytes }),
+                    Ok(bytes) => c.emit(NetEvent::VideoFrameReceived { width: width as usize, height: height as usize, key, pts_ms, data: bytes, codec }),
                     Err(e) => c.emit(NetEvent::Error(format!("Bad video frame: {e}"))),
                 }
             }
@@ -1473,12 +1473,13 @@ mod tests {
         let vrgb = vec![128u8; vw * vh * 3];
         let au = venc.encode_rgb(&vrgb).expect("encode");
         assert!(!au.is_empty());
-        assert!(b.send_video_frame(vw, vh, crate::services::video::is_keyframe(&au), 0, &au));
+        assert!(b.send_video_frame(vw, vh, crate::services::video::is_keyframe(&au), 0, &au, "h264"));
         match wait_for(&rx_a, 5, |e| matches!(e, NetEvent::VideoFrameReceived { .. })) {
-            Some(NetEvent::VideoFrameReceived { width, height, key, pts_ms, data }) => {
+            Some(NetEvent::VideoFrameReceived { width, height, key, pts_ms, data, codec }) => {
                 assert_eq!((width, height), (vw, vh));
                 assert!(key);
                 assert_eq!(pts_ms, 0);
+                assert_eq!(codec, "h264");
                 assert_eq!(data, au);
                 let mut vdec = crate::services::video::H264Decoder::new(vw, vh, 10).expect("h264 decoder");
                 let frame = vdec.decode(&data).expect("decode").expect("frame");
@@ -1486,6 +1487,17 @@ mod tests {
                 assert_eq!(frame.rgba.len(), vw * vh * 4);
             }
             other => panic!("no video frame: {other:?}"),
+        }
+
+        // An H.265-tagged access unit keeps its codec tag on the wire (hardware HEVC screen stream).
+        assert!(b.send_video_frame(vw, vh, true, 100, &[0, 0, 0, 1, 0x26, 0x01, 0xaf], "h265"));
+        match wait_for(&rx_a, 5, |e| matches!(e, NetEvent::VideoFrameReceived { .. })) {
+            Some(NetEvent::VideoFrameReceived { width, height, pts_ms, codec, data, .. }) => {
+                assert_eq!((width, height, pts_ms), (vw, vh, 100));
+                assert_eq!(codec, "h265");
+                assert_eq!(data, vec![0, 0, 0, 1, 0x26, 0x01, 0xaf]);
+            }
+            other => panic!("no h265 video frame: {other:?}"),
         }
 
         // Sound sharing: an Opus packet of B's system sound arrives at A byte-for-byte and decodes.

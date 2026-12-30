@@ -119,6 +119,12 @@ pub struct Settings {
     /// Share the screen as an H.264 video stream (OpenH264) instead of PNG snapshots.
     #[serde(default)]
     pub screen_h264: bool,
+    /// Encode the shared screen stream with a hardware Media Foundation encoder (GPU) when one exists.
+    #[serde(default)]
+    pub screen_hw_encode: bool,
+    /// Send the shared screen stream as H.265 (HEVC) instead of H.264 (needs the hardware encoder).
+    #[serde(default)]
+    pub screen_h265: bool,
     /// Play the phone's audio on this computer while the scrcpy stream runs (Opus audio stream).
     #[serde(default = "d_true")]
     pub mirror_audio: bool,
@@ -282,6 +288,8 @@ impl Default for Settings {
             quiet_end: 7,
             screen_share: false,
             screen_h264: false,
+            screen_hw_encode: false,
+            screen_h265: false,
             mirror_audio: true,
             mirror_h265: false,
             audio_share: false,
@@ -727,12 +735,15 @@ mod tests {
         st.home_hidden.push("activity".into());
         st.route_files = "peer-a".into();
         st.route_drive = "peer-b".into();
+        st.screen_hw_encode = true;
+        st.screen_h265 = true;
         let js = serde_json::to_string(&st).unwrap();
         let back: Settings = serde_json::from_str(&js).unwrap();
         assert_eq!(back.web_clients.len(), 1);
         assert_eq!(back.web_clients[0].name, "iPhone");
         assert_eq!(back.shared_folders, vec!["C:/Share".to_string()]);
         assert_eq!(back.device_shared_folders.get("Tablet").map(|v| v.as_slice()), Some(["C:/Tablet".to_string()].as_slice()));
+        assert!(back.screen_hw_encode && back.screen_h265, "hardware encoder switches survive a save/load roundtrip");
         assert!(back.device_shared_folders.get("Other").is_none());
         assert_eq!(back.home_hidden, vec!["activity".to_string()]);
         assert_eq!(back.route_files, "peer-a");

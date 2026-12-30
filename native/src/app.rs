@@ -65,6 +65,33 @@ enum Action {
     Quit,
 }
 
+/// Encoder used by the screen-share worker: software OpenH264 or a hardware Media Foundation MFT.
+enum ShareEnc {
+    Soft(crate::services::video::H264Encoder),
+    Hw(crate::services::mf_encode::HwEncoder),
+}
+
+impl ShareEnc {
+    fn encode_rgb(&mut self, rgb: &[u8]) -> Result<Vec<u8>, String> {
+        match self {
+            ShareEnc::Soft(e) => e.encode_rgb(rgb),
+            ShareEnc::Hw(e) => e.encode_rgb(rgb),
+        }
+    }
+    fn codec(&self) -> &'static str {
+        match self {
+            ShareEnc::Hw(e) if e.is_hevc() => "h265",
+            _ => "h264",
+        }
+    }
+    fn label(&self) -> String {
+        match self {
+            ShareEnc::Soft(_) => "OpenH264".to_string(),
+            ShareEnc::Hw(e) => e.name().to_string(),
+        }
+    }
+}
+
 pub struct TwinDeskApp {
     pub(crate) paths: Paths,
     pub(crate) data: StoreData,
@@ -94,6 +121,12 @@ pub struct TwinDeskApp {
     pub(crate) remote_frames: u32,
     pub(crate) screen_share: Arc<AtomicBool>,
     pub(crate) screen_h264: Arc<AtomicBool>,
+    /// Encode the screen stream with a hardware Media Foundation encoder (read by the share worker).
+    pub(crate) screen_hw: Arc<AtomicBool>,
+    /// Send the screen stream as H.265/HEVC instead of H.264 (read by the share worker).
+    pub(crate) screen_h265: Arc<AtomicBool>,
+    /// Name of the encoder the share worker is using right now ("OpenH264" / MFT name).
+    pub(crate) screen_enc: Arc<std::sync::Mutex<String>>,
     /// Share this computer's sound with connected peers (WASAPI loopback -> Opus).
     pub(crate) audio_share: Arc<AtomicBool>,
     /// Share the microphone instead of this computer's sound (read by the share worker).
@@ -111,6 +144,7 @@ pub struct TwinDeskApp {
     pub(crate) audio_peers_heard: Vec<String>,
     pub(crate) audio_share_err: Option<String>,
     pub(crate) video_dec: Option<crate::services::video::H264Decoder>,
+    pub(crate) video_dec_h265: Option<crate::services::h265::H265Decoder>,
     pub(crate) remote_codec: &'static str,
     pub(crate) term_input: String,
     pub(crate) term_log: Vec<TermLine>,
@@ -408,19 +442,29 @@ impl TwinDeskApp {
         // screen_h264 is on, otherwise a PNG preview frame roughly once per second.
         let screen_share = Arc::new(AtomicBool::new(data.settings.screen_share));
         let screen_h264 = Arc::new(AtomicBool::new(data.settings.screen_h264));
+        let screen_hw = Arc::new(AtomicBool::new(data.settings.screen_hw_encode));
+        let screen_h265 = Arc::new(AtomicBool::new(data.settings.screen_h265));
+        let screen_enc: Arc<std::sync::Mutex<String>> = Arc::new(std::sync::Mutex::new(String::new()));
         {
             let flag = screen_share.clone();
             let h264 = screen_h264.clone();
+            let hw_flag = screen_hw.clone();
+            let h265_flag = screen_h265.clone();
+            let enc_name = screen_enc.clone();
             let net2 = net.clone();
             let ctx2 = ctx.clone();
             let _ = std::thread::Builder::new().name("td-screen-share".into()).spawn(move || {
-                let mut enc: Option<(usize, usize, crate::services::video::H264Encoder)> = None;
+                // (width, height, hardware, hevc) of the encoder currently open.
+                let mut enc: Option<ShareEnc> = None;
+                let mut enc_key = (0usize, 0usize, false, false);
                 let mut pts_ms: u64 = 0;
                 loop {
                     let use_h264 = h264.load(Ordering::Relaxed);
                     std::thread::sleep(Duration::from_millis(if use_h264 { 100 } else { 900 }));
                     if !flag.load(Ordering::Relaxed) || net2.active().is_none() {
                         enc = None;
+                        enc_key = (0, 0, false, false);
+                        if let Ok(mut g) = enc_name.lock() { g.clear(); }
                         #[cfg(windows)]
                         platform::dxgi::release();
                         continue;
@@ -431,19 +475,42 @@ impl TwinDeskApp {
                         if sw < 2 || sh < 2 {
                             continue;
                         }
-                        let need_new = match &enc { Some((w, h, _)) => *w != sw || *h != sh, None => true };
-                        if need_new {
-                            match crate::services::video::H264Encoder::new(sw, sh, 10, 800) {
-                                Ok(mut e) => { e.force_keyframe(); enc = Some((sw, sh, e)); }
-                                Err(_) => { enc = None; continue; }
+                        let want_hw = hw_flag.load(Ordering::Relaxed);
+                        let want_hevc = want_hw && h265_flag.load(Ordering::Relaxed);
+                        let want = (sw, sh, want_hw, want_hevc);
+                        if enc.is_none() || enc_key != want {
+                            enc = None;
+                            enc_key = want;
+                            #[cfg(windows)]
+                            if want_hw {
+                                // Hardware H.264/HEVC through Media Foundation; HEVC falls back to
+                                // hardware H.264 and then to the software OpenH264 encoder.
+                                match crate::services::mf_encode::HwEncoder::new(sw, sh, 10, 800, want_hevc) {
+                                    Ok(e) => { enc_key = (sw, sh, true, want_hevc); enc = Some(ShareEnc::Hw(e)); }
+                                    Err(_) if want_hevc => {
+                                        if let Ok(e) = crate::services::mf_encode::HwEncoder::new(sw, sh, 10, 800, false) {
+                                            enc_key = (sw, sh, true, false);
+                                            enc = Some(ShareEnc::Hw(e));
+                                        }
+                                    }
+                                    Err(_) => {}
+                                }
                             }
+                            if enc.is_none() {
+                                match crate::services::video::H264Encoder::new(sw, sh, 10, 800) {
+                                    Ok(mut e) => { e.force_keyframe(); enc_key = (sw, sh, false, false); enc = Some(ShareEnc::Soft(e)); }
+                                    Err(_) => { if let Ok(mut g) = enc_name.lock() { g.clear(); } continue; }
+                                }
+                            }
+                            if let Ok(mut g) = enc_name.lock() { *g = enc.as_ref().map(|e| e.label()).unwrap_or_default(); }
                         }
                         let rgb = crate::services::video::scale_rgb(&cap.rgb, cap.width as usize, cap.height as usize, sw, sh);
-                        if let Some((_, _, e)) = enc.as_mut() {
+                        if let Some(e) = enc.as_mut() {
                             if let Ok(au) = e.encode_rgb(&rgb) {
                                 if !au.is_empty() && au.len() <= 4 * 1024 * 1024 {
-                                    let key = crate::services::video::is_keyframe(&au);
-                                    let _ = net2.send_video_frame(sw, sh, key, pts_ms, &au);
+                                    let codec = e.codec();
+                                    let key = if codec == "h265" { crate::services::video::is_keyframe_hevc(&au) } else { crate::services::video::is_keyframe(&au) };
+                                    let _ = net2.send_video_frame(sw, sh, key, pts_ms, &au, codec);
                                     pts_ms = pts_ms.wrapping_add(100);
                                     ctx2.request_repaint();
                                 }
@@ -451,6 +518,7 @@ impl TwinDeskApp {
                         }
                     } else {
                         enc = None;
+                        enc_key = (0, 0, false, false);
                         if let Ok(png) = crate::services::clipboard::encode_rgb_png(cap.width as usize, cap.height as usize, &cap.rgb) {
                             if png.len() <= 8 * 1024 * 1024 {
                                 let _ = net2.send_screen_frame(cap.width as usize, cap.height as usize, &png);
@@ -584,7 +652,7 @@ impl TwinDeskApp {
             page: Page::Home, p, started: Instant::now(), mem: platform::mem_info(), last_mem: Instant::now(),
             allow_pairing: false, connect_addr: String::new(), connect_code: String::new(), connect_msg: None,
             pending_files: initial_pending, screen_tex: None, screen_info: None, screen_error: None,
-            remote_tex: None, remote_info: None, remote_frames: 0, screen_share, screen_h264, audio_share, audio_share_mic, mount_auto, audio_gain, audio_sent, audio_recv_packets: 0, audio_player: None, audio_peers_heard: Vec::new(), audio_share_err: None, video_dec: None, remote_codec: "",
+            remote_tex: None, remote_info: None, remote_frames: 0, screen_share, screen_h264, screen_hw, screen_h265, screen_enc, audio_share, audio_share_mic, mount_auto, audio_gain, audio_sent, audio_recv_packets: 0, audio_player: None, audio_peers_heard: Vec::new(), audio_share_err: None, video_dec: None, video_dec_h265: None, remote_codec: "",
             term_input: String::new(), term_log: Vec::new(), term_running: false, drop_input: String::new(),
             palette_open: false, palette_query: String::new(), palette_focus: false,
             locked, lock_input: String::new(), lock_error: None, lock_focus: locked, lock_fails: 0, lock_wait_until: None, last_activity: Instant::now(), lock_cur: String::new(), lock_new: String::new(), lock_new2: String::new(), lock_msg: None,
@@ -1403,20 +1471,40 @@ impl TwinDeskApp {
                     }
                 }
             }
-            NetEvent::VideoFrameReceived { width, height, key: _key, pts_ms: _pts_ms, data } => {
-                let need_new = match &self.video_dec { Some(d) => d.width() != width || d.height() != height, None => true };
-                if need_new {
-                    match crate::services::video::H264Decoder::new(width, height, 10) {
-                        Ok(d) => self.video_dec = Some(d),
-                        Err(e) => {
-                            self.video_dec = None;
-                            self.toast(format!("H.264 decoder: {e}"));
+            NetEvent::VideoFrameReceived { width, height, key: _key, pts_ms: _pts_ms, data, codec } => {
+                let is_hevc = codec.eq_ignore_ascii_case("h265") || codec.eq_ignore_ascii_case("hevc");
+                let label = if is_hevc { "H.265" } else { "H.264" };
+                let switched = self.remote_codec != label;
+                let decoded = if is_hevc {
+                    let need_new = switched || match &self.video_dec_h265 { Some(d) => d.width() != width || d.height() != height, None => true };
+                    if need_new {
+                        match crate::services::h265::H265Decoder::new(width, height) {
+                            Ok(d) => self.video_dec_h265 = Some(d),
+                            Err(e) => {
+                                self.video_dec_h265 = None;
+                                self.toast(format!("H.265 decoder: {e}"));
+                            }
                         }
                     }
-                }
-                let decoded = match self.video_dec.as_mut() {
-                    Some(dec) => dec.decode(&data),
-                    None => Ok(None),
+                    match self.video_dec_h265.as_mut() {
+                        Some(dec) => dec.decode(&data),
+                        None => Ok(None),
+                    }
+                } else {
+                    let need_new = switched || match &self.video_dec { Some(d) => d.width() != width || d.height() != height, None => true };
+                    if need_new {
+                        match crate::services::video::H264Decoder::new(width, height, 10) {
+                            Ok(d) => self.video_dec = Some(d),
+                            Err(e) => {
+                                self.video_dec = None;
+                                self.toast(format!("H.264 decoder: {e}"));
+                            }
+                        }
+                    }
+                    match self.video_dec.as_mut() {
+                        Some(dec) => dec.decode(&data),
+                        None => Ok(None),
+                    }
                 };
                 match decoded {
                     Ok(Some(frame)) => {
@@ -1425,14 +1513,15 @@ impl TwinDeskApp {
                         self.remote_tex = Some(ctx.load_texture("remote-screen", img, egui::TextureOptions::LINEAR));
                         self.remote_info = Some((frame.width as u32, frame.height as u32, now_ms()));
                         self.remote_frames = self.remote_frames.wrapping_add(1);
-                        self.remote_codec = "H.264";
+                        self.remote_codec = label;
                         if self.remote_frames == 1 {
-                            self.data.push_activity_key("screen", "ui.act.screen_recv_h264", &[&frame.width.to_string(), &frame.height.to_string()]);
+                            let key = if is_hevc { "ui.act.screen_recv_h265" } else { "ui.act.screen_recv_h264" };
+                            self.data.push_activity_key("screen", key, &[&frame.width.to_string(), &frame.height.to_string()]);
                             self.save();
                         }
                     }
                     Ok(None) => {}
-                    Err(e) => self.toast(format!("H.264 decode: {e}")),
+                    Err(e) => self.toast(format!("{label} decode: {e}")),
                 }
             }
             NetEvent::ClipImageReceived { from, width, height, png } => {

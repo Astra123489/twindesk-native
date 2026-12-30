@@ -26,3 +26,4 @@ pub mod ssh;
 pub mod terminal;
 pub mod updater;
 pub mod video;
+pub mod mf_encode;

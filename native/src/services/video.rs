@@ -44,6 +44,11 @@ pub fn is_keyframe(annexb: &[u8]) -> bool {
     nals(annexb).iter().any(|n| matches!(n[0] & 0x1f, 5 | 7))
 }
 
+/// True when an Annex-B HEVC byte stream carries an IRAP picture (BLA/IDR/CRA, types 16–21) or a VPS/SPS (32/33).
+pub fn is_keyframe_hevc(annexb: &[u8]) -> bool {
+    nals(annexb).iter().any(|n| matches!((n[0] >> 1) & 0x3f, 16..=21 | 32 | 33))
+}
+
 /// Convert packed RGB (3 bytes per pixel, top-down) to planar I420 (Y, then U, then V), BT.601 video range.
 /// Both dimensions are rounded down to even numbers; returns an empty vec when the input is too small.
 pub fn rgb_to_i420(rgb: &[u8], width: usize, height: usize) -> Vec<u8> {
@@ -323,5 +328,14 @@ mod tests {
         let au = enc.encode_rgb(&blank).expect("encode keyframe");
         assert!(is_keyframe(&au));
         assert!(encoder_available());
+    }
+
+    #[test]
+    fn hevc_keyframe_detection_sees_irap_and_parameter_sets() {
+        // VPS (type 32) + IDR_W_RADL (19) in Annex-B: keyframe.
+        assert!(is_keyframe_hevc(&[0, 0, 0, 1, 0x40, 0x01, 0x0c, 0, 0, 0, 1, 0x26, 0x01, 0xaf]));
+        // TRAIL_R slice (type 1): not a keyframe.
+        assert!(!is_keyframe_hevc(&[0, 0, 0, 1, 0x02, 0x01, 0xd0, 0x11]));
+        assert!(!is_keyframe_hevc(&[]));
     }
 }

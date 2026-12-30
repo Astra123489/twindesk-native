@@ -19,7 +19,7 @@ pub enum NetEvent {
     ClipReceived { from: String, text: String },
     ClipImageReceived { from: String, width: usize, height: usize, png: Vec<u8> },
     ScreenFrameReceived { width: usize, height: usize, png: Vec<u8> },
-    VideoFrameReceived { width: usize, height: usize, key: bool, pts_ms: u64, data: Vec<u8> },
+    VideoFrameReceived { width: usize, height: usize, key: bool, pts_ms: u64, data: Vec<u8>, codec: String },
     /// One Opus packet (48 kHz stereo, 20 ms) of the other computer's shared sound.
     AudioFrameReceived { from: String, data: Vec<u8> },
     DropReceived { from: String, text: String },
