@@ -511,19 +511,33 @@ pub fn keyevent(adb: &Path, serial: &str, key: i32) -> Result<String, String> {
     shell(adb, serial, &format!("input keyevent {key}"))
 }
 
-/// Shell steps used by "Unlock": wake, swipe up from the bottom, then the menu key (dismisses the swipe lock).
-pub fn unlock_steps() -> Vec<String> {
+/// Shell steps used by "Unlock" for a `width`×`height` screen: wake, swipe up from the lower part of the
+/// screen to the upper part (proportional, so tablets unlock as well as phones), then the menu key
+/// (dismisses the swipe lock).
+pub fn unlock_steps_for(width: u32, height: u32) -> Vec<String> {
+    let w = width.max(240);
+    let h = height.max(480);
+    let x = w / 2;
+    let from_y = (h as u64 * 87 / 100) as u32;
+    let to_y = (h as u64 * 28 / 100) as u32;
     vec![
         "input keyevent 224".to_string(),
-        "input swipe 540 1900 540 700 220".to_string(),
+        format!("input swipe {x} {from_y} {x} {to_y} 220"),
         "input keyevent 82".to_string(),
     ]
 }
 
+/// [`unlock_steps_for`] for the reference 1080×2400 phone screen.
+pub fn unlock_steps() -> Vec<String> {
+    unlock_steps_for(1080, 2400)
+}
+
 /// Try to wake and swipe-unlock the phone (works when no PIN/pattern is set; PIN entry still needs Type text).
+/// The swipe is scaled to the device's reported screen size, so it also works on tablets.
 pub fn unlock_phone(adb: &Path, serial: &str) -> Result<String, String> {
+    let (w, h) = shell(adb, serial, "wm size").ok().and_then(|t| crate::services::phone_stream::parse_wm_size(&t)).unwrap_or((1080, 2400));
     let mut last = String::new();
-    for step in unlock_steps() {
+    for step in unlock_steps_for(w, h) {
         last = shell(adb, serial, &step)?;
     }
     Ok(if last.trim().is_empty() { "Unlock gesture sent".to_string() } else { last })
@@ -717,6 +731,16 @@ mod tests {
         assert_eq!(steps[0], "input keyevent 224");
         assert!(steps[1].starts_with("input swipe "));
         assert_eq!(steps[2], "input keyevent 82");
+    }
+
+    #[test]
+    fn unlock_swipe_scales_with_the_screen_size() {
+        assert_eq!(unlock_steps_for(1080, 2400), vec!["input keyevent 224".to_string(), "input swipe 540 2088 540 672 220".to_string(), "input keyevent 82".to_string()]);
+        let tablet = unlock_steps_for(1800, 2880);
+        assert_eq!(tablet[1], "input swipe 900 2505 900 806 220");
+        // Tiny reported sizes are clamped instead of producing a zero-length swipe.
+        let tiny = unlock_steps_for(0, 0);
+        assert_eq!(tiny[1], "input swipe 120 417 120 134 220");
     }
 
     #[test]
@@ -952,6 +976,119 @@ mod tests {
 
         let _ = std::fs::remove_dir_all(&tmp);
         println!("ADB live pass done on {serial}");
+    }
+
+
+    fn live_ui_dump(adb: &Path, serial: &str) -> Option<String> {
+        shell(adb, serial, "uiautomator dump /sdcard/tdn_ui.xml").ok()?;
+        shell(adb, serial, "cat /sdcard/tdn_ui.xml").ok()
+    }
+
+    /// Text and the centre of the bounds of the first `<node>` whose resource-id ends with `/{id}`.
+    fn node_text_and_center(xml: &str, id: &str) -> Option<(String, u32, u32)> {
+        let needle = format!("/{id}\"");
+        for chunk in xml.split("<node ").skip(1) {
+            let head = &chunk[..chunk.find('>').unwrap_or(chunk.len())];
+            if !head.contains(&needle) {
+                continue;
+            }
+            let attr = |name: &str| -> Option<String> {
+                let key = format!("{name}=\"");
+                let i = head.find(&key)? + key.len();
+                let rest = &head[i..];
+                rest.find('"').map(|j| rest[..j].to_string())
+            };
+            let text = attr("text").unwrap_or_default();
+            let bounds = attr("bounds").unwrap_or_default();
+            let nums: Vec<u32> = bounds.split(|c: char| !c.is_ascii_digit()).filter(|s| !s.is_empty()).filter_map(|s| s.parse().ok()).collect();
+            if nums.len() == 4 {
+                return Some((text, (nums[0] + nums[2]) / 2, (nums[1] + nums[3]) / 2));
+            }
+        }
+        None
+    }
+
+    /// Live pass for the remaining ADB surface: URL open, tap + typed text, swipe, unlock gesture and APK install.
+    /// Run with `cargo test -- --ignored --nocapture adb_live_input_unlock_apk_url_pass`.
+    #[test]
+    #[ignore]
+    fn adb_live_input_unlock_apk_url_pass() {
+        let adb = find_adb().expect("adb not found");
+        let serial = list_devices(&adb).expect("list_devices").into_iter().find(|d| d.state == "device").expect("no authorised device").serial;
+        let (w, h) = shell(&adb, &serial, "wm size").ok().and_then(|t| crate::services::phone_stream::parse_wm_size(&t)).expect("wm size");
+        let _ = keyevent(&adb, &serial, 3);
+        std::thread::sleep(std::time::Duration::from_millis(600));
+
+        // 1. Open a URL in the default browser.
+        let opened = open_url(&adb, &serial, "https://example.com").expect("open_url");
+        println!("open_url: {}", opened.trim());
+        std::thread::sleep(std::time::Duration::from_secs(4));
+        let focus = shell(&adb, &serial, "dumpsys window | grep mCurrentFocus").unwrap_or_default();
+        println!("focus after open_url: {}", focus.trim());
+        let f = focus.to_lowercase();
+        assert!(f.contains("chrome") || f.contains("browser") || f.contains("webkit") || f.contains("mibrowser"), "the browser did not come to the front: {focus}");
+
+        // 2. Tap the browser address bar and type text into it (tap + text).
+        let xml = live_ui_dump(&adb, &serial).expect("ui dump");
+        let (_, ax, ay) = node_text_and_center(&xml, "url_bar").expect("address bar not found in the browser UI dump");
+        input_tap(&adb, &serial, ax, ay).expect("input_tap");
+        std::thread::sleep(std::time::Duration::from_millis(900));
+        input_text(&adb, &serial, "twindesk live").expect("input_text");
+        std::thread::sleep(std::time::Duration::from_millis(700));
+        let xml2 = live_ui_dump(&adb, &serial).expect("ui dump 2");
+        let (typed, _, _) = node_text_and_center(&xml2, "url_bar").expect("address bar missing after typing");
+        println!("address bar text after typing: {typed:?}");
+        assert!(typed.to_lowercase().contains("twindesk"), "typed text did not land in the focused field: {typed:?}");
+        let _ = keyevent(&adb, &serial, 4);
+        let _ = keyevent(&adb, &serial, 3);
+        std::thread::sleep(std::time::Duration::from_millis(700));
+
+        // 3. Swipe scrolls the Settings list (screencaps before/after must differ).
+        shell(&adb, &serial, "am start -a android.settings.SETTINGS").expect("open settings");
+        std::thread::sleep(std::time::Duration::from_secs(2));
+        let before = screencap(&adb, &serial).expect("screencap before swipe");
+        input_swipe(&adb, &serial, w / 2, h * 3 / 4, w / 2, h / 4, 300).expect("input_swipe");
+        std::thread::sleep(std::time::Duration::from_millis(1200));
+        let after = screencap(&adb, &serial).expect("screencap after swipe");
+        println!("swipe: screencap {} -> {} bytes, changed={}", before.len(), after.len(), before != after);
+        assert_ne!(before, after, "swipe did not change the screen");
+        let _ = keyevent(&adb, &serial, 3);
+        std::thread::sleep(std::time::Duration::from_millis(600));
+
+        // 4. Unlock gesture: sleep the tablet, then wake + swipe-unlock with the app's helper.
+        shell(&adb, &serial, "input keyevent 223").expect("sleep");
+        std::thread::sleep(std::time::Duration::from_millis(1800));
+        let asleep = shell(&adb, &serial, "dumpsys power | grep mWakefulness=").unwrap_or_default();
+        println!("after sleep: {}", asleep.trim());
+        let unlocked = unlock_phone(&adb, &serial).expect("unlock_phone");
+        println!("unlock_phone: {}", unlocked.trim());
+        std::thread::sleep(std::time::Duration::from_millis(1800));
+        let awake = shell(&adb, &serial, "dumpsys power | grep mWakefulness=").unwrap_or_default();
+        let focus2 = shell(&adb, &serial, "dumpsys window | grep mCurrentFocus").unwrap_or_default();
+        println!("after unlock: {} | {}", awake.trim(), focus2.trim());
+        assert!(awake.contains("Awake"), "unlock_phone did not wake the tablet: {awake}");
+        if focus2.contains("NotificationShade") {
+            println!("NOTE: the tablet has a secure lock screen; the swipe unlock stops at the keyguard (PIN entry uses the same input text/keyevent primitives)");
+        } else {
+            println!("unlock landed on: {}", focus2.trim());
+        }
+        let _ = keyevent(&adb, &serial, 3);
+        std::thread::sleep(std::time::Duration::from_millis(500));
+
+        // 5. APK install: pull an installed app's APK and reinstall it through install_apk (adb install -r).
+        let path_out = shell(&adb, &serial, "pm path com.miui.calculator").unwrap_or_default();
+        let remote_apk = path_out.lines().find_map(|l| l.trim().strip_prefix("package:").map(|s| s.to_string())).expect("com.miui.calculator APK path");
+        let tmp = std::env::temp_dir().join(format!("tdn-apk-live-{}", std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs()));
+        std::fs::create_dir_all(&tmp).unwrap();
+        let local_apk = pull(&adb, &serial, &remote_apk, &tmp).expect("pull apk");
+        println!("pulled {} ({} bytes) -> {}", remote_apk, std::fs::metadata(&local_apk).map(|m| m.len()).unwrap_or(0), local_apk.display());
+        let installed = install_apk(&adb, &serial, &local_apk).expect("install_apk");
+        println!("install_apk: {}", installed.trim());
+        assert!(installed.to_lowercase().contains("success"), "install_apk did not report success: {installed}");
+        let _ = std::fs::remove_dir_all(&tmp);
+        let _ = shell(&adb, &serial, "rm -f /sdcard/tdn_ui.xml");
+        let _ = keyevent(&adb, &serial, 3);
+        println!("ADB input/unlock/APK/URL live pass done on {serial}");
     }
 
 }

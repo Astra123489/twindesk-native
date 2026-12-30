@@ -1045,4 +1045,51 @@ mod tests {
         eprintln!("scrcpy virtual display live smoke OK");
     }
 
+
+    /// Live: start_app on a virtual display really opens the app on that virtual display (dumpsys shows it
+    /// resumed on a non-primary display) while the stream keeps producing frames.
+    #[test]
+    #[ignore]
+    fn scrcpy_start_app_on_virtual_display_live_device_smoke() {
+        let Some((adb, dev, size)) = live_adb_and_device() else { eprintln!("SKIP: no device in 'device' state"); return; };
+        // Put the real screen on the launcher so a resumed Settings activity can only be on the virtual display.
+        let _ = crate::services::adb::keyevent(&adb, &dev.serial, 3);
+        std::thread::sleep(Duration::from_millis(800));
+        let (tx, rx) = std::sync::mpsc::channel();
+        let ctx = egui::Context::default();
+        let t0 = Instant::now();
+        let sess = match start(adb.clone(), dev.serial.clone(), size, 800, 4_000_000, 30, false, "h264", VideoSource::VirtualDisplay(1280, 720, 240), tx, ctx) {
+            Ok(s) => s,
+            Err(e) => panic!("scrcpy virtual display start failed: {e}"),
+        };
+        let (first, dims, ended) = collect_frames(&rx, t0, 6, 15);
+        eprintln!("vdisplay first frames: {first} dims={dims:?} ended={ended:?}");
+        assert!(first >= 2 && ended.is_none(), "virtual display produced no frames: {first} frames, {ended:?}");
+        assert!(sess.start_app("com.android.settings"), "start_app message was not sent");
+        std::thread::sleep(Duration::from_secs(3));
+        let acts = crate::services::adb::shell(&adb, &dev.serial, "dumpsys activity activities").unwrap_or_default();
+        let mut display = String::new();
+        let mut displays: Vec<String> = Vec::new();
+        let mut found: Option<(String, String)> = None;
+        for line in acts.lines() {
+            let l = line.trim();
+            if l.starts_with("Display #") {
+                display = l.to_string();
+                displays.push(display.clone());
+            }
+            if l.contains("ResumedActivity") && l.contains("com.android.settings") && found.is_none() {
+                found = Some((display.clone(), l.to_string()));
+            }
+        }
+        eprintln!("displays: {displays:?}");
+        eprintln!("settings resumed on: {found:?}");
+        let (more, dims2, ended2) = collect_frames(&rx, t0, 6, 15);
+        eprintln!("vdisplay frames after start_app: {more} dims={dims2:?} ended={ended2:?}");
+        assert!(ended2.is_none() && more >= 2, "virtual display stream stopped after start_app: {more} frames, {ended2:?}");
+        let (disp, act) = found.expect("com.android.settings is not resumed on any display after start_app");
+        assert!(!disp.starts_with("Display #0"), "Settings was resumed on the primary display, not the virtual display: {disp} | {act}");
+        sess.stop();
+        eprintln!("scrcpy start_app on virtual display live OK");
+    }
+
 }

@@ -327,4 +327,84 @@ mod tests {
         assert!(needs_pull(Some(0), 1));
     }
 
+
+    /// Live pass for the mount auto-sync on a connected device: mirror a phone folder into a local folder,
+    /// pull new/changed files with `sync_once`, map a free drive letter with `subst` and read the synced
+    /// files through it, then unmap and clean up.
+    /// Run with `cargo test -- --ignored --nocapture mount_auto_sync_live_pass`.
+    #[test]
+    #[ignore]
+    fn mount_auto_sync_live_pass() {
+        let adb = crate::services::adb::find_adb().expect("adb not found");
+        let serial = crate::services::adb::list_devices(&adb).expect("list_devices").into_iter().find(|d| d.state == "device").expect("no authorised device").serial;
+        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+        let remote_dir = format!("/sdcard/Download/tdn-mount-{stamp}");
+        crate::services::adb::mkdir(&adb, &serial, &remote_dir).expect("mkdir on phone");
+        let tmp = std::env::temp_dir().join(format!("tdn-mount-live-{stamp}"));
+        let src = tmp.join("src");
+        let dest = tmp.join("mirror");
+        std::fs::create_dir_all(&src).unwrap();
+        std::fs::write(src.join("a.txt"), b"alpha v1").unwrap();
+        std::fs::write(src.join("b.bin"), vec![7u8; 4096]).unwrap();
+        crate::services::adb::push(&adb, &serial, &src.join("a.txt"), &remote_dir).expect("push a");
+        crate::services::adb::push(&adb, &serial, &src.join("b.bin"), &remote_dir).expect("push b");
+
+        // 1. First pass pulls both files.
+        let n1 = sync_once(&adb, &serial, &remote_dir, &dest).expect("sync_once 1");
+        let names: Vec<String> = std::fs::read_dir(&dest).unwrap().filter_map(|e| e.ok()).map(|e| e.file_name().to_string_lossy().to_string()).collect();
+        println!("sync pass 1 pulled {n1} file(s): {names:?}");
+        assert_eq!(n1, 2);
+        assert_eq!(std::fs::read(dest.join("a.txt")).unwrap(), b"alpha v1");
+        assert_eq!(std::fs::read(dest.join("b.bin")).unwrap().len(), 4096);
+
+        // 2. Nothing changed -> nothing pulled.
+        let n2 = sync_once(&adb, &serial, &remote_dir, &dest).expect("sync_once 2");
+        println!("sync pass 2 pulled {n2} file(s) (unchanged)");
+        assert_eq!(n2, 0);
+
+        // 3. A changed file on the phone is pulled again and overwrites the local copy.
+        std::fs::write(src.join("a.txt"), b"alpha version two").unwrap();
+        crate::services::adb::push(&adb, &serial, &src.join("a.txt"), &remote_dir).expect("push a v2");
+        let n3 = sync_once(&adb, &serial, &remote_dir, &dest).expect("sync_once 3");
+        println!("sync pass 3 pulled {n3} file(s) after the phone file changed");
+        assert_eq!(n3, 1);
+        assert_eq!(std::fs::read(dest.join("a.txt")).unwrap(), b"alpha version two");
+
+        // 4. A deleted local file is restored from the phone.
+        std::fs::remove_file(dest.join("b.bin")).unwrap();
+        let n4 = sync_once(&adb, &serial, &remote_dir, &dest).expect("sync_once 4");
+        println!("sync pass 4 pulled {n4} file(s) after a local delete");
+        assert_eq!(n4, 1);
+        assert_eq!(std::fs::read(dest.join("b.bin")).unwrap().len(), 4096);
+
+        // 5. Map a free drive letter to the mirror folder with subst and read the mirror through it.
+        let used: Vec<char> = subst_entries().into_iter().map(|(c, _)| c).collect();
+        let letter = ('M'..='Z').find(|c| !used.contains(c)).expect("no free drive letter");
+        let map_out = run_subst(&subst_map_args(letter, &dest.to_string_lossy())).expect("subst map");
+        let mapped = subst_entries().into_iter().find(|(c, _)| *c == letter);
+        println!("subst {letter}: -> {mapped:?} (out: {})", map_out.trim());
+        assert!(mapped.is_some(), "drive letter not listed by subst after mapping");
+        assert_eq!(std::fs::read(format!("{letter}:\\a.txt")).unwrap(), b"alpha version two");
+
+        // 6. A file that appears on the phone while mapped shows up in the mirror on the next pass, visible through the drive letter.
+        std::fs::write(src.join("c.txt"), b"gamma").unwrap();
+        crate::services::adb::push(&adb, &serial, &src.join("c.txt"), &remote_dir).expect("push c");
+        let n5 = sync_once(&adb, &serial, &remote_dir, &dest).expect("sync_once 5");
+        let through_drive = std::fs::read(format!("{letter}:\\c.txt")).map(|b| String::from_utf8_lossy(&b).to_string());
+        println!("sync pass 5 pulled {n5} file(s) while mapped; through {letter}: = {through_drive:?}");
+        assert_eq!(n5, 1);
+        assert_eq!(through_drive.as_deref().ok(), Some("gamma"));
+        let unmap_out = run_subst(&subst_unmap_args(letter)).expect("subst unmap");
+        println!("subst /D: {}", unmap_out.trim());
+        assert!(!subst_entries().iter().any(|(c, _)| *c == letter), "drive letter still mapped after unmap");
+
+        // Clean up the phone folder and temp files.
+        for name in ["a.txt", "b.bin", "c.txt"] {
+            let _ = crate::services::adb::remove(&adb, &serial, &crate::services::adb::remote_join(&remote_dir, name));
+        }
+        let _ = crate::services::adb::shell(&adb, &serial, &format!("rmdir {remote_dir}"));
+        let _ = std::fs::remove_dir_all(&tmp);
+        println!("mount auto-sync live pass done on {serial}");
+    }
+
 }
