@@ -2,9 +2,17 @@
 
 All notable releases of TwinDesk Native, newest first. Generated from git history by `tools/changelog.py`.
 
+## v0.106.0 — 2026-12-30
+
+upstream TwinDesk Android protocol bridge (UDP discovery, WSS SAS pairing, clipboard/notification/Drop)
+
 ## v0.105.0 — 2026-12-30
 
 Aether UI parity, tray menu, taskbar icon, auto-update from GitHub releases
+
+- `0c16419` android: ship real TwinDesk for Android APKs (standard + full) in v0.105.0 release
+- `663a1e5` docs: v0.105.0 release notes, GitHub release and auto-update feed notes
+- `913f367` docs: refresh CHANGELOG and progress card for v0.105.0
 
 ## v0.104.0 — 2026-12-30
 
