@@ -232,6 +232,28 @@ impl TwinDeskApp {
         if goto_drop { self.page = Page::Drop; }
         if close_thread { self.msg_thread = None; }
         if let Some(a) = open_thread { self.msg_thread = Some(a); }
+        if send {
+            // With the Android companion app connected, SMS goes through the phone hub directly.
+            let hub_on = self.hub.as_ref().map(|h| { let s = h.status(); s.enabled && s.connected }).unwrap_or(false);
+            if hub_on {
+                let number = self.msg_number.trim().to_string();
+                if !valid_sms_number(&number) {
+                    self.msg_msg = Some((false, tr("ui.msg.no_number").to_string()));
+                } else {
+                    let text = self.msg_text.trim().to_string();
+                    match self.hub.as_ref().map(|h| h.send_sms(&number, &text)) {
+                        Some(Ok(_)) => {
+                            self.msg_msgs.push(SmsMsg { address: number.clone(), body: text.clone(), date_ms: crate::model::now_ms(), outgoing: true });
+                            self.msg_msg = Some((true, tr("ui.msg.sent").to_string()));
+                            self.msg_text.clear();
+                            send = false;
+                        }
+                        Some(Err(e)) => self.msg_msg = Some((false, e)),
+                        None => {}
+                    }
+                }
+            }
+        }
         if let (Some(pb), Some(serial)) = (&path, &selected) {
             if send {
                 let number = self.msg_number.trim().to_string();

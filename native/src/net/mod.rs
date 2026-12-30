@@ -2,6 +2,7 @@
 // Native-to-native LAN protocol v1: UDP discovery + plain TCP newline-JSON session.
 // PROTOTYPE ONLY: no TLS, no certificate pinning. Use on trusted LANs for testing.
 pub mod api;
+pub mod phone_hub;
 pub mod tls;
 pub mod udp_lane;
 pub mod web;

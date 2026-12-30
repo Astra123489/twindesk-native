@@ -39,6 +39,9 @@ impl TwinDeskApp {
         let mut lock = false;
         let mut open: Option<&'static str> = None;
         let mut goto_phone = false;
+        let mut hub_toggle: Option<bool> = None;
+        let mut hub_new_code = false;
+        let mut hub_clear_code = false;
 
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -119,6 +122,40 @@ impl TwinDeskApp {
         }
         ui.add_space(12.0);
 
+        // Android companion app (TLS phone hub)
+        let hub_status = self.hub.as_ref().map(|h| h.status()).unwrap_or_default();
+        theme::card_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            theme::section_title(ui, &p, tr("ui.aov.hub_title"), Some(tr("ui.aov.hub_sub")));
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                let mut on = hub_status.enabled;
+                if theme::toggle(ui, &p, &mut on, true) { hub_toggle = Some(on); }
+                ui.label(RichText::new(tr("ui.aov.hub_toggle").replace("{}", &hub_status.port.to_string())).size(12.5).color(p.text));
+                if hub_status.connected {
+                    theme::badge(ui, &p, &tr("ui.aov.hub_connected").replace("{}", &hub_status.device), p.good);
+                } else {
+                    theme::badge(ui, &p, &tr("ui.aov.hub_off"), p.faint);
+                }
+            });
+            if hub_status.enabled {
+                ui.add_space(4.0);
+                ui.horizontal_wrapped(|ui| {
+                    if let Some((code, left)) = &hub_status.pair_code {
+                        theme::badge(ui, &p, &tr("ui.aov.hub_code").replacen("{}", code, 1).replacen("{}", &(left / 1000).max(0).to_string(), 1), p.warn);
+                        if theme::button(ui, &p, tr("ui.aov.hub_cancel"), false, false).clicked() { hub_clear_code = true; }
+                    } else if theme::button(ui, &p, tr("ui.aov.hub_code_btn"), false, false).clicked() { hub_new_code = true; }
+                    ui.label(RichText::new(tr("ui.aov.hub_notifs").replacen("{}", &hub_status.notifications.to_string(), 1).replacen("{}", &hub_status.sms_sent.to_string(), 1)).size(11.5).color(p.faint));
+                });
+                ui.add_space(3.0);
+                ui.add(egui::Label::new(RichText::new(tr("ui.aov.hub_hint")).size(11.5).color(p.muted)).wrap());
+            } else {
+                ui.add_space(3.0);
+                ui.add(egui::Label::new(RichText::new(tr("ui.aov.hub_off_hint")).size(11.5).color(p.muted)).wrap());
+            }
+        });
+        ui.add_space(12.0);
+
         theme::card_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
             theme::section_title(ui, &p, tr("ui.apps.notyet_title"), None);
@@ -127,6 +164,22 @@ impl TwinDeskApp {
                 ui.add(egui::Label::new(RichText::new(tr("ui.aov.notyet_1")).size(12.5).color(p.muted)).wrap());
             });
         });
+
+        if let Some(on) = hub_toggle {
+            self.data.settings.phone_hub_enabled = on;
+            if let Some(h) = &self.hub { h.set_enabled(on); }
+            self.data.push_activity_key("phone", if on { "ui.act.hub_on" } else { "ui.act.hub_off" }, &[]);
+            self.save();
+        }
+        if hub_new_code {
+            if let Some(h) = &self.hub {
+                let code = crate::net::random_pairing_code();
+                h.set_pair_code(&code, 120_000);
+            }
+        }
+        if hub_clear_code {
+            if let Some(h) = &self.hub { h.clear_pair_code(); }
+        }
 
         if goto_phone { self.page = Page::Phone; }
         if let (Some(pb), Some(serial)) = (&path, &selected) {

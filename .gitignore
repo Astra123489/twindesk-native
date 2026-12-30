@@ -10,3 +10,5 @@ native/target/
 .DS_Store
 Thumbs.db
 dist/
+companion/android/build/
+companion/android/debug.keystore

@@ -173,6 +173,13 @@ pub struct Settings {
     pub web_enabled: bool,
     #[serde(default = "d_web_port")]
     pub web_port: u16,
+    /// TLS phone hub for the Android companion app (notifications in, SMS out).
+    #[serde(default)]
+    pub phone_hub_enabled: bool,
+    #[serde(default = "d_hub_port")]
+    pub phone_hub_port: u16,
+    #[serde(default)]
+    pub phone_hub_token: String,
     #[serde(default = "d_true")]
     pub web_https: bool,
     #[serde(default)]
@@ -252,6 +259,7 @@ fn d_true() -> bool { true }
 fn d_100() -> u8 { 100 }
 fn d_ssh_port() -> u16 { 22 }
 fn d_web_port() -> u16 { 47810 }
+fn d_hub_port() -> u16 { 47830 }
 fn d_api_port() -> u16 { 47811 }
 fn d_lane_port() -> u16 { 47802 }
 fn d_lang() -> String { "en".into() }
@@ -309,6 +317,9 @@ impl Default for Settings {
             last_phone_serial: String::new(),
             web_enabled: false,
             web_port: d_web_port(),
+            phone_hub_enabled: false,
+            phone_hub_port: d_hub_port(),
+            phone_hub_token: String::new(),
             web_https: true,
             web_token: String::new(),
             web_clients: Vec::new(),
@@ -737,6 +748,8 @@ mod tests {
         st.route_drive = "peer-b".into();
         st.screen_hw_encode = true;
         st.screen_h265 = true;
+        st.phone_hub_enabled = true;
+        st.phone_hub_token = "hub-token".into();
         let js = serde_json::to_string(&st).unwrap();
         let back: Settings = serde_json::from_str(&js).unwrap();
         assert_eq!(back.web_clients.len(), 1);
@@ -744,6 +757,7 @@ mod tests {
         assert_eq!(back.shared_folders, vec!["C:/Share".to_string()]);
         assert_eq!(back.device_shared_folders.get("Tablet").map(|v| v.as_slice()), Some(["C:/Tablet".to_string()].as_slice()));
         assert!(back.screen_hw_encode && back.screen_h265, "hardware encoder switches survive a save/load roundtrip");
+        assert!(back.phone_hub_enabled && back.phone_hub_port == 47830 && back.phone_hub_token == "hub-token");
         assert!(back.device_shared_folders.get("Other").is_none());
         assert_eq!(back.home_hidden, vec!["activity".to_string()]);
         assert_eq!(back.route_files, "peer-a");

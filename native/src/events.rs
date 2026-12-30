@@ -49,6 +49,16 @@ pub enum AppEvent {
     WebClip(String),
     WebClipImage(Vec<u8>),
     WebPaired { token: String },
+    /// The Android companion app paired with a one-time code (token is stored in the settings).
+    HubPaired { token: String, device: String },
+    /// The paired companion app connected (or reconnected) to the phone hub.
+    HubConnected { device: String },
+    /// The companion app closed its phone-hub connection.
+    HubDisconnected,
+    /// A notification forwarded by the companion app.
+    HubNotif { app: String, title: String, text: String },
+    /// The companion app answered an SMS request.
+    HubSmsResult { id: String, to: String, ok: bool, error: String },
     /// Result of a ReZume "Capture browser tab" attempt (URL or None).
     BrowserUrl(Option<String>),
     /// POST /api/notify from TwinDesk Web: (kind, title, body).

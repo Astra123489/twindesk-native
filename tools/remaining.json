@@ -44,8 +44,8 @@
 
     { "id": "phone-live-mount-driver", "phase": "5", "area": "Phone & storage", "title": "True driver-based live mount of phone storage (WinFsp/Dokan/MTP)", "effort": 5, "state": "open", "blocker": "driver" },
 
-    { "id": "android-companion-app", "phase": "5", "area": "Android bridge", "title": "Android companion app with TLS phone-hub pairing", "effort": 5, "state": "open", "blocker": "android-app" },
-    { "id": "android-sms-send", "phase": "5", "area": "Android bridge", "title": "In-app SMS sending without the phone's messaging app (needs the companion app)", "effort": 3, "state": "open", "blocker": "android-app" },
+    { "id": "android-companion-app", "phase": "5", "area": "Android bridge", "title": "Android companion app with TLS phone-hub pairing (companion/android Java app + build.py without Gradle → TwinDeskCompanion.apk; PC net/phone_hub.rs TLS listener with one-time code, token reconnect, notification forwarding, SMS queue; Android overview hub card; verified live on Xiaomi Pad 6: pairing over TLS, connection, SMS request round-trip ok=true; notification forwarding needs MIUI autostart permission)", "effort": 5, "state": "closed", "blocker": null },
+    { "id": "android-sms-send", "phase": "5", "area": "Android bridge", "title": "In-app SMS sending without the phone's messaging app (Messages page routes through the phone hub when the companion app is connected; the companion app hands the message to Android SmsManager — verified live on the Wi-Fi-only Xiaomi Pad 6 that the request reaches the phone and answers ok=true; real SMS delivery still needs verification on a phone with a SIM)", "effort": 3, "state": "open", "blocker": "phone-sim" },
 
     { "id": "bt-calling-hfp", "phase": "5", "area": "Bluetooth", "title": "Bluetooth calling (HFP)", "effort": 5, "state": "open", "blocker": "bluetooth" },
 

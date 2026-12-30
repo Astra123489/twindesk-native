@@ -97,6 +97,8 @@ pub struct TwinDeskApp {
     pub(crate) data: StoreData,
     pub(crate) net: NetHandle,
     pub(crate) web: Option<WebHandle>,
+    /// TLS phone hub for the Android companion app (notifications in, SMS out).
+    pub(crate) hub: Option<crate::net::phone_hub::PhoneHubHandle>,
     pub(crate) api: Option<ApiHandle>,
     pub(crate) udp_lane: Option<crate::net::udp_lane::UdpLane>,
     pub(crate) plugins: Vec<crate::services::plugins::PluginManifest>,
@@ -371,6 +373,7 @@ impl TwinDeskApp {
         }
         let web_identity = crate::net::tls::Identity::load_or_create(&paths.dir).ok().map(Arc::new);
         let web = web::start(data.settings.web_port, data.settings.web_enabled, paths.received_dir(&data), data.settings.web_https, data.settings.web_token.clone(), web_identity, tx.clone(), ctx.clone()).ok();
+        let hub = crate::net::tls::Identity::load_or_create(&paths.dir).ok().map(Arc::new).and_then(|id| crate::net::phone_hub::start(data.settings.phone_hub_port, data.settings.phone_hub_enabled, data.settings.phone_hub_token.clone(), id, tx.clone(), ctx.clone()).ok());
         // Shared audio tap: sound sharing pushes its Opus packets here so browsers can listen on /audio.opus.
         let audio_tap = std::sync::Arc::new(std::sync::Mutex::new(crate::net::web::AudioTap::default()));
         let web_audio_listeners = match &web {
@@ -648,7 +651,7 @@ impl TwinDeskApp {
         let initial_pending: Vec<PathBuf> = data.pending_files.iter().filter(|p| std::path::Path::new(p).is_file()).map(PathBuf::from).collect();
         let locked = crate::services::applock::has_pin(&data.settings.lock_pin_hash) && data.settings.lock_on_start;
         let mut app = Self {
-            paths, data, net, web, api, udp_lane, plugins, clip, events_tx: tx, events_rx: rx,
+            paths, data, net, web, hub, api, udp_lane, plugins, clip, events_tx: tx, events_rx: rx,
             page: Page::Home, p, started: Instant::now(), mem: platform::mem_info(), last_mem: Instant::now(),
             allow_pairing: false, connect_addr: String::new(), connect_code: String::new(), connect_msg: None,
             pending_files: initial_pending, screen_tex: None, screen_info: None, screen_error: None,
@@ -1040,6 +1043,43 @@ impl TwinDeskApp {
                         self.net.send_clip_image(img.width, img.height, &img.png);
                     }
                     self.data.push_activity_key("clipboard", "ui.act.copied_image", &[&img.width.to_string(), &img.height.to_string()]);
+                    self.save();
+                }
+                AppEvent::HubPaired { token, device } => {
+                    self.data.settings.phone_hub_token = token;
+                    if let Some(h) = &self.hub {
+                        h.set_token(&self.data.settings.phone_hub_token);
+                    }
+                    self.save();
+                    self.data.push_activity_key("phone", "ui.act.hub_paired", &[&device]);
+                    self.toast(self.tf("ui.act.hub_paired", &[&device]));
+                }
+                AppEvent::HubConnected { device } => {
+                    self.data.push_activity_key("phone", "ui.act.hub_connected", &[&device]);
+                    self.toast(self.tf("ui.act.hub_connected", &[&device]));
+                    self.save();
+                }
+                AppEvent::HubDisconnected => {
+                    self.toast(self.tf("ui.toast.hub_disconnected", &[]));
+                }
+                AppEvent::HubNotif { app, title, text } => {
+                    let dev = self.hub.as_ref().map(|h| h.status().device).unwrap_or_default();
+                    let source = if dev.is_empty() { app.clone() } else { format!("{} · {}", dev, app) };
+                    let head = if title.trim().is_empty() { app.clone() } else { title.clone() };
+                    self.data.notify_from("info", head.clone(), text.clone(), &source);
+                    if self.data.settings.notifications_enabled && self.data.settings.os_toasts && !self.quiet_now() {
+                        crate::platform::show_toast(&head, &text);
+                    }
+                    self.data.push_activity_key("phone", "ui.act.hub_notif", &[&app, &head]);
+                    self.save();
+                }
+                AppEvent::HubSmsResult { id: _id, to, ok, error } => {
+                    if ok {
+                        self.data.push_activity_key("phone", "ui.act.hub_sms_sent", &[&to]);
+                        self.toast(self.tf("ui.act.hub_sms_sent", &[&to]));
+                    } else {
+                        self.toast(format!("SMS to {to} failed: {error}"));
+                    }
                     self.save();
                 }
                 AppEvent::WebPaired { token } => {

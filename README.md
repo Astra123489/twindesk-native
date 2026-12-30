@@ -6,7 +6,7 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 |---|---|
 | `upstream/` | Clone of [InukaAsith/TwinDesk](https://github.com/InukaAsith/TwinDesk) (Windows package 3.6.3, GPL-3.0) — the reference source |
 | `TwinDesk-Vault/` | **Open this folder in Obsidian.** Complete feature vault: 46 page notes, 3,319 extracted UI strings, 16 feature deep-dives, architecture, parity matrix, roadmap, benchmarks, canvas, and `Progress.md` |
-| `native/` | Rust + `egui` single-process rewrite (`twindesk-native.exe`, 17.1 MB) |
+| `native/` | Rust + `egui` single-process rewrite (`twindesk-native.exe`, 17.2 MB) |
 | `reports/` | Measured RAM baselines, native benchmark, parity report |
 | `screenshots/` | Screenshots of all 13 native pages (1200×800) |
 | `tools/` | Reproducible scripts: inventory extraction, vault build, catalog sync, progress refresh; `remaining.json` is the honest punch list of everything still missing |
@@ -18,7 +18,7 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 1. **Obsidian:** *Open folder as vault* → `G:\twindesk low ram\TwinDesk-Vault` → open **`Progress.md`** for the live status card, or **`00 Start Here.md`**.
 2. **Run the native app:** `native\target\release\twindesk-native.exe`
 3. **Build from source:** `cd native && cargo build --release` (Rust 1.98+, MSVC toolchain)
-4. **Tests:** `cd native && cargo test` → 183 passed + 11 live-device tests
+4. **Tests:** `cd native && cargo test` → 187 passed + 13 live-device tests
 5. **Refresh the Obsidian progress card:** `python tools\update_progress.py`
 
 ## RAM result (measured on this PC)
@@ -28,11 +28,11 @@ This workspace contains everything for moving **TwinDesk** off Electron:
 | Working set, idle | 895.6 MB | **74.4 MB** | **−91.7% · 12.0× smaller** |
 | Private bytes, idle | 452.3 MB | **84.2 MB** | **−81.4% · 5.4× smaller** |
 | Processes | 8 | **1** | 8 → 1 |
-| Executable | 245.8 MB (+47 MB app) | **17.1 MB** | ~26× smaller |
+| Executable | 245.8 MB (+47 MB app) | **17.2 MB** | ~26× smaller |
 
 PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `reports/native_benchmark.md` and `TwinDesk-Vault/05 Benchmarks/RAM Reduction Estimate.md`.
 
-## What the native app does today (v0.103.0)
+## What the native app does today (v0.104.0)
 
 **Working / partial (44 feature areas of 46 catalogued pages — every catalogued page now has a native page):**
 - **Home** — dashboard with a customizable card deck (reorder / hide / show, Ctrl+E), quick actions, paired/nearby peers, live memory comparison
@@ -75,9 +75,9 @@ PC: Windows 10 Pro 19045, Intel i5-10400, 16 GB RAM, NVIDIA RTX 3050. See `repor
 - **Roadmap** — honest migration progress, same score as `Progress.md`: (shipped points + closed points) ÷ (shipped points + all points), read from `tools/remaining.json`, with the open punch list (area, title, effort 1–5, blocker) right under the headline; page labels in all 18 languages (phase status notes stay English)
 - **About** — licence, credits, live RAM comparison; page labels in all 18 languages (the GPL notice itself stays English)
 
-**Not yet ported — the punch list (10 open items, 26 closed; tracked in `tools/remaining.json`, shown on the Roadmap page and in `Progress.md`):** Android companion app and in-app SMS sending without the phone's app; ANCS over Bluetooth, iMessage, iOS app/signing and AirPlay; Bluetooth calling (HFP); a true driver-based live mount of phone storage; phone camera as a PC webcam (virtual-camera driver); remote login/UAC screens (full KVM); the developer roadmap notes (English only). All 10 carry a blocker (hardware, driver, system service, another app or Apple tooling). Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
+**Not yet ported — the punch list (9 open items, 27 closed; tracked in `tools/remaining.json`, shown on the Roadmap page and in `Progress.md`):** Android companion notification forwarding on MIUI (needs the app's autostart permission); real SMS delivery (needs a phone with a SIM); ANCS over Bluetooth, iMessage, iOS app/signing and AirPlay; Bluetooth calling (HFP); a true driver-based live mount of phone storage; phone camera as a PC webcam (virtual-camera driver); remote login/UAC screens (full KVM); the developer roadmap notes (English only). All 9 carry a blocker (hardware, driver, system service, a SIM, another app or Apple tooling). Everything is catalogued in the vault and tracked in `TwinDesk-Vault/04 Migration/Parity Matrix.md`.
 
-> **Honest status:** every one of the 46 catalogued pages has a native page (5 working, 41 partial, 0 planned) and the vault captures 100% of the upstream feature surface, but the native binary is **not a complete 1:1 replacement yet**. Progress is measured against an effort-weighted punch list (`tools/remaining.json`): **89% = (300 shipped + 56 closed) ÷ (300 shipped + 101 total) across 36 items — 26 items closed, 10 still open (45 effort points)**. The bar only reaches 100% when every item is closed and verified; no unblocked item remains — all 10 open items need hardware, a driver, a system service, another app or Apple tooling (flagged as `blocker` on the Roadmap page). Phases 2 and 3 are complete, every in-app string, toast and activity line follows the language picker, and the ADB surface, scrcpy start-app on a virtual display and mount auto-sync are live-verified on a connected Xiaomi Pad 6 (Android 14).
+> **Honest status:** every one of the 46 catalogued pages has a native page (5 working, 41 partial, 0 planned) and the vault captures 100% of the upstream feature surface, but the native binary is **not a complete 1:1 replacement yet**. Progress is measured against an effort-weighted punch list (`tools/remaining.json`): **90% = (300 shipped + 61 closed) ÷ (300 shipped + 101 total) across 36 items — 27 items closed, 9 still open (40 effort points)**. The bar only reaches 100% when every item is closed and verified; no unblocked item remains — all 9 open items need hardware, a driver, a system service, a SIM, another app or Apple tooling (flagged as `blocker` on the Roadmap page). Phases 2 and 3 are complete, every in-app string, toast and activity line follows the language picker, and the Android companion app pairs with the new TLS phone hub (verified live on a Xiaomi Pad 6).
 
 ## Native protocol (prototype)
 
